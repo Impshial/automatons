@@ -15,6 +15,7 @@ public final class Fishing {
   private BlockPos sitePos;
   private int slot = -1;
   private long nextCast;
+  private boolean unloading;
 
   public Fishing(Lumberton worker) {
     this.worker = worker;
@@ -23,11 +24,43 @@ public final class Fishing {
   public CompoundTag save() {
     var n = new CompoundTag();
     n.putInt("Slot", slot);
+    n.putBoolean("Unloading", unloading);
     return n;
   }
 
   public void load(CompoundTag n) {
     slot = n.contains("Slot") ? n.getInt("Slot") : -1;
+    unloading = n.getBoolean("Unloading");
+  }
+
+  private WorkerFishingHook lure() {
+    return hook != null && worker.level() instanceof ServerLevel level
+            && level.getEntity(hook) instanceof WorkerFishingHook bobber && bobber.isAlive()
+        ? bobber : null;
+  }
+
+  public boolean controlsLook() {
+    return lure() != null;
+  }
+
+  /** Refresh the actual bobber position every AI tick, including while it drifts in water. */
+  public void lookAtLure() {
+    WorkerFishingHook bobber = lure();
+    if (bobber != null)
+      worker.getLookControl().setLookAt(bobber.getX(), bobber.getY(), bobber.getZ(), 30, 30);
+  }
+
+  /** Count occupied cargo slots, not item count; finish a started multi-tick unloading trip. */
+  boolean unloadCatch(Station site) {
+    int occupied = 0;
+    for (int i = 0; i < worker.cargo.getSlots(); i++)
+      if (!worker.cargo.getStackInSlot(i).isEmpty()) occupied++;
+    if (!unloading && occupied < 6) return false;
+    unloading = true;
+    release();
+    if (WorkSupplies.deposit(worker, site, Map.of(Luminall.BOTTLE.get(), 1))) return true;
+    unloading = false;
+    return false;
   }
 
   public void release() {
@@ -84,9 +117,10 @@ public final class Fishing {
     ServerLevel level = (ServerLevel) worker.level();
     if (site.project() == null) return;
     SiteLayout layout = new SiteLayout(site.project(), level);
+    collectNearbyFish(site);
     if (!layout.waterValid()) {
       release();
-      worker.state("Dock needs the full 7×10 source-water area");
+      worker.state("Dock needs the full 7Ã—10 source-water area");
       return;
     }
     if (worker.fishingPose() > 0
@@ -100,6 +134,9 @@ public final class Fishing {
       if (!WorkSupplies.tool(worker, site)) worker.state("Needs fishing rod");
       return;
     }
+    // Tools may arrive through a courier or the worker GUI, bypassing WorkSupplies.tool.
+    // Clear saved shortage flags as soon as fishing can resume.
+    worker.alerts &= ~Lumberton.TOOLS;
     if (hook != null && level.getEntity(hook) instanceof WorkerFishingHook bobber) {
       if (bobber.bitingNow()) {
         bobber.reel();
@@ -111,24 +148,10 @@ public final class Fishing {
     }
     hook = null;
     if (level.getGameTime() < nextCast) return;
-    boolean cargo = false;
-    for (int i = 0; i < worker.cargo.getSlots(); i++)
-      if (!worker.cargo.getStackInSlot(i).isEmpty()
-          && !worker.cargo.getStackInSlot(i).is(Luminall.BOTTLE.get())) cargo = true;
-    if (cargo) {
-      release();
-      if (WorkSupplies.deposit(worker, site, Map.of(Luminall.BOTTLE.get(), 1))) return;
-    }
+    if (unloadCatch(site)) return;
     if (WorkSupplies.full(worker)) {
       worker.state("Fishing storage full");
       return;
-    }
-    for (ItemEntity catchItem :
-        level.getEntitiesOfClass(
-            ItemEntity.class, site.project().bounds(level).inflate(4), worker::canCollectDrop)) {
-      if (!Storage.accepts(worker.cargo, catchItem.getItem())) continue;
-      if (worker.distanceToSqr(catchItem) < 4) worker.pickupDrop(catchItem);
-      // Do not leave the dock or swim after a cast: nearby vanilla catch motion brings it ashore.
     }
     if (reserve(site) < 0) {
       worker.state("All six fishing places are occupied");
@@ -162,5 +185,27 @@ public final class Fishing {
       nextCast = level.getGameTime() + 20;
       worker.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
     } else bobber.discard();
+  }
+  static boolean reachesDockDrop(Lumberton worker, ItemEntity item) {
+    if (!item.getItem().is(net.minecraft.tags.ItemTags.FISHES) || worker.distanceToSqr(item) > 9) return false;
+    // Reach over the edge and down. A deck lip must not hide floating fish from a seated worker.
+    Vec3 eye = worker.getEyePosition(), bend = new Vec3(item.getX(), eye.y, item.getZ());
+    var level = worker.level();
+    return level.clip(new net.minecraft.world.level.ClipContext(eye, bend,
+        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, worker)).getType() == net.minecraft.world.phys.HitResult.Type.MISS
+        && level.clip(new net.minecraft.world.level.ClipContext(bend, item.position(),
+        net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, worker)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+  }
+
+  /** Reach down beside the dock even while a lure is out; never swim after loose items. */
+  void collectNearbyFish(Station site) {
+    if (worker.tickCount % 10 != 0 || site.project() == null) return;
+    for (ItemEntity item : worker.level().getEntitiesOfClass(ItemEntity.class,
+        worker.getBoundingBox().inflate(3), worker::canCollectDrop)) {
+      if (!item.getItem().is(net.minecraft.tags.ItemTags.FISHES)
+          || !site.project().bounds((ServerLevel)worker.level()).inflate(3).contains(item.position())
+          || worker.distanceToSqr(item) > 9 || !Storage.accepts(worker.cargo, item.getItem())) continue;
+      worker.pickupDrop(item);
+    }
   }
 }

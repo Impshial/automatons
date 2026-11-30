@@ -22,6 +22,8 @@ public final class FarmPlan {
   private int scan, candidates, scanRange = -1;
   private boolean unknown;
   private long lastScan = -1, retry;
+  private int expansionScan, expansionRange = -1, expansionMin, expansionWidth = 1;
+  private long nextExpansionScan;
   public Item defaultPlant;
   public static final List<Item> PLANTS =
       List.of(Items.WHEAT_SEEDS, Items.CARROT, Items.POTATO, Items.BEETROOT_SEEDS);
@@ -70,6 +72,15 @@ public final class FarmPlan {
         || water != null && (water.equals(p) || water.above().equals(p));
   }
 
+  /** A removed soil block is no longer a planting target or a reserved farm cell. */
+  public void forget(BlockPos soil) {
+    long key = soil.asLong();
+    cells.remove(key);
+    strips.remove(key);
+    replant.remove(key);
+    claims.remove(key);
+  }
+
   public boolean inRange(Station s, BlockPos p) {
     return Math.max(
             Math.abs(p.getX() - s.getBlockPos().getX()),
@@ -88,8 +99,12 @@ public final class FarmPlan {
   }
 
   public void discover(ServerLevel l, Station station, Lumberton worker) {
-    if (discovered || lastScan == l.getGameTime() || l.getGameTime() < retry) return;
+    if (lastScan == l.getGameTime() || l.getGameTime() < retry) return;
     lastScan = l.getGameTime();
+    if (discovered) {
+      discoverAddedFarmland(l, station);
+      return;
+    }
     int radius = station.workRange(), side = radius * 2 + 1;
     if (scanRange != radius) {
       scanRange = radius;
@@ -164,6 +179,42 @@ public final class FarmPlan {
       candidates = 0;
       retry = l.getGameTime() + 200;
       reason = "No clear, level 9 x 9 field in range";
+    }
+  }
+
+  /** Continue discovering player-added fields without blocking tending or repeating setup. */
+  private void discoverAddedFarmland(ServerLevel level, Station station) {
+    if (level.getGameTime() < nextExpansionScan) return;
+    int radius = station.workRange(), side = radius * 2 + 1;
+    Direction across = station.orientation.getCounterClockWise();
+    if (expansionRange != radius) { expansionRange = radius; expansionScan = 0; }
+    if (expansionScan == 0) {
+      expansionMin = cells.stream().map(BlockPos::of)
+          .mapToInt(p -> p.getX() * across.getStepX() + p.getZ() * across.getStepZ()).min()
+          .orElse(station.getBlockPos().getX() * across.getStepX() + station.getBlockPos().getZ() * across.getStepZ());
+      int max = cells.stream().map(BlockPos::of)
+          .mapToInt(p -> p.getX() * across.getStepX() + p.getZ() * across.getStepZ()).max().orElse(expansionMin);
+      expansionWidth = max - expansionMin + 1;
+    }
+    int total = side * side * 7;
+    boolean added = false;
+    for (int budget = 0; budget < 192 && expansionScan < total && WorldEvents.budget(1); budget++) {
+      int i = expansionScan++;
+      // Visit all supported heights of one column together, including fields below the entrance.
+      BlockPos soil = station.getBlockPos().offset(i / 7 % side - radius, i % 7 - 4, i / 7 / side - radius);
+      long key = soil.asLong();
+      if (cells.contains(key) || !level.hasChunkAt(soil)
+          || !level.getBlockState(soil).is(Blocks.FARMLAND)
+          || !available(level, station, soil) || WorldData.get(level).protectedAt(soil.above())) continue;
+      cells.add(key);
+      int coordinate = soil.getX() * across.getStepX() + soil.getZ() * across.getStepZ();
+      strips.put(key, net.minecraft.util.Mth.clamp((coordinate - expansionMin) * 3 / expansionWidth, 0, 2));
+      added = true;
+    }
+    if (added) changed(level, station);
+    if (expansionScan == total) {
+      expansionScan = 0;
+      nextExpansionScan = level.getGameTime() + 100;
     }
   }
 

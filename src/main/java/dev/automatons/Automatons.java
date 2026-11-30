@@ -38,9 +38,17 @@ public final class Automatons {
       DeferredRegister.create(ForgeRegistries.ITEMS, ID);
   public static final DeferredRegister<EntityType<?>> ENTITIES =
       DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
-  public static final RegistryObject<EntityType<WorkerFishingHook>> FISHING_HOOK = ENTITIES.register("worker_fishing_hook",
-      () -> EntityType.Builder.<WorkerFishingHook>of(WorkerFishingHook::new, MobCategory.MISC).noSave().noSummon().sized(.25f, .25f)
-          .clientTrackingRange(8).updateInterval(5).build("worker_fishing_hook"));
+  public static final RegistryObject<EntityType<WorkerFishingHook>> FISHING_HOOK =
+      ENTITIES.register(
+          "worker_fishing_hook",
+          () ->
+              EntityType.Builder.<WorkerFishingHook>of(WorkerFishingHook::new, MobCategory.MISC)
+                  .noSave()
+                  .noSummon()
+                  .sized(.25f, .25f)
+                  .clientTrackingRange(8)
+                  .updateInterval(5)
+                  .build("worker_fishing_hook"));
   public static final DeferredRegister<BlockEntityType<?>> BES =
       DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, ID);
   public static final DeferredRegister<MenuType<?>> MENUS =
@@ -107,6 +115,7 @@ public final class Automatons {
                   .build(LegacyMagic.ORB_ID));
   public static final RegistryObject<Item> WAND = ITEMS.register("wand", WandItem::new);
   public static final RegistryObject<Item> HAMMER = ITEMS.register("hammer", HammerItem::new);
+  public static final RegistryObject<Item> WRENCH = ITEMS.register("wrench", () -> new Item(new Item.Properties().durability(512)));
   public static final RegistryObject<Item> HANDBOOK =
       ITEMS.register("automaton_handbook", HandbookItem::new);
   public static final RegistryObject<Item> COAL_PIECE =
@@ -121,6 +130,7 @@ public final class Automatons {
               EntityType.Builder.of(Lumberton::new, MobCategory.CREATURE)
                   .sized(.7f, 1.625f)
                   .clientTrackingRange(10)
+                  .updateInterval(2)
                   .build("lumberton"));
   public static final RegistryObject<EntityType<Timber>> TIMBER =
       ENTITIES.register(
@@ -132,12 +142,22 @@ public final class Automatons {
                   .updateInterval(5)
                   .build("fallen_timber"));
   public static final RegistryObject<EntityType<Lumberton>> GUARDINGTON =
-      ENTITIES.register("guardington", () -> EntityType.Builder.of(Lumberton::new, MobCategory.CREATURE)
-          .sized(1.4f, 2.5f).clientTrackingRange(10).build("guardington"));
-  public static final RegistryObject<Item> ARMORED_HEAD = ITEMS.register("armored_head", () -> new Item(new Item.Properties()));
-  public static final RegistryObject<Item> ARMORED_BODY = ITEMS.register("armored_torso", () -> new Item(new Item.Properties()));
-  public static final RegistryObject<Item> ARMORED_ARM = ITEMS.register("armored_arm", () -> new Item(new Item.Properties()));
-  public static final RegistryObject<Item> ARMORED_LEG = ITEMS.register("armored_leg", () -> new Item(new Item.Properties()));
+      ENTITIES.register(
+          "guardington",
+          () ->
+              EntityType.Builder.of(Lumberton::new, MobCategory.CREATURE)
+                  .sized(1.4f, 2.5f)
+                  .clientTrackingRange(10)
+                  .updateInterval(2)
+                  .build("guardington"));
+  public static final RegistryObject<Item> ARMORED_HEAD =
+      ITEMS.register("armored_head", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> ARMORED_BODY =
+      ITEMS.register("armored_torso", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> ARMORED_ARM =
+      ITEMS.register("armored_arm", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> ARMORED_LEG =
+      ITEMS.register("armored_leg", () -> new Item(new Item.Properties()));
   public static final RegistryObject<BlockEntityType<Station>> STATION =
       BES.register(
           "station",
@@ -167,7 +187,7 @@ public final class Automatons {
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
     ITEMS.register("pedestal", () -> new BlockItem(PEDESTAL.get(), new Item.Properties()));
-    ITEMS.register("totem", () -> new BlockItem(TOTEM.get(), new Item.Properties()));
+    ITEMS.register("totem", () -> new TotemPlacementItem(TOTEM.get(), new Item.Properties()));
     for (String family : List.of("storage", "lumber", "speed", "efficiency", "mining"))
       for (int level = 1; level <= 2; level++) {
         int tier = level;
@@ -197,7 +217,9 @@ public final class Automatons {
   public Automatons() {
     net.minecraftforge.common.ForgeMod.enableMilkFluid();
     IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+    if (Boolean.getBoolean("automatons.plantingTests")) PlantingTestFixtures.register();
     Luminall.register(bus);
+    TownContent.register(bus);
     Graves.register();
     MachineParts.register();
     FEATURES.register(bus);
@@ -212,17 +234,25 @@ public final class Automatons {
     bus.addListener(this::attributes);
     ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, Balance.SPEC);
     MinecraftForge.EVENT_BUS.register(WorldEvents.class);
+    MinecraftForge.EVENT_BUS.register(TestingCommands.class);
     MinecraftForge.EVENT_BUS.register(Threats.class);
     MinecraftForge.EVENT_BUS.register(WorkerNames.class);
     MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);
     MinecraftForge.EVENT_BUS.register(PlayerFelling.class);
+    bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+        event.enqueueWork(TownAdvancements::register));
+    MinecraftForge.EVENT_BUS.register(TownAdvancements.class);
+    MinecraftForge.EVENT_BUS.register(TownCombatMilestones.class);
     Network.init();
   }
 
   private void attributes(EntityAttributeCreationEvent e) {
     e.put(LUMBERTON.get(), Lumberton.attributes().build());
-    e.put(GUARDINGTON.get(), Lumberton.attributes()
-        .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 60)
-        .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 12).build());
+    e.put(
+        GUARDINGTON.get(),
+        Lumberton.attributes()
+            .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 60)
+            .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 12)
+            .build());
   }
 }

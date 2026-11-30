@@ -14,7 +14,23 @@ public class WorldData extends SavedData {
   public final Map<UUID, Home> homes = new HashMap<>();
   public final Map<Long, UUID> reservations = new HashMap<>();
   public final Map<UUID, MinePlan> mines = new HashMap<>();
-  public final Map<UUID, BuildingProject> buildings = new HashMap<>();
+  // Runtime cache revision; saved projects remain in the existing NBT format.
+  public long buildingsRevision;
+  public final Map<UUID, BuildingProject> buildings = new HashMap<>() {
+    @Override public BuildingProject put(UUID key, BuildingProject value) {
+      buildingsRevision++;
+      return super.put(key, value);
+    }
+    @Override public BuildingProject remove(Object key) {
+      buildingsRevision++;
+      return super.remove(key);
+    }
+    @Override public void clear() { buildingsRevision++; super.clear(); }
+    @Override public void putAll(Map<? extends UUID, ? extends BuildingProject> values) {
+      buildingsRevision++;
+      super.putAll(values);
+    }
+  };
   public final Map<UUID, FarmPlan> farms = new HashMap<>();
   public final Map<UUID, LogisticsNetwork> logistics = new HashMap<>();
 
@@ -38,6 +54,7 @@ public class WorldData extends SavedData {
   }
 
   public final Set<Long> placedLogs = new HashSet<>(),
+      placedBlocks = new HashSet<>(),
       placedPlants = new HashSet<>(),
       naturalLogs = new HashSet<>();
   public int protectionRevision;
@@ -86,6 +103,7 @@ public class WorldData extends SavedData {
     for (Tag t : n.getList("Warehouses", 10)) {
       BuildingProject p = BuildingProject.load((CompoundTag) t);
       d.buildings.put(p.totem, p);
+      p.trees.restoreReservations(d);
     }
     for (Tag t : n.getList("Mines", 10)) {
       MinePlan mine = MinePlan.load((CompoundTag) t);
@@ -108,6 +126,7 @@ public class WorldData extends SavedData {
     // Standing-tree claims are leases rebuilt by resumed workers. World-owned timber persists its
     // own identity.
     for (long p : n.getLongArray("PlacedLogs")) d.placedLogs.add(p);
+    for (long p : n.getLongArray("PlacedBlocks")) d.placedBlocks.add(p);
     for (long p : n.getLongArray("PlacedPlants")) d.placedPlants.add(p);
     for (long p : n.getLongArray("NaturalLogs")) d.naturalLogs.add(p);
     return d;
@@ -164,6 +183,7 @@ public class WorldData extends SavedData {
         });
     n.put("Reservations", r);
     n.putLongArray("PlacedLogs", placedLogs.stream().mapToLong(Long::longValue).toArray());
+    n.putLongArray("PlacedBlocks", placedBlocks.stream().mapToLong(Long::longValue).toArray());
     n.putLongArray("PlacedPlants", placedPlants.stream().mapToLong(Long::longValue).toArray());
     n.putLongArray("NaturalLogs", naturalLogs.stream().mapToLong(Long::longValue).toArray());
     n.putInt("Version", 2);

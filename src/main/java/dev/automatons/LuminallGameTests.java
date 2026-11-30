@@ -44,13 +44,13 @@ public final class LuminallGameTests {
   public static void collector_exact_footprint_and_planted_producers(GameTestHelper h) {
     var origin = new BlockPos(8, 5, 8);
     var machine = machine(h, origin, true);
-    plant(h, origin.offset(-1, 0, -1), Blocks.DANDELION);
-    plant(h, origin.offset(2, 0, 2), Blocks.POPPY);
-    plant(h, origin.offset(3, 0, 0), Blocks.ALLIUM);
+    plant(h, origin.offset(-4, 0, -4), Blocks.DANDELION);
+    plant(h, origin.offset(4, 0, 4), Blocks.POPPY);
+    plant(h, origin.offset(5, 0, 0), Blocks.ALLIUM);
     plant(h, origin.offset(0, 5, 0), Blocks.POPPY);
     LuminaHarvest.markPlaced(
         h.getLevel(),
-        h.absolutePos(origin.offset(-1, 0, -1)),
+        h.absolutePos(origin.offset(-4, 0, -4)),
         Blocks.DANDELION.defaultBlockState());
     LuminaCollection.collect(h.getLevel(), List.of(machine), 0);
     LuminaCollection.collect(h.getLevel(), List.of(machine), 1);
@@ -59,10 +59,10 @@ public final class LuminallGameTests {
         "Scan included outside boundary or excluded planted flower");
     var box = LuminaCollection.bounds(machine.getBlockPos(), 4);
     h.assertTrue(
-        box.getXsize() == 4 && box.getZsize() == 4 && box.getYsize() == 9,
+        box.getXsize() == 9 && box.getZsize() == 9 && box.getYsize() == 9,
         "Wrong displayed footprint");
-    for (int x = -3; x <= 4; x++)
-      for (int z = -3; z <= 4; z++)
+    for (int x = -5; x <= 5; x++)
+      for (int z = -5; z <= 5; z++)
         for (int y = -5; y <= 5; y++) {
           var p = machine.getBlockPos().offset(x, y, z);
           h.assertTrue(
@@ -71,7 +71,7 @@ public final class LuminallGameTests {
               "Display differs from scan");
         }
     h.assertTrue(
-        h.getBlockState(origin.offset(-1, 0, -1)).is(Blocks.DANDELION),
+        h.getBlockState(origin.offset(-4, 0, -4)).is(Blocks.DANDELION),
         "Collection consumed plant");
     h.succeed();
   }
@@ -135,7 +135,7 @@ public final class LuminallGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)
-  public static void bottles_partial_filling_retrieval_persistence_and_break(GameTestHelper h) {
+  public static void bottles_whole_filling_retrieval_persistence_and_break(GameTestHelper h) {
     var m = machine(h, new BlockPos(8, 1, 8), true);
     var p = player(h, m.getBlockPos().south());
     var hit =
@@ -146,21 +146,21 @@ public final class LuminallGameTests {
     for (int i = 0; i < 20; i++) m.fillBottle();
     h.assertTrue(
         p.getMainHandItem().getCount() == 1
-            && LuminallBottle.amount(m.bottle) == 100
-            && m.tank.getFluidAmount() == 300,
+            && LuminallBottle.amount(m.bottle) == 250
+            && m.tank.getFluidAmount() == 150,
         "Bottle placement/fill accounting");
     p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     m.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
     h.assertTrue(
-        LuminallBottle.amount(p.getMainHandItem()) == 100 && m.bottle.isEmpty(),
-        "Partial retrieval loses fluid");
+        LuminallBottle.amount(p.getMainHandItem()) == 250 && m.bottle.isEmpty(),
+        "Whole bottle retrieval loses fluid");
     m.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
     var saved = m.saveWithoutMetadata();
     var restored = new Reservoir(m.getBlockPos(), m.getBlockState());
     restored.load(saved);
     h.assertTrue(
-        restored.tank.getFluidAmount() == 300 && LuminallBottle.amount(restored.bottle) == 100,
-        "Reload loses reservoir or partial bottle");
+        restored.tank.getFluidAmount() == 150 && LuminallBottle.amount(restored.bottle) == 250,
+        "Reload loses reservoir or bottle");
     h.getLevel().destroyBlock(m.getBlockPos(), true);
     var drops =
         h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(m.getBlockPos()).inflate(1));
@@ -169,7 +169,7 @@ public final class LuminallGameTests {
     var data = BlockItem.getBlockEntityData(packed.get(0).getItem());
     restored.load(data);
     h.assertTrue(
-        restored.tank.getFluidAmount() == 300 && LuminallBottle.amount(restored.bottle) == 100,
+        restored.tank.getFluidAmount() == 150 && LuminallBottle.amount(restored.bottle) == 250,
         "Break lost fluid or bottle");
     h.succeed();
   }
@@ -187,19 +187,6 @@ public final class LuminallGameTests {
     h.assertTrue(
         result.is(Items.GLASS_BOTTLE) && Lumina.balance(p) == Balance.BOTTLE_LUMINA.get(),
         "Drink reward/empty bottle mismatch");
-    var partial = LuminallBottle.create(100);
-    p.setItemInHand(InteractionHand.MAIN_HAND, partial);
-    h.assertTrue(
-        partial.use(h.getLevel(), p, InteractionHand.MAIN_HAND).getResult().consumesAction(),
-        "Partial bottle cannot be drunk");
-    h.assertTrue(
-        partial.finishUsingItem(h.getLevel(), p).is(Items.GLASS_BOTTLE),
-        "Partial drink did not empty bottle");
-    h.assertTrue(
-        Lumina.thirds(p)
-            == Balance.BOTTLE_LUMINA.get() * 3
-                + 100 * Balance.BOTTLE_LUMINA.get() * 3 / Balance.BOTTLE_VOLUME.get(),
-        "Partial bottle reward not proportional");
     Lumina.add(p, Integer.MAX_VALUE);
     p.setItemInHand(InteractionHand.MAIN_HAND, full);
     h.assertTrue(
@@ -237,14 +224,10 @@ public final class LuminallGameTests {
     h.assertTrue(pipe.drain(80, FluidAction.EXECUTE).getAmount() == 80, "Pipe drain failed");
     m.bottle = new ItemStack(Items.GLASS_BOTTLE);
     for (int i = 0; i < 8; i++) m.fillBottle();
-    h.assertTrue(
-        LuminallBottle.amount(m.bottle) == 20 && pipe.drain(100, FluidAction.EXECUTE).isEmpty(),
-        "Competing extraction duplicated/lost fluid");
-    var bottleCap = FluidUtil.getFluidHandler(m.bottle).orElseThrow(IllegalStateException::new);
-    h.assertTrue(
-        bottleCap.drain(7, FluidAction.EXECUTE).getAmount() == 7
-            && LuminallBottle.amount(m.bottle) == 13,
-        "Bottle fluid capability accounting");
+    h.assertTrue(m.bottle.is(Items.GLASS_BOTTLE) && m.tank.getFluidAmount() == 20,
+        "Collector partly filled a bottle");
+    h.assertTrue(pipe.drain(100, FluidAction.EXECUTE).getAmount() == 20,
+        "Waiting bottle reserved or duplicated basin fluid");
     h.succeed();
   }
 

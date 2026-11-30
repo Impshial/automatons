@@ -23,6 +23,15 @@ public final class Storage {
   }
 
   public static int range(Station station) {
+    if (station.purpose == WorksitePurpose.BUILDER
+        && station.getLevel() instanceof ServerLevel level && station.project() != null) {
+      var bounds = station.project().bounds(level);
+      var anchor = station.getBlockPos();
+      // Include the designated entrance staging cells even when the door is at the scan edge.
+      return Math.max(station.workRange(), (int) Math.ceil(Math.max(
+          Math.max(Math.abs(bounds.minX-anchor.getX()), Math.abs(bounds.maxX-anchor.getX())),
+          Math.max(Math.abs(bounds.minZ-anchor.getZ()), Math.abs(bounds.maxZ-anchor.getZ())))) + 3);
+    }
     // The 96-block hunt area must not make every network chest into hunting-shed stock.
     return station.purpose == WorksitePurpose.HUNT ? 8 : station.workRange();
   }
@@ -42,6 +51,7 @@ public final class Storage {
 
   public static IItemHandler handler(ServerLevel l, BlockPos p, Station station) {
     if (!inRange(station, p)) return null;
+    if (station.purpose == WorksitePurpose.BUILDER && !builderChest(l, station, p)) return null;
     BuildingProject warehouse = WorldData.get(l).buildings.get(station.identity);
     if (warehouse != null
         && warehouse.ready
@@ -61,10 +71,54 @@ public final class Storage {
     return be == null ? null : be.getCapability(ForgeCapabilities.ITEM_HANDLER).orElse(null);
   }
 
+  /** A work radius is not permission to use the player's neighboring base chests. */
+  public static boolean builderChest(ServerLevel level, Station station, BlockPos pos) {
+    BuildingProject project = station.project();
+    if (project == null || !Objects.equals(project.owner, station.owner)) return false;
+    if (!builderCell(level, project, pos)) return false;
+    if (!level.hasChunkAt(pos)) return false;
+    var state = level.getBlockState(pos);
+    if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+      BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
+      return level.hasChunkAt(other) && builderCell(level, project, other);
+    }
+    return true;
+  }
+
+  private static boolean builderCell(ServerLevel level, BuildingProject project, BlockPos pos) {
+    if (project.ready) return project.bounds(level).contains(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+    // The first shed needs external stock before it has storage. Use only its small entrance
+    // staging area, never every chest inside the tree/work scan radius.
+    BlockPos delta = pos.subtract(project.entrance(level));
+    int forward = delta.getX() * project.front.getStepX() + delta.getZ() * project.front.getStepZ();
+    int side = delta.getX() * project.front.getStepZ() - delta.getZ() * project.front.getStepX();
+    return forward >= 1 && forward <= 3 && Math.abs(side) <= 1 && Math.abs(delta.getY()) <= 1;
+  }
+
   public static boolean accepts(IItemHandler h, ItemStack stack) {
     for (int i = 0; i < h.getSlots(); i++)
       if (h.insertItem(i, stack, true).getCount() < stack.getCount()) return true;
     return false;
+  }
+
+  /** Courier access comes from a building's storage cells, never its nearby-chest scan. */
+  public static boolean logisticsChest(ServerLevel level, Station station, BlockPos pos) {
+    if (pos == null || !level.hasChunkAt(pos)) return false;
+    BuildingProject project = station.project();
+    if (project == null || !Objects.equals(project.owner, station.owner)) return false;
+    if (pos.equals(project.supplies.chest)) return project.supplies.handler(level) != null;
+    if (station.mine != null && station.mine.depotCell(pos))
+      return depotHandler(level, pos, station.mine) != null;
+    if (station.purpose == WorksitePurpose.BUILDER && !project.ready)
+      return builderChest(level, station, pos);
+    if (!project.ready || !project.chests(level).contains(pos)) return false;
+    var state = level.getBlockState(pos);
+    if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+      BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
+      // A personal chest attached to a worksite chest is not part of the worksite inventory.
+      if (!level.hasChunkAt(other) || !project.chests(level).contains(other)) return false;
+    }
+    return isChest(level, pos);
   }
 
   /** Only this mine's four placed chest cells bypass the Totem surface range. */
@@ -99,6 +153,7 @@ public final class Storage {
                     .thenComparingLong(BlockPos::asLong))
             .toList()) {
       if ((s.flags(p) & (supply ? 2 : 1)) == 0) continue;
+      if (w.excavator() && !w.mining.localQuarryStock(s, p)) continue;
       IItemHandler h = handler(l, p, s);
       if (h == null) continue;
       boolean relevant = false;

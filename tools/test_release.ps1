@@ -1,4 +1,4 @@
-param([switch]$Worksites, [switch]$Forestry, [switch]$Machine, [switch]$Mining, [switch]$Expansion, [switch]$Online)
+param([switch]$Worksites, [switch]$Forestry, [switch]$Machine, [switch]$Mining, [switch]$Expansion, [switch]$Courtyard, [switch]$Shelter, [switch]$Online)
 # Preserve the preceding test world because GameTest does not remove all out-of-template entities.
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -25,5 +25,7 @@ if ($Forestry) { $gradleArguments += '-PforestryTests' }
 if ($Machine) { $gradleArguments += '-PmachineTests' }
 if ($Mining) { $gradleArguments += '-PminingTests' }
 if ($Expansion) { $gradleArguments += '-PexpansionTests' }
+if ($Courtyard) { $gradleArguments += '-PcourtyardTests' }
+if ($Shelter) { $gradleArguments += '-PshelterTests' }
 & .\gradlew.bat @gradleArguments build runGameTestServer
 exit $LASTEXITCODE

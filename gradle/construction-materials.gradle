@@ -1,0 +1,42 @@
+// Keep courier protection in sync with every packaged schematic, including legacy layouts.
+tasks.register('constructionMaterials') {
+    def blueprints = fileTree('src/main/resources/data/automatons/buildings') { include '*.json' }
+    def table = file('src/main/resources/data/automatons/construction_materials.json')
+    def csv = file('docs/CONSTRUCTION_MATERIALS.csv')
+    inputs.files(blueprints)
+    outputs.files(table, csv)
+    doLast {
+        def sources = new TreeMap<String, Set<String>>()
+        def names = []
+        def substitutes = ['minecraft:grass_block':'minecraft:dirt', 'minecraft:dirt_path':'minecraft:dirt',
+            'minecraft:farmland':'minecraft:dirt', 'minecraft:wall_torch':'minecraft:torch',
+            'minecraft:water':'minecraft:water_bucket']
+        blueprints.files.sort { it.name }.each { blueprint ->
+            def name = blueprint.name.replaceFirst(/\.json$/, '')
+            names.add(name)
+            def data = new groovy.json.JsonSlurper().parse(blueprint)
+            def add = { String item ->
+                if (!sources.containsKey(item)) sources.put(item, new TreeSet<String>())
+                sources.get(item).add(name)
+            }
+            data.blocks.each { block ->
+                String state = block.state
+                String id = state.split(/\[/)[0]
+                if (!(id in ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'automatons:totem'])
+                    && !(id.endsWith('_door') && state.contains('half=upper'))
+                    && !(id == 'minecraft:water' && state.contains('level=') && !state.contains('level=0'))) {
+                    add(substitutes.get(id, id.replace('_wall_banner', '_banner')))
+                }
+            }
+            (data.frames ?: []).each { frame -> add('minecraft:item_frame'); add(frame.item as String) }
+            if (data.armor_stands) add('minecraft:armor_stand')
+        }
+        table.parentFile.mkdirs()
+        table.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(
+            [blueprints:names, items:sources.keySet()])) + '\n', 'UTF-8')
+        csv.setText('Item,Blueprints\n' + sources.collect { id, layouts ->
+            id + ',' + layouts.join(';')
+        }.join('\n') + '\n', 'UTF-8')
+    }
+}
+tasks.named('processResources').configure { dependsOn 'constructionMaterials' }

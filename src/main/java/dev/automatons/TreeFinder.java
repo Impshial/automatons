@@ -45,7 +45,11 @@ public final class TreeFinder {
     }
   }
 
-  public record Result(Tree tree, String reason) {}
+  public record Result(Tree tree, String reason, BlockPos blocker) {
+    public Result(Tree tree, String reason) {
+      this(tree, reason, null);
+    }
+  }
 
   public record Landing(
       List<BlockPos> targets, Set<BlockPos> sweep, Direction direction, boolean segmented) {
@@ -72,7 +76,19 @@ public final class TreeFinder {
 
   public static boolean isRoot(ServerLevel l, BlockPos p) {
     if (!l.hasChunkAt(p) || !supported(l.getBlockState(p))) return false;
+    BlockState baseState = l.getBlockState(p);
+    // Sideways logs left by a completed fall are harvested individually, even under a canopy.
+    if (baseState.hasProperty(RotatedPillarBlock.AXIS)
+        && baseState.getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Y) return false;
     if (soil(l.getBlockState(p.below()))) return true;
+    // A standing crown can survive a missing first/second log. Keep it a whole-tree job.
+    for (int down = 1; down <= Balance.LUMBER_SCAN_HEIGHT; down++) {
+      BlockPos below = p.below(down);
+      if (!l.hasChunkAt(below)) return false;
+      BlockState state = l.getBlockState(below);
+      if (soil(state)) return true;
+      if (!state.isAir() && !state.canBeReplaced()) break;
+    }
     if (!mangrove(l.getBlockState(p)) || !l.getBlockState(p.below()).is(Blocks.MANGROVE_ROOTS))
       return false;
     ArrayDeque<BlockPos> pending = new ArrayDeque<>();
@@ -100,9 +116,10 @@ public final class TreeFinder {
   }
 
   public static boolean rootWithin(Station s, Tree t) {
+    if (s != null && TownPaths.approvedTree(s, t.root())) return true;
     return Math.abs(t.centerX() - s.getBlockPos().getX() - .5) <= s.workRange()
         && Math.abs(t.centerZ() - s.getBlockPos().getZ() - .5) <= s.workRange()
-        && Math.abs(t.root().getY() - s.getBlockPos().getY()) <= Balance.ROOT_HEIGHT.get();
+        && Math.abs(t.root().getY() - s.getBlockPos().getY()) <= Balance.LUMBER_SCAN_HEIGHT;
   }
 
   private static boolean workFootprint(Station s, Tree t, BlockPos p) {
@@ -120,7 +137,8 @@ public final class TreeFinder {
   /** Natural trees retain felling; other in-range logs are ordinary one-block jobs. */
   public static Result work(ServerLevel l, BlockPos at, Station station) {
     if (Timber.reserves(l, at, null)) return new Result(null, "Fallen logs already assigned");
-    if (WorldData.get(l).buildingProtected(l, at)) return new Result(null, "Worksite structure");
+    if (WorldData.get(l).buildingProtected(l, at)
+        || WorldData.get(l).placedLogs.contains(at.asLong())) return new Result(null, "Protected building log");
     if (!l.getBlockState(at).is(BlockTags.LOGS)) return new Result(null, "Not a log");
     ArrayDeque<BlockPos> queue = new ArrayDeque<>();
     Set<BlockPos> seen = new HashSet<>();
@@ -132,12 +150,19 @@ public final class TreeFinder {
         Result natural = inspect(l, p, station);
         if (natural.tree != null && natural.tree.logs.contains(at)) return natural;
       }
-      for (Direction d : Direction.values()) {
-        BlockPos q = p.relative(d);
-        if (Math.abs(q.getX() - at.getX()) <= 12
-            && Math.abs(q.getZ() - at.getZ()) <= 12
-            && Math.abs(q.getY() - at.getY()) <= 48) queue.add(q);
-      }
+      // Use the same corner-connected wood as inspect(). Dark-oak and acacia branches
+      // can join the trunk diagonally; discovering one first must still select its tree.
+      for (int dx = -1; dx <= 1; dx++)
+        for (int dy = -1; dy <= 1; dy++)
+          for (int dz = -1; dz <= 1; dz++) {
+            BlockPos q = p.offset(dx, dy, dz);
+            if ((dx != 0 || dy != 0 || dz != 0)
+                && Math.abs(q.getX() - at.getX()) <= 12
+                && Math.abs(q.getZ() - at.getZ()) <= 12
+                && Math.abs(q.getY() - at.getY()) <= 48
+                && l.hasChunkAt(q)
+                && l.getBlockState(q).is(BlockTags.LOGS)) queue.add(q);
+          }
     }
     Tree single = new Tree(at.immutable(), List.of(at.immutable()), List.of(), 1);
     return rootWithin(station, single)
@@ -156,6 +181,16 @@ public final class TreeFinder {
     return true;
   }
 
+  /** Leave the lower trunk in the world and pivot the remaining section above its stump. */
+  public static Tree fallingSection(Tree tree, BlockPos cut) {
+    if (cut == null || !tree.logs().contains(cut)) return tree;
+    int height = cut.getY() - tree.root().getY();
+    if (height <= 0 || height > 2) return tree;
+    return new Tree(tree.root().above(height),
+        tree.logs().stream().filter(p -> p.getY() >= cut.getY()).toList(),
+        tree.leaves().stream().filter(p -> p.getY() >= cut.getY()).toList(), tree.baseCount());
+  }
+
   public static Result atTrunkCut(ServerLevel level, BlockPos cut, Station station) {
     for (int depth = 0; depth <= 2; depth++) {
       BlockPos base = cut.below(depth);
@@ -167,6 +202,12 @@ public final class TreeFinder {
   }
 
   public static Result inspect(ServerLevel l, BlockPos candidate, Station station) {
+    return inspect(l, candidate, station, null);
+  }
+
+  /** Construction may inspect its own unfinished cells, never a matching built structure. */
+  public static Result inspect(
+      ServerLevel l, BlockPos candidate, Station station, BuildingProject construction) {
     BlockPos root = candidate.immutable();
     if (!isRoot(l, root)) return new Result(null, "Not a rooted tree");
     var definition = TreeSpecies.forLog(l.getBlockState(root).getBlock());
@@ -181,18 +222,24 @@ public final class TreeFinder {
     while (!pending.isEmpty()) {
       BlockPos pos = pending.removeFirst();
       if (logs.contains(pos)) continue;
-      if (!l.hasChunkAt(pos)) return new Result(null, "Tree crosses unloaded chunks");
+      if (!l.hasChunkAt(pos)) return new Result(null, "Tree crosses unloaded chunks", pos);
       if (!definition.logs().contains(l.getBlockState(pos).getBlock())) continue;
       if (pos.getY() < root.getY() - (mangrove ? 3 : 0)
           || pos.getY() > root.getY() + definition.height()
           || Math.abs(pos.getX() - root.getX()) > definition.spread()
           || Math.abs(pos.getZ() - root.getZ()) > definition.spread()
           || logs.size() >= definition.maximumLogs())
-        return new Result(null, "Connected wood exceeds species bounds");
+        return new Result(null, "Connected wood exceeds species bounds", pos);
       if (data.placedLogs.contains(pos.asLong()))
-        return new Result(null, "Player-placed structural wood");
-      if (data.buildingProtected(l, pos)) return new Result(null, "Worksite structure");
-      if (station != null && data.protectedAt(pos)) return new Result(null, "Protected tree");
+        return new Result(null, "Player-placed structural wood", pos);
+      if (data.buildings.values().stream()
+          .anyMatch(
+              p ->
+                  p.approved
+                      && p.structure(l, pos)
+                      && (p != construction || p.preserveDuringClearing(l, pos))))
+        return new Result(null, "Worksite structure", pos);
+      if (station != null && data.protectedAt(pos)) return new Result(null, "Protected tree", pos);
       if (isRoot(l, pos)) roots.add(pos);
       logs.add(pos.immutable());
       for (int x = -1; x <= 1; x++)
@@ -200,7 +247,7 @@ public final class TreeFinder {
           for (int z = -1; z <= 1; z++)
             if (x != 0 || y != 0 || z != 0) pending.add(pos.offset(x, y, z));
       for (BlockPos q : BlockPos.betweenClosed(pos.offset(-2, -1, -2), pos.offset(2, 2, 2))) {
-        if (!l.hasChunkAt(q)) return new Result(null, "Canopy crosses unloaded chunks");
+        if (!l.hasChunkAt(q)) return new Result(null, "Canopy crosses unloaded chunks", q);
         BlockState state = l.getBlockState(q);
         if (definition.leaves().contains(state.getBlock())
             && state.hasProperty(LeavesBlock.PERSISTENT)
@@ -242,7 +289,7 @@ public final class TreeFinder {
         for (Direction direction : Direction.values()) {
           BlockPos at = from.relative(direction);
           if (!visited.add(at)) continue;
-          if (!l.hasChunkAt(at)) return new Result(null, "Canopy crosses unloaded chunks");
+          if (!l.hasChunkAt(at)) return new Result(null, "Canopy crosses unloaded chunks", at);
           BlockState state = l.getBlockState(at);
           if (definition.leaves().contains(state.getBlock())
               && !state.getValue(LeavesBlock.PERSISTENT)
@@ -692,6 +739,8 @@ public final class TreeFinder {
     if (loose(tree))
       return l.hasChunkAt(tree.root)
           && l.getBlockState(tree.root).is(BlockTags.LOGS)
+          && !WorldData.get(l).placedLogs.contains(tree.root.asLong())
+          && !WorldData.get(l).buildingProtected(l, tree.root)
           && rootWithin(s, tree)
           && Permissions.allowed(l, tree.root, owner, Permissions.Action.CUT);
     if (!isRoot(l, tree.root) || !rootWithin(s, tree)) return false;

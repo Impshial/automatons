@@ -10,10 +10,14 @@ public final class WorkerJob {
       FARMINGTON = 5,
       OPERATORTON = 6,
       HUNTERTON = 7, CRAFTERTON = 8, FISHERTON = 9, RANCHERTON = 10,
-      QUARRYTON = 11, LUMINARITON = 12, GUARDINGTON = 13;
+      QUARRYTON = 11, LUMINARITON = 12, GUARDINGTON = 13, LANDSCAPER = 14;
 
   public static int valid(int id) {
-    return id >= 0 && id <= 13 ? id : 0;
+    return id >= 0 && id <= 14 ? id : 0;
+  }
+
+  public static boolean hasWorkRange(int id) {
+    return valid(id) != UNASSIGNED && id != HUNTERTON && id != OPERATORTON && id != GUARDINGTON;
   }
 
   public static String name(int id) {
@@ -29,7 +33,8 @@ public final class WorkerJob {
       case 9 -> "Fisherton";
       case 10 -> "Rancherton";
       case 11 -> "Quarryton";
-      case 12 -> "Luminariton";
+      case 12 -> "Wizard";
+      case 14 -> "Landscaper";
       case 13 -> "Guardington";
       default -> "Unassigned";
     };

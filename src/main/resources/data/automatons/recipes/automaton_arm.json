@@ -1,8 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "L",
-    "I"
+    "L L",
+    "I I"
   ],
   "key": {
     "L": {
@@ -13,6 +13,7 @@
     }
   },
   "result": {
-    "item": "automatons:automaton_arm"
+    "item": "automatons:automaton_arm",
+    "count": 2
   }
 }

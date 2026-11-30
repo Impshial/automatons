@@ -40,6 +40,8 @@ public final class WorkerEnergy {
     if (!worker.level().isClientSide) {
       player.setItemInHand(hand, new ItemStack(Items.GLASS_BOTTLE));
       worker.operating(worker.operating() + 125_000);
+      if (player instanceof net.minecraft.server.level.ServerPlayer server
+          && player.getUUID().equals(worker.owner)) TownAdvancements.award(server, "recharge");
       worker.state("Recharged");
     }
     return true;
@@ -56,7 +58,11 @@ public final class WorkerEnergy {
       }
       worker.cargo.setStackInSlot(i, new ItemStack(Items.GLASS_BOTTLE));
       if (service) worker.serviceReserve(worker.serviceReserve() + 125_000);
-      else worker.operating(worker.operating() + 125_000);
+      else {
+        int before = worker.operating();
+        worker.operating(before + 125_000);
+        if (worker.operating() > before) TownAdvancements.award(worker, "recharge");
+      }
       drinkTicks = 0;
       worker.showActionItem(Items.AIR);
       return true;
@@ -65,12 +71,15 @@ public final class WorkerEnergy {
     return false;
   }
 
-  /** Returns true while work must remain suspended. */
-  public boolean tick() {
+  public void passiveTick() {
     if (++elapsed >= 1200) {
       elapsed = 0;
       worker.operating(worker.operating() - 1000);
     }
+  }
+
+  /** Returns true while work must remain suspended. Passive accounting is separate from decisions. */
+  public boolean tick() {
     if (worker.operating() > LOW) return false;
     worker.clearChop();
     worker.hunting.release();
@@ -91,6 +100,10 @@ public final class WorkerEnergy {
       worker.state("Powered down — needs a full Luminall bottle");
       return true;
     }
+    if (worker.threats.tick()) {
+      if (worker.threats.stayingInside()) drink(false);
+      return true;
+    }
     if (worker.mining.returnToSurface()) return true;
     Station site = worker.isGuard() ? worker.guarding.rechargePoint() : worker.station();
     if (site == null && worker.home != null && worker.level().hasChunkAt(worker.home)
@@ -103,7 +116,7 @@ public final class WorkerEnergy {
     }
     for (int slot = 0; slot < worker.cargo.getSlots(); slot++) {
       if (!fullBottle(worker.cargo.getStackInSlot(slot))) continue;
-      if (worker.travelTo(site.getBlockPos(), "Returning for recharge", "Recharging")) drink(false);
+      if (worker.isGuard() || worker.travelTo(site.getBlockPos(), "Returning for recharge", "Recharging")) drink(false);
       return true;
     }
     if (retry > worker.tickCount) {
@@ -111,6 +124,8 @@ public final class WorkerEnergy {
       return true;
     }
     for (var pos : site.chests) {
+      if (worker.job() == WorkerJob.RUNNERTON
+          && !Storage.logisticsChest((ServerLevel) worker.level(), site, pos)) continue;
       var stock = Storage.handler((ServerLevel) worker.level(), pos, site);
       if (stock == null || (site.flags(pos) & 2) == 0) continue;
       for (int slot = 0; slot < stock.getSlots(); slot++) {
@@ -120,6 +135,35 @@ public final class WorkerEnergy {
           BuildingProject.move(stock, slot, worker.cargo, 1);
         return true;
       }
+    }
+    if (worker.job() == WorkerJob.RUNNERTON) {
+      // If its own reserve is empty, a courier may fetch a replacement only from the Wizard.
+      var level = (ServerLevel) worker.level();
+      var network = LogisticsNetwork.get(worker);
+      network.refresh(level);
+      for (var report : network.reports.values()) {
+        if (!report.loaded || !report.supply) continue;
+        for (ItemStack item : report.contents) {
+          if (!fullBottle(item) || network.availableForCrafting(level, report, item) <= 0
+              || !Storage.accepts(worker.cargo, item)) continue;
+          var pos = network.position(level, report.endpoint);
+          if (pos == null || !worker.canReach(pos)) continue;
+          if (worker.travelTo(pos, "Returning to Wizard for Luminall", "Collecting Luminall")) {
+            var stock = network.handler(level, report.endpoint, item);
+            if (stock == null) continue;
+            for (int slot = 0; slot < stock.getSlots(); slot++)
+              if (fullBottle(stock.getStackInSlot(slot))) {
+                BuildingProject.move(stock, slot, worker.cargo, 1);
+                network.changed(level);
+                break;
+              }
+          }
+          return true;
+        }
+      }
+      retry = worker.tickCount + 40;
+      worker.state("Low charge — waiting for Wizard Luminall");
+      return true;
     }
     if (worker.travelTo(site.getBlockPos(), "Returning for recharge", "Waiting for Luminall")) retry = worker.tickCount + 40;
     return true;

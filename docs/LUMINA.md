@@ -27,7 +27,7 @@ The old `magica_core` / `empty_magica_core` / `magica_orb` registry IDs, reward 
 
 New eligible Overworld chunks use separate stone and deepslate features, each with eight attempts and configured vein size 8. Stone uses triangular Y -32..64 with peak 16; deepslate uses -64..0 with peak -32. Each replaces only its matching rock type. Size is not a guaranteed cluster count. Existing terrain is never refilled.
 
-Automatons registers no commands. The former retrogen scheduler and recovery command are removed; pending jobs cannot resume automatically, acquire tickets or modify terrain. Completed and pending save records are retained, including unknown fields, without executing them. The legacy exclusion config is inert and cannot enable a job.
+The former one-pass retrogen scheduler and recovery command remain retired; their completed and pending save records are retained without executing them. The legacy exclusion config is inert. Version 0.14.6 adds separate, operator-only `/automatons kit` and `/automatons oreregen` testing commands. The new ore sweep covers all already-generated Overworld chunks, can be repeated, preserves per-chunk progress, and pauses on reload until explicitly resumed. It does not revive legacy jobs. See the handbook's **Testing Commands** page.
 
 JER 1.4.0.247 is optional client integration. Its separate stone and deepslate entries use deterministic candidate-placement estimates from the bundled feature JSON and actual cluster algorithm. It is explicitly not a measured-world histogram. JER loads this registration before a world is available and its public API does not synchronize remote worldgen overrides; the handbook explains that data packs can differ. Actual drops remain in loot tables.
 

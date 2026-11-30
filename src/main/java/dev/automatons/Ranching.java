@@ -221,6 +221,7 @@ public final class Ranching {
     AnimalTasks.claim(cow, worker, "Milk");
     worker.cargo.deserializeNBT(after.serializeNBT());
     AnimalTasks.milked(cow);
+    TownAdvancements.award(worker, "rancher");
     AnimalTasks.release(cow, worker.getUUID());
     worker.playSound(SoundEvents.COW_MILK, 1, 1);
     return true;
@@ -357,7 +358,7 @@ public final class Ranching {
             e -> e.getItem().is(Items.EGG) && worker.canCollectDrop(e))) {
       if (!Storage.accepts(worker.cargo, egg.getItem())) break;
       if (go(layout, egg.blockPosition(), "Collecting eggs", true) && worker.distanceToSqr(egg) < 4)
-        worker.pickupDrop(egg);
+        if (worker.pickupDrop(egg)) TownAdvancements.award(worker, "rancher");
       return;
     }
     for (Animal target :
@@ -377,10 +378,13 @@ public final class Ranching {
         if (go(layout, target.blockPosition(), "Shearing sheep", true)
             && worker.distanceToSqr(target) <= 9) {
           var drops = sheep.onSheared(null, worker.activeTool(), level, sheep.blockPosition(), 0);
+          boolean collectedWool = false;
           for (ItemStack drop : drops) {
             var rest = Inventories.insert(worker.cargo, drop, false);
+            collectedWool |= rest.getCount() < drop.getCount();
             if (!rest.isEmpty()) sheep.spawnAtLocation(rest);
           }
+          if (collectedWool) TownAdvancements.award(worker, "rancher");
           worker.wear(1);
           worker.swing(InteractionHand.MAIN_HAND);
           release();
@@ -527,7 +531,7 @@ public final class Ranching {
         && level
             .getEntitiesOfClass(
                 net.minecraft.world.entity.LivingEntity.class, new AABB(doorPos).inflate(.3))
-            .isEmpty()) block.setOpen(null, level, door, doorPos, false);
+            .isEmpty()) worker.doors.closeWhenClear(doorPos);
     if (worker.cargo.getSlots()
             - java.util.stream.IntStream.range(0, worker.cargo.getSlots())
                 .filter(i -> !worker.cargo.getStackInSlot(i).isEmpty())

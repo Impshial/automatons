@@ -1,0 +1,913 @@
+{
+  "version": 1,
+  "colors": {
+    "cream": "e5d6b3",
+    "tan": "c6a571",
+    "pink": "db91af",
+    "rose": "ad596d",
+    "blue": "79a2c7",
+    "indigo": "5d668f",
+    "denim": "648fa7",
+    "brown": "956d4d",
+    "forest": "628269",
+    "sage": "99ad82",
+    "burgundy": "984d61",
+    "ochre": "d2ac56",
+    "slate": "838d99",
+    "charcoal": "5f626b",
+    "violet": "9b7abb",
+    "teal": "619e9b",
+    "rust": "bc7756"
+  },
+  "professions": [
+    {
+      "job": 1,
+      "id": "lumberton",
+      "garments": [
+        {
+          "id": "shirt",
+          "parts": [
+            "lumber_shirt",
+            "lumber_sleeve_r",
+            "lumber_sleeve_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "burgundy"
+        },
+        {
+          "id": "cap",
+          "parts": [
+            "lumber_cap",
+            "lumber_peak"
+          ],
+          "colors": [
+            "tan",
+            "cream",
+            "pink",
+            "blue",
+            "sage",
+            "ochre"
+          ],
+          "default": "sage"
+        },
+        {
+          "id": "suspenders",
+          "parts": [
+            "lumber_suspend_r",
+            "lumber_suspend_l",
+            "lumber_belt"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 2,
+      "id": "minington",
+      "garments": [
+        {
+          "id": "helmet",
+          "parts": [
+            "miner_helmet",
+            "miner_brim"
+          ],
+          "colors": [
+            "ochre",
+            "blue",
+            "rust",
+            "cream",
+            "forest"
+          ],
+          "default": "ochre"
+        },
+        {
+          "id": "shirt",
+          "parts": [
+            "miner_shirt",
+            "miner_sleeve_r",
+            "miner_sleeve_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "coveralls",
+          "parts": [
+            "miner_apron",
+            "miner_trouser_r",
+            "miner_trouser_l",
+            "miner_strap_r",
+            "miner_strap_l"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 3,
+      "id": "runnerton",
+      "garments": [
+        {
+          "id": "cap",
+          "parts": [
+            "runner_cap",
+            "runner_peak"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "backpack",
+          "parts": [
+            "backpack"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "straps",
+          "parts": [
+            "strap_right",
+            "strap_left",
+            "strap_top_right",
+            "strap_top_left",
+            "strap_cross"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 4,
+      "id": "buildington",
+      "garments": [
+        {
+          "id": "apron",
+          "parts": [
+            "builder_apron",
+            "builder_pouch"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "belt",
+          "parts": [
+            "builder_belt"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 5,
+      "id": "farmington",
+      "garments": [
+        {
+          "id": "hat",
+          "parts": [
+            "farmer_brim",
+            "farmer_crown"
+          ],
+          "colors": [
+            "tan",
+            "cream",
+            "pink",
+            "blue",
+            "sage",
+            "ochre"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "shirt",
+          "parts": [
+            "farmer_shirt",
+            "farmer_sleeve_r",
+            "farmer_sleeve_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "overalls",
+          "parts": [
+            "farmer_overalls",
+            "farmer_patch",
+            "farmer_trouser_r",
+            "farmer_trouser_l",
+            "farmer_strap_r",
+            "farmer_strap_l"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 6,
+      "id": "operatorton",
+      "garments": [
+        {
+          "id": "band",
+          "parts": [
+            "operator_band"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "gloves",
+          "parts": [
+            "operator_glove_r",
+            "operator_glove_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 7,
+      "id": "hunterton",
+      "garments": [
+        {
+          "id": "shirt",
+          "parts": [
+            "hunter_shirt",
+            "hunter_sleeve_r",
+            "hunter_sleeve_l"
+          ],
+          "colors": [
+            "forest",
+            "sage",
+            "brown",
+            "slate"
+          ],
+          "default": "forest"
+        },
+        {
+          "id": "cap",
+          "parts": [
+            "hunter_cap",
+            "hunter_peak"
+          ],
+          "colors": [
+            "forest",
+            "sage",
+            "brown",
+            "slate"
+          ],
+          "default": "forest"
+        },
+        {
+          "id": "quiver",
+          "parts": [
+            "hunter_quiver"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 8,
+      "id": "crafterton",
+      "garments": [
+        {
+          "id": "apron",
+          "parts": [
+            "crafter_apron",
+            "crafter_pocket"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "band",
+          "parts": [
+            "crafter_band"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "gloves",
+          "parts": [
+            "crafter_glove_r",
+            "crafter_glove_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 9,
+      "id": "fisherton",
+      "garments": [
+        {
+          "id": "hat",
+          "parts": [
+            "fisher_brim",
+            "fisher_hat"
+          ],
+          "colors": [
+            "tan",
+            "cream",
+            "pink",
+            "blue",
+            "sage",
+            "ochre"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "shirt",
+          "parts": [
+            "fisher_shirt",
+            "fisher_sleeve_r",
+            "fisher_sleeve_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "waders",
+          "parts": [
+            "fisher_waders",
+            "fisher_wader_r",
+            "fisher_wader_l",
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        }
+      ]
+    },
+    {
+      "job": 10,
+      "id": "rancherton",
+      "garments": [
+        {
+          "id": "hat",
+          "parts": [
+            "ranch_brim",
+            "ranch_crown"
+          ],
+          "colors": [
+            "tan",
+            "cream",
+            "pink",
+            "blue",
+            "sage",
+            "ochre"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "band",
+          "parts": [
+            "ranch_band"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "gloves",
+          "parts": [
+            "ranch_glove_r",
+            "ranch_glove_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 11,
+      "id": "quarryton",
+      "garments": [
+        {
+          "id": "helmet",
+          "parts": [
+            "quarry_helmet",
+            "quarry_brim"
+          ],
+          "colors": [
+            "ochre",
+            "blue",
+            "rust",
+            "cream",
+            "forest"
+          ],
+          "default": "rust"
+        },
+        {
+          "id": "apron",
+          "parts": [
+            "quarry_apron"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "band",
+          "parts": [
+            "quarry_band"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 12,
+      "id": "luminariton",
+      "garments": [
+        {
+          "id": "hat",
+          "parts": [
+            "mage_brim",
+            "mage_hat_0",
+            "mage_hat_1",
+            "mage_hat_2",
+            "mage_hat_3"
+          ],
+          "colors": [
+            "violet",
+            "indigo",
+            "burgundy",
+            "teal"
+          ],
+          "default": "violet"
+        },
+        {
+          "id": "robe",
+          "parts": [
+            "mage_robe",
+            "mage_skirt_r",
+            "mage_skirt_l",
+            "mage_sleeve_r",
+            "mage_sleeve_l"
+          ],
+          "colors": [
+            "violet",
+            "indigo",
+            "burgundy",
+            "teal"
+          ],
+          "default": "violet"
+        },
+        {
+          "id": "trim",
+          "parts": [
+            "mage_trim",
+            "mage_hem_r",
+            "mage_hem_l"
+          ],
+          "colors": [
+            "ochre",
+            "cream",
+            "slate",
+            "pink"
+          ],
+          "default": "ochre"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    },
+    {
+      "job": 13,
+      "id": "guardington",
+      "garments": [
+        {
+          "id": "cloth",
+          "parts": [
+            "guard_tabard_front",
+            "guard_tabard_back"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "markings",
+          "parts": [
+            "guard_shoulder_right",
+            "guard_shoulder_left"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "trim",
+          "parts": [
+            "guard_helmet_top",
+            "guard_helmet_back",
+            "guard_helmet_r",
+            "guard_helmet_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        }
+      ]
+    },
+    {
+      "job": 14,
+      "id": "landscaper",
+      "garments": [
+        {
+          "id": "hat",
+          "parts": [
+            "gardener_hat",
+            "gardener_brim"
+          ],
+          "colors": [
+            "tan",
+            "cream",
+            "pink",
+            "blue",
+            "sage",
+            "ochre"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "shirt",
+          "parts": [
+            "gardener_shirt",
+            "gardener_sleeve_r",
+            "gardener_sleeve_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet"
+          ],
+          "default": "cream"
+        },
+        {
+          "id": "apron",
+          "parts": [
+            "gardener_apron",
+            "gardener_pocket"
+          ],
+          "colors": [
+            "denim",
+            "indigo",
+            "tan",
+            "brown",
+            "forest"
+          ],
+          "default": "denim"
+        },
+        {
+          "id": "gloves",
+          "parts": [
+            "gardener_glove_r",
+            "gardener_glove_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "tan"
+        },
+        {
+          "id": "boots",
+          "parts": [
+            "boot_r",
+            "boot_l"
+          ],
+          "colors": [
+            "tan",
+            "brown",
+            "charcoal",
+            "rust"
+          ],
+          "default": "brown"
+        }
+      ]
+    }
+  ]
+}

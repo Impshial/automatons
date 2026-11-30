@@ -23,6 +23,7 @@ public class Station extends BlockEntity implements MenuProvider {
   public boolean recalled;
   public boolean showNames = true;
   public MinePlan mine;
+  public boolean landscapeFlowers = true, landscapeShrubs = true;
   public FarmPlan farm;
   public final RanchPlan ranch = new RanchPlan();
   public final Map<Integer, UUID> dockSlots = new HashMap<>();
@@ -65,6 +66,7 @@ public class Station extends BlockEntity implements MenuProvider {
 
   /** Explicit menu confirmation changes the plan only; existing world blocks stay in place. */
   public boolean changeProfession(WorksitePurpose value) {
+    if (project() != null && project().trees.active()) return false;
     if (value == WorksitePurpose.UNCONFIGURED
         || value == purpose
         || !professionChangeIssue().isEmpty()) return false;
@@ -137,11 +139,9 @@ public class Station extends BlockEntity implements MenuProvider {
     setupIssue = "";
     setupConflicts = List.of();
     purpose = value;
+    plan.reuseExisting(l);
     WorldData.get(l).buildings.put(identity, plan);
-    if (value == WorksitePurpose.FARM && farm == null) {
-      farm = new FarmPlan();
-      WorldData.get(l).farms.put(identity, farm);
-    }
+    if (value == WorksitePurpose.FARM) bindFarm();
     WorldData.get(l).setDirty();
     invalidateTrees();
     refreshStorage();
@@ -194,7 +194,7 @@ public class Station extends BlockEntity implements MenuProvider {
 
         @Override
         public int getSlotLimit(int slot) {
-          return isTotem() ? 1 : 64;
+          return 1;
         }
 
         @Override
@@ -239,6 +239,20 @@ public class Station extends BlockEntity implements MenuProvider {
     changed();
   }
 
+  /** Preserve stacks saved before assembly slots were limited to one part. */
+  public void returnExtraParts(Player p) {
+    if (isTotem() || !owns(p) || level == null || level.isClientSide) return;
+    for (int i = 0; i < inventory.getSlots(); i++) {
+      int excess = inventory.getStackInSlot(i).getCount() - 1;
+      if (excess <= 0) continue;
+      ItemStack returned = inventory.extractItem(i, excess, false);
+      // Inventory.add may discard overflow in creative mode; this handler returns it intact.
+      ItemStack remainder = net.minecraftforge.items.ItemHandlerHelper.insertItemStacked(
+          new net.minecraftforge.items.wrapper.PlayerMainInvWrapper(p.getInventory()), returned, false);
+      if (!remainder.isEmpty()) p.drop(remainder, false);
+    }
+  }
+
   public boolean owns(Player p) {
     return owner != null && (owner.equals(p.getUUID()) || p.hasPermissions(2));
   }
@@ -272,10 +286,25 @@ public class Station extends BlockEntity implements MenuProvider {
           }
   }
 
+  /** Farm settings/progress live in SavedData; reconnect before menus or workers can use them. */
+  public void bindFarm() {
+    if (purpose != WorksitePurpose.FARM || !(level instanceof ServerLevel l)) return;
+    WorldData data = WorldData.get(l);
+    FarmPlan saved = data.farms.get(identity);
+    if (saved != null) farm = saved;
+    else {
+      if (farm == null) farm = new FarmPlan();
+      data.farms.put(identity, farm);
+      data.setDirty();
+    }
+  }
+
   @Override
   public void onLoad() {
     super.onLoad();
+    bindFarm();
     registerHome();
+    WorksiteCleanup.bindMine(this);
     if (level instanceof ServerLevel l && mine != null && mine.entrance != null)
       WorldData.get(l).mines.put(mine.id, mine);
     if (level instanceof ServerLevel && isTotem()) WorldEvents.stationLoaded(this);
@@ -352,18 +381,7 @@ public class Station extends BlockEntity implements MenuProvider {
     if (!isTotem() && owner != null)
       WorldData.get(l).setHome(identity, owner, worldPosition, recalled, false);
     if (isTotem()) {
-      WorldData data = WorldData.get(l);
-      BuildingProject removed = data.buildings.remove(identity);
-      if (removed != null) removed.supplies.abandon(l);
-      if (removed != null
-          && removed.builder != null
-          && l.getEntity(removed.builder) instanceof Lumberton builder) {
-        builder.building.release();
-        builder.getNavigation().stop();
-        ((WorkerMoveControl) builder.getMoveControl()).stop();
-      }
-      data.logistics.values().forEach(network -> network.removeSite(identity));
-      data.setDirty();
+      WorksiteCleanup.removeSite(l, identity, mine);
       for (UUID id : new java.util.ArrayList<>(workers)) WorkerIdentity.unbind(l, id, identity);
       workers.clear();
       worker = null;
@@ -419,7 +437,7 @@ public class Station extends BlockEntity implements MenuProvider {
                     || e.getValue().leaves().contains(pos)
                     || e.getValue().root().below().equals(pos));
     if (TreeFinder.within(this, pos)
-        && Math.abs(pos.getY() - worldPosition.getY()) <= Balance.ROOT_HEIGHT.get()) {
+        && Math.abs(pos.getY() - worldPosition.getY()) <= Balance.LUMBER_SCAN_HEIGHT) {
       if (pendingRoots.size() < 256) pendingRoots.add(pos.immutable());
       for (Direction direction : Direction.values()) {
         BlockPos adjacent = pos.relative(direction);
@@ -496,7 +514,7 @@ public class Station extends BlockEntity implements MenuProvider {
 
   private void scanTrees(ServerLevel l) {
     deferredFalls.values().removeIf(until -> until <= l.getGameTime());
-    int range = workRange(), height = Balance.ROOT_HEIGHT.get() * 2 + 1;
+    int range = workRange(), height = Balance.LUMBER_SCAN_HEIGHT * 2 + 1;
     if (scanRadius != range || scanHeight != height || scanColumns.isEmpty()) {
       scanRadius = range;
       scanHeight = height;
@@ -615,6 +633,7 @@ public class Station extends BlockEntity implements MenuProvider {
         chests.removeIf(
             p ->
                 !Storage.inRange(this, p)
+                    || purpose == WorksitePurpose.BUILDER && !Storage.builderChest(l, this, p)
                     || l.hasChunkAt(p)
                         && (!Storage.isChest(l, p) || !Storage.canonical(l, p).equals(p)));
         chests.sort(
@@ -640,6 +659,7 @@ public class Station extends BlockEntity implements MenuProvider {
         }
         BlockPos p = chestScanEntities.next().getBlockPos();
         if (Storage.inRange(this, p)
+            && (purpose != WorksitePurpose.BUILDER || Storage.builderChest(l, this, p))
             && Storage.isChest(l, p)
             && Storage.canonical(l, p).equals(p)
             && !chests.contains(p)) chests.add(p);
@@ -671,6 +691,7 @@ public class Station extends BlockEntity implements MenuProvider {
 
   @Override
   public AbstractContainerMenu createMenu(int id, Inventory inv, Player p) {
+    returnExtraParts(p);
     return new WorkMenu(id, inv, this, null);
   }
 
@@ -688,6 +709,8 @@ public class Station extends BlockEntity implements MenuProvider {
     if (workerHome != null) n.putUUID("WorkerHome", workerHome);
     if (logisticsHome != null) n.putUUID("LogisticsHome", logisticsHome);
     n.putBoolean("Recall", recalled);
+      n.putBoolean("LandscapeFlowers", landscapeFlowers);
+      n.putBoolean("LandscapeShrubs", landscapeShrubs);
     n.putBoolean("ShowNames", showNames);
     n.putInt("Alerts", alerts);
     n.put("Inventory", inventory.serializeNBT());
@@ -727,6 +750,7 @@ public class Station extends BlockEntity implements MenuProvider {
     customName = n.getString("CustomName");
     quarryBottom = n.contains("QuarryBottom") ? n.getInt("QuarryBottom") : null;
     super.load(n);
+    farm = null; // Rebound to the one authoritative field record by onLoad/bindFarm.
     purpose = WorksitePurpose.of(n.getInt("Purpose"));
     orientation = Direction.from2DDataValue(n.getInt("Orientation"));
     buildOutlineMin =
@@ -739,6 +763,8 @@ public class Station extends BlockEntity implements MenuProvider {
     workerHome = n.hasUUID("WorkerHome") ? n.getUUID("WorkerHome") : null;
     logisticsHome = n.hasUUID("LogisticsHome") ? n.getUUID("LogisticsHome") : null;
     recalled = n.getBoolean("Recall");
+      landscapeFlowers = !n.contains("LandscapeFlowers") || n.getBoolean("LandscapeFlowers");
+      landscapeShrubs = !n.contains("LandscapeShrubs") || n.getBoolean("LandscapeShrubs");
     showNames = !n.contains("ShowNames") || n.getBoolean("ShowNames");
     alerts = n.getInt("Alerts");
     mine = n.contains("Mine") ? MinePlan.load(n.getCompound("Mine")) : null;

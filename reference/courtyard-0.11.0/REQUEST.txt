@@ -1,0 +1,212 @@
+AUTOMATONS: COURTYARD, BUILDERS, VANILLA GUIS, AND GUARDINGTON COMBAT EYES
+Minecraft 1.20.1 / Forge 47.4.10
+
+Implement this update in the existing Automatons repository. Continue from the latest working tree, including the recent 0.10.1 fixes. Read AGENTS.md, the current code, release/work log, and established build scripts first. This is a focused follow-up to the completed profession expansion, not an instruction to repeat that expansion or import its old implementation prompt over newer work.
+
+The requested changes are:
+1. Replace the Luminariton courtyard with the garden, dirt paths, cobblestone walls, and central fountain specified below.
+2. Let Buildingtons prepare the site's dirt, grass, and paths through actual construction work using their Hammer.
+3. Make construction clearing finish whole obstructing trees, without leaving partial trunks or floating canopies.
+4. Make every Automatons-owned GUI consistently use Minecraft's vanilla visual style.
+5. Integrate flower planting with existing Lumina eligibility and shared Minecraft flower tags, without granting new plants Lumina merely because they are tagged as flowers.
+6. Turn Guardington eyes red during combat and restore their normal appearance when combat ends.
+
+Use they/them for automatons. Preserve the existing names, including Buildington, Crafterton, Runnerton, and Luminariton.
+
+1. CURRENT BASELINE AND REGRESSION BOUNDARIES
+
+The supplied development history records the thirteen-profession expansion as implemented and installed as 0.10.0. It then records 0.10.1 passing 289 gameplay tests, 46 worksite tests, and a final 50-capture client review. The last user response says the game is closed; the transcript does not establish that the subsequent installation happened. Inspect the actual current checkout and release state rather than assuming an installation or reverting to an earlier baseline. Existing test counts describe past evidence, not a fixed count or a substitute for testing this update.
+
+Preserve these newer behaviors while applying this prompt:
+- Dead Plant and Dead Crop disappear when broken and DROP NOTHING, including with shears, Silk Touch, Fortune, or worker clearing. Their existing supported placement items do not imply break drops. The original expansion prompt's dead-item drops were superseded.
+- Builders clear natural obstructions across the construction footprint up to 16 blocks above the Totem before placing the new structure. They use real temporary climbing materials and recover them. Retain this baseline; whole-tree completion below extends it where an intersecting tree continues beyond that volume.
+- Correct already-built structure, valuable containers, protected blocks, fluids, and other worksites are preserved. Temporary access may use the builder's own unfinished reservation without treating it as someone else's protected site.
+- Builders fetch late-arriving materials from every eligible chest in their Builder's Shed. Preserve the exact-shortage recheck, stable chest choice, split-stock handling, full construction-chest diagnostics, carried-item retention, and recovery when space becomes available.
+- A builder already safely inside its shed is treated as home. Keep the movement-progress and replanning fixes.
+- The Builder GUI identifies its assigned building and worksite, and its Build List shows only that assigned project. The Totem opens the same Build List dialog as the Pedestal. Persistent blockers have a separate Details dialog with the relevant block, coordinates, reason, and corrective action. Pressing E must not close the Totem dialog.
+- Keep the protected/reserved green conflict overlay, full-footprint overlap rejection across different ground heights, and yellow perimeter rendering fixes.
+- Quarrytons already require a usable pickaxe; a shovel alone does not qualify. Keep tool-tier diagnostics, replacement requests, and the recall fix that prevents lower surface terrain from being mistaken for an underground quarry trip.
+- Preserve the corrected worker/outfit meshes, visible boots, shoulder clearance, native atlas density, and the revised Guardington's short neck, taller torso, wider head, and overall 2.5-block height.
+- Keep the working Luminariton ladder/bottle route in all four rotations, existing farmland adoption, source depletion, shared Collector allocation, real inventory/fluid accounting, and existing ownership and recall rules.
+
+Do not reimplement unrelated professions, alter recipes or energy balance, change the six-worker cap, revive old names, or add player-request systems. Do not introduce save migration or automatic demolition of already completed worksites. Use newly built test sites for the changed layout; preserve existing contents and identities if an existing site is encountered.
+
+2. AUTHORITATIVE DESIGN AND COORDINATES
+
+The user supplied a colored 25x25 courtyard plan with the raised tower behind it. The coordinates below transcribe that design, so this prompt is usable without the image. If the image is present, use it for visual comparison, not to override these exact coordinates through approximate pixel measurements.
+
+Courtyard-local coordinates:
+- Columns A through Y run left to right, X=0 through 24.
+- Rows 1 through 25 run from the tower toward the front, Z=0 through 24.
+- North is toward the tower. East is +X; south is +Z.
+- Nominal walking level is Y=0. Ground blocks occupy Y=-1. Honor actual collision heights, including dirt paths being lower than full grass blocks.
+- Retain the existing overall site placement: the tower occupies site X=9..15 and Z=0..6; the courtyard occupies site X=0..24 and Z=7..31. Thus courtyard row 1 starts at site Z=7.
+- Tower-local coordinates use A-G / 1-7. Do not confuse tower D1/D2 with courtyard coordinates.
+
+Retain the existing raised 7x7 tower, curved stone-brick rear support, purple styling, upper workshop equipment, ground-level Totem at tower D1, rear ladder and open hatch at D2, and upper walking floor four blocks above ground. Keep its front underside open and accessible to Guardingtons. Do not add a trapdoor or a narrow front door. This update replaces courtyard paving, not the tower's stone support or the new fountain's masonry.
+
+The ground-level open approach at tower-local B6:F7 also becomes dirt path, matching the gold entrance area in the drawing. These ten path cells are outside the 25x25 courtyard totals below. Retain load-bearing support, ladder backing, the Totem, and upper floors; do not turn vertical stonework into paths.
+
+Use FOUR larger connected garden sections, THREE Collectors in each, TWELVE in total. This follows the screenshot's arrangement rather than the old twelve individually separated 4x4 beds.
+
+3. EXACT COURTYARD SURFACE PLAN
+
+Define the proposed path area as the union of:
+- L1:N25, the three-block-wide north/south path.
+- A12:Y14, the three-block-wide east/west path.
+- G7:S19, the central paved clearing around the fountain.
+- K1:O1, the five-block-wide open connection to the tower.
+
+Remove the fountain footprint specified in section 4 from that union. Every remaining path cell becomes minecraft:dirt_path, not stone bricks and not a supplied path-block item.
+
+Place Collectors at exactly:
+- Northwest garden: D4, I4, D9.
+- Northeast garden: Q4, V4, V9.
+- Southwest garden: D17, D22, I22.
+- Southeast garden: V17, Q22, V22.
+
+The rest of the usable courtyard interior is grass, except for the fountain and Collector positions. Preserve the large connected green sections instead of restoring narrow paths between the three Collectors in each section.
+
+Courtyard boundary walls:
+- Use minecraft:cobblestone_wall on the outer perimeter, at ground standing level Y=0.
+- Leave A12:A14 open on the west side.
+- Leave Y12:Y14 open on the east side.
+- Leave L25:N25 open on the south/front side.
+- Leave K1:O1 open toward the tower, matching the wider connection in the drawing.
+- Do not add gates or posts inside these openings.
+- The courtyard perimeter contains 82 wall blocks after these openings.
+- Also add the six low side returns shown beside the open lower tower: tower-local A5:A7 and G5:G7, at ground standing level. These connect to the courtyard boundary, bring the new wall total to 88, and leave the five-wide tower approach open. Do not extend them across the tower's front or replace the curved stone-brick support.
+
+The 25x25 surface categories must resolve to exactly:
+222 dirt-path cells; 288 grassy planting/landscape cells; 12 Collector cells; 82 perimeter-wall cells; 21 fountain-footprint cells. Total: 625. The six tower-side wall returns are outside this courtyard count.
+
+Treat these as final semantic surface roles. Walls and Collectors need suitable ground beneath them; they are not replacements for their own supporting ground. Reuse existing support soil where appropriate. Rotate wall connections, entrances, soil roles, worksite metadata, and access points with the site. Ensure the full revised site, tower returns, and existing roof clearance are represented in reservations and visible perimeter bounds.
+
+4. FOUNTAIN AND HEALING ACCESS
+
+Center the fountain on courtyard M13. Its footprint is K11:O15 with the four corners K11, O11, K15, O15 omitted. Those corners remain path. This is a 21-cell footprint inside a 5x5 bounding box.
+
+Build the fountain from stone bricks:
+- A sealed 21-block floor at Y=-1 under the complete fountain footprint.
+- A 12-block rim at Y=0: L11:N11, K12:K14, O12:O14, and L15:N15.
+- A central column at M13, with three stone-brick blocks at Y=0, Y=1, and Y=2.
+- One actual water source above the column at M13, Y=3. Water flows down into the eight basin cells around M13: L12:N14 excluding the center.
+
+This specified fountain uses 36 stone-brick blocks and one water-source placement. Build its floor, rim, and column before adding water. Use an actual supplied water bucket and preserve the returned empty bucket through the existing fluid/item transaction system. Do not create source water for free or require eight additional water buckets for the flowing basin cells. Test real water propagation and containment; the path and gardens must remain dry. Any necessary containment correction must preserve the shown footprint and three-block column, and be reflected in the exported geometry and bill.
+
+The old gathering position at M13 is now occupied. Set the normal Luminariton healing/service gathering position to the dry path at M17. Resolve nearby visitor positions using actual walkability, occupancy, and the existing four-block healing distance from the mage. Do not route automatons through the fountain, into its basin, or onto its column. Keep enough dry approach space for the 1.4-wide, 2.5-high Guardington and retain physical routes between the tower, garden, gates, and service point.
+
+5. TERRAIN PREPARATION BY BUILDINGTONS
+
+Integrate terrain work into the current construction project and its saved work queue. A finished-state schematic alone must not make the builder demand grass blocks, dirt-path items, or Silk Touch equipment.
+
+At the authored ground height:
+- If a designated soil cell already contains suitable dirt or grass, leave it in place during survey and initial preparation. Do not break and replace it merely because its eventual role is grass or path.
+- If the ground is missing, place real dirt from available inventory. Existing suitable dirt/grass reduces the required dirt supply.
+- Convert designated path cells from dirt or grass into dirt paths using the Builder's Hammer as a construction action.
+- Leave designated garden grass unchanged. Convert designated garden dirt into grass using the Hammer as an explicit Buildington construction ability, without requiring grass-block items, bonemeal, a shovel, or a hoe.
+- Dirt-to-grass conversion is intentional mod behavior. Do not wait for natural grass spreading to complete the garden.
+- Leave suitable support dirt beneath solid workstations and walls as support dirt; do not require grass there only to have it die under the placed block.
+- Honor the current site preparation rules when unsuitable natural ground or height differences need work. Do not convert arbitrary stone or containers directly into grass, path, or free dirt. Never replace protected blocks or valuable block entities to satisfy a terrain role.
+
+Perform conversion with server-side permission, reach, ownership, occupancy, and current-state checks. Use the established Hammer work timing, animation, and durability policy. Do not treat the Hammer as a consumed item per cell. Walk to the work and use the existing paid temporary-access system where needed.
+
+Preserve the 16-block obstruction-clearing phase, then prepare terrain and construct the site in a safe dependency order. Clearing natural obstacles ABOVE the ground must not erase reusable soil or excavate the entire courtyard. Recognize valid existing/final structure and avoid repeatedly clearing finished work. Register the managed garden independently of the flowers so its protection persists through construction, depletion, empty cells, and reloads.
+
+Make each terrain operation resumable and idempotent. Save/reload, cancellation, a second builder, or a worker change must not consume dirt twice, repeat tool wear for already completed work, reset a plant reserve, or convert a finished path back into grass. Use the same claims and transactional item handling as ordinary construction.
+
+Use the current shared Build List and Details interfaces. Show dirt needed for actual missing/replacement ground and distinguish terrain work from supplied items in a concise Minecraft-style presentation. Never ask the player to gather grass blocks or dirt-path items. Continue checking every eligible Builder Shed chest for dirt, wall blocks, masonry, water, and other missing supplies. Preserve accurate chest-full and access diagnostics.
+
+6. COMPLETE TREE REMOVAL DURING CONSTRUCTION
+
+Builders must NEVER deliberately leave a partially cleared tree. If construction clearing needs to remove an obstructing natural tree, finish the whole tree, including its remaining trunk, branches, supported canopy, and genuine above-ground roots where applicable. Do not leave a cut trunk, floating log, or floating canopy just outside the footprint or above the normal clearing ceiling.
+
+Use the existing tree recognition and felling logic shared with forestry where practical. Do not classify a building's logs, a fence, storage, another worksite, or an entire connected forest as one tree. Distinguish touching canopies and retain neighboring trees that do not belong to the tree being cleared.
+
+The default clearing volume remains the entire footprint up to 16 blocks above the Totem. A tree genuinely intersecting that required clearing volume gets a persistent whole-tree cleanup task. Its necessary tree blocks may extend beyond the footprint or above 16 blocks. This narrowly scoped exception completes the tree; it does not authorize clearing unrelated terrain outside the project.
+
+Before starting a tree, resolve its full bounded extent as far as the existing supported tree recognition allows, check permissions and loaded availability, and reserve the cleanup task. Do not begin an irreversible partial cut when an already known protected/unbreakable block, other worksite, unloaded extent, or access problem prevents completion. Report the exact blocking tree/block and position through Details. Do not force-load chunks or scan without a bound. A tree that cannot safely be identified in full is a reported blocker, not permission to clip its visible portion.
+
+Keep the existing physical clearing and paid climbing behavior. For high branches/canopies, place actual temporary support blocks, use them, and recover them. Preserve normal permitted drops and the existing worker inventory/storage rules. A full inventory or construction chest must pause with the correct reason rather than delete drops, discard items, or leave the project falsely complete.
+
+If damage, recall, death, unload, a cancelled action, or a newly changed protection interrupts a cut already in progress, retain and recover its remaining cleanup task. Resume when valid and prioritize completing that tree before normal construction can finish. Do not claim this guarantee means clearing every tree atomically in one tick or overriding another player's protection. If completion becomes impossible, keep the project blocked and explain the remaining tree cleanup.
+
+Apply whole-tree completion to Buildington construction clearing generally, not just the Luminariton site. Do not change Lumberton behavior except for a shared fix genuinely necessary to reuse tree recognition safely.
+
+7. COLLECTOR COVERAGE AND FLOWER PLANTING
+
+Preserve the existing Collector range, quarter-rate production, caps, source sharing, depletion, capacities, and conversion. The current default horizontal scan is -1 through +2 on each world axis, a 4x4 footprint. Larger grassy sections do not automatically increase production or collection range.
+
+At the twelve specified positions, 180 of the 288 grass cells fall within the Collectors' default footprints. The remaining 108 remain grass or player decoration. Default Luminariton production planting should prioritize and maintain the actual 180 eligible source positions, without repeatedly requesting flowers for out-of-range decoration. Protect all registered garden cells from opportunistic flower picking, including those currently bare or player-decorated.
+
+Keep the drawn Collector positions under site rotation. Derive production planting cells from each Collector's real world-space footprint and intersect that footprint with the rotated grass-role mask. Verify all four rotations preserve the intended 180 non-overlapping planting cells; do not blindly reuse a rotated old 4x4-bed mask or move Collectors away from their drawn positions. Paths, fountain, walls, tower access, other Collectors, and service positions are never planting cells.
+
+Use the mod's actual existing Lumina source predicates, tags, maturity rules, and flower category as the authority. Inspect LuminaCollection.java, LuminaHarvest.java, LuminaService.java, SourceReserves.java, and the current data tags. The provided history references data/automatons/tags/blocks/magica/flowers.json; that historical internal path may still be active despite the Lumina terminology. Locate and reuse the current implementation instead of blindly renaming or duplicating it.
+
+For planting interoperability, recognize minecraft:small_flowers and minecraft:tall_flowers, with explicit handling for minecraft:pink_petals if the current Lumina source rules already support it. These shared vanilla tags are usable by Forge mods and datapacks. Check both the real plant block and its plantable item as appropriate; do not assume all modded plants are ordinary single-block BlockItems.
+
+Do NOT accept every entry in minecraft:flowers indiscriminately. In 1.20.1 it also contains flowering azalea, flowering azalea leaves, cherry leaves, and mangrove propagules. Preserve the prohibition on planting or growing trees, saplings, tree-producing stock, or leaves. Exclude Wither Roses from automatic planting in this visitor garden. Provide a small data-driven planting exclusion/override mechanism if needed for mod compatibility; adding a planting override does not grant Lumina eligibility.
+
+Vanilla candidates to check against existing Lumina eligibility:
+- Small: Dandelion, Poppy, Blue Orchid, Allium, Azure Bluet, Red Tulip, Orange Tulip, White Tulip, Pink Tulip, Oxeye Daisy, Cornflower, Lily of the Valley, Torchflower.
+- Tall: Sunflower, Lilac, Rose Bush, Peony, Pitcher Plant.
+- Ground cover: Pink Petals, only with correct support, placement, and count handling.
+
+This is a candidate list, not an instruction to silently make every listed plant a new Lumina source. Produce the final supported list from the intersection with the existing source rules and document which candidates are not currently eligible. Modded flowers qualify when they are correctly tagged or explicitly mapped, are already valid Lumina sources, have supported planting behavior, and can survive in the designated cell.
+
+Use real supplied flowers/planting items. Retain tall-plant placement and one-source-per-plant depletion without duplicated drops or reserves. Preserve the current treatment of multistate/multicount plants rather than inventing multiplied energy yields. Dead vegetation is cleared with ZERO drops and replanted from real stock. Keep source reserves, ownership, and bed protection through unload/reload.
+
+Preserve existing two-block opportunistic flower collection without detours. It must not pick flowers from the managed garden or begin breaking leaves/propagules because of the broad flower tag. Preserve Runnerton flower delivery and existing Luminariton bottling, infusion, energy, healing, and ladder movement.
+
+8. GUARDINGTON COMBAT EYES
+
+Guardingtons' eyes turn RED while they are fighting and return to their normal eye color when the fight ends. This applies to bow, sword, and fist combat. Keep the red state through an active engagement, including pursuit of the engaged target and intervals between attacks; do not flash back to normal between each swing or shot.
+
+Drive the presentation from the existing authoritative combat controller/state and synchronize it to clients. Restore the normal eyes when combat ends because the target dies, becomes invalid, is abandoned, or the guard otherwise leaves combat. Retargeting directly to another combatant should not produce a spurious normal-color flash. Merely patrolling, being recalled, or standing near a threat does not by itself mean the guard is fighting.
+
+Preserve the existing normal eye appearance rather than replacing it with a newly hardcoded normal color. Zero operating charge still means BLACK eyes and the existing powered-down pose, even if a stale target reference remains. Removal, reload, and late client tracking must not leave a permanent red overlay after combat has ended.
+
+Change only the appropriate eye texture/overlay or tint through the existing rendering pipeline. Preserve the expressive eye shapes, helmet, emissive behavior where already used, corrected head/neck/torso proportions, boots, and outfit geometry. This is not a new profession, equipment item, damage bonus, or new combat mode.
+
+9. VANILLA MINECRAFT STYLE FOR ALL GUIS
+
+Audit every Automatons-owned screen, including the home Pedestal, Totem setup and tabs, worker/Guardington/Luminariton screens, Build List, blocker Details, naming and confirmation dialogs, Machine, Collector, Tank, Infusing Pedestal, and other existing mod menus. Use the current screen inventory in the repository so less frequently opened dialogs are not missed.
+
+Make them visually consistent with Minecraft's vanilla GUI language: native pixel font and text rendering, familiar textured panel borders, beveled slots, standard buttons and their disabled/hover/focus states, conventional item counts and tooltips, and appropriately scaled progress/energy bars. Reuse Minecraft widgets and the project's existing vanilla-compatible textures/rendering helpers. Do not introduce smooth web-style cards, modern rounded controls, custom fonts, gradients, or a separate dashboard theme.
+
+Retain intentional profession icons, purple Lumina color, tank contents, health/armor displays, and the established menu organization within that style. This is a visual consistency pass, not permission to remove functionality or collapse all controls back onto one page. The handbook should retain its existing GuideME integration and native book presentation; do not rewrite third-party GUIs.
+
+Preserve all recent functional fixes: the shared material-list dialog, assignment-specific Builder Build List, assigned building/worksite status, separate actionable Details dialog, exact block/coordinate information for persistent blockers, and the Totem E-key behavior. Keep ordinary summaries concise and retain detailed diagnostic information where the user explicitly requested it.
+
+Test GUI scale changes, smaller windows, long names and quantities, scroll areas, hover tooltips, keyboard focus, and disabled controls. No overlapping text, clipped actionable buttons, invisible focus, doubled backgrounds, or buttons drawn outside their panel. Continue using authoritative server state; restyling must not change packet behavior or bypass menu validation.
+
+10. RUNTIME PLANS, EXPORTS, MATERIALS, AND DOCUMENTATION
+
+Update the authoritative Luminariton layout data and its generation/import pipeline. Relevant existing locations include src/main/resources/data/automatons/buildings/luminariton_tower_courtyard.json, BuildingTemplate.java, BuildingProject.java, SiteLayout.java, tools/import_expansion.py, and the schematic source/generator used by the current project. Verify actual names before editing.
+
+Keep the original reference bundle as historical input if that is the repository's convention. Store the revised authoritative layout in an appropriate versioned source and make future imports select it. Running the existing importer/generator must not silently restore the old stone-brick courtyard. Do not overwrite other professions' layouts while regenerating this one.
+
+Produce matching updated runtime data, .schem, native .nbt, metadata, previews, and exact bills. The binary templates may describe finished grass/path/water states; metadata and the build importer must translate them into paid dirt placement, Hammer conversion, and supplied-water operations. Air/structure-void policies must not bypass the current explicit site-clearing phase or erase reusable ground.
+
+Include the 88 new Cobblestone Wall items, 36 fountain Stone Bricks, actual water placement, twelve Collectors, retained tower/workshop materials, and real terrain-fill requirements in the correct bill categories. Totem anchors already placed are not charged again. Never count grass/path block items, fill containers for free, or charge a separate bucket for every flowing-water cell. Report the maximum terrain fill and the surveyed actual requirement distinctly using the existing UI conventions.
+
+Update only the relevant handbook pages, structure previews, construction/tree-clearing instructions, flower eligibility documentation, changelog, and verification record. Document what is actually implemented and tested. Preserve existing handbook authoring/install conventions and unrelated local edits.
+
+11. VERIFICATION AND DELIVERY
+
+Use the repository's established build, formatting, asset, handbook, GameTest, and packaged client-review workflow, including tools/test_release.ps1 where applicable. Reuse existing tests and add behavior checks that exercise the changes rather than merely restating coordinate constants.
+
+Verify:
+- The layout matches the coordinate masks and the reference image, including twelve Collectors, all four entrances, six tower-side returns, the clipped-corner fountain, and open tower access.
+- Existing dirt/grass is reused, dirt is consumed only where needed, Hammer operations create paths/grass, and builders never request grass/path items or Silk Touch. Partial supplies, split chests, late deliveries, full site chests, multiple builders, recall, and reload all preserve progress and items.
+- Site clearing still reaches 16 blocks with paid/recovered climbing supports. Whole-tree tasks finish trunks, branches, and canopies extending beyond the footprint or ceiling. Touching trees, structural logs, protected extents, unloaded extents, and interruptions do not cause forest clearing, illegal breaks, lost drops, or falsely completed projects.
+- The fountain uses supplied water exactly once, returns the bucket, remains contained after fluid ticks and reloads, and leaves dry walking routes.
+- Mage/courier ladder access and the new service position work physically in all four rotations. Guards can use the openings and healing approach without entering the fountain.
+- Production planting matches actual Collector coverage, protects all garden cells, accepts a properly tagged eligible modded test flower, rejects a flower-tagged non-source and tree-producing stock, respects tall plants, and clears dead vegetation without drops.
+- Every owned GUI follows vanilla style at multiple scales while retaining Build Lists, Details, E-key behavior, inventory interactions, tooltips, and server validation. Capture representative in-game evidence with the packaged build, including the finished courtyard and revised dialogs.
+- Guardington eyes stay red through bow, sword, and fist engagements, return to normal after combat, and become black at zero charge. Verify target death/loss, direct retargeting, recall ending combat where applicable, and client tracking/reload without a stuck or flickering overlay. Include normal, combat, and powered-down appearances in client review.
+- Existing Quarryton pickaxe/recall, reservation/perimeter, model, logistics, energy, farming, and other regression checks remain green.
+
+Build and package the update using the project's current version/release conventions. Do not claim the old test runs validate these new changes. Follow the established installation workflow and current live-game state; never overwrite a running instance's JAR or assume the historical 'game is closed' response proves it is still closed now.
+
+Finish with the implemented changes, updated schematic/template/material paths, the actual eligible flower list, checks run and their results, and any genuinely pending manual checks. Include the current JAR/release path. Do not present this as complete with only a drawing, an unintegrated template, or placeholder terrain/tree behavior.

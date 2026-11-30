@@ -38,8 +38,9 @@ public final class Inventories {
       return usable(s) && (s.getItem() instanceof BowItem || s.getItem() instanceof SwordItem);
     if (job == WorkerJob.FISHERTON) return usable(s) && s.getItem() instanceof FishingRodItem;
     if (job == WorkerJob.RANCHERTON) return usable(s) && s.canPerformAction(net.minecraftforge.common.ToolActions.SHEARS_HARVEST);
-    if (job == WorkerJob.QUARRYTON) return pick(s) || shovel(s);
+    if (job == WorkerJob.QUARRYTON || job == WorkerJob.LANDSCAPER) return pick(s) || shovel(s);
     if (job == WorkerJob.BUILDINGTON) return usable(s) && s.is(Automatons.HAMMER.get());
+    if (job == WorkerJob.CRAFTERTON) return usable(s) && s.is(Automatons.WRENCH.get());
     if (job == WorkerJob.FARMINGTON)
       return usable(s)
           && (s.getItem() instanceof HoeItem
@@ -94,7 +95,10 @@ public final class Inventories {
 
     @Override
     public boolean isItemValid(int slot, ItemStack s) {
-      return tool(job.getAsInt(), s);
+      if (!tool(job.getAsInt(), s)) return false;
+      for (int i = 0; i < getSlots(); i++)
+        if (i != slot && sameToolKind(s, getStackInSlot(i))) return false;
+      return true;
     }
 
     @Override
@@ -106,6 +110,23 @@ public final class Inventories {
     protected void onContentsChanged(int slot) {
       changed.run();
     }
+  }
+
+  /** Materials and enchantments do not make a second axe a different tool kind. */
+  static boolean sameToolKind(ItemStack a, ItemStack b) {
+    if (a.isEmpty() || b.isEmpty()) return false;
+    if (a.getItem() == b.getItem()) return true;
+    for (var action : java.util.List.of(
+        net.minecraftforge.common.ToolActions.AXE_DIG,
+        net.minecraftforge.common.ToolActions.PICKAXE_DIG,
+        net.minecraftforge.common.ToolActions.SHOVEL_DIG,
+        net.minecraftforge.common.ToolActions.HOE_TILL,
+        net.minecraftforge.common.ToolActions.SHEARS_HARVEST))
+      if (a.canPerformAction(action) && b.canPerformAction(action)) return true;
+    return axe(a) && axe(b) || pick(a) && pick(b) || shovel(a) && shovel(b)
+        || a.getItem() instanceof BowItem && b.getItem() instanceof BowItem
+        || a.getItem() instanceof SwordItem && b.getItem() instanceof SwordItem
+        || a.getItem() instanceof FishingRodItem && b.getItem() instanceof FishingRodItem;
   }
 
   public static ItemStack insert(ItemStackHandler target, ItemStack stack, boolean simulate) {

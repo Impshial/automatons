@@ -10,12 +10,55 @@ categories:
 
 # Buildington
 
-Configure a Building Totem, equip an ordinary Automaton with a Hammer and assign it using the Wand. Assignment gives it the Buildington profession; no completed workshop or manual job selector is required. It builds its own shed before taking other network projects.
+Buildingtons construct the network's workplaces. Your first one builds their own workshop before taking on other projects.
 
-Supply actual materials in reachable chests outside the footprint. Partial kits are useful. The missing-material list includes real chest halves, ladders, machines, frames, display items and armor stands. Containers and stands begin empty. Builders place from supported positions outside the footprint and preserve progress through shortages and reloads.
+<a name="generated-automaton-model-start" />
 
-Before placing new structure, the Builder clears natural obstructions throughout the footprint up to 16 blocks above the Totem, including cells omitted from the schematic. Supply 16 dirt or wooden plank blocks for temporary climbing when high obstacles require it; those supports are recovered before construction continues. Correct existing building blocks and valuable containers are preserved. Move a reported conflicting chest or workstation yourself, then resume. Changing a Totem's profession never automatically demolishes its old building.
+<GameScene zoom="4" interactive={true}>
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:4,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{buildington:{apron:'denim',belt:'tan',boots:'brown'}}}" />
+  <IsometricCamera yaw="135" pitch="15" />
+</GameScene>
 
-The worker screen shows its assigned building and that project's Build List. The Totem opens the same material table as the Pedestal. Missing materials are checked again in every eligible Builder's Shed chest; stock delivered later can resume work. If the temporary construction chest cannot accept carried items, Details identifies the chest and items that need space. Persistent access and protection problems also provide coordinates and corrective action.
+<a name="generated-automaton-model-end" />
 
-[Builder shed](../worksites/builders-shed.md).
+## Get started
+
+Choose **Builder's Workshop** at a Totem. Give an ordinary Automaton a **Hammer**, then assign them with the Wand. You do not need a completed workshop to begin.
+
+Put building materials in reachable chests outside the yellow footprint and entrance. **Build List** shows what is missing. You can supply materials a few at a time; the Buildington continues as more arrive.
+
+Builders use their Workshop's interior storage and their own temporary construction chest. They do not borrow from nearby personal chests or unrelated chests beside a new project.
+
+Buildingtons request missing materials and equipment from Runnertons automatically. Keep construction stock in the Builder's Workshop: [Runnertons leave those materials there](runnerton.md#builder-stock), even when another worker requests them.
+
+## Preparing the site
+
+Before leaving for a new project, the Buildington collects a construction chest and fills spare cargo space with available required materials. They bring this kit for cleanup so construction can follow immediately. Missing materials can still arrive later.
+
+Before building, they clear natural obstructions throughout the footprint, up to **16 blocks above the Totem**. If a tree is in the way, they clear the whole tree, including its branches and canopy beyond the outline. Builders reach high obstructions from stable ground; they do not need climbing blocks.
+
+During clearing, ground preparation and construction, the Buildington works from a safe spot **within four blocks of the construction chest**, outside the footprint. They can reach the entire schematic from that spot, including roofs and decorations. Supply trips to the workshop and final cleanup still happen normally. Keep solid ground and two blocks of headroom beside the chest.
+
+For a Wizard courtyard, supply **dirt** wherever ground is missing. The Buildington reuses existing soil and uses the Hammer to make paths and grow grass. You do not need Grass Blocks, Dirt Path items or Silk Touch.
+
+Correctly placed parts of the building are kept. Misplaced chests in the clearing area break normally and drop their contents; planned storage and the construction chest are preserved. Other conflicting workstations need your attention.
+
+Building plans use **oak** in place of spruce and dark oak. Existing parts of older projects remain in place; new or missing wooden parts use oak.
+
+## Following the job
+
+Open the Buildington's screen to see their current project and its **Build List**. The Totem and home Pedestal also show construction materials.
+
+If work stops, check **Details**. It points you to the blocked route, conflicting block or chest that needs more space. When storage is full, make room for the listed items.
+
+[Builder's Workshop](../worksites/builders-shed.md) · [Construction controls](../worksites/index.md)
+
+<a name="generated-building-link-start" />
+
+[Building preview and material costs: Builder's Workshop](../worksites/builders-shed.md#building-materials)
+
+<a name="generated-building-link-end" />
+
+## Outfit colors
+
+Apron and pouch, belt and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)

@@ -165,8 +165,35 @@ public final class BuildMaterials {
           row.putInt("Have", have.getOrDefault(item, 0));
           row.putInt(
               "Missing", Math.max(0, left.getOrDefault(item, 0) - have.getOrDefault(item, 0)));
+          if (project != null && item == Items.DIRT && !project.template(l).terrain.isEmpty())
+            row.putString(
+                "Note",
+                "Total is maximum ground fill. Left is surveyed dirt still needed; existing dirt,"
+                    + " grass and paths are reused. Hammer work is listed separately.");
           rows.add(row);
         });
+    if (project != null)
+      for (var role : List.of(BuildingTemplate.Terrain.PATH, BuildingTemplate.Terrain.GRASS)) {
+        int amount =
+            (int)
+                project.template(l).terrain.values().stream()
+                    .filter(value -> value == role)
+                    .count();
+        if (amount == 0) continue;
+        CompoundTag row = new CompoundTag();
+        row.put("Item", new ItemStack(Automatons.HAMMER.get()).save(new CompoundTag()));
+        row.putString(
+            "Label",
+            role == BuildingTemplate.Terrain.PATH ? "Shape dirt paths" : "Grow garden grass");
+        row.putBoolean("Work", true);
+        row.putInt("Total", amount);
+        row.putInt("Left", BuildingTerrain.remaining(project, l, role));
+        row.putString(
+            "Note",
+            "Hammer work, not supplied items. Completed terrain is reused without further material"
+                + " cost or tool wear.");
+        rows.add(row);
+      }
     return rows;
   }
 }

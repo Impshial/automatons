@@ -37,6 +37,12 @@ public final class WorkActions {
     menu.feedback = "";
     try {
       switch (action.kind) {
+        case "flowers", "shrubs" -> {
+          if (!menu.isTotem || menu.station.purpose != WorksitePurpose.LANDSCAPE) return;
+          if (action.kind.equals("flowers")) menu.station.landscapeFlowers = !menu.station.landscapeFlowers;
+          else menu.station.landscapeShrubs = !menu.station.landscapeShrubs;
+          menu.station.changed();
+        }
         case "name" -> {
           String name = action.value.strip().replaceAll("[\\p{Cntrl}§]", "");
           if (name.isBlank() || name.length() > 40) return;
@@ -83,7 +89,7 @@ public final class WorkActions {
           }
           menu.station.changed();
         }
-        case "assign", "open", "unassign" -> {
+        case "assign", "open", "unassign", "find" -> {
           if (!menu.isTotem) return;
           UUID id = UUID.fromString(action.value);
           var entity = player.serverLevel().getEntity(id);
@@ -99,7 +105,16 @@ public final class WorkActions {
               || !worker.owns(player)
               || !worker.isAlive()
               || worker.packing) return;
-          if (action.kind.equals("assign")) {
+          if (action.kind.equals("find")) {
+            if (!(menu.station.workers.contains(id) && menu.station.identity.equals(worker.totemId))
+                && !(menu.station.guards.contains(id)
+                    && worker.guarding.assigned() == menu.station)) return;
+            worker.addEffect(
+                new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.GLOWING, 600, 0, false, false));
+            SettlementMap.find(player, worker);
+            menu.feedback = worker.getDisplayName().getString() + " highlighted for 30 seconds";
+          } else if (action.kind.equals("assign")) {
             if (worker.distanceToSqr(Vec3.atCenterOf(menu.station.getBlockPos())) <= 32 * 32)
               menu.feedback = worker.assign(menu.station);
           } else if (action.kind.equals("open")) {

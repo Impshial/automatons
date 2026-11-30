@@ -64,7 +64,7 @@ The site's name can be changed. Find outlines an owned loaded worker for 30 seco
 
 Changing a Totem's profession requires confirmation and no assigned production workers or active work claims. Existing blocks remain. The replacement plan starts paused so its placement and supplies can be reviewed before construction.
 
-Lumber and farm work ranges default to 32 blocks; mine surface storage to six; builder and warehouse to eight. Hunters search a fixed 96-block area while using their local shed for supplies. Mine depots, the authored quarry and registered garden/pasture use their own geometry. Both halves of a double chest need loaded, usable access.
+Lumber and farm work ranges default to 32 blocks; mine surface storage to six; builder and warehouse to eight. Hunters roam six chunks (96 blocks) from the home pedestal, using their shed for supplies. Mine depots, the authored quarry and registered garden/pasture use their own geometry. Both halves of a double chest need loaded, usable access.
 
 [Construction](../professions/buildington.md) · [Professions](../professions/index.md)''')
 
@@ -118,6 +118,8 @@ The network publishes shortages for tools, torches, arrows, recharge bottles, pl
 
 Couriers use actual doors, mine ladders and the mage workshop ladder. Full storage, unavailable chunks and changed destinations retain the parcel's real cargo until delivery or return is possible. Packing releases reservations and drops the actual cargo once.
 
+Routine collections wait for at least two items. A stack-sized load can dispatch immediately; smaller loads accumulate for ten seconds unless source storage is full. Requested supplies can dispatch individually. At the source, the runner fills remaining cargo with eligible output, preserving supplies reserved for local work. Mixed loads and their destination space survive reloads.
+
 The warehouse uses eight double chests with a clear center aisle. Builders can start from partial material supplies and couriers can assist construction before their own warehouse is complete.
 
 [Warehouse](../worksites/warehouse.md).''')
@@ -128,9 +130,9 @@ Configure a Building Totem, equip an ordinary Automaton with a Hammer and assign
 
 Supply actual materials in reachable chests outside the footprint. Partial kits are useful. The missing-material list includes real chest halves, ladders, machines, frames, display items and armor stands. Containers and stands begin empty. Builders place from supported positions outside the footprint and preserve progress through shortages and reloads.
 
-Before placing new structure, the Builder clears natural obstructions throughout the footprint up to 16 blocks above the Totem, including cells omitted from the schematic. Supply 16 dirt or wooden plank blocks for temporary climbing when high obstacles require it; those supports are recovered before construction continues. Correct existing building blocks and valuable containers are preserved. Move a reported conflicting chest or workstation yourself, then resume. Changing a Totem's profession never automatically demolishes its old building.
+Before placing new structure, the Builder clears natural obstructions throughout the footprint up to 16 blocks above the Totem, including cells omitted from the schematic. High leaves and the identified obstructing tree are cleared from stable ground at the perimeter; no climbing blocks are required. Whole-tree cleanup extends to the tree's bounded trunk and canopy, is checked before the first cut, and resumes through interruptions. Construction actions run at half the former speed. Correct existing building blocks and valuable containers are preserved. Move a reported conflicting chest or workstation yourself, then resume. Changing a Totem's profession never automatically demolishes its old building.
 
-The worker screen shows its assigned building and that project's Build List. The Totem opens the same material table as the Pedestal. Missing materials are checked again in every eligible Builder's Shed chest; stock delivered later can resume work. If the temporary construction chest cannot accept carried items, Details identifies the chest and items that need space. Persistent access and protection problems also provide coordinates and corrective action.
+The worker screen shows its assigned building and that project's Build List. The Totem opens the same material table as the Pedestal. Missing materials are checked again in every eligible Builder's Shed chest; stock delivered later can resume work. Each supply visit gathers a useful full load across eligible shed chests. Cleanup also fills available cargo before returning leftovers, collecting the temporary chest only after its contents fit. If the temporary construction chest cannot accept carried items, Details identifies the chest and items that need space. Persistent access and protection problems also provide coordinates and corrective action.
 
 [Builder shed](../worksites/builders-shed.md).''')
 
@@ -143,7 +145,7 @@ The operator physically approaches and boards the Machine. Only an actual seated
 [The Machine](../machine/index.md) · [Programs](../machine/programs.md).''')
 
 new = {
-'hunterton': ('Hunterton', 'minecraft:bow', '''Searches a fixed 96-block area around a Hunting Totem for eligible adult passive animals. Babies, equines, cats, wolves, pets and managed ranch livestock are excluded, including protected livestock that escape their pen.
+'hunterton': ('Hunterton', 'minecraft:bow', '''Roams the wilderness within a six-chunk (96-block) radius of its home pedestal, seeking eligible adult passive animals, including compatible modded animals. Hunting status names the prey. Camouflage reduces initial hostile spotting distance by 25%; it does not erase an existing engagement. The Hunting Shed is a supply base, not the hunting-range center. Workers can retreat into nearby reachable buildings with doors, including player-built houses. They keep doors closed while hostiles remain within 16 blocks outside. Babies, equines, cats, wolves, pets and managed ranch livestock are excluded, including protected livestock that escape their pen.
 
 Supply real swords or bows, arrows and recharge bottles. Attacks use weapon damage, enchantments, ammunition and durability, with ordinary loot. Hunters check targets again before striking and avoid friendly fire. They can retreat to accessible owned network sheds and resume after the threat clears.'''),
 'crafterton': ('Crafterton', 'minecraft:crafting_table', '''Uses actual RecipeManager recipes, crafting-table access and real furnace or blast-furnace processing. Place requested ingredients and fuel in network storage. Container remainders and output capacity are checked before committing a craft.
@@ -160,16 +162,16 @@ Surplus adults are led physically into the shed and dispatched with the gate clo
 'quarryton': ('Quarryton', 'minecraft:diamond_pickaxe', '''Excavates the supplied 15×15 footprint in complete horizontal layers. The default bottom is the dimension's minimum build height; Settings may choose a higher bottom. Bedrock stays intact. Quarrying is separate from Minington strip mining.
 
 The access ladder and its backing remain outside the excavation footprint. Supply real ladders, suitable filler and torches, and a usable pickaxe. A Quarryton waits for a pickaxe before beginning excavation and requests a replacement when it breaks. Shovels are optional for soil; they do not replace the required pickaxe. Harder blocks require the appropriate pickaxe tier. Workers contain reachable fluids with paid filler and keep workspaces at block-light level eight. Caves pause work for inspection and acknowledgement. A full inventory returns through the surface route to unload; waiting for a path, tool or storage never marks cells finished.'''),
-'luminariton': ('Luminariton', 'automatons:luminall_bottle', '''Works in the supplied raised tower and flower courtyard. It physically climbs the rear ladder for workshop storage and infusion, then returns to collectors and the ground-level healing clearing. Ordinary workers and couriers may use that ladder; guards stay on the ground.
+'luminariton': ('Luminariton', 'automatons:luminall_bottle', '''Works in the raised tower and four connected gardens, with twelve Collectors, dirt paths, low cobblestone walls and a central fountain. They physically climb the rear ladder for workshop storage and infusion, then return to Collectors and the dry healing point at courtyard M17. Ordinary workers and couriers may use that ladder; guards stay on the ground.
 
-Its 200 operating points are separate from a 400-point service reserve, initially empty. Full bottles fund each meter independently. At 125 service points or less it replenishes toward 400 when stock is available. Operating recharge takes priority. Healing reaches four blocks from the actual mage, restores up to one HP per recipient per second, and costs two service points per HP. It prioritizes the most injured fraction and can heal itself. Injured network workers at half health or less seek a safe visit.
+Their 200 operating points are separate from a 400-point service reserve, initially empty. Full bottles fund each meter independently. At 125 service points or less they replenish toward 400 when stock is available. Operating recharge takes priority. Healing reaches four blocks from the actual mage, restores up to one HP per recipient per second, and costs two service points per HP. They prioritize the most injured fraction and can heal themself. Injured network workers at half health or less seek a safe visit.
 
-Supply empty glass bottles, buckets, raw shards and eligible living plants. Each full bottle costs 250 mB from a real collector. Infusing costs 25 service points per shard. Tank transfers conserve fluid. The twelve 4×4 beds contain one collector and fifteen planting cells each. The mage clears dead vegetation without drops and plants actual suitable stock; it never grows trees or redesigns paths and the healing clearing.'''),
+Supply empty glass bottles, buckets, raw shards and eligible living plants. Each full bottle costs 250 mB from a real Collector. Infusing costs 25 service points per shard. Tank transfers conserve fluid. All 288 garden grass cells are within the expanded Collector ranges and receive automatic production planting. All garden cells stay protected even when bare. They clear dead vegetation without drops and plant actual eligible flowers; they never grow trees or redesign paths, the fountain or healing approaches. Existing completed older courtyards keep their original layout.'''),
 'guardington': ('Guardington', 'minecraft:iron_chestplate', '''Requires six armored body parts assembled at a pedestal. Armored recipes replace each log in the ordinary counterpart with an iron ingot; the torso retains two Lumina Cores. An ordinary worker cannot change into an armored guard.
 
 Guards have 60 HP, 12 base armor and a 1.4-wide, 2.5-high body. Supply swords or bows, arrows, recharge bottles and optional armor. Fists deal two damage per second when no weapon is available. Use the guard's controls for a single protected site or network circuit patrol. Guards have a separate roster and do not use the six production slots.
 
-They defend against Zombies, Skeletons, Spiders and Cave Spiders. They do not pursue Creepers. Patrols stay on accessible ground and avoid underground mines, quarry pits and the mage's raised workshop. Recall changes them to a ten-block home perimeter; releasing recall restores the previous patrol mode.'''),
+They defend against Zombies, Skeletons, Spiders and Cave Spiders. They do not pursue Creepers. Eyes remain red throughout an active bow, sword or fist engagement, return to their normal appearance when combat ends, and turn black at zero operating charge. Patrols stay on accessible ground and avoid underground mines, quarry pits and the mage's raised workshop. Recall changes them to a ten-block home perimeter; releasing recall restores the previous patrol mode.'''),
 }
 for offset, (name, (title, icon, body)) in enumerate(new.items(), 7):
     page(f'professions/{name}.md', f'# {title}\n\n{body}', title, icon, offset)
@@ -185,7 +187,7 @@ The Collector recipe uses four Stone, **two Infused Lumite Shards** and an empty
 
 ## Source footprint and exhaustion
 
-The world-aligned footprint is 4×4: X/Z offsets −1 through +2, with four blocks of vertical reach in either direction. Eligible sources include flowers, mature supported crops, ripe berries, stems, pumpkins/melons, grass and recognized living trees. Planted vegetation can contribute; structural wood and immature crops do not. Tall plants are one source.
+The centered footprint is 9 by 9: X/Z offsets -4 through +4, with four blocks of vertical reach in either direction. Eligible sources include flowers, mature supported crops, ripe berries, stems, pumpkins/melons, grass and recognized living trees. Planted vegetation can contribute; structural wood and immature crops do not. Tall plants are one source.
 
 Non-tree plants begin with 200 lifetime Lumina and crops with 100, configurable through plantLifetimeLumina and cropLifetimeLumina. Only actual extraction spends that reserve. Growth and reloads preserve it. Exhaustion replaces the source with **Dead Plant** or **Dead Crop**. These blocks do not grow, accept bone meal or drop anything when broken. Trees and leaves are never killed by collector depletion.
 
@@ -193,11 +195,17 @@ Non-tree plants begin with 200 lifetime Lumina and crops with 100, configurable 
 
 Place a Glass Bottle on a collector by right-clicking; it fills from actual stored fluid. Retrieve it with an empty hand. Players can drink partial bottles proportionally. Automatons require a full bottle, use it for 32 ticks and return an empty Glass Bottle. Any worker-meter overflow is spent.
 
-Buckets transfer 1,000 mB. Compatible pipes extract through collector sides/bottom; its top is reserved for the bottle. Tanks accept compatible registered fluids on all faces and never mix fluids. Shift-right-click a Tank with the Wand to carry its contents. Breaking a Tank normally drops an empty tank and spills its fluid; a Collector retains its stored fluid and bottle when broken.
+Buckets transfer 1,000 mB. Compatible pipes extract through collector sides/bottom; its top supports a bottle or a placed Tank. Retrieve the bottle first, then place a Tank on top to fill it at five mB per tick from stored Luminall. Full or incompatible tanks leave the fluid in the Collector. Tanks accept compatible registered fluids on all faces and never mix fluids. Shift-right-click a Tank with the Wand to drop it on the ground with its contents intact. Breaking a Tank normally drops an empty tank and spills its fluid; a Collector retains its stored fluid and bottle when broken.
 
 <Recipe id="automatons:lumina_drain" />
 
 Place a Lumina Drain above a Tank and stand on it to convert personal energy at **five points per second = ten mB**. Full or incompatible tanks refuse the transfer. Fractional energy remains conserved.
+
+## Garden planting stock
+
+Automatic planting accepts the intersection of small/tall flower planting tags and existing Lumina flower sources. Vanilla stock: Dandelion, Poppy, Blue Orchid, Allium, Azure Bluet, Red/Orange/White/Pink Tulips, Oxeye Daisy, Cornflower, Lily of the Valley, Torchflower, Sunflower, Lilac, Rose Bush, Peony, Pitcher Plant and Pink Petals. Wither Roses, saplings, propagules, azaleas and leaves are excluded from automatic planting.
+
+Modded plants must also already qualify as Lumina flower sources and survive on the garden soil. Adding a planting tag or item mapping never grants energy eligibility. See the source repository's courtyard compatibility notes for datapack mappings.
 
 [Luminariton service](../professions/luminariton.md) maintains collectors, bottles, living plants and healing stock.''')
 

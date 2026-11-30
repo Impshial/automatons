@@ -1,6 +1,7 @@
 """Author code-native models/recipes using existing vanilla textures at native texel density."""
 from pathlib import Path
 import json
+from author_tank import tank_model
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'src/main/resources'
@@ -40,7 +41,7 @@ for name in ['tank', 'lumina_collector']:
         'parent':'minecraft:block/block','render_type':'minecraft:cutout',
         'textures':{'stone':'minecraft:block/stone','glass':'minecraft:block/glass',
                     'particle':f'minecraft:block/{frame}'},
-        'elements':elements})
+        'elements':elements} if collector else tank_model())
     write(f'assets/automatons/models/item/{name}.json', {'parent':f'automatons:block/{name}'})
     write(f'assets/automatons/blockstates/{name}.json', {'variants':{'':{'model':f'automatons:block/{name}'}}})
     write(f'data/automatons/loot_tables/blocks/{name}.json', {'type':'minecraft:block','pools':[
@@ -82,8 +83,9 @@ data.update({
     'tooltip.automatons.collector':'Condenses Lumina from a nearby garden. Hold a Wand to see its boundary.',
     'tooltip.automatons.tank':'Stores fluids. Use buckets or compatible pipes; Shift-right-click with a Wand to retain fluid; ordinary breaking spills it.',
     'tooltip.automatons.fluid_amount':'%s / %s mB',
-    'tooltip.automatons.luminall_bottle':'Drink to restore up to %s Lumina; partial bottles work too.',
-    'tooltip.automatons.stored_bottle':'Stored bottle: %s mB',
+    'tooltip.automatons.luminall_bottle':'Drink the whole bottle to restore %s Lumina.',
+    'tooltip.automatons.stored_bottle':'Stored bottle: %s',
+    'tooltip.automatons.bottle_full':'Full','tooltip.automatons.bottle_empty':'Empty',
 })
 write(path.relative_to(RES), data)
 print('Authored Tank, Collector and Luminall assets/recipes; existing PNGs unchanged.')

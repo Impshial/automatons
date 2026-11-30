@@ -1,23 +1,44 @@
 ---
 navigation:
-  title: "Tools and the Hammer"
+  title: "Tools, Hammer and Wrench"
   parent: "items/index.md"
   position: 2
   icon: "automatons:hammer"
 item_ids:
   - "automatons:hammer"
+  - "automatons:wrench"
   - "automatons:lumberton_test_egg"
 ---
 
-# Tools and the Hammer
+# Tools, Hammer and Wrench
 
-Put working tools in the worker's three tool slots. Lumbertons use axes, Miningtons pickaxes and shovels, Farmingtons hoes, and Buildingtons Hammers.
-Tools keep their actual durability and supported enchantments. Give replacements directly or stock a reachable local worksite chest.
-Runnertons never withdraw tools or Hammers from chests. Any Automaton can recover tools lying nearby: appropriate tools fill free tool slots, while spare or unrelated tools stay in cargo.
+Put tools in the Automaton's equipment slots. Tools wear out with use, so keep replacements in the worksite's chests. Runnertons can deliver requested replacements.
+
+| Profession | Equipment |
+| --- | --- |
+| Lumberton | Axe |
+| Minington or Quarryton | Pickaxe; a shovel helps with soil |
+| Farmington | Hoe |
+| Buildington | Hammer |
+| Crafterton | Wrench |
+| Hunterton or Guardington | Sword, bow and arrows |
+| Fisherton | Fishing rod |
+| Rancherton | Shears, with buckets and leads in their supplies |
+
+Use a pickaxe strong enough for the blocks being mined. A shovel cannot replace a Minington's or Quarryton's pickaxe. Tools retain their enchantments and remaining durability.
+
+## Hammer
 
 <Recipe id="automatons:hammer" />
 
-The Hammer has **2,000 durability**. A builder consumes wear only for successful placements. A player can mine with it, slowly, at wooden-pickaxe harvest tier.
-It cannot harvest higher-tier ore drops and is not a Minington pickaxe. The build speed remains the current fast placement speed.
+The Hammer is the Buildington's construction tool and has **2,000 durability**. Successful block placements use durability.
 
-The creative-only Automaton test egg is a testing aid, not survival progression. Assemble ordinary workers at their home Pedestal.
+You can also mine with it, but it is slow and has the harvesting strength of a wooden pickaxe. It cannot replace a worker's pickaxe.
+
+## Wrench
+
+<Recipe id="automatons:wrench" />
+
+The Wrench is the Crafterton's primary tool. Craft it from three iron ingots and a stick. It has **512 durability**, with one use consumed per successful crafting-table operation. Place it in an equipment slot. New workshops also use one wrench for the framed display above their door.
+
+Workers keep at most one tool of each kind in their equipment slots. A diamond pickaxe and an iron pickaxe count as the same kind. A pickaxe and shovel are different kinds. Keep spare tools in storage until the current tool breaks.

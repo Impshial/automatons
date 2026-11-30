@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Automaton body parts"
+  title: "Body Parts"
   parent: "items/index.md"
   position: 3
   icon: "automatons:automaton_head"
@@ -15,25 +15,26 @@ item_ids:
   - "automatons:armored_leg"
 ---
 
-# Automaton body parts
+# Automaton Body Parts
 
-Craft **one head, one torso, two arms and two legs**, then assemble them at your home Pedestal.
-The torso contains Lumina Cores; it is not itself an Empty Core or Lumina Core.
+Each Automaton needs **one head, one torso, two arms and two legs**. Craft the parts below, then assemble them at your [Automaton Pedestal](../network/automaton-pedestal.md).
+
+The torso recipe uses two Lumina Cores.
+
+Arms and legs are crafted in pairs. Repeat the ingredients in the left and right columns of a crafting table, leaving the middle column empty. Each recipe makes **two arms** or **two legs**, enough for one Automaton.
 
 <Recipe id="automatons:automaton_head" />
 <Recipe id="automatons:automaton_core" />
 <Recipe id="automatons:automaton_arm" />
 <Recipe id="automatons:automaton_leg" />
 
-[Open the assembly guide](../network/automaton-pedestal.md).
+## Armored parts
 
-## Armored body
+[Guardingtons](../professions/guardington.md) need a complete armored body. Use one armored head, one armored torso, two armored arms and two armored legs. Ordinary and armored parts cannot be mixed.
 
-Guardington uses one armored head, one armored torso, two armored arms and two armored legs. Assemble a complete matching set; ordinary and armored components cannot be mixed. The armored torso still uses two Lumina Cores. Iron replaces the ordinary parts' log ingredients.
+These recipes replace the ordinary parts' logs with iron ingots. The armored torso still needs two Lumina Cores.
 
 <Recipe id="automatons:armored_head" />
 <Recipe id="automatons:armored_torso" />
 <Recipe id="automatons:armored_arm" />
 <Recipe id="automatons:armored_leg" />
-
-[Guardington patrols and equipment](../professions/guardington.md).

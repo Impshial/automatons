@@ -145,12 +145,22 @@ public final class PortableFluidGameTests {
     var p = player(h, UUID.randomUUID());
     p.setPos(pos.getX() + 3, pos.getY(), pos.getZ());
     h.assertTrue(ReservoirBlock.pack(p, pos), "Wand failed to pack tank");
-    ItemStack packed = ItemStack.EMPTY;
-    for (var item : p.getInventory().items) if (item.is(Luminall.TANK_ITEM.get())) packed = item;
+    var packedDrops =
+        h.getLevel()
+            .getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class,
+                new AABB(pos).inflate(2),
+                e -> e.getItem().is(Luminall.TANK_ITEM.get()));
+    h.assertTrue(
+        packedDrops.size() == 1
+            && p.getInventory().items.stream().noneMatch(s -> s.is(Luminall.TANK_ITEM.get())),
+        "Wand must drop one tank on the ground, not insert it into the inventory");
+    ItemStack packed = packedDrops.get(0).getItem();
     h.assertTrue(
         !packed.isEmpty()
             && BlockItem.getBlockEntityData(packed).getCompound("Tank").getInt("Amount") == 500,
         "Wand lost fluid");
+    packedDrops.get(0).discard();
     h.getLevel().setBlock(pos, Luminall.TANK.get().defaultBlockState(), 3);
     ((Reservoir) h.getLevel().getBlockEntity(pos))
         .tank.fill(new FluidStack(Luminall.SOURCE.get(), 500), FluidAction.EXECUTE);

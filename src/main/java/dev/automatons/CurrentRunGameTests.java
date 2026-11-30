@@ -234,9 +234,11 @@ public final class CurrentRunGameTests {
                       new AABB(root).inflate(12),
                       t -> player.getUUID().equals(t.owner));
           h.assertTrue(
-              jobs.size() == 1 && jobs.get(0).wood.size() == 4, "Remaining tree lost/duplicated");
+              jobs.size() == 1 && jobs.get(0).wood.size() == 4 - height, "Remaining tree lost/duplicated");
           job[0] = jobs.get(0);
-          h.assertTrue(h.getLevel().getBlockState(root).isAir(), "Upper cut left a stump");
+          for (int i = 0; i < height; i++)
+            h.assertTrue(h.getLevel().getBlockState(root.above(i)).is(Blocks.OAK_LOG), "Upper cut removed stump");
+          h.assertTrue(h.getLevel().getBlockState(cut).isAir(), "Initiating log was restored");
           h.assertTrue(axe.getDamageValue() == 1, "Initiating axe wear duplicated");
         });
     h.runAfterDelay(
@@ -256,6 +258,10 @@ public final class CurrentRunGameTests {
             h.assertTrue(
                 h.getLevel().getBlockState(target).is(Blocks.OAK_LOG), "Missing landed log");
             h.getLevel().destroyBlock(target, true, player);
+          }
+          for (int i = 0; i < height; i++) {
+            h.assertTrue(!Timber.reserves(h.getLevel(), root.above(i), null), "Stump remained reserved");
+            h.getLevel().destroyBlock(root.above(i), true, player);
           }
           int logs =
               h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(root).inflate(14)).stream()

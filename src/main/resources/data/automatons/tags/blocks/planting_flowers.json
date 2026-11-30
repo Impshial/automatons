@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:small_flowers",
+    "#minecraft:tall_flowers",
+    "minecraft:pink_petals",
+    {
+      "id": "automatons:test_non_source_flower",
+      "required": false
+    }
+  ]
+}

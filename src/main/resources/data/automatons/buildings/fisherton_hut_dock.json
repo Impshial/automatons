@@ -246,7 +246,7 @@
       "x": 2,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -254,7 +254,7 @@
       "x": 2,
       "y": 5,
       "z": 1,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -262,7 +262,7 @@
       "x": 2,
       "y": 5,
       "z": 2,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -270,7 +270,7 @@
       "x": 2,
       "y": 5,
       "z": 3,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -278,7 +278,7 @@
       "x": 2,
       "y": 5,
       "z": 4,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -286,7 +286,7 @@
       "x": 2,
       "y": 5,
       "z": 5,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -294,7 +294,7 @@
       "x": 2,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -526,7 +526,7 @@
       "x": 3,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -534,7 +534,7 @@
       "x": 3,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -542,7 +542,7 @@
       "x": 3,
       "y": 6,
       "z": 0,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -550,7 +550,7 @@
       "x": 3,
       "y": 6,
       "z": 1,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -558,7 +558,7 @@
       "x": 3,
       "y": 6,
       "z": 2,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -566,7 +566,7 @@
       "x": 3,
       "y": 6,
       "z": 3,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -574,7 +574,7 @@
       "x": 3,
       "y": 6,
       "z": 4,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -582,7 +582,7 @@
       "x": 3,
       "y": 6,
       "z": 5,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -590,7 +590,7 @@
       "x": 3,
       "y": 6,
       "z": 6,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -654,7 +654,7 @@
       "x": 4,
       "y": 1,
       "z": 7,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -662,7 +662,7 @@
       "x": 4,
       "y": 1,
       "z": 8,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -670,7 +670,7 @@
       "x": 4,
       "y": 1,
       "z": 9,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -678,7 +678,7 @@
       "x": 4,
       "y": 1,
       "z": 10,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -686,7 +686,7 @@
       "x": 4,
       "y": 1,
       "z": 11,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -694,7 +694,7 @@
       "x": 4,
       "y": 1,
       "z": 12,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -702,7 +702,7 @@
       "x": 4,
       "y": 1,
       "z": 13,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -710,7 +710,7 @@
       "x": 4,
       "y": 1,
       "z": 14,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1078,7 +1078,7 @@
       "x": 4,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1086,7 +1086,7 @@
       "x": 4,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1094,7 +1094,7 @@
       "x": 4,
       "y": 6,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1102,7 +1102,7 @@
       "x": 4,
       "y": 6,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1110,7 +1110,7 @@
       "x": 4,
       "y": 7,
       "z": 0,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1118,7 +1118,7 @@
       "x": 4,
       "y": 7,
       "z": 1,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1126,7 +1126,7 @@
       "x": 4,
       "y": 7,
       "z": 2,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1134,7 +1134,7 @@
       "x": 4,
       "y": 7,
       "z": 3,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1142,7 +1142,7 @@
       "x": 4,
       "y": 7,
       "z": 4,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1150,7 +1150,7 @@
       "x": 4,
       "y": 7,
       "z": 5,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1158,7 +1158,7 @@
       "x": 4,
       "y": 7,
       "z": 6,
-      "state": "minecraft:spruce_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1222,7 +1222,7 @@
       "x": 5,
       "y": 1,
       "z": 7,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1230,7 +1230,7 @@
       "x": 5,
       "y": 1,
       "z": 8,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1238,7 +1238,7 @@
       "x": 5,
       "y": 1,
       "z": 9,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1246,7 +1246,7 @@
       "x": 5,
       "y": 1,
       "z": 10,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1254,7 +1254,7 @@
       "x": 5,
       "y": 1,
       "z": 11,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1262,7 +1262,7 @@
       "x": 5,
       "y": 1,
       "z": 12,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1270,7 +1270,7 @@
       "x": 5,
       "y": 1,
       "z": 13,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1278,7 +1278,7 @@
       "x": 5,
       "y": 1,
       "z": 14,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1334,7 +1334,7 @@
       "x": 5,
       "y": 2,
       "z": 6,
-      "state": "minecraft:spruce_door[facing=south,half=lower,hinge=left,open=false,powered=false]",
+      "state": "minecraft:oak_door[facing=south,half=lower,hinge=left,open=false,powered=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1454,7 +1454,7 @@
       "x": 5,
       "y": 3,
       "z": 6,
-      "state": "minecraft:spruce_door[facing=south,half=upper,hinge=left,open=false,powered=false]",
+      "state": "minecraft:oak_door[facing=south,half=upper,hinge=left,open=false,powered=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1646,7 +1646,7 @@
       "x": 5,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1654,7 +1654,7 @@
       "x": 5,
       "y": 5,
       "z": 5,
-      "state": "minecraft:spruce_log[axis=x]",
+      "state": "minecraft:oak_log[axis=x]",
       "role": "structure",
       "operation": "place"
     },
@@ -1662,7 +1662,7 @@
       "x": 5,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1670,7 +1670,7 @@
       "x": 5,
       "y": 6,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1678,7 +1678,7 @@
       "x": 5,
       "y": 6,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1686,7 +1686,7 @@
       "x": 5,
       "y": 7,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1694,7 +1694,7 @@
       "x": 5,
       "y": 7,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1702,7 +1702,7 @@
       "x": 5,
       "y": 8,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]",
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1710,7 +1710,7 @@
       "x": 5,
       "y": 8,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]",
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1718,7 +1718,7 @@
       "x": 5,
       "y": 8,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]",
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1726,7 +1726,7 @@
       "x": 5,
       "y": 8,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]",
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1734,7 +1734,7 @@
       "x": 5,
       "y": 8,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]",
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1742,7 +1742,7 @@
       "x": 5,
       "y": 8,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]",
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1750,7 +1750,7 @@
       "x": 5,
       "y": 8,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]",
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -1814,7 +1814,7 @@
       "x": 6,
       "y": 1,
       "z": 7,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1822,7 +1822,7 @@
       "x": 6,
       "y": 1,
       "z": 8,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1830,7 +1830,7 @@
       "x": 6,
       "y": 1,
       "z": 9,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1838,7 +1838,7 @@
       "x": 6,
       "y": 1,
       "z": 10,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1846,7 +1846,7 @@
       "x": 6,
       "y": 1,
       "z": 11,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1854,7 +1854,7 @@
       "x": 6,
       "y": 1,
       "z": 12,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1862,7 +1862,7 @@
       "x": 6,
       "y": 1,
       "z": 13,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1870,7 +1870,7 @@
       "x": 6,
       "y": 1,
       "z": 14,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -2238,7 +2238,7 @@
       "x": 6,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -2246,7 +2246,7 @@
       "x": 6,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -2254,7 +2254,7 @@
       "x": 6,
       "y": 6,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -2262,7 +2262,7 @@
       "x": 6,
       "y": 6,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -2270,7 +2270,7 @@
       "x": 6,
       "y": 7,
       "z": 0,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2278,7 +2278,7 @@
       "x": 6,
       "y": 7,
       "z": 1,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2286,7 +2286,7 @@
       "x": 6,
       "y": 7,
       "z": 2,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2294,7 +2294,7 @@
       "x": 6,
       "y": 7,
       "z": 3,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2302,7 +2302,7 @@
       "x": 6,
       "y": 7,
       "z": 4,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2310,7 +2310,7 @@
       "x": 6,
       "y": 7,
       "z": 5,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2318,7 +2318,7 @@
       "x": 6,
       "y": 7,
       "z": 6,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2550,7 +2550,7 @@
       "x": 7,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -2558,7 +2558,7 @@
       "x": 7,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_planks",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -2566,7 +2566,7 @@
       "x": 7,
       "y": 6,
       "z": 0,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2574,7 +2574,7 @@
       "x": 7,
       "y": 6,
       "z": 1,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2582,7 +2582,7 @@
       "x": 7,
       "y": 6,
       "z": 2,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2590,7 +2590,7 @@
       "x": 7,
       "y": 6,
       "z": 3,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2598,7 +2598,7 @@
       "x": 7,
       "y": 6,
       "z": 4,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2606,7 +2606,7 @@
       "x": 7,
       "y": 6,
       "z": 5,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2614,7 +2614,7 @@
       "x": 7,
       "y": 6,
       "z": 6,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2710,7 +2710,7 @@
       "x": 8,
       "y": 2,
       "z": 4,
-      "state": "minecraft:oak_planks",
+      "state": "minecraft:oak_door[facing=east,half=lower,hinge=left,open=false,powered=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2766,7 +2766,7 @@
       "x": 8,
       "y": 3,
       "z": 4,
-      "state": "minecraft:oak_planks",
+      "state": "minecraft:oak_door[facing=east,half=upper,hinge=left,open=false,powered=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2846,7 +2846,7 @@
       "x": 8,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2854,7 +2854,7 @@
       "x": 8,
       "y": 5,
       "z": 1,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2862,7 +2862,7 @@
       "x": 8,
       "y": 5,
       "z": 2,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2870,7 +2870,7 @@
       "x": 8,
       "y": 5,
       "z": 3,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2878,7 +2878,7 @@
       "x": 8,
       "y": 5,
       "z": 4,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2886,7 +2886,7 @@
       "x": 8,
       "y": 5,
       "z": 5,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
       "role": "structure",
       "operation": "place"
     },
@@ -2894,7 +2894,399 @@
       "x": 8,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "state": "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
       "role": "structure",
       "operation": "place"
     }
@@ -2903,30 +3295,26 @@
   "armor_stands": [],
   "materials": {
     "minecraft:chest": 4,
-    "minecraft:cobblestone": 49,
+    "minecraft:cobblestone": 98,
     "minecraft:glass": 2,
     "minecraft:lantern": 1,
-    "minecraft:oak_log": 12,
-    "minecraft:oak_planks": 55,
-    "minecraft:spruce_door": 1,
-    "minecraft:spruce_log": 1,
-    "minecraft:spruce_planks": 42,
-    "minecraft:spruce_slab": 7,
-    "minecraft:spruce_stairs": 42
+    "minecraft:oak_door": 2,
+    "minecraft:oak_log": 13,
+    "minecraft:oak_planks": 95,
+    "minecraft:oak_slab": 7,
+    "minecraft:oak_stairs": 42
   },
   "material_bill": {
     "construction_items": {
       "minecraft:chest": 4,
-      "minecraft:cobblestone": 49,
+      "minecraft:cobblestone": 98,
       "minecraft:glass": 2,
       "minecraft:lantern": 1,
-      "minecraft:oak_log": 12,
-      "minecraft:oak_planks": 55,
-      "minecraft:spruce_door": 1,
-      "minecraft:spruce_log": 1,
-      "minecraft:spruce_planks": 42,
-      "minecraft:spruce_slab": 7,
-      "minecraft:spruce_stairs": 42
+      "minecraft:oak_door": 2,
+      "minecraft:oak_log": 13,
+      "minecraft:oak_planks": 95,
+      "minecraft:oak_slab": 7,
+      "minecraft:oak_stairs": 42
     },
     "terrain_fill_if_not_reused": {},
     "fluid_operations": {},
@@ -2944,6 +3332,11 @@
       5,
       0,
       0
+    ],
+    "settlement_door": [
+      8,
+      0,
+      4
     ]
   },
   "worksite": {
@@ -3130,7 +3523,21 @@
           ],
           "chair": "runtime_visual_only"
         }
-      ]
-    }
-  }
+      ],
+      "deck_y": -1
+    },
+    "entrances": [
+      {
+        "feature": "settlement_door",
+        "outward": "east",
+        "role": "settlement"
+      },
+      {
+        "feature": "door",
+        "outward": "south",
+        "role": "dock"
+      }
+    ]
+  },
+  "placement_anchor_lift": 1
 }

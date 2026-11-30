@@ -8,8 +8,44 @@ navigation:
 
 # Rancherton
 
-Tends sheep, cows, chickens and pigs inside the supplied fenced pasture. Each species defaults to a target of eight, configurable from two to 64 with its own toggle. Bring real animals; the ranch does not spawn livestock.
+Ranchertons tend **sheep, cows, chickens and pigs** inside their fenced pasture. Bring the animals yourself, then keep the fence and gates intact.
 
-Provide shears, buckets, leads, wheat, seeds and carrots as needed. Breeding uses actual food and normal cooldowns. Shearing uses real shears; eggs are collected from drops. Cow milk is transferred using a real bucket to a compatible tank, then the bucket is reused. Each cow has a saved 24,000-tick milk cooldown.
+<a name="generated-automaton-model-start" />
 
-Surplus adults are led physically into the shed and dispatched with the gate closed. Babies and the last two adults are protected. The lead is recovered. Managed livestock retain their hunting protection after escape or reload. Repair broken fencing before work resumes.
+<GameScene zoom="4" interactive={true}>
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:10,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{rancherton:{hat:'tan',band:'cream',gloves:'tan',boots:'brown'}}}" />
+  <IsometricCamera yaw="135" pitch="15" />
+</GameScene>
+
+<a name="generated-automaton-model-end" />
+
+## Supplies
+
+| Supply | Used for |
+| --- | --- |
+| Shears | Shearing sheep |
+| Buckets and a compatible Tank | Collecting and storing milk |
+| Leads | Moving surplus animals into the shed |
+| Wheat | Breeding sheep and cows |
+| Wheat Seeds | Breeding chickens |
+| Carrots | Breeding pigs |
+
+Ranchertons gather dropped eggs and reuse buckets after transferring milk into a Tank. Each cow can be milked once every **twenty minutes** of game time.
+
+## Herd size
+
+Each species starts with a target of **eight**. In **Settings**, adjust its target from **two to 64** and enable or disable its **Population Management**. Disabling it stops breeding and culling for that species; shearing, milking and egg collection can continue.
+
+Ranchertons breed animals using the supplied food. Surplus adults are led into the shed and culled in one action with the gate closed. No weapon is needed. **Babies and the last two adults are always spared.**
+
+Managed livestock are protected from Huntertons, even if they escape. A broken fence stops ranch work until you repair it.
+
+<a name="generated-building-link-start" />
+
+[Building preview and material costs: Ranch](../worksites/ranch.md#building-materials)
+
+<a name="generated-building-link-end" />
+
+## Outfit colors
+
+Hat, hat band, gloves and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)

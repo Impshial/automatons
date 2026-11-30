@@ -23,6 +23,7 @@ public final class Infuser extends BlockEntity {
   public ItemStack recovery = ItemStack.EMPTY;
   public UUID recoveryDonor;
   private int transferTicks, nextCorner;
+  private long nextTransferSound, lastWizardTransfer = -1000;
 
   public Infuser(BlockPos pos, BlockState state) {
     super(Automatons.INFUSER_BE.get(), pos, state);
@@ -64,7 +65,9 @@ public final class Infuser extends BlockEntity {
       owners[i] = donors[i] == null ? null : players.apply(donors[i]);
       boolean valid = eligible(i, owners[i]);
       any |= valid;
-      if (!valid && transferring[i]) {
+      boolean wizardActive = donors[i] != null && server.getEntity(donors[i]) instanceof Lumberton wizard
+          && wizard.luminaService.available() && level.getGameTime() - lastTransfer[i] <= 2;
+      if (!valid && !wizardActive && transferring[i]) {
         transferring[i] = false;
         update = true;
       }
@@ -93,6 +96,7 @@ public final class Infuser extends BlockEntity {
         budget--;
         update = true;
         if (shards[i].is(Automatons.INFUSED_LUMITE.get())) {
+          TownAdvancements.award(owners[i], "spark");
           Vec3 at = shardPosition(i);
           server.sendParticles(
               net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
@@ -108,9 +112,48 @@ public final class Infuser extends BlockEntity {
               null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .5f, 1.2f);
         }
       }
+      // One soft crystalline pulse per pedestal, only while Lumina actually moves.
+      // Four occupied corners must not multiply the sound or use the XP pickup sound.
+      if (budget < 3) transferSound();
     }
     if (update) changed();
     else if (any) setChanged();
+  }
+
+  public boolean place(int corner, ItemStack raw, UUID donor) {
+    if (!(level instanceof ServerLevel) || corner < 0 || corner >= 4
+        || !shards[corner].isEmpty() || !raw.is(Automatons.LUMITE_SHARD.get())) return false;
+    shards[corner] = raw.copyWithCount(1);
+    donors[corner] = donor;
+    transferring[corner] = false;
+    lastTransfer[corner] = -1000;
+    changed();
+    level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, .5f, 1.35f);
+    return true;
+  }
+
+  public boolean infuseFrom(Lumberton wizard, int corner) {
+    if (!(level instanceof ServerLevel) || !wizard.luminaService.available()
+        || !shards[corner].is(Automatons.LUMITE_SHARD.get())
+        || level.getGameTime() - lastWizardTransfer < Balance.INFUSE_INTERVAL.get()
+        || wizard.distanceToSqr(shardPosition(corner)) > 16) return false;
+    int thirds = Math.min(3, LumiteShardItem.CAPACITY - LumiteShardItem.paid(shards[corner]));
+    int cost = (thirds * 1000 + 2) / 3;
+    if (wizard.serviceReserve() < cost) return false;
+    wizard.serviceReserve(wizard.serviceReserve() - cost);
+    shards[corner] = LumiteShardItem.charge(shards[corner], thirds);
+    lastWizardTransfer = lastTransfer[corner] = level.getGameTime();
+    donors[corner] = wizard.getUUID();
+    transferring[corner] = true;
+    transferSound(); changed();
+    return true;
+  }
+
+  private void transferSound() {
+    if (level.getGameTime() < nextTransferSound) return;
+    level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
+        SoundSource.BLOCKS, TownBalance.INFUSION_VOLUME, .65f + level.random.nextFloat() * .12f);
+    nextTransferSound = level.getGameTime() + 12;
   }
 
   @Override

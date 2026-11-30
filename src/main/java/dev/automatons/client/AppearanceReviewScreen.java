@@ -23,7 +23,7 @@ final class AppearanceReviewScreen extends Screen {
     this.states = states;
     this.viewX = viewX;
     this.viewY = viewY;
-    for (int job = 0; job <= 13; job++) {
+    for (int job = 0; job <= 14; job++) {
       Lumberton w =
           (job == WorkerJob.GUARDINGTON ? Automatons.GUARDINGTON : Automatons.LUMBERTON)
               .get()

@@ -1,0 +1,115 @@
+package dev.automatons;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.nbt.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+
+/** Per-dimension construction journal. Accepted footprints outlive individual workers. */
+public final class TownPaths extends SavedData {
+  public static final class Step {
+    public final BlockPos feet;
+    public final Direction side;
+    public final boolean bridge;
+    public Step(BlockPos p, Direction side, boolean bridge) { this.feet = p.immutable(); this.side = side; this.bridge = bridge; }
+    public List<BlockPos> walking() { return List.of(feet, feet.relative(side)); }
+    public List<BlockPos> floors() {
+      return bridge ? List.of(feet.relative(side, -1).below(), feet.below(), feet.relative(side).below(), feet.relative(side, 2).below())
+          : walking().stream().map(BlockPos::below).toList();
+    }
+    CompoundTag save() { var n = new CompoundTag(); n.putLong("Feet", feet.asLong()); n.putInt("Side", side.get3DDataValue()); n.putBoolean("Bridge", bridge); return n; }
+    static Step load(CompoundTag n) { return new Step(BlockPos.of(n.getLong("Feet")), Direction.from3DDataValue(n.getInt("Side")), n.getBoolean("Bridge")); }
+  }
+  public static final class Route {
+    public UUID id = UUID.randomUUID(), owner, home, building, worker;
+    public final List<Step> steps = new ArrayList<>();
+    public boolean complete;
+    public long lease;
+    public String issue = "";
+    public int cursor;
+    public CompoundTag save() {
+      var n = new CompoundTag(); n.putUUID("Id", id); n.putUUID("Owner", owner); n.putUUID("Home", home); n.putUUID("Building", building);
+      if (worker != null) n.putUUID("Worker", worker);
+      n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
+      ListTag list = new ListTag(); for (Step s : steps) list.add(s.save()); n.put("Steps", list); return n;
+    }
+    static Route load(CompoundTag n) {
+      Route r = new Route(); r.id=n.getUUID("Id"); r.owner=n.getUUID("Owner"); r.home=n.getUUID("Home"); r.building=n.getUUID("Building");
+      r.worker=n.hasUUID("Worker")?n.getUUID("Worker"):null; r.complete=n.getBoolean("Complete"); r.cursor=n.getInt("Cursor"); r.issue=n.getString("Issue");
+      for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag)); return r;
+    }
+  }
+  public static final class Corridor {
+    public UUID building, owner, home;
+    public final List<Step> steps = new ArrayList<>();
+    public final Set<Long> footprint = new HashSet<>();
+    public BlockPos gate() { return steps.get(steps.size()-1).feet; }
+    public void index() { footprint.clear(); for(Step s:steps) for(BlockPos p:s.walking()) footprint.add(column(p)); }
+  }
+  public static final class TreeHelp {
+    public UUID id=UUID.randomUUID(), route, owner, home, lumberton;
+    public BlockPos root, timberPos;
+    public UUID timber;
+    public long lease;
+    public String status="Waiting for a Lumberton";
+    public CompoundTag save() { var n=new CompoundTag();n.putUUID("Id",id);n.putUUID("Route",route);n.putUUID("Owner",owner);n.putUUID("Home",home);n.putLong("Root",root.asLong()); if(lumberton!=null)n.putUUID("Worker",lumberton);n.putString("Status",status);if(timber!=null){n.putUUID("Timber",timber);n.putLong("TimberPos",timberPos.asLong());}return n; }
+    static TreeHelp load(CompoundTag n) { var t=new TreeHelp();t.id=n.getUUID("Id");t.route=n.getUUID("Route");t.owner=n.getUUID("Owner");t.home=n.getUUID("Home");t.root=BlockPos.of(n.getLong("Root"));t.lumberton=n.hasUUID("Worker")?n.getUUID("Worker"):null;t.status=n.getString("Status");if(n.hasUUID("Timber")){t.timber=n.getUUID("Timber");t.timberPos=BlockPos.of(n.getLong("TimberPos"));}return t; }
+  }
+  public final Map<UUID, Route> routes = new LinkedHashMap<>();
+  public final Map<UUID, Corridor> corridors = new LinkedHashMap<>();
+  public final Map<UUID, TreeHelp> trees = new LinkedHashMap<>();
+  public final Map<Long, UUID> decorations = new HashMap<>();
+  public final Set<Long> incompleteBridgeColumns = new HashSet<>();
+  private final Set<Long> reservedColumns = new HashSet<>();
+  private long maintenance;
+  public static long column(BlockPos p) { return BlockPos.asLong(p.getX(), 0, p.getZ()); }
+  public static TownPaths get(ServerLevel level) { return level.getDataStorage().computeIfAbsent(TownPaths::load, TownPaths::new, "automatons_paths"); }
+  public boolean reserved(BlockPos p) { return reservedColumns.contains(column(p)); }
+  public void index() {
+    reservedColumns.clear(); incompleteBridgeColumns.clear();
+    for(Corridor c:corridors.values()) {c.index(); reservedColumns.addAll(c.footprint);}
+    for(Route r:routes.values()) for(Step s:r.steps) { for(BlockPos p:s.floors()) reservedColumns.add(column(p)); if(s.bridge&&!r.complete)for(BlockPos p:s.walking())incompleteBridgeColumns.add(p.asLong()); }
+  }
+  public void maintain(ServerLevel level) {
+    if(level.getGameTime()<maintenance)return; maintenance=level.getGameTime()+TownBalance.NETWORK_RECHECK_TICKS;
+    var buildings=new HashSet<UUID>();
+    for(var b:WorldData.get(level).buildings.values()) buildings.add(b.id);
+    // Saved project records include unloaded sites. Only confirmed removal invalidates a job.
+    boolean changed=corridors.keySet().removeIf(id->!buildings.contains(id));
+    changed |= routes.values().removeIf(r->!r.complete&&!buildings.contains(r.building));
+    changed |= trees.values().removeIf(t->!routes.containsKey(t.route)
+        || level.hasChunkAt(t.root)&&!level.getBlockState(t.root).is(net.minecraft.tags.BlockTags.LOGS)
+            && (t.timber==null || level.hasChunkAt(t.timberPos)&&level.getEntity(t.timber)==null));
+    for(TreeHelp t:trees.values()) if(t.lumberton!=null && (t.lease<level.getGameTime()
+        || !(level.getEntity(t.lumberton) instanceof Lumberton w) || !w.isAlive() || w.job()!=WorkerJob.LUMBERTON
+        || !Objects.equals(w.homeId,t.home)||!Objects.equals(w.owner,t.owner))) {t.lumberton=null;changed=true;}
+    if(changed) { index();setDirty(); }
+  }
+  public TreeHelp request(Route route, BlockPos root) {
+    for(TreeHelp t:trees.values()) if(t.root.equals(root)&&t.home.equals(route.home))return t;
+    var t=new TreeHelp();t.root=root.immutable();t.route=route.id;t.owner=route.owner;t.home=route.home;trees.put(t.id,t);setDirty();return t;
+  }
+  public static boolean approvedTree(Station site, BlockPos root) {
+    if (!(site.getLevel() instanceof ServerLevel level)) return false;
+    return get(level).trees.values().stream().anyMatch(t->t.root.equals(root)&&Objects.equals(t.owner,site.owner)&&Objects.equals(t.home,site.logisticsHome));
+  }
+  public void damaged(BlockPos feet) {
+    for(Route r:routes.values()) if(r.complete && r.steps.stream().anyMatch(s->s.feet.distSqr(feet)<4)) {
+      r.complete=false;r.cursor=0;r.issue="Repairing damaged route";index();setDirty();
+    }
+  }
+  @Override public CompoundTag save(CompoundTag n) {
+    var rs=new ListTag();for(Route r:routes.values())rs.add(r.save());n.put("Routes",rs);
+    var cs=new ListTag();for(Corridor c:corridors.values()) {var v=new CompoundTag();v.putUUID("Building",c.building);v.putUUID("Owner",c.owner);v.putUUID("Home",c.home);var steps=new ListTag();for(Step s:c.steps)steps.add(s.save());v.put("Steps",steps);cs.add(v);}n.put("Corridors",cs);
+    var ts=new ListTag();for(TreeHelp t:trees.values())ts.add(t.save());n.put("Trees",ts);
+    var ds=new ListTag();decorations.forEach((p,o)->{var v=new CompoundTag();v.putLong("Pos",p);v.putUUID("Owner",o);ds.add(v);});n.put("Decorations",ds); return n;
+  }
+  public static TownPaths load(CompoundTag n) {
+    var data=new TownPaths();for(Tag tag:n.getList("Routes",10)) {Route r=Route.load((CompoundTag)tag);data.routes.put(r.id,r);}
+    for(Tag tag:n.getList("Corridors",10)) {var v=(CompoundTag)tag;var c=new Corridor();c.building=v.getUUID("Building");c.owner=v.getUUID("Owner");c.home=v.getUUID("Home");for(Tag s:v.getList("Steps",10))c.steps.add(Step.load((CompoundTag)s));if(!c.steps.isEmpty())data.corridors.put(c.building,c);}
+    for(Tag tag:n.getList("Trees",10)) {var t=TreeHelp.load((CompoundTag)tag);data.trees.put(t.id,t);}
+    for(Tag tag:n.getList("Decorations",10)) {var v=(CompoundTag)tag;data.decorations.put(v.getLong("Pos"),v.getUUID("Owner"));}data.index();return data;
+  }
+}

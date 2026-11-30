@@ -10,25 +10,44 @@ item_ids:
 
 # Automaton Pedestal
 
-Place your home Pedestal before assembling workers. It owns the Network's worker identities, names, overview and recall controls.
+The Automaton Pedestal is your network's home. Use it to assemble workers, open the town overview and call everyone back.
 
 <Recipe id="automatons:pedestal" />
 
-Put the six [body parts](../items/components.md) into their matching positions: head at the top, torso between two arms, and two legs below. Take the assembled Automaton and place it near its home.
+## Assemble an Automaton
+
+Place six [body parts](../items/components.md) in the body-shaped slots: a head at the top, a torso between two arms, and two legs below. Each body-part slot holds **one item**. Take the assembled Automaton from the **Result** slot and place them nearby.
 
 <Recipe id="automatons:automaton" />
 
-For a Guardington, use a complete armored set in the same six positions. Mixed ordinary and armored sets are rejected.
+For a Guardington, use six armored parts. You cannot mix armored and ordinary parts.
 
 <Recipe id="automatons:guardington" />
 
-The assembly shown here is a live Creation Pedestal recipe. It is not a crafting-table recipe and the display itself creates no worker identity.
-The floating figure above the Pedestal is a display; it is not an extra worker.
+Both recipes are assembled here at the Pedestal.
 
-**Call All Home** takes priority over assigned jobs; **Resume Work** allows workers to resume. The **Work enabled/disabled** summary shows the current state.
-Recalling a courier preserves its real parcel. Keep paths and storage usable so workers can return and unload.
+## Check your town
 
-**Build Lists** shows unfinished buildings and active mine infrastructure in this Pedestal's Network. Choose a project to view its scrollable **Total / Left / Have / Need** material counts. Available supplies include the assigned worker's cargo and valid supply chests. Paused projects remain listed; completed builds disappear. Unloaded worksites stay listed without guessing their inventory counts.
+Click **Town** for an overview of this Pedestal's network.
 
-![Home Pedestal controls and assembly slots](../assets/images/home-gui.png)
-The home interface shows assembly slots, recall/resume controls, Lumina and the worker roster.
+| Tab | What it shows |
+| --- | --- |
+| Buildings | Worksites, construction status and assigned workers. Click a building heading to expand or fold its worker list. |
+| Guards | Guardingtons, their assignments, health, energy and current task. |
+| Errors | Reported problems, the affected block and coordinates, and what needs fixing. |
+
+Worker entries show health, charge, status and location. Loaded workers update live. **Last known** means the worker or building is unloaded, so the information may be out of date. Workers without a listed building appear in a separate group.
+
+Scroll to see more entries. Press **Esc** or click **X** to close the overview.
+
+## Call workers home
+
+**Call All Home** interrupts jobs and brings workers back. Guardingtons stay outdoors, patrol around home and defend the area within ten blocks. Choose **Resume Work** to release the recall. Workers still wait for daylight and safety before leaving night shelter.
+
+Keep the route home open so workers can walk back.
+
+## Check construction supplies
+
+Open **Build Lists** and select a project to see its materials. The list includes unfinished buildings and mine infrastructure, including paused projects. Completed projects disappear from the list.
+
+See [Building Worksites](../worksites/index.md) for an explanation of the material columns.

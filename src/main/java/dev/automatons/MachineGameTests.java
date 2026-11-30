@@ -13,6 +13,13 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_machine")
 @PrefixGameTestTemplate(false)
 public final class MachineGameTests {
+  // Saved pre-0.13.9 partial servings: preserved for one-shot migration checks only.
+  private static ItemStack legacyBottle(int amount) {
+    var stack = LuminallBottle.create(250);
+    stack.getOrCreateTag().putInt("Amount", amount);
+    return stack;
+  }
+
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void hand_refueling_drains_partial_bottles_and_carried_tanks(GameTestHelper h) {
     Machine m = machine(h, 0);
@@ -20,13 +27,13 @@ public final class MachineGameTests {
     var p = FakePlayerFactory.get(h.getLevel(), new GameProfile(m.owner, "FuelOwner"));
     p.setPos(m.getX() + 2, m.getY(), m.getZ());
     var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
-    p.setItemInHand(hand, LuminallBottle.create(125));
+    p.setItemInHand(hand, legacyBottle(125));
     m.interactAt(p, new net.minecraft.world.phys.Vec3(0, 1, -1), hand);
     h.assertTrue(
         p.getMainHandItem().is(Items.GLASS_BOTTLE)
             && Math.abs(m.fuel + m.fuelFraction - 187.5) < 1e-7,
         "Half bottle failed");
-    p.setItemInHand(hand, LuminallBottle.create(125));
+    p.setItemInHand(hand, legacyBottle(125));
     m.interact(p, hand);
     h.assertTrue(m.fuel == 375 && m.fuelFraction < 1e-7, "Two halves did not conserve fuel");
     ItemStack tank = new ItemStack(Luminall.TANK_ITEM.get());
@@ -62,12 +69,17 @@ public final class MachineGameTests {
   public static void partial_refueling_preserves_overflow_and_fraction_on_reload(GameTestHelper h) {
     Machine m = machine(h, 0);
     m.fuel = MachineRules.FUEL_THIRDS - 2;
-    ItemStack result = m.refuelContainer(LuminallBottle.create(125));
-    h.assertTrue(
-        LuminallBottle.amount(result) == 124
-            && m.fuel == MachineRules.FUEL_THIRDS - 1
-            && Math.abs(m.fuelFraction - .5) < 1e-7,
-        "Capacity rounding lost fluid");
+    ItemStack result = m.refuelContainer(legacyBottle(125));
+    h.assertTrue(LuminallBottle.amount(result) == 125
+        && m.fuel == MachineRules.FUEL_THIRDS - 2 && m.fuelFraction == 0,
+        "Bottle was split to fit engine capacity");
+    ItemStack smallTank = new ItemStack(Luminall.TANK_ITEM.get());
+    var tankFluid = net.minecraftforge.fluids.FluidUtil.getFluidHandler(smallTank).orElseThrow(IllegalStateException::new);
+    tankFluid.fill(new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 2),
+        net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+    var excess = m.refuelContainer(smallTank);
+    h.assertTrue(net.minecraftforge.fluids.FluidUtil.getFluidHandler(excess).orElseThrow(IllegalStateException::new)
+        .getFluidInTank(0).getAmount() == 1, "Tank remainder lost");
     CompoundTag saved = m.saveWithoutId(new CompoundTag());
     Machine restored = MachineParts.ENTITY.get().create(h.getLevel());
     restored.load(saved);
@@ -75,7 +87,7 @@ public final class MachineGameTests {
     var stranger =
         FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "FuelStranger"));
     stranger.setItemInHand(
-        net.minecraft.world.InteractionHand.MAIN_HAND, LuminallBottle.create(125));
+        net.minecraft.world.InteractionHand.MAIN_HAND, legacyBottle(125));
     m.interact(stranger, net.minecraft.world.InteractionHand.MAIN_HAND);
     h.assertTrue(
         LuminallBottle.amount(stranger.getMainHandItem()) == 125,
@@ -90,7 +102,7 @@ public final class MachineGameTests {
     p.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.CREATIVE);
     Lumina.clear(p);
     for (int i = 0; i < 250; i++) {
-      var bottle = LuminallBottle.create(1);
+      var bottle = legacyBottle(1);
       h.assertTrue(
           bottle.finishUsingItem(h.getLevel(), p).is(Items.GLASS_BOTTLE),
           "Creative drink kept full bottle");
@@ -307,7 +319,9 @@ public final class MachineGameTests {
           m.advance(Direction.SOUTH);
           h.assertTrue(
               h.getLevel().getBlockState(obstacle).is(Blocks.DIRT) && m.motionTicks == 0,
-              "Bore cleared soft terrain");
+              "Bore skipped the cutting delay");
+          for (int i = 1; i < MachineRules.BREAK_TICKS; i++) m.advance(Direction.SOUTH);
+          h.assertTrue(h.getLevel().getBlockState(obstacle).isAir(), "Bore rejected dirt");
           h.succeed();
         });
   }

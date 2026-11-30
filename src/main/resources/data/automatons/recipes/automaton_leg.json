@@ -1,9 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "L",
-    "P",
-    "I"
+    "L L",
+    "P P",
+    "I I"
   ],
   "key": {
     "L": {
@@ -17,6 +17,7 @@
     }
   },
   "result": {
-    "item": "automatons:automaton_leg"
+    "item": "automatons:automaton_leg",
+    "count": 2
   }
 }

@@ -16,7 +16,7 @@ import net.minecraftforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
 public final class Reservoir extends BlockEntity {
-  public final boolean collector;
+  public final boolean collector, creative;
   public ItemStack bottle = ItemStack.EMPTY;
   public int machineFuelThirds;
   public double machineFuelFraction;
@@ -32,8 +32,9 @@ public final class Reservoir extends BlockEntity {
         pos,
         state);
     collector = state.is(Luminall.COLLECTOR.get());
+    creative = state.is(Luminall.CREATIVE_TANK.get());
     tank =
-        new FluidTank(
+        creative ? new CreativeLuminallTank(capacity()) : new FluidTank(
             capacity(), fluid -> !collector || fluid.getFluid().isSame(Luminall.SOURCE.get())) {
           @Override
           public int fill(FluidStack resource, FluidAction action) {
@@ -142,25 +143,46 @@ public final class Reservoir extends BlockEntity {
     if (level.isClientSide) return;
     machine.lastTick = level.getGameTime();
     if (machine.collector && !machine.bottle.isEmpty()) machine.fillBottle();
+    else if (machine.collector) machine.fillTankAbove();
     if (machine.dirtyVisuals && level.getGameTime() % 5 == 0) machine.synchronize();
   }
 
   public void fillBottle() {
-    if (!bottle.is(Items.GLASS_BOTTLE) && !bottle.is(Luminall.BOTTLE.get())) return;
-    if (bottle.is(Items.GLASS_BOTTLE)) {
-      if (tank.getFluidAmount() == 0) return;
-      bottle = LuminallBottle.create(0);
-    }
-    int missing = LuminallBottle.volume(bottle) - LuminallBottle.amount(bottle);
-    int moved =
-        tank.drain(
-                new FluidStack(Luminall.SOURCE.get(), Math.min(5, missing)),
-                IFluidHandler.FluidAction.EXECUTE)
-            .getAmount();
-    if (moved > 0) {
-      LuminallBottle.setAmount(bottle, LuminallBottle.amount(bottle) + moved);
-      changed();
-    }
+    recoverLegacyBottle();
+    int serving = Balance.BOTTLE_VOLUME.get();
+    if (!bottle.is(Items.GLASS_BOTTLE) || tank.getFluidAmount() < serving
+        || !tank.getFluid().getFluid().isSame(Luminall.SOURCE.get())) return;
+    tank.drain(serving, IFluidHandler.FluidAction.EXECUTE);
+    bottle = LuminallBottle.create(serving);
+    changed();
+  }
+
+  /** Return old incomplete servings to the basin, preserving even an over-capacity save. */
+  private void recoverLegacyBottle() {
+    if (!bottle.is(Luminall.BOTTLE.get())
+        || LuminallBottle.amount(bottle) == Balance.BOTTLE_VOLUME.get()) return;
+    if (!tank.isEmpty() && !tank.getFluid().getFluid().isSame(Luminall.SOURCE.get())) return;
+    tank.setFluid(new FluidStack(Luminall.SOURCE.get(),
+        tank.getFluidAmount() + LuminallBottle.amount(bottle)));
+    bottle = new ItemStack(Items.GLASS_BOTTLE);
+    changed();
+  }
+
+  /** A placed tank receives five mB per tick without mixing or creating fluid. */
+  public void fillTankAbove() {
+    if (!collector
+        || level == null
+        || level.isClientSide
+        || !level.hasChunkAt(worldPosition.above())
+        || !(level.getBlockEntity(worldPosition.above()) instanceof Reservoir receiver)
+        || receiver.collector) return;
+    FluidStack available =
+        tank.drain(new FluidStack(Luminall.SOURCE.get(), 5), IFluidHandler.FluidAction.SIMULATE);
+    int accepted = receiver.tank.fill(available, IFluidHandler.FluidAction.SIMULATE);
+    if (accepted > 0)
+      receiver.tank.fill(
+          tank.drain(accepted, IFluidHandler.FluidAction.EXECUTE),
+          IFluidHandler.FluidAction.EXECUTE);
   }
 
   @Override
@@ -178,6 +200,7 @@ public final class Reservoir extends BlockEntity {
     tank.readFromNBT(
         n.getCompound("Tank")); // Do not clamp away paid contents after config changes.
     bottle = ItemStack.of(n.getCompound("Bottle"));
+    if (collector) recoverLegacyBottle();
     machineFuelThirds = Math.max(0, n.getInt("MachineFuelThirds"));
     double fraction = n.getDouble("MachineFuelFraction");
     machineFuelFraction =

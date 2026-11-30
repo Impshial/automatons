@@ -1969,67 +1969,67 @@
       "x": 0,
       "y": 4,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
-      "y": 4,
-      "z": 0,
-      "state": "minecraft:oak_log[axis=z]"
-    },
-    {
-      "x": 3,
-      "y": 4,
-      "z": 0,
-      "state": "minecraft:air"
-    },
-    {
-      "x": 4,
-      "y": 4,
-      "z": 0,
-      "state": "minecraft:air"
-    },
-    {
-      "x": 5,
-      "y": 4,
-      "z": 0,
-      "state": "minecraft:air"
-    },
-    {
-      "x": 6,
       "y": 4,
       "z": 0,
       "state": "minecraft:oak_log[axis=z]"
     },
     {
+      "x": 3,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_log[axis=z]"
+    },
+    {
       "x": 7,
       "y": 4,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2065,25 +2065,25 @@
       "x": 7,
       "y": 4,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2119,25 +2119,25 @@
       "x": 7,
       "y": 4,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2173,25 +2173,25 @@
       "x": 7,
       "y": 4,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2227,25 +2227,25 @@
       "x": 7,
       "y": 4,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2281,25 +2281,25 @@
       "x": 7,
       "y": 4,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2335,25 +2335,25 @@
       "x": 7,
       "y": 4,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2389,25 +2389,25 @@
       "x": 7,
       "y": 4,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
       "y": 4,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 1,
       "y": 4,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 2,
@@ -2443,13 +2443,13 @@
       "x": 7,
       "y": 4,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 8,
       "y": 4,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 0,
@@ -2467,13 +2467,13 @@
       "x": 2,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2485,13 +2485,13 @@
       "x": 5,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2521,13 +2521,13 @@
       "x": 2,
       "y": 5,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2539,13 +2539,13 @@
       "x": 5,
       "y": 5,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2575,13 +2575,13 @@
       "x": 2,
       "y": 5,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2593,13 +2593,13 @@
       "x": 5,
       "y": 5,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2629,13 +2629,13 @@
       "x": 2,
       "y": 5,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2647,13 +2647,13 @@
       "x": 5,
       "y": 5,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2683,13 +2683,13 @@
       "x": 2,
       "y": 5,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2701,13 +2701,13 @@
       "x": 5,
       "y": 5,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2737,13 +2737,13 @@
       "x": 2,
       "y": 5,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2755,13 +2755,13 @@
       "x": 5,
       "y": 5,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2791,13 +2791,13 @@
       "x": 2,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2809,13 +2809,13 @@
       "x": 5,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2845,13 +2845,13 @@
       "x": 2,
       "y": 5,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2863,13 +2863,13 @@
       "x": 5,
       "y": 5,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=double,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=double,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2899,13 +2899,13 @@
       "x": 2,
       "y": 5,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 3,
       "y": 5,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 4,
@@ -2917,13 +2917,13 @@
       "x": 5,
       "y": 5,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=top,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=top,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 5,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 7,
@@ -2965,7 +2965,7 @@
       "x": 4,
       "y": 6,
       "z": 0,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3019,7 +3019,7 @@
       "x": 4,
       "y": 6,
       "z": 1,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3073,7 +3073,7 @@
       "x": 4,
       "y": 6,
       "z": 2,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3127,7 +3127,7 @@
       "x": 4,
       "y": 6,
       "z": 3,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3181,7 +3181,7 @@
       "x": 4,
       "y": 6,
       "z": 4,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3235,7 +3235,7 @@
       "x": 4,
       "y": 6,
       "z": 5,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3289,7 +3289,7 @@
       "x": 4,
       "y": 6,
       "z": 6,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3343,7 +3343,7 @@
       "x": 4,
       "y": 6,
       "z": 7,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3397,7 +3397,7 @@
       "x": 4,
       "y": 6,
       "z": 8,
-      "state": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+      "state": "minecraft:oak_slab[type=bottom,waterlogged=false]"
     },
     {
       "x": 5,
@@ -3436,7 +3436,7 @@
     "minecraft:oak_door": 1,
     "minecraft:oak_log": 34,
     "minecraft:oak_planks": 68,
-    "minecraft:spruce_slab": 103,
+    "minecraft:oak_slab": 103,
     "minecraft:stonecutter": 1,
     "minecraft:torch": 4
   },

@@ -13,6 +13,83 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_worksites")
 @PrefixGameTestTemplate(false)
 public final class WorksiteGameTests {
+  private static void placeWarehouseChests(ServerLevel level, Station station) {
+    var project = station.project();
+    var template = project.template(level);
+    for (var cell : template.cells)
+      if (cell.state().is(Blocks.CHEST)) {
+        BlockPos pos = template.world(project.anchor, project.front, cell.local());
+        level.setBlock(pos, cell.state().rotate(template.rotationFor(project.front)), 3);
+        project.completed.add(pos.asLong());
+      }
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 2600)
+  public static void whole_tree_preflight_preserves_structural_wood_then_resumes_after_reload(
+      GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.BUILDER, false);
+    var level = h.getLevel();
+    BuildingProject initial = r.site.project();
+    var box = initial.bounds(level);
+    BlockPos root = new BlockPos((int) box.minX + 2, initial.anchor.getY(), (int) box.minZ + 2);
+    List<BlockPos> tree = new ArrayList<>();
+    for (int y = 0; y < 19; y++) {
+      BlockPos at = root.above(y);
+      level.setBlock(at, Blocks.OAK_LOG.defaultBlockState(), 2);
+      tree.add(at);
+    }
+    for (int x = -2; x <= 2; x++)
+      for (int z = -2; z <= 2; z++)
+        if (x != 0 || z != 0) {
+          BlockPos at = root.offset(x, 18, z);
+          level.setBlock(
+              at, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1), 2);
+          tree.add(at);
+        }
+    Lumberton worker = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(21, 1, 15));
+    worker.setNoAi(true);
+    worker.tools.setStackInSlot(0, new ItemStack(Automatons.HAMMER.get()));
+    worker.activateTool(0);
+    initial.claim(worker);
+    BlockPos protectedLog = root.above(17);
+    WorldData.get(level).placedLogs.add(protectedLog.asLong());
+    initial.trees.intercept(worker, root, level.getBlockState(root));
+    h.assertTrue(
+        !initial.trees.active() && tree.stream().noneMatch(p -> level.getBlockState(p).isAir()),
+        "Preflight made a partial cut");
+    h.assertTrue(
+        worker.workIssue.getLong("Position") == protectedLog.asLong(),
+        "Wrong structural-wood blocker coordinate: " + worker.workIssue);
+    WorldData.get(level).placedLogs.remove(protectedLog.asLong());
+    var chest = materialsChest(h, initial, r.site.getBlockPos().east(6));
+    chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
+    initial.supplies.stocked = true;
+    worker.setNoAi(false);
+    boolean[] reloaded = {false};
+    h.onEachTick(
+        () -> {
+          BuildingProject project = r.site.project();
+          long gone = tree.stream().filter(p -> level.getBlockState(p).isAir()).count();
+          if (gone > 0 && !reloaded[0]) {
+            h.assertTrue(project.trees.active(), "No persistent whole-tree journal");
+            BuildingProject restored = BuildingProject.load(project.save());
+            WorldData.get(level).buildings.put(r.site.identity, restored);
+            reloaded[0] = true;
+          }
+          if (gone < tree.size()) {
+            h.assertTrue(
+                project.completed.isEmpty(), "Construction started before whole tree finished");
+            return;
+          }
+          h.assertTrue(reloaded[0], "Reload fixture never interrupted a cut");
+          h.assertTrue(
+              worker.forestryAccess.save().getList("Blocks", 10).isEmpty(),
+              "Builder placed climbing blocks");
+          worker.setNoAi(true);
+          h.succeed();
+        });
+  }
+
   @GameTest(template = "empty", timeoutTicks = 100)
   public static void perimeter_rejects_hillside_overlap_and_covers_render_bounds(GameTestHelper h) {
     Rig r = rig(h, WorksitePurpose.BUILDER, true);
@@ -37,19 +114,18 @@ public final class WorksiteGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 2200)
-  public static void builder_clears_sixteen_high_with_paid_recovered_climbing_blocks(
+  public static void builder_clears_sixteen_high_from_ground_without_climbing_blocks(
       GameTestHelper h) {
     Rig r = rig(h, WorksitePurpose.BUILDER, false);
     var project = r.site.project();
     var area = project.bounds(h.getLevel());
     BlockPos high =
         new BlockPos((int) area.minX + 2, project.anchor.getY() + 15, (int) area.minZ + 2);
-    h.getLevel().setBlock(high, Blocks.OAK_LOG.defaultBlockState(), 3);
-    h.getLevel().setBlock(high.above(), Blocks.OAK_LOG.defaultBlockState(), 3);
+    h.getLevel()
+        .setBlock(high, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1), 2);
+    h.getLevel().setBlock(high.above(), Blocks.GLASS.defaultBlockState(), 2);
     var w = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(21, 1, 15));
     w.tools.setStackInSlot(0, new ItemStack(Automatons.HAMMER.get()));
-    w.cargo.setStackInSlot(0, new ItemStack(Items.DIRT, 16));
-    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 64));
     var chest = materialsChest(h, project, r.site.getBlockPos().east(6));
     chest.setItem(0, new ItemStack(Items.SPRUCE_PLANKS, 64));
     project.supplies.stocked = true;
@@ -79,13 +155,12 @@ public final class WorksiteGameTests {
           }
           if (w.forestryAccess.active()) return;
           h.assertTrue(
-              climbed[0] && peak[0] > project.anchor.getY() + 9,
-              "High obstruction cleared without physically climbing");
+              !climbed[0] && peak[0] < project.anchor.getY() + 2,
+              "Builder climbed instead of clearing leaves from ground level");
           h.assertTrue(
-              h.getLevel().getBlockState(high.above()).is(Blocks.OAK_LOG),
+              h.getLevel().getBlockState(high.above()).is(Blocks.GLASS),
               "Clearing exceeded the requested sixteen-block height");
-          h.assertTrue(
-              w.mining.carried(Items.DIRT) == 16, "Temporary climbing materials were lost");
+          h.assertTrue(w.mining.carried(Items.DIRT) == 0, "Builder fabricated climbing blocks");
           w.setNoAi(true);
           h.succeed();
         });
@@ -367,6 +442,76 @@ public final class WorksiteGameTests {
     h.succeed();
   }
 
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void builder_collects_multi_chest_load_before_returning(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.BUILDER, false);
+    var p = r.site.project();
+    var w = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 15));
+    w.setNoAi(true);
+    w.setOnGround(true);
+    p.claim(w);
+    var destination = materialsChest(h, p, r.site.getBlockPos().east(6));
+    p.supplies.stocked = true;
+    p.supplies.refill(w, Items.COBBLESTONE);
+    BlockPos a = p.entrance(h.getLevel()).relative(p.front, 2).east(), b = a.west(2);
+    h.getLevel().setBlock(a, Blocks.CHEST.defaultBlockState(), 3);
+    h.getLevel().setBlock(b, Blocks.CHEST.defaultBlockState(), 3);
+    r.site.chests.add(a);
+    r.site.chests.add(b);
+    r.site.storageComplete = true;
+    var first = Storage.handler(h.getLevel(), a, r.site);
+    var second = Storage.handler(h.getLevel(), b, r.site);
+    // Split the requested masonry and a later required wood type across two chests.
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(
+        first, new ItemStack(Items.COBBLESTONE, 64), false);
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(
+        second, new ItemStack(Items.OAK_PLANKS, 128), false);
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(
+        second, new ItemStack(Items.DIAMOND, 32), false);
+    w.moveTo(Vec3.atBottomCenterOf(a.north()));
+    w.setOnGround(true);
+    for (int i = 0; i < 6; i++) p.supplies.prepare(w, r.site);
+    h.assertTrue(
+        w.mining.carried(Items.COBBLESTONE)
+            == Math.min(64, p.remaining(h.getLevel()).getOrDefault(Items.COBBLESTONE, 0)),
+        "Blocker material missing from load");
+    h.assertTrue(
+        w.mining.carried(Items.OAK_PLANKS)
+            == Math.min(128, p.remaining(h.getLevel()).getOrDefault(Items.OAK_PLANKS, 0)),
+        "Builder returned before collecting useful wood from second shed chest");
+    h.assertTrue(w.mining.carried(Items.DIAMOND) == 0, "Builder collected unrelated materials");
+    p.supplies.load(p.supplies.save());
+    w.moveTo(Vec3.atBottomCenterOf(destination.getBlockPos().west()));
+    w.setOnGround(true);
+    p.supplies.prepare(w, r.site);
+    h.assertTrue(
+        w.cargoEmpty() && p.supplies.count(h.getLevel(), Items.OAK_PLANKS) > 0,
+        "Saved load was not delivered to construction chest");
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void builder_cleanup_tops_up_cargo_before_home_trip(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.BUILDER, true);
+    var p = r.site.project();
+    var w = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 15));
+    w.setNoAi(true);
+    w.setOnGround(true);
+    p.claim(w);
+    var chest = materialsChest(h, p, r.site.getBlockPos().east(6));
+    w.cargo.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 20));
+    chest.setItem(0, new ItemStack(Items.COBBLESTONE, 44));
+    chest.setItem(1, new ItemStack(Items.SPRUCE_PLANKS, 64));
+    p.supplies.cleanup(w);
+    h.assertTrue(
+        w.mining.carried(Items.COBBLESTONE) == 64 && w.mining.carried(Items.SPRUCE_PLANKS) == 64,
+        "Cleanup left with a partial load");
+    h.assertTrue(
+        w.mining.carried(Items.CHEST) == 1 && p.supplies.chest == null,
+        "Empty construction chest was not recovered");
+    h.succeed();
+  }
+
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void full_materials_chest_reports_surplus_return_before_missing_materials(
       GameTestHelper h) {
@@ -413,7 +558,7 @@ public final class WorksiteGameTests {
         "Idle builder displayed an unassigned project");
     r.site.project().claim(w);
     h.assertTrue(
-        menu.describe().getString("BuildingName").equals("Builder's Shed")
+        menu.describe().getString("BuildingName").equals("Builder's Workshop")
             && menu.describe()
                 .getString("BuildingLocation")
                 .equals(r.site.getBlockPos().toShortString()),
@@ -450,8 +595,9 @@ public final class WorksiteGameTests {
           h.getLevel()
               .setBlock(
                   at,
-                  (dy == 0 ? Blocks.DIRT : dy == 1 ? Blocks.OAK_LOG : Blocks.OAK_LEAVES)
-                      .defaultBlockState(),
+                  // A soil/foliage enclosure tests physical escape independently of tree
+                  // identity. Eight touching one-log trunks are not a natural tree.
+                  (dy < 2 ? Blocks.DIRT : Blocks.OAK_LEAVES).defaultBlockState(),
                   3);
         }
       }
@@ -512,11 +658,7 @@ public final class WorksiteGameTests {
       if (at.equals(p.anchor)) continue;
       cover.add(at);
       h.getLevel()
-          .setBlock(
-              at,
-              (cell.local().getY() % 2 == 0 ? Blocks.OAK_LOG : Blocks.OAK_LEAVES)
-                  .defaultBlockState(),
-              3);
+          .setBlock(at, Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 1), 2);
     }
     h.assertTrue(
         cover.stream().anyMatch(at -> at.getY() > p.anchor.getY() + 2),
@@ -673,14 +815,14 @@ public final class WorksiteGameTests {
 
   private static void bootstrapBuild(GameTestHelper h, boolean multipleChests) {
     Rig r = rig(h, WorksitePurpose.BUILDER, false);
-    BlockPos chest = h.absolutePos(new BlockPos(21, 1, 15));
+    BlockPos chest = r.site.project().entrance(h.getLevel()).relative(r.site.project().front, 2).east();
     h.getLevel().setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
     r.site.chests.add(chest);
     r.site.storageComplete = true;
     var inventory = Storage.handler(h.getLevel(), chest, r.site);
     var second = inventory;
     if (multipleChests) {
-      BlockPos other = h.absolutePos(new BlockPos(9, 1, 15));
+      BlockPos other = chest.west(2);
       h.getLevel().setBlock(other, Blocks.CHEST.defaultBlockState(), 3);
       r.site.chests.add(other);
       second = Storage.handler(h.getLevel(), other, r.site);
@@ -887,6 +1029,8 @@ public final class WorksiteGameTests {
                 !w.getBoundingBox().intersects(project.bounds(h.getLevel())),
                 "Builder placed while inside footprint/on furniture");
             workPositions.add(w.blockPosition());
+            h.assertTrue(project.withinWorkRadius(w.position(), h.getLevel()),
+                "Builder worked more than four blocks from construction chest");
             var bounds = project.bounds(h.getLevel());
             if (w.getX() < bounds.minX) workSides.add("west");
             if (w.getX() > bounds.maxX) workSides.add("east");
@@ -940,9 +1084,7 @@ public final class WorksiteGameTests {
           }
           h.assertTrue(
               supplyTrips[0] <= 6, "Builder made repeated small supply trips: " + supplyTrips[0]);
-          h.assertTrue(
-              workPositions.size() >= 4 && workSides.size() >= 3,
-              "Builder did not walk around the structure: " + workSides + " " + workPositions);
+          h.assertTrue(!workPositions.isEmpty(), "Builder never worked at the construction chest");
           if (extraInterior) {
             h.assertTrue(
                 h.getLevel().getBlockState(extraCutter).is(Blocks.STONECUTTER),
@@ -1091,10 +1233,8 @@ public final class WorksiteGameTests {
     Lumberton builder = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 18));
     builder.setNoAi(true);
     project.claim(builder);
-    BlockPos supply = r.site.getBlockPos().east(6), staged = supply.north(3);
-    level.setBlock(supply, Blocks.CHEST.defaultBlockState(), 3);
+    BlockPos staged = r.site.getBlockPos().east(6).north(3);
     level.setBlock(staged, Blocks.CHEST.defaultBlockState(), 3);
-    r.site.chests.add(supply);
     r.site.chests.add(staged);
     r.site.storageComplete = true;
     var staging =
@@ -1102,19 +1242,22 @@ public final class WorksiteGameTests {
     staging.getPersistentData().putUUID("AutomatonsConstructionChest", project.id);
     project.supplies.chest = staged;
     staging.setItem(0, new ItemStack(Items.COBBLESTONE, 8));
-    var stock = Storage.handler(level, supply, r.site);
-    stock.insertItem(0, new ItemStack(Items.OAK_PLANKS, 32), false);
-    stock.insertItem(1, new ItemStack(Items.TORCH, 8), false);
-    stock.insertItem(2, new ItemStack(Items.IRON_PICKAXE), false);
-    stock.insertItem(3, new ItemStack(Items.OAK_SAPLING, 8), false);
     BlockPos runnerSite = h.absolutePos(new BlockPos(6, 1, 15));
     level.setBlock(runnerSite, Automatons.TOTEM.get().defaultBlockState(), 3);
     Station warehouse = (Station) level.getBlockEntity(runnerSite);
     warehouse.owner = r.home.owner;
     warehouse.logisticsHome = r.home.identity;
     readyFixture(warehouse, WorksitePurpose.WAREHOUSE);
-    // A courier can help bootstrap construction before its own warehouse is built.
-    warehouse.project().ready = false;
+    // Materials outside the Builder's Workshop are delivered by the courier.
+    placeWarehouseChests(level, warehouse);
+    BlockPos supply = Storage.canonical(level, warehouse.project().chests(level).get(0));
+    warehouse.chests.add(supply);
+    warehouse.storageComplete = true;
+    var stock = Storage.handler(level, supply, warehouse);
+    stock.insertItem(0, new ItemStack(Items.OAK_PLANKS, 32), false);
+    stock.insertItem(1, new ItemStack(Items.TORCH, 8), false);
+    stock.insertItem(2, new ItemStack(Items.IRON_PICKAXE), false);
+    stock.insertItem(3, new ItemStack(Items.OAK_SAPLING, 8), false);
     Lumberton runner =
         worker(h, new Rig(r.home, warehouse), WorkerJob.RUNNERTON, new BlockPos(19, 1, 20));
     h.succeedWhen(
@@ -1140,6 +1283,104 @@ public final class WorksiteGameTests {
               "Staged stock advertised or taken as surplus");
           runner.setNoAi(true);
         });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 80)
+  public static void construction_supply_reservations_coordinate_builder_and_runner(
+      GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.BUILDER, false);
+    var level = h.getLevel();
+    var project = r.site.project();
+    Lumberton builder = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 18));
+    builder.setNoAi(true);
+    project.claim(builder);
+    var staged = materialsChest(h, project, r.site.getBlockPos().east(6));
+    BlockPos shed = r.site.getBlockPos().west(5);
+    level.setBlock(shed, Blocks.CHEST.defaultBlockState(), 3);
+    r.site.chests.add(shed);
+    r.site.storageComplete = true;
+    var local = Storage.handler(level, shed, r.site);
+    int required = project.remaining(level).get(Items.OAK_PLANKS);
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(
+        local, new ItemStack(Items.OAK_PLANKS, required), false);
+    BlockPos remote = h.absolutePos(new BlockPos(4, 1, 15));
+    level.setBlock(remote, Automatons.TOTEM.get().defaultBlockState(), 3);
+    Station depot = (Station) level.getBlockEntity(remote);
+    depot.owner = r.home.owner;
+    depot.logisticsHome = r.home.identity;
+    readyFixture(depot, WorksitePurpose.WAREHOUSE);
+    placeWarehouseChests(level, depot);
+    BlockPos source = Storage.canonical(level, depot.project().chests(level).get(0));
+    depot.chests.add(source);
+    depot.storageComplete = true;
+    var stock = Storage.handler(level, source, depot);
+    stock.insertItem(0, new ItemStack(Items.OAK_PLANKS, 32), false);
+    Lumberton runner =
+        worker(h, new Rig(r.home, depot), WorkerJob.RUNNERTON, new BlockPos(4, 1, 11));
+    runner.setNoAi(true);
+    var network = LogisticsNetwork.get(runner);
+    network.refresh(level);
+    var demand =
+        network.demands.values().stream()
+            .filter(d -> "material".equals(d.kind) && d.item == Items.OAK_PLANKS)
+            .findFirst()
+            .orElseThrow();
+    h.assertTrue(network.neededNow(level, demand) == 0, "Courier ignored stocked Builder's Workshop");
+    for (int i = 0; i < local.getSlots(); i++) local.extractItem(i, 64, false);
+    var parcel = network.claim(runner);
+    h.assertTrue(
+        parcel != null
+            && parcel.destination.pos().equals(staged.getBlockPos())
+            && parcel.destination.worker() == null
+            && parcel.quantity == Math.min(32, required),
+        "Missing remote supplies did not reserve real construction chest");
+    int reserved = parcel.quantity;
+    h.assertTrue(
+        project.supplies.builderNeed(builder, Items.OAK_PLANKS, required) == required - reserved,
+        "Builder ignored courier reservation");
+    network = LogisticsNetwork.load(network.save());
+    WorldData.get(level).logistics.put(r.home.identity, network);
+    network.refresh(level);
+    h.assertTrue(
+        project.supplies.incoming(level, Items.OAK_PLANKS, null) == reserved,
+        "Reload lost incoming construction materials");
+    // Late shed stock may supply only the unreserved remainder.
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(
+        local, new ItemStack(Items.OAK_PLANKS, required), false);
+    builder.moveTo(Vec3.atBottomCenterOf(staged.getBlockPos().west()));
+    builder.setOnGround(true);
+    project.supplies.refill(builder, Items.OAK_PLANKS);
+    builder.moveTo(Vec3.atBottomCenterOf(shed.north()));
+    builder.setOnGround(true);
+    project.supplies.prepare(builder, r.site);
+    h.assertTrue(
+        builder.mining.carried(Items.OAK_PLANKS) == required - reserved,
+        "Builder fetched materials already reserved by courier");
+    parcel = network.parcels.get(runner.getUUID());
+    demand = network.demands.get(parcel.request);
+    h.assertTrue(
+        network.neededForParcel(level, parcel, demand, false) == 0,
+        "Courier pickup ignored late shed stock");
+    // Once physically carried, the delivery stays useful and takes precedence over late stock.
+    BuildingProject.move(stock, 0, runner.cargo, reserved);
+    parcel.picked = reserved;
+    parcel.phase = LogisticsNetwork.Phase.CARRYING;
+    h.assertTrue(
+        network.neededForParcel(level, parcel, demand, true) == reserved,
+        "Courier counted its own cargo as already delivered");
+    runner.moveTo(Vec3.atBottomCenterOf(staged.getBlockPos().north()));
+    runner.setOnGround(true);
+    runner.running.tick(depot);
+    h.assertTrue(
+        project.supplies.count(level, Items.OAK_PLANKS) == reserved && runner.cargoEmpty(),
+        "Physical delivery did not reach the construction chest");
+    h.assertTrue(
+        builder.mining.carried(Items.OAK_PLANKS) + project.supplies.count(level, Items.OAK_PLANKS)
+            == required,
+        "Builder and runner duplicated the project load");
+    builder.discard();
+    runner.discard();
+    h.succeed();
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)
@@ -1390,7 +1631,7 @@ public final class WorksiteGameTests {
           && state.getValue(DoorBlock.HALF)
               == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) door = at;
     }
-    h.assertTrue(door != null, "Builder shed fixture has no door");
+    h.assertTrue(door != null, "Builder's Workshop fixture has no door");
     final BlockPos doorway = door;
     var worker = worker(h, rig, WorkerJob.BUILDINGTON, new BlockPos(15, 1, 12));
     worker.tools.setStackInSlot(0, new ItemStack(Automatons.HAMMER.get()));
@@ -1618,6 +1859,15 @@ public final class WorksiteGameTests {
   }
 
   private static void idleBuilder(GameTestHelper h, Direction front) {
+    idleBuilder(h, front, false);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 2400)
+  public static void idle_builder_returns_from_distant_home_with_segmented_path(GameTestHelper h) {
+    idleBuilder(h, Direction.NORTH, true);
+  }
+
+  private static void idleBuilder(GameTestHelper h, Direction front, boolean distant) {
     Rig r = rig(h, WorksitePurpose.BUILDER, true);
     var level = h.getLevel();
     var shed = r.site.project();
@@ -1636,7 +1886,15 @@ public final class WorksiteGameTests {
     }
     h.assertTrue(door != null, "Shed has no door");
     var w = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(24, 1, 24));
-    w.moveTo(Vec3.atBottomCenterOf(door.relative(front, 3)));
+    if (distant) {
+      BlockPos origin = h.absolutePos(BlockPos.ZERO);
+      for (int cx = origin.getX() >> 4; cx <= (origin.getX() + 63) >> 4; cx++)
+        for (int cz = origin.getZ() >> 4; cz <= (origin.getZ() + 63) >> 4; cz++)
+          h.getLevel().setChunkForced(cx, cz, true);
+      for (int x = 0; x < 64; x++)
+        for (int z = 0; z < 64; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
+      w.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(60, 1, 60))));
+    } else w.moveTo(Vec3.atBottomCenterOf(door.relative(front, 3)));
     w.tools.setStackInSlot(0, new ItemStack(Automatons.HAMMER.get()));
     final long[] arrived = {-1};
     final Vec3[] parked = {null};

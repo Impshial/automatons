@@ -18,7 +18,7 @@ public class WorkMenu extends AbstractContainerMenu {
   public final Player player;
   public final boolean isWorker, isTotem;
   public final int ownSlots, resultSlot;
-  public final int cargoLayoutExtra;
+  public final int cargoLayoutExtra, inventoryOffset;
   public CompoundTag snapshot = new CompoundTag();
   private final SimpleContainer preview = new SimpleContainer(1);
   private int ticks;
@@ -67,12 +67,13 @@ public class WorkMenu extends AbstractContainerMenu {
     isWorker = worker != null;
     isTotem = station != null && station.isTotem();
     cargoLayoutExtra = isWorker ? Math.max(0, (worker.cargo.getSlots() + 8) / 9 - 3) * 18 : 0;
+    inventoryOffset = isWorker ? 14 - Math.max(0, 3 - (worker.cargo.getSlots() + 8) / 9) * 18 : 0;
     resultSlot = !isWorker && !isTotem ? 6 : -1;
     ownSlots = isWorker ? 3 + worker.cargo.getSlots() : isTotem ? 0 : 7;
     if (isWorker) {
-      for (int i = 0; i < 3; i++) addSlot(ownedSlot(worker.tools, i, 26 + i * 42, 44));
+      for (int i = 0; i < 3; i++) addSlot(ownedSlot(worker.tools, i, 26 + i * 42, 58));
       for (int i = 0; i < worker.cargo.getSlots(); i++)
-        addSlot(ownedSlot(worker.cargo, i, 8 + (i % 9) * 18, 76 + (i / 9) * 18));
+        addSlot(ownedSlot(worker.cargo, i, 8 + (i % 9) * 18, 90 + (i / 9) * 18));
     } else if (isTotem) {
       // No upgrade slots; saved legacy items are returned on the owner's next interaction.
     } else {
@@ -95,9 +96,9 @@ public class WorkMenu extends AbstractContainerMenu {
     for (int row = 0; row < 3; row++)
       for (int col = 0; col < 9; col++)
         addSlot(
-            playerSlot(inv, col + row * 9 + 9, 8 + col * 18, 152 + cargoLayoutExtra + row * 18));
+            playerSlot(inv, col + row * 9 + 9, 8 + col * 18, 152 + inventoryOffset + cargoLayoutExtra + row * 18));
     for (int col = 0; col < 9; col++)
-      addSlot(playerSlot(inv, col, 8 + col * 18, 210 + cargoLayoutExtra));
+      addSlot(playerSlot(inv, col, 8 + col * 18, 210 + inventoryOffset + cargoLayoutExtra));
     refreshPreview();
   }
 
@@ -158,6 +159,8 @@ public class WorkMenu extends AbstractContainerMenu {
     if (result.isEmpty()) return ItemStack.EMPTY;
     if (quick) p.getInventory().setItem(destination, result);
     else setCarried(result);
+    if (!result.getOrCreateTag().getCompound("Automaton").getBoolean("Armored"))
+      TownAdvancements.award(server, "assembly");
     refreshPreview();
     broadcastChanges();
     return result.copy();
@@ -190,7 +193,11 @@ public class WorkMenu extends AbstractContainerMenu {
                       || Inventories.tool(worker.job(), current))
               ? moveItemStackTo(current, 0, 3, false)
               : moveItemStackTo(current, 3, ownSlots, false);
-    else moved = !isTotem && moveItemStackTo(current, 0, 6, false);
+    else {
+      moved = false;
+      // Vanilla stops after the first empty slot; fill both matching arm/leg positions.
+      if (!isTotem) while (!current.isEmpty() && moveItemStackTo(current, 0, 6, false)) moved = true;
+    }
     if (!moved) return ItemStack.EMPTY;
     if (current.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
     else slot.setChanged();
@@ -366,7 +373,7 @@ public class WorkMenu extends AbstractContainerMenu {
       if (active != null) {
         n.putString(
             "BuildingName",
-            active.purpose == WorksitePurpose.BUILDER ? "Builder's Shed" : active.purpose.label);
+            active.purpose == WorksitePurpose.BUILDER ? "Builder's Workshop" : active.purpose.label);
         n.putString("BuildingLocation", active.anchor.toShortString());
       }
       if (active != null
@@ -383,6 +390,11 @@ public class WorkMenu extends AbstractContainerMenu {
       n.put("MineBuild", BuildMaterials.describe(buildStation, worker, false));
       n.put("WarehouseBuild", BuildMaterials.describe(buildStation, worker, true));
       n.putString("BuildTitle", buildStation.purpose.label + " — Build List");
+    }
+    if (worker != null && worker.job() == WorkerJob.CRAFTERTON) {
+      n.put("WarehouseBuild", worker.crafting.ingredientRows());
+      n.putString("BuildTitle", "Ingredients — " + worker.crafting.goalLabel());
+      n.putString("CraftGoal", worker.crafting.goalLabel());
     }
     ListTag issues = new ListTag();
     if (isTotem && !station.setupConflicts.isEmpty()) {
@@ -475,6 +487,7 @@ public class WorkMenu extends AbstractContainerMenu {
     }
     if (station != null && !isTotem) {
       n.put("ActiveBuilds", BuildMaterials.network(station));
+      if (canEdit()) n.put("Town", TownOverview.describe(station));
       n.put("Ranch", station.ranch.save());
       ListTag craftOrders = new ListTag();
       station.craftOrders.forEach(
@@ -811,6 +824,10 @@ public class WorkMenu extends AbstractContainerMenu {
           }
           CompoundTag record = ledger.workers.get(d.worker);
           String name = record == null ? "Automaton" : WorkerNames.recordName(record);
+          if (LogisticsNetwork.siteEnergy(d)) {
+            Station destination = network.station(d.totem);
+            name = (destination == null ? "Building" : destination.purpose.label) + " recharge reserve";
+          }
           translated(
               logistics,
               d.item == null ? "automatons.network.tool" : "automatons.network.need",

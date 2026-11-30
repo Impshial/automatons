@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:fishing_rod"
+    },
+    "title": {
+      "translate": "advancements.automatons.gone_fishing.title"
+    },
+    "description": {
+      "translate": "advancements.automatons.gone_fishing.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "automatons:town/under_one_roof",
+  "criteria": {
+    "completed": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "fisher"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "completed"
+    ]
+  ]
+}

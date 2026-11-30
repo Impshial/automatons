@@ -3,6 +3,7 @@ package dev.automatons;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class Balance {
+  public static final int LUMBER_SCAN_HEIGHT = 25;
   public static final ForgeConfigSpec.IntValue PLANT_RESERVE, CROP_RESERVE;
   public static final ForgeConfigSpec SPEC;
   public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>>
@@ -109,7 +110,7 @@ public final class Balance {
     PLANT_RESERVE = b.comment("Lifetime Lumina of an eligible non-tree plant; debited only by actual collection.").defineInRange("plantLifetimeLumina", 200, 1, 1000000);
     CROP_RESERVE = b.comment("Lifetime Lumina of an eligible crop; ordinary growth does not replenish it.").defineInRange("cropLifetimeLumina", 100, 1, 1000000);
     COLLECTOR_HEIGHT =
-        b.comment("Vertical reach above AND below the collector; horizontal offsets are -1..2.")
+        b.comment("Vertical reach above AND below the collector; horizontal radius is four blocks in every direction.")
             .defineInRange("verticalReach", 4, 1, 16);
     COLLECTOR_CAPACITY = b.defineInRange("collectorCapacityMb", 4000, 1000, 1000000);
     TANK_CAPACITY = b.defineInRange("tankCapacityMb", 8000, 1000, 1000000);

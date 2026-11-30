@@ -14,6 +14,11 @@ public final class Construction {
       String name = property.getName();
       // Neighbor connections and player-operated doors are not blueprint changes.
       if (name.equals("shape") || name.equals("open") || name.equals("powered")) continue;
+      if ((target.getBlock() instanceof net.minecraft.world.level.block.WallBlock
+              || target.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock)
+          && java.util.Set.of("north", "south", "east", "west", "up").contains(name)) continue;
+      if (target.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
+          && name.equals("type")) continue;
       if (!actual.getValue(property).equals(target.getValue(property))) return false;
     }
     return true;

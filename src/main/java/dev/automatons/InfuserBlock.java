@@ -63,41 +63,40 @@ public final class InfuserBlock extends BaseEntityBlock {
     // Never make that fallback silently retrieve another completed shard into the offhand.
     if (hand == InteractionHand.OFF_HAND
         && held.isEmpty()
+        && p.getMainHandItem().is(Automatons.INFUSED_LUMITE.get())
         && (infuser.recovery.is(Automatons.INFUSED_LUMITE.get())
             || infuser.shards[corner(hit, p)].is(Automatons.INFUSED_LUMITE.get())))
       return InteractionResult.CONSUME;
-    if (!held.isEmpty() && !held.is(Automatons.LUMITE_SHARD.get())) return InteractionResult.PASS;
+    boolean collecting = held.isEmpty() || held.is(Automatons.INFUSED_LUMITE.get());
+    if (!collecting && !held.is(Automatons.LUMITE_SHARD.get())) return InteractionResult.PASS;
     if (p.isSpectator() || !p.mayBuild() || !l.mayInteract(p, pos)) return InteractionResult.FAIL;
     if (l.isClientSide) return InteractionResult.SUCCESS;
-    if (held.isEmpty() && !infuser.recovery.isEmpty()) {
+    if (collecting && !infuser.recovery.isEmpty()) {
       if (infuser.recoveryDonor != null
           && !p.getUUID().equals(infuser.recoveryDonor)
           && !p.hasPermissions(2)) return InteractionResult.CONSUME;
-      p.setItemInHand(hand, infuser.recovery);
+      if (!takeIntoHand(p, hand, infuser.recovery)) return InteractionResult.CONSUME;
       infuser.recovery = ItemStack.EMPTY;
       infuser.recoveryDonor = null;
       infuser.changed();
+      retrievalSound(l, pos);
       return InteractionResult.CONSUME;
     }
     int corner = corner(hit, p);
     if (infuser.shards[corner].isEmpty()) {
-      if (held.isEmpty()) return InteractionResult.PASS;
-      infuser.shards[corner] = held.copyWithCount(1);
-      held.shrink(1);
-      infuser.donors[corner] = p.getUUID();
-      infuser.transferring[corner] = false;
-      infuser.lastTransfer[corner] = -1000;
-      infuser.changed();
-    } else if (held.isEmpty()) {
+      if (collecting) return InteractionResult.CONSUME;
+      if (infuser.place(corner, held, p.getUUID())) held.shrink(1);
+    } else if (collecting) {
       if (!ownsDonor(p, infuser.donors[corner]) && !p.hasPermissions(2)) {
         p.displayClientMessage(Component.literal("This shard belongs to its donor"), true);
         return InteractionResult.CONSUME;
       }
-      p.setItemInHand(hand, infuser.shards[corner]);
+      if (!takeIntoHand(p, hand, infuser.shards[corner])) return InteractionResult.CONSUME;
       infuser.shards[corner] = ItemStack.EMPTY;
       infuser.donors[corner] = null;
       infuser.transferring[corner] = false;
       infuser.changed();
+      retrievalSound(l, pos);
     } else p.displayClientMessage(Component.literal("That corner is occupied"), true);
     return InteractionResult.CONSUME;
   }
@@ -107,6 +106,28 @@ public final class InfuserBlock extends BaseEntityBlock {
     if (donor == null || !(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
     var worker = Ledger.get(level.getServer()).workers.get(donor);
     return worker != null && worker.hasUUID("Owner") && player.getUUID().equals(worker.getUUID("Owner"));
+  }
+
+  private static boolean takeIntoHand(Player player, InteractionHand hand, ItemStack shard) {
+    ItemStack held = player.getItemInHand(hand);
+    if (held.isEmpty()) {
+      player.setItemInHand(hand, shard);
+      return true;
+    }
+    if (shard.is(Automatons.INFUSED_LUMITE.get())
+        && ItemStack.isSameItemSameTags(held, shard)
+        && shard.getCount() <= held.getMaxStackSize() - held.getCount()) {
+      held.grow(shard.getCount());
+      return true;
+    }
+    player.displayClientMessage(
+        Component.literal("Use an empty hand or a matching infused-shard stack with room"), true);
+    return false;
+  }
+
+  public static void retrievalSound(Level level, BlockPos pos) {
+    level.playSound(null, pos, net.minecraft.sounds.SoundEvents.ITEM_PICKUP,
+        net.minecraft.sounds.SoundSource.BLOCKS, .4f, 1.25f);
   }
 
   public static int corner(BlockHitResult hit, Player player) {

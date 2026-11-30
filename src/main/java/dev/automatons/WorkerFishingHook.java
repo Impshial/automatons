@@ -82,10 +82,10 @@ public final class WorkerFishingHook extends FishingHook {
         ItemEntity drop = new ItemEntity(level, getX(), getY(), getZ(), catchItem.copy());
         Vec3 delta = worker.position().subtract(position());
         drop.setDeltaMovement(delta.x * .1, delta.y * .1 + Math.sqrt(delta.length()) * .08, delta.z * .1);
-        level.addFreshEntity(drop);
+        if (level.addFreshEntity(drop)) TownAdvancements.award(worker, "fisher");
       }
     }
-    // No owner inventory, statistics, advancements or player experience are used by this adapter.
+    // The real catch credits the worker owner, never the fishing fake player.
     worker.wear(Math.max(0, event.getRodDamage())); discard(); return true;
   }
   @Override public void remove(RemovalReason reason) {

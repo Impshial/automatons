@@ -36,6 +36,8 @@ public final class ClientSetup {
                               ? new ProfessionScreen(menu, inventory, title)
                               : new WorkScreen(menu, inventory, title));
           MenuScreens.register(MachineParts.MENU.get(), MachineScreen::new);
+          net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(TownContent.CAMPFIRE.get(), net.minecraft.client.renderer.RenderType.cutout());
+          net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(TownContent.LANTERN.get(), net.minecraft.client.renderer.RenderType.cutout());
           if (net.minecraftforge.fml.ModList.get().isLoaded("jeresources"))
             dev.automatons.compat.jer.AutomatonsJerPlugin.initialize();
         });
@@ -53,6 +55,8 @@ public final class ClientSetup {
 
   @SubscribeEvent
   public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+    e.registerEntityRenderer(TownContent.ASHWISP.get(), AshwispRenderer::new);
+    e.registerBlockEntityRenderer(TownContent.CAMPFIRE_BE.get(), net.minecraft.client.renderer.blockentity.CampfireRenderer::new);
     e.registerEntityRenderer(Automatons.LUMINA_ORB.get(), LuminaOrbRenderer::new);
     e.registerEntityRenderer(Automatons.FISHING_HOOK.get(), WorkerFishingHookRenderer::new);
     e.registerBlockEntityRenderer(Automatons.INFUSER_BE.get(), InfuserRenderer::new);
@@ -72,6 +76,11 @@ public final class ClientSetup {
     var mc = Minecraft.getInstance();
     CompoundTag n = message.data();
     if (n == null) return;
+    if (message.kind() == 10) SettlementMapClient.snapshot.accept(n);
+    if (message.kind() == 11) SettlementMapClient.find.accept(n);
+    if (message.kind() == 12) SettlementMapClient.ores.accept(n);
+    if (message.kind() == 9) TownEffects.receive(n);
+    if (message.kind() == 8) GhostPlacement.receive(n);
     if (message.kind() == 7) WorldOverlay.buildConflicts(n);
     if (message.kind() == 6
         && mc.player != null

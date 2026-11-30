@@ -76,6 +76,22 @@ class HandbookInstallTests(unittest.TestCase):
         self.install()
         self.assertEqual(target.read_text(encoding='utf-8'), 'Existing user guide')
 
+    def test_retired_defaults_are_backed_up_and_edits_are_kept(self):
+        retired = installer.GUIDE_PATH / 'retired.md'
+        edited = installer.GUIDE_PATH / 'edited.md'
+        self.default(retired, 'Obsolete default')
+        self.default(edited, 'Another default')
+        self.install()
+        (self.pack / edited).write_text('My notes', encoding='utf-8')
+        (self.source / retired).unlink()
+        (self.source / edited).unlink()
+        result = self.install()
+        self.assertFalse((self.pack / retired).exists())
+        self.assertEqual((self.pack / edited).read_text(encoding='utf-8'), 'My notes')
+        self.assertIn(edited.as_posix(), result['preserved_edits'])
+        saved = self.instance / 'backups/2/resourcepacks' / installer.PACK_NAME / retired
+        self.assertEqual(saved.read_text(encoding='utf-8'), 'Obsolete default')
+
     def test_bad_options_fail_before_install_changes(self):
         options = self.instance / 'options.txt'
         options.write_bytes(b'resourcePacks:not json\n')

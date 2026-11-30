@@ -35,14 +35,16 @@ def structure(name, size, blocks):
     dest=BOOK/f'assets/structures/{name}.nbt';dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(gzip.compress(data,mtime=0))
 
 manifest={}
-for name in ['minehead', 'warehouse', 'builder', 'lumber', 'farm']:
+for name in ['minehead', 'warehouse', 'builder', 'lumber', 'farm', 'hunterton_shed',
+             'crafterton_workshop', 'fisherton_hut_dock', 'rancherton_ranch',
+             'quarryton_surface', 'luminariton_tower_courtyard', 'landscaper_shack']:
     source=RES/f'data/automatons/buildings/{name}.json';data=json.loads(source.read_text(encoding='utf-8'))
     blocks=[dict(b) for b in data['blocks']]
     # The existing Totem is not a supplied construction cost. Show its real anchor in the illustration.
     x,y,z=data['anchor'];blocks=[b for b in blocks if (b['x'],b['y'],b['z']) != (x,y,z)]
     blocks.append({'x':x,'y':y,'z':z,'state':'automatons:totem'})
     structure(name,data['size'],blocks)
-    manifest[name]={'source':str(source.relative_to(ROOT)).replace('\\','/'),'sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'size':data['size'],'anchor':data['anchor'],'framesExcludedFromScene':data.get('frames',[])}
+    manifest[name]={'source':str(source.relative_to(ROOT)).replace('\\','/'),'sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'size':data['size'],'anchor':data['anchor'],'framesRenderedByPage':data.get('frames',[]),'armorStandsRenderedByPage':data.get('armor_stands',[])}
 (BOOK/'assets/structures/source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
 corners=[]
 for i in range(4):
@@ -50,4 +52,4 @@ for i in range(4):
     corners.append(compound(tag(10,'Item',item)))
 structure('infusion',[1,1,1],[{'x':0,'y':0,'z':0,'state':'automatons:infusing_pedestal','nbt':compound(tag(8,'id',nbt_string('automatons:infuser')),tag(3,'Version',integer(3)),tag(9,'Corners',listing(10,corners)))}])
 structure('network',[9,2,5],[{'x':x,'y':0,'z':z,'state':'minecraft:grass_block'} for x in range(9) for z in range(5)]+[{'x':1,'y':1,'z':2,'state':'automatons:pedestal'},{'x':6,'y':1,'z':2,'state':'automatons:totem'},{'x':7,'y':1,'z':2,'state':'minecraft:chest[facing=south,type=single,waterlogged=false]'}])
-print('Exported seven handbook scenes; Markdown and screenshots left untouched.')
+print('Exported twelve current building scenes plus infusion and network scenes; Markdown and screenshots left untouched.')

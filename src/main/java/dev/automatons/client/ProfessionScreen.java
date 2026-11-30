@@ -5,17 +5,18 @@ import java.util.*;
 import java.util.function.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.*;
 
 /** Normal inventory widgets and concise, profession-specific views share one authoritative menu. */
-public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
+public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private final List<Runnable> bindings = new ArrayList<>();
   private int tab, scroll, rosterPage, guardPage, purposeSeen = -1, jobSeen = -1, confirmationSeen;
-  private boolean choosing, renaming;
+  private boolean choosing, renaming, assigning, missingOnly;
+  private String layoutSeen = "";
+  private int mouseX, mouseY, candidatePage;
   public boolean buildPopup, issuePopup;
   private int buildScroll, issuePage, issueLines;
   private UUID selected;
@@ -51,7 +52,7 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
   private void tab(int value) {
     tab = value;
     scroll = 0;
-    choosing = renaming = false;
+    choosing = renaming = assigning = false;
     rebuild();
   }
 
@@ -114,12 +115,22 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
   private void rebuild() {
     clearWidgets();
     bindings.clear();
+    boolean compact = renaming || data().getInt("PendingProfession") > 0;
+    imageWidth = menu.isWorker && tab == 1 && !compact ? 244 : 360;
+    imageHeight = compact ? (renaming ? 128 : 150) : assigning ? 288
+        : menu.isWorker ? tab == 1 ? 250 + menu.inventoryOffset + menu.cargoLayoutExtra : data().getInt("Job") == WorkerJob.GUARDINGTON ? 250 : data().getInt("Job") == WorkerJob.BUILDINGTON ? 222 : data().getInt("Job") == WorkerJob.CRAFTERTON ? 206 : data().getInt("Job") == WorkerJob.LUMINARITON ? 194 : 174
+        : tab == 1 && !choosing && purpose() != WorksitePurpose.UNCONFIGURED
+            ? Math.max(170, 105 + 32 * list("Production").size() + (list("Protectors").isEmpty() ? 0 : 18 + 32 * Math.min(3, list("Protectors").size())))
+            : 250;
+    inventoryLabelY = 140 + menu.cargoLayoutExtra + menu.inventoryOffset;
+    super.init();
     boolean chooser = menu.isTotem && (purpose() == WorksitePurpose.UNCONFIGURED || choosing);
     boolean confirm = data().getInt("PendingProfession") > 0;
-    menu.view = chooser || confirm || renaming ? -1 : tab;
+    menu.view = chooser || confirm || renaming || assigning ? -1 : tab;
+    if (assigning) { assignmentControls(); return; }
     if (confirm) {
-      button(12, 152, 160, "Confirm profession change", () -> send("confirm", ""));
-      button(188, 152, 160, "Keep current profession", () -> send("cancel", ""));
+      button(12, 116, 248, "Change to " + WorksitePurpose.of(data().getInt("PendingProfession")).label, () -> send("confirm", ""));
+      button(270, 116, 78, "Cancel", () -> send("cancel", ""));
       return;
     }
     if (renaming) {
@@ -196,183 +207,112 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
       button(8 + i * 116, 24, 112, () -> tabs[index], () -> tab(index), () -> tab != index, "");
     }
     button(
-        302,
+        imageWidth - 82,
         3,
-        50,
-        "Name",
+        74,
+        "Rename…",
         () -> {
           renaming = true;
           rebuild();
         });
-    button(
-        244,
-        3,
-        54,
-        () -> "Details",
-        () -> {
-          issuePopup = true;
-          issuePage = 0;
-        },
-        () -> !list("Blockers").isEmpty(),
-        "Block, coordinates and action for issues requiring intervention");
+    if (!list("Blockers").isEmpty() && tab == 0)
+      button(284, 75, 64, () -> "Details",
+          () -> { issuePopup = true; issuePage = 0; }, () -> true,
+          "What is blocked, where it is, and how to fix it");
     if (menu.isWorker) {
       workerControls();
       return;
     }
     if (tab == 0) {
-      button(
-          12,
-          130,
-          160,
-          () -> "Build List",
-          () -> {
-            buildPopup = true;
-            buildScroll = 0;
-          },
-          () -> data().getBoolean("HasBuild"),
-          "Materials for this worksite only");
-      button(
-          12,
-          207,
-          160,
-          () -> data().getBoolean("WorkPaused") ? "Resume work" : "Pause work",
-          () -> action(240),
-          this::editable,
-          "");
-      button(
-          188,
-          207,
-          160,
-          () -> data().getBoolean("WarehousePaused") ? "Resume construction" : "Pause construction",
-          () -> action(data().getBoolean("WarehousePaused") ? 40 : 41),
-          () -> editable() && !data().getBoolean("WorksiteReady"),
-          "");
-    } else if (tab == 1) {
-      for (int column = 0; column < 2; column++)
-        for (int i = 0; i < 3; i++) {
-          final int row = i;
-          final String key = column == 0 ? "Production" : "Protectors";
-          button(
-              12 + column * 174,
-              59 + i * 38,
-              162,
-              () -> {
-                var entries = list(key);
-                int at = rosterPage * 3 + row;
-                return at < entries.size() ? entries.getCompound(at).getString("Label") : "—";
-              },
-              () -> {
-                var entries = list(key);
-                int at = rosterPage * 3 + row;
-                if (at < entries.size()) selected = entries.getCompound(at).getUUID("Id");
-              },
-              () -> rosterPage * 3 + row < list(key).size(),
-              "");
-        }
-      button(
-          12,
-          177,
-          24,
-          () -> "<",
-          () -> rosterPage = Math.max(0, rosterPage - 1),
-          () -> rosterPage > 0,
-          "");
-      button(
-          40,
-          177,
-          24,
-          () -> ">",
-          () -> rosterPage++,
-          () ->
-              (rosterPage + 1) * 3 < Math.max(list("Production").size(), list("Protectors").size()),
-          "");
-      button(
-          70,
-          177,
-          134,
-          () -> "Open worker",
-          () -> send("open", selected.toString()),
-          () -> editable() && selected().getBoolean("Loaded"),
-          "Requires the worker within eight blocks");
-      button(
-          210,
-          177,
-          138,
-          () -> "Unassign",
-          () -> send("unassign", selected.toString()),
-          () -> editable() && selected().hasUUID("Id"),
-          "");
-      button(
-          12,
-          207,
-          24,
-          () -> "<",
-          () -> guardPage = Math.max(0, guardPage - 1),
-          () -> guardPage > 0,
-          "");
-      button(
-          324,
-          207,
-          24,
-          () -> ">",
-          () -> guardPage++,
-          () -> guardPage + 1 < list("Candidates").size(),
-          "");
-      button(
-          40,
-          207,
-          280,
-          () ->
-              list("Candidates").isEmpty()
-                  ? "No nearby available workers"
-                  : "Assign nearby: "
-                      + list("Candidates")
-                          .getCompound(Math.min(guardPage, list("Candidates").size() - 1))
-                          .getString("Label"),
-          () -> {
-            if (!list("Candidates").isEmpty())
-              send(
-                  "assign",
-                  list("Candidates")
-                      .getCompound(Math.min(guardPage, list("Candidates").size() - 1))
-                      .getUUID("Id")
-                      .toString());
-          },
-          () ->
-              editable()
-                  && !list("Candidates").isEmpty()
-                  && (data().getInt("ProductionCount") < 6
-                      || list("Candidates")
-                              .getCompound(Math.min(guardPage, list("Candidates").size() - 1))
-                              .getInt("Job")
-                          == WorkerJob.GUARDINGTON),
-          "Six production workers maximum; guards have separate assignments");
-    } else settingsControls();
+      if (RangeOverlay.available(menu.station))
+        button(244, 49, 104,
+            () -> RangeOverlay.shown(menu.station) ? "Hide Range" : "Show Range",
+            () -> RangeOverlay.toggle(menu.station), () -> true,
+            "Show the worksite's scan area and mining boundaries. Close this screen to look around; use Hide Range to turn it off.");
+      if (!data().getBoolean("WorksiteReady")) {
+        button(12, 127, 160, () -> "Build List", () -> { buildPopup = true; buildScroll = 0; },
+            () -> data().getBoolean("HasBuild"), "Materials for this worksite");
+        button(188, 127, 160,
+            () -> data().getBoolean("WarehousePaused") ? "Resume Construction" : "Pause Construction",
+            () -> action(data().getBoolean("WarehousePaused") ? 40 : 41), this::editable, "");
+      } else {
+        button(12, 207, 160, () -> data().getBoolean("WorkPaused") ? "Resume Work" : "Pause Work",
+            () -> action(240), this::editable, "");
+        button(188, 207, 160, () -> "Build List", () -> { buildPopup = true; buildScroll = 0; },
+            () -> data().getBoolean("HasBuild"), "Remaining building and repair materials");
+      }
+    } else if (tab == 1) rosterControls();
+    else settingsControls();
+  }
+
+  private void workerRow(String key, int index, int y) {
+    CompoundTag row = list(key).getCompound(index);
+    UUID id = row.getUUID("Id");
+    button(12, y, 188, () -> list(key).getCompound(index).getString("Label"),
+        () -> { selected = id; send("open", id.toString()); },
+        () -> editable() && list(key).getCompound(index).getBoolean("Loaded"),
+        "Open worker; move within eight blocks first");
+    button(204, y, 78, () -> "Find Worker", () -> { selected = id; send("find", id.toString()); },
+        () -> editable() && list(key).getCompound(index).getBoolean("Loaded"), "Highlight this worker for 30 seconds");
+    button(286, y, 62, () -> "Unassign", () -> send("unassign", id.toString()), this::editable, "");
+  }
+
+  private void rosterControls() {
+    for (int i = 0; i < list("Production").size(); i++) workerRow("Production", i, 62 + 32 * i);
+    int guardsY = 80 + 32 * list("Production").size();
+    int guards = list("Protectors").size();
+    rosterPage = Math.min(rosterPage, Math.max(0, (guards - 1) / 3));
+    for (int i = 0; i < 3 && i + rosterPage * 3 < guards; i++)
+      workerRow("Protectors", i + rosterPage * 3, guardsY + 32 * i);
+    if (guards > 3) {
+      button(284, guardsY - 20, 28, () -> "<", () -> { rosterPage--; rebuild(); }, () -> rosterPage > 0, "Previous guards");
+      button(320, guardsY - 20, 28, () -> ">", () -> { rosterPage++; rebuild(); }, () -> (rosterPage + 1) * 3 < guards, "More guards");
+    }
+    button(12, imageHeight - 34, 160, "Assign…", () -> { assigning = true; candidatePage = 0; rebuild(); });
+  }
+
+  private void assignmentControls() {
+    var candidates = list("Candidates");
+    candidatePage = Math.min(candidatePage, Math.max(0, (candidates.size() - 1) / 6));
+    for (int i = 0; i < 6 && i + candidatePage * 6 < candidates.size(); i++) {
+      final int at = i + candidatePage * 6;
+      button(12, 46 + i * 32, 336, () -> list("Candidates").getCompound(at).getString("Label")
+          + " — " + WorkerJob.name(list("Candidates").getCompound(at).getInt("Job")),
+          () -> { send("assign", list("Candidates").getCompound(at).getUUID("Id").toString()); assigning = false; rebuild(); },
+          this::editable, "Assign this nearby worker to the worksite");
+    }
+    button(12, 254, 80, "Cancel", () -> { assigning = false; rebuild(); });
+    if (candidates.size() > 6) {
+      button(270, 254, 32, () -> "<", () -> { candidatePage--; rebuild(); }, () -> candidatePage > 0, "Previous candidates");
+      button(316, 254, 32, () -> ">", () -> { candidatePage++; rebuild(); }, () -> (candidatePage + 1) * 6 < candidates.size(), "More candidates");
+    }
   }
 
   private void workerControls() {
     if (tab != 0) return;
     button(
         12,
-        207,
+        imageHeight - 35,
         160,
         () -> data().getBoolean("Authorized") ? "Work enabled" : "Start work",
         () -> action(6),
         () -> editable() && !data().getBoolean("Authorized"),
         "");
-    button(188, 207, 160, "Rebind home", () -> action(3));
+    button(188, imageHeight - 35, 160, "Change Home…", () -> action(3));
+    if (data().getInt("Job") == WorkerJob.CRAFTERTON)
+      button(188, 137, 160, "Ingredients", () -> { buildPopup = true; buildScroll = 0; });
     if (data().getInt("Job") == WorkerJob.BUILDINGTON)
       button(
-          12,
-          157,
-          160,
+          264,
+          134,
+          84,
           () -> "Build List",
           () -> {
             buildPopup = true;
             buildScroll = 0;
           },
-          () -> true,
-          "Only this builder's current construction assignment");
+          () -> data().getBoolean("HasBuild"),
+          data().getBoolean("HasBuild") ? "Only this builder's current construction project" : "No construction project assigned.");
     if (data().getInt("Job") == WorkerJob.GUARDINGTON) {
       button(
           12,
@@ -446,15 +386,15 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
         () -> editable() && data().getString("ChangeIssue").isEmpty(),
         data().getString("ChangeIssue"));
     switch (purpose()) {
+      case LANDSCAPE -> {
+        button(12, 84, 152, () -> "Flowers: " + (data().getBoolean("LandscapeFlowers") ? "ON" : "OFF"), () -> send("flowers", ""), this::editable, "Stops future placement; existing flowers remain");
+        button(188, 84, 160, () -> "Shrubs: " + (data().getBoolean("LandscapeShrubs") ? "ON" : "OFF"), () -> send("shrubs", ""), this::editable, "Uses supplied vanilla leaves; existing shrubs remain");
+      }
       case FARM -> {
-        for (int i = 0; i < 3; i++) {
-          final int strip = i;
-          button(12 + 52 * i, 96, 48, "Clear", () -> action(185 + strip));
-        }
         button(
-            12,
+            188,
             119,
-            152,
+            160,
             () -> "Bone meal: " + (data().getBoolean("BoneMeal") ? "ON" : "OFF"),
             () -> action(70),
             this::editable,
@@ -471,11 +411,11 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
               63,
               () ->
                   data().getCompound("Ranch").getBoolean("Enabled" + species)
-                      ? "Enabled"
-                      : "Disabled",
+                      ? "ON"
+                      : "OFF",
               () -> action(200 + species),
               this::editable,
-              "");
+              "Population Management: breeding and culling. Shearing, milking and egg collection continue.");
         }
       }
       case CRAFT -> {
@@ -504,7 +444,7 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
             12,
             105,
             152,
-            "Use dimension bottom",
+            "Dig to Bottom",
             () -> {
               send("quarry_y", "default");
               bottom.setValue(Integer.toString(data().getInt("DimensionBottom")));
@@ -539,10 +479,19 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
       jobSeen = job;
       rebuild();
     }
+    String layout = list("Production").stream().map(t -> ((CompoundTag)t).getUUID("Id").toString()).toList()
+        + ":" + list("Protectors").stream().map(t -> ((CompoundTag)t).getUUID("Id").toString()).toList()
+        + ":" + list("Candidates").stream().map(t -> ((CompoundTag)t).getUUID("Id").toString()).toList()
+        + ":" + list("Blockers").isEmpty() + ":" + data().getBoolean("HasBuild") + ":" + data().getBoolean("WorksiteReady");
+    if (!layout.equals(layoutSeen) && !renaming) { layoutSeen = layout; rebuild(); }
     bindings.forEach(Runnable::run);
   }
 
   private void text(GuiGraphics g, String value, int x, int y, int width) {
+    value = GuiWords.readable(value);
+    if (font.width(value) > width && mouseX >= leftPos + x && mouseX < leftPos + x + width
+        && mouseY >= topPos + y && mouseY < topPos + y + 10 && !buildPopup && !issuePopup)
+      setTooltipForNextRenderPass(font.split(Component.literal(value), 300));
     String shown =
         font.width(value) > width
             ? font.plainSubstrByWidth(value, width - font.width("…")) + "…"
@@ -581,21 +530,24 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
 
   @Override
   protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-    g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xff393939);
-    g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + imageHeight - 1, 0xffeeeeee);
-    g.fill(leftPos + 3, topPos + 3, leftPos + imageWidth - 3, topPos + imageHeight - 3, 0xffc6c6c6);
+    VanillaGui.panel(g, leftPos, topPos, imageWidth, imageHeight);
     for (var slot : menu.slots)
       if (slot.isActive()) {
         int x = leftPos + slot.x, y = topPos + slot.y;
-        g.fill(x - 1, y - 1, x + 17, y + 17, 0xffeeeeee);
-        g.fill(x - 1, y - 1, x + 16, y + 16, 0xff444444);
-        g.fill(x, y, x + 16, y + 16, 0xff8b8b8b);
+        VanillaGui.slot(g, x, y);
       }
   }
 
   @Override
   protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-    text(g, data().getString("Name"), 8, 8, 230);
+    text(g, assigning ? "Assign a worker" : data().getString("Name"), 8, 8, imageWidth - 96);
+    if (assigning) {
+      text(g, "Eligible nearby workers", 12, 29, 336);
+      if (list("Candidates").isEmpty()) text(g, "No eligible workers nearby.", 12, 66, 336);
+      for (int i = 0; i < 6 && i + candidatePage * 6 < list("Candidates").size(); i++)
+        text(g, workerStats(list("Candidates").getCompound(i + candidatePage * 6)), 16, 66 + 32 * i, 328);
+      return;
+    }
     if (data().getInt("PendingProfession") > 0) {
       text(
           g,
@@ -630,107 +582,135 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
     else if (tab == 0) renderOverview(g);
     else if (tab == 1) renderWorkers(g);
     else renderSettings(g);
-    if (menu.showInventory()) text(g, "Inventory", 8, inventoryLabelY, 162);
-    text(g, data().getString("Feedback"), 12, 235 + menu.cargoLayoutExtra, 336);
+    if (menu.showInventory()) text(g, "Your Inventory", 8, inventoryLabelY, 162);
+    text(g, data().getString("Feedback"), 12, imageHeight - 12, 336);
   }
 
   private void renderWorker(GuiGraphics g) {
     if (tab == 1) {
-      text(g, "Equipment", 186, 52, 160);
-      text(g, "Cargo", 186, 80, 160);
-      text(g, WorkerJob.name(data().getInt("Job")), 186, 104, 160);
+      text(g, "Equipment", 26, 46, 140);
+      text(g, "Cargo", 8, 79, 160);
       return;
     }
-    text(g, WorkerJob.name(data().getInt("Job")), 12, 50, 336);
-    text(g, data().getString("Assignment"), 12, 65, 336);
-    text(g, data().getString("Activity"), 12, 80, 336);
-    bar(
-        g,
-        "Health",
-        data().getFloat("Health"),
-        data().getFloat("MaxHealth"),
-        12,
-        98,
-        160,
-        0xffc84949);
-    bar(g, "Operating Lumina", data().getInt("Operating") / 1000f, 200, 188, 98, 160, 0xffd8ac38);
+    text(g, WorkerJob.name(data().getInt("Job")), 80, 49, 268);
+    text(g, "Home worksite: " + data().getString("Assignment"), 80, 64, 268);
+    String activity = data().getString("Activity");
+    if (data().getString("Assignment").equals("Unassigned")
+        && (activity.equals("Waiting for assignment") || activity.equals("Unassigned"))) activity = "Idle";
+    text(g, "Activity: " + activity, 80, 80, list("Blockers").isEmpty() ? 268 : 196);
+    if (menu.worker != null) {
+      boolean names = menu.worker.showNames();
+      menu.worker.showNames(false);
+      try {
+        net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(
+            g, 40, 103, menu.worker.isGuard() ? 20 : 28, 40 - (mouseX - leftPos), 75 - (mouseY - topPos), menu.worker);
+      } finally { menu.worker.showNames(names); }
+    }
+    bar(g, "Health", data().getFloat("Health"), data().getFloat("MaxHealth"), 12, 112, 160, 0xffc84949);
+    bar(g, "Charge", data().getInt("Operating") / 1000f, 200, 188, 112, 160, 0xffd8ac38);
     if (data().getInt("Job") == WorkerJob.BUILDINGTON) {
       String building = data().getString("BuildingName");
-      text(g, building.isEmpty() ? "No building assigned" : "Building: " + building, 12, 126, 336);
-      if (!building.isEmpty())
-        text(g, "Worksite: " + data().getString("BuildingLocation"), 12, 141, 336);
+      text(g, building.isEmpty() ? "No construction project assigned" : "Project: " + building, 12, 139, 244);
+      if (!building.isEmpty()) text(g, data().getString("BuildingLocation"), 12, 157, 336);
     }
     if (data().getInt("Job") == WorkerJob.LUMINARITON)
-      bar(g, "Service reserve", data().getInt("Service") / 1000f, 400, 12, 131, 336, 0xffa569ca);
-    if (data().getInt("Job") == WorkerJob.GUARDINGTON) {
-      text(g, "Armor", 12, 124, 44);
-      // Vanilla armor sprites contain two armor points each.
-      for (int i = 0; i < 6; i++)
-        g.blit(
-            new net.minecraft.resources.ResourceLocation("textures/gui/icons.png"),
-            57 + i * 12,
-            122,
-            34,
-            9,
-            9,
-            9);
-    }
+      bar(g, "Lumina Reserve", data().getInt("Service") / 1000f, 400, 12, 135, 264, 0xffa569ca);
+    if (data().getInt("Job") == WorkerJob.CRAFTERTON)
+      text(g, "Making: " + data().getString("CraftGoal"), 12, 142, 168);
+    if (data().getInt("Job") == WorkerJob.GUARDINGTON)
+      text(g, "Armor: " + data().getInt("Armor"), 12, 132, 264);
   }
 
   private void renderOverview(GuiGraphics g) {
     g.renderItem(icon(purpose()), 12, 49);
-    text(g, purpose().label, 34, 53, 314);
-    text(g, data().getString("SiteStatus"), 12, 76, 336);
-    text(
-        g,
-        "Production: "
-            + data().getInt("ProductionCount")
-            + "/6     Guards: "
-            + list("Protectors").size(),
-        12,
-        94,
-        336);
-    text(g, "Linked storage: " + data().getInt("StorageCount") + " containers", 12, 110, 336);
-    ListTag needs = list("SupplyNeeds");
+    text(g, purpose().label, 34, 53, RangeOverlay.available(menu.station) ? 202 : 314);
+    text(g, data().getString("SiteStatus"), 12, 80, list("Blockers").isEmpty() ? 336 : 264);
+    text(g, "Workers: " + data().getInt("ProductionCount") + "/6   Guards: " + list("Protectors").size()
+        + "   Storage: " + data().getInt("StorageCount"), 12, 96, 336);
     if (!data().getBoolean("WorksiteReady")) {
-      text(g, "Open Build List for construction materials.", 12, 159, 336);
-    } else
-      for (int i = 0; i < 2 && i + scroll < needs.size(); i++) {
-        var entry = needs.getCompound(i + scroll);
-        ItemStack stack = ItemStack.of(entry);
-        g.renderItem(stack, 12, 159 + i * 18);
-        text(
-            g,
-            entry.getInt("Need") + " × " + stack.getHoverName().getString(),
-            34,
-            163 + i * 18,
-            314);
+      int total = data().getInt("BuildTotal"), done = data().getInt("BuildDone");
+      text(g, "Construction: " + done + " / " + total + " blocks  |  Entrance: " + data().getString("Orientation"), 12, 112, 336);
+      var missing = BuildListDialog.visible(list("WarehouseBuild"), true);
+      if (missing.isEmpty()) text(g, "Construction materials available", 12, 161, 336);
+      for (int i = 0; i < 3 && i < missing.size(); i++) {
+        CompoundTag row = missing.getCompound(i); ItemStack stack = ItemStack.of(row.getCompound("Item"));
+        g.renderItem(stack, 12, 153 + i * 18);
+        text(g, "Missing " + row.getInt("Missing") + " × " + stack.getHoverName().getString(), 34, 157 + i * 18, 314);
       }
+      return;
+    }
+    List<String> details = new ArrayList<>();
+    details.add("Entrance: " + data().getString("Orientation"));
+    switch (purpose()) {
+      case MINE -> { for (Tag t : data().getList("MiningLines", 8)) details.add(t.getAsString()); }
+      case QUARRY -> {
+        details.add(data().getBoolean("QuarryActive") ? "Working at Y " + data().getInt("QuarryY") : "Awaiting Quarryton");
+        details.add("Blocks cleared: " + data().getInt("QuarryDone") + "/225");
+        details.add("Unbreakable: " + data().getInt("QuarryUnbreakable")); details.add(data().getString("QuarryReason"));
+      }
+      case FISH -> {
+        details.add("Stored rods: " + data().getInt("Rods") + " | " + (data().getBoolean("WaterValid") ? "Water ready" : "Fishing water incomplete"));
+        var slots = data().getList("DockPlaces", 8);
+        for (int i = 0; i < 6; i++) details.add("Place " + (i + 1) + ": " + (i < slots.size() ? slots.getString(i) : "Empty"));
+      }
+      case RANCH -> {
+        int[] adults = data().getIntArray("Adults"), babies = data().getIntArray("Babies");
+        for (int i = 0; i < 4; i++) details.add(new String[]{"Sheep", "Cows", "Chickens", "Pigs"}[i] + ": "
+            + (adults.length > i ? adults[i] : 0) + " adult, " + (babies.length > i ? babies[i] : 0) + " young");
+        details.add("Buckets: " + data().getInt("Buckets") + " | Leads: " + data().getInt("Leads"));
+        details.add(data().getInt("MilkCapacity") == 0 ? "No milk tank" : "Milk: " + data().getInt("Milk") + " / " + data().getInt("MilkCapacity") + " mB");
+      }
+      case LUMINA -> {
+        details.add("Luminall bottles: " + data().getInt("Bottles"));
+        details.add("Raw shards: " + data().getInt("RawShards") + " | Infused shards: " + data().getInt("InfusedShards"));
+        details.add(data().getInt("LuminaCapacity") == 0 ? "No loaded Wizards" : "Workers' Lumina Reserve: " + data().getInt("LuminaReserve") / 1000 + " / " + data().getInt("LuminaCapacity") / 1000);
+        details.add(data().getInt("TankCapacity") == 0 ? "No Luminall tank" : "Luminall: " + data().getInt("TankAmount") + " / " + data().getInt("TankCapacity") + " mB");
+      }
+      case HUNT -> details.add("Stored arrows: " + data().getInt("Arrows"));
+      case LUMBER -> { for (Tag t : data().getList("ForestryLines", 8)) details.add(t.getAsString()); }
+      default -> {}
+    }
+    for (Tag t : list("Production")) {
+      CompoundTag worker = (CompoundTag)t;
+      details.add(worker.getString("Label") + ": " + worker.getString("Activity"));
+    }
+    for (Tag t : list("SupplyNeeds")) {
+      CompoundTag row = (CompoundTag)t;
+      details.add("Needs " + row.getInt("Need") + " × " + ItemStack.of(row).getHoverName().getString());
+    }
+    scroll = Math.min(scroll, Math.max(0, details.size() - 8));
+    for (int i = 0; i < 8 && i + scroll < details.size(); i++) text(g, details.get(i + scroll), 12, 111 + 12 * i, 336);
+    if (details.size() > 8) {
+      g.fill(350, 111, 353, 203, 0xff8b8b8b);
+      int thumb = 111 + 72 * scroll / (details.size() - 8);
+      g.fill(350, thumb, 353, thumb + 20, 0xffeeeeee);
+    }
+  }
+
+  private String workerStats(CompoundTag row) {
+    return (row.getBoolean("Loaded") ? (int)row.getFloat("Health") + " HP · Charge " + row.getInt("Operating") / 1000 + "/200 · " : "")
+        + row.getString("Activity");
   }
 
   private void renderWorkers(GuiGraphics g) {
-    text(g, "Production workers: " + data().getInt("ProductionCount") + "/6", 12, 49, 162);
-    text(g, "Guards: " + list("Protectors").size(), 186, 49, 162);
-    for (int column = 0; column < 2; column++) {
-      var entries = list(column == 0 ? "Production" : "Protectors");
-      for (int i = 0; i < 3 && rosterPage * 3 + i < entries.size(); i++) {
-        var entry = entries.getCompound(rosterPage * 3 + i);
-        String stats =
-            entry.getBoolean("Loaded")
-                ? (int) entry.getFloat("Health")
-                    + " HP · "
-                    + entry.getInt("Operating") / 1000
-                    + " Lumina"
-                : "";
-        text(g, stats, 12 + column * 174, 78 + i * 38, 162);
-        text(g, entry.getString("Activity"), 12 + column * 174, 88 + i * 38, 162);
-      }
+    text(g, "Workers: " + data().getInt("ProductionCount") + "/6", 12, 49, 336);
+    if (list("Production").isEmpty() && list("Protectors").isEmpty()) text(g, "No workers assigned", 12, 65, 336);
+    for (int i = 0; i < list("Production").size(); i++) text(g, workerStats(list("Production").getCompound(i)), 16, 82 + i * 32, 328);
+    if (!list("Protectors").isEmpty()) {
+      int y = 80 + 32 * list("Production").size();
+      text(g, "Guards: " + list("Protectors").size(), 12, y - 13, 264);
+      for (int i = 0; i < 3 && i + rosterPage * 3 < list("Protectors").size(); i++)
+        text(g, workerStats(list("Protectors").getCompound(i + rosterPage * 3)), 16, y + 20 + i * 32, 328);
     }
   }
 
   private void renderSettings(GuiGraphics g) {
     text(g, purpose().label + " settings", 12, 47, 166);
     switch (purpose()) {
+      case LANDSCAPE -> {
+        button(12, 84, 152, () -> "Flowers: " + (data().getBoolean("LandscapeFlowers") ? "ON" : "OFF"), () -> send("flowers", ""), this::editable, "Stops future placement; existing flowers remain");
+        button(188, 84, 160, () -> "Shrubs: " + (data().getBoolean("LandscapeShrubs") ? "ON" : "OFF"), () -> send("shrubs", ""), this::editable, "Uses supplied vanilla leaves; existing shrubs remain");
+      }
       case FARM -> {
         int[] crops = data().getIntArray("Crops");
         for (int i = 0; i < 3; i++) {
@@ -741,41 +721,25 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
           if (crops.length > i && crops[i] > 0 && crops[i] <= 4)
             g.renderItem(new ItemStack(FarmPlan.PLANTS.get(crops[i] - 1)), x, 78);
         }
-        text(g, "Click a crop slot with a sample.", 188, 52, 160);
-        text(g, "The sample is kept.", 188, 65, 160);
-        text(g, "An empty slot disables planting.", 188, 91, 160);
-        lines(g, "FarmLines", 188, 115, 160, 6);
+        for (int i = 0; i < 3; i++) {
+          String crop = crops.length > i && crops[i] > 0 && crops[i] <= 4
+              ? new ItemStack(FarmPlan.PLANTS.get(crops[i] - 1)).getHoverName().getString() : "None";
+          text(g, crop.equals("Wheat Seeds") ? "Wheat" : crop, 12 + 52 * i, 99, 50);
+          if (mouseX >= leftPos + 12 + 52 * i && mouseX < leftPos + 60 + 52 * i
+              && mouseY >= topPos + 64 && mouseY < topPos + 110)
+            setTooltipForNextRenderPass(font.split(Component.literal(crop + "\nClick with a crop sample to select it. Click with an empty cursor to remove the selection. Samples are not consumed."), 240));
+        }
       }
       case RANCH -> {
-        int[] adults = data().getIntArray("Adults"),
-            babies = data().getIntArray("Babies"),
-            targets = data().getCompound("Ranch").getIntArray("Targets");
+        text(g, "Population Target", 167, 49, 115);
+        text(g, "Manage", 284, 49, 66);
+        text(g, "Population Management", 188, 146, 160);
+        text(g, "Breeding and culling only", 188, 158, 160);
+        int[] targets = data().getCompound("Ranch").getIntArray("Targets");
         for (int i = 0; i < 4; i++) {
-          text(
-              g,
-              new String[] {"Sheep", "Cows", "Chickens", "Pigs"}[i]
-                  + ": "
-                  + (adults.length > i ? adults[i] : 0)
-                  + " adult, "
-                  + (babies.length > i ? babies[i] : 0)
-                  + " young",
-              12,
-              68 + i * 21,
-              174);
+          text(g, new String[]{"Sheep", "Cows", "Chickens", "Pigs"}[i], 12, 69 + i * 21, 160);
           text(g, Integer.toString(targets.length > i ? targets[i] : 8), 224, 69 + i * 21, 24);
         }
-        text(
-            g,
-            "Buckets: " + data().getInt("Buckets") + " · Leads: " + data().getInt("Leads"),
-            188,
-            158,
-            160);
-        text(
-            g,
-            "Milk: " + data().getInt("Milk") + " / " + data().getInt("MilkCapacity") + " mB",
-            188,
-            179,
-            160);
       }
       case CRAFT -> {
         text(g, "Sample count sets the target.", 12, 70, 164);
@@ -791,51 +755,9 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
               138);
         }
       }
-      case FISH -> {
-        text(g, "Dock slots: " + data().getInt("DockUsed") + "/6", 12, 71, 164);
-        text(g, "Stored rods: " + data().getInt("Rods"), 12, 89, 164);
-        text(
-            g,
-            data().getBoolean("WaterValid") ? "Source water ready" : "Needs 7 × 10 source water",
-            188,
-            54,
-            160);
-        for (int i = 0; i < 6; i++)
-          g.fill(
-              190 + i * 26,
-              80,
-              210 + i * 26,
-              100,
-              i < data().getInt("DockUsed") ? 0xff7c9b6d : 0xff888888);
-      }
-      case HUNT -> {
-        text(g, "Hunting radius: 96 blocks", 12, 73, 164);
-        text(g, "Stored arrows: " + data().getInt("Arrows"), 12, 92, 164);
-        lines(g, "LogisticsLines", 188, 52, 160, 11);
-      }
-      case LUMINA -> {
-        text(g, "Stored bottles: " + data().getInt("Bottles"), 12, 72, 164);
-        text(g, "Raw shards: " + data().getInt("RawShards"), 12, 90, 164);
-        text(g, "Infused shards: " + data().getInt("InfusedShards"), 12, 108, 164);
-        lines(g, "LogisticsLines", 188, 52, 160, 11);
-      }
-      case MINE -> lines(g, "MiningLines", 188, 52, 160, 12);
-      case LUMBER -> lines(g, "ForestryLines", 188, 52, 160, 12);
-      case QUARRY -> {
-        text(g, "Bottom Y (15 × 15 area)", 12, 66, 164);
-        text(
-            g,
-            data().getBoolean("QuarryActive")
-                ? "Working at Y " + data().getInt("QuarryY")
-                : "Awaiting Quarryton",
-            188,
-            52,
-            160);
-        text(g, "Layer cells: " + data().getInt("QuarryDone") + "/225", 188, 68, 160);
-        text(g, "Unbreakable: " + data().getInt("QuarryUnbreakable"), 188, 84, 160);
-        text(g, data().getString("QuarryReason"), 188, 100, 160);
-      }
-      default -> lines(g, "LogisticsLines", 188, 52, 160, 12);
+      case QUARRY -> text(g, "Bottom Y", 12, 66, 164);
+      case MINE, BUILDER -> {}
+      default -> text(g, "No additional settings for this worksite.", 12, 72, 336);
     }
     if (!data().getString("ChangeIssue").isEmpty())
       text(g, data().getString("ChangeIssue"), 188, 229, 160);
@@ -855,15 +777,17 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
           case RANCH -> Items.LEAD;
           case QUARRY -> Items.DIAMOND_PICKAXE;
           case LUMINA -> Luminall.BOTTLE.get();
+          case LANDSCAPE -> Items.IRON_SHOVEL;
           default -> Automatons.TOTEM.get().asItem();
         });
   }
 
   @Override
-  public boolean mouseClicked(double x, double y, int button) {
+  protected boolean clickFitted(double x, double y, int button) {
     if (buildPopup || issuePopup) {
       int w = buildPopup ? 320 : 360, h = buildPopup ? 216 : 224;
       int px = (width - w) / 2, py = (height - h) / 2;
+      if (buildPopup && BuildListDialog.filterHit(x, y, px, py)) { missingOnly = !missingOnly; buildScroll = 0; }
       if (x >= px + w - 24 && x < px + w && y >= py && y < py + 25) buildPopup = issuePopup = false;
       return true;
     }
@@ -872,25 +796,27 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
         && purpose() == WorksitePurpose.FARM
         && !choosing
         && !renaming
+        && !assigning
+        && data().getInt("PendingProfession") == 0
         && editable())
       for (int i = 0; i < 3; i++)
         if (x >= leftPos + 27 + 52 * i
             && x < leftPos + 45 + 52 * i
             && y >= topPos + 77
             && y < topPos + 95) {
-          action(button == 1 ? 185 + i : 180 + i);
+          if (button == 0 || button == 1) action(180 + i);
           return true;
         }
-    return super.mouseClicked(x, y, button);
+    return super.clickFitted(x, y, button);
   }
 
   @Override
-  public boolean mouseScrolled(double x, double y, double amount) {
+  protected boolean scrollFitted(double x, double y, double amount) {
     int delta = amount > 0 ? -1 : 1;
     if (buildPopup) {
       buildScroll =
           Math.max(
-              0, Math.min(Math.max(0, list("WarehouseBuild").size() - 6), buildScroll + delta));
+              0, Math.min(Math.max(0, BuildListDialog.visible(list("WarehouseBuild"), missingOnly).size() - 6), buildScroll + delta));
       return true;
     }
     if (issuePopup) {
@@ -908,9 +834,10 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
   }
 
   @Override
-  public void render(GuiGraphics g, int x, int y, float partial) {
+  protected void renderFitted(GuiGraphics g, int x, int y, float partial) {
+    mouseX = x; mouseY = y;
     renderBackground(g);
-    super.render(g, x, y, partial);
+    super.renderFitted(g, x, y, partial);
     if (buildPopup)
       buildScroll =
           BuildListDialog.render(
@@ -923,6 +850,7 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
                   : data().getString("BuildTitle"),
               list("WarehouseBuild"),
               buildScroll,
+              missingOnly,
               x,
               y);
     else if (issuePopup) renderIssue(g);
@@ -932,11 +860,12 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
   @Override
   public boolean keyPressed(int key, int scan, int modifiers) {
     if (buildPopup || issuePopup) {
-      if (key == 256) buildPopup = issuePopup = false;
+      if (key == 256 || key == 257 || key == 335 || key == 32) buildPopup = issuePopup = false;
       if (key == 264 || key == 267) mouseScrolled(0, 0, -1);
       if (key == 265 || key == 266) mouseScrolled(0, 0, 1);
       return true;
     }
+    if (key == 256 && (renaming || assigning || choosing)) { renaming = assigning = choosing = false; rebuild(); return true; }
     // Inventory binding must not dismiss these dialogs; text boxes still receive typing.
     if (minecraft.options.keyInventory.matches(key, scan)) {
       if (getFocused() instanceof EditBox field) field.keyPressed(key, scan, modifiers);
@@ -946,13 +875,13 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
   }
 
   @Override
-  public boolean mouseReleased(double x, double y, int button) {
-    return buildPopup || issuePopup || super.mouseReleased(x, y, button);
+  protected boolean releaseFitted(double x, double y, int button) {
+    return buildPopup || issuePopup || super.releaseFitted(x, y, button);
   }
 
   @Override
-  public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-    return buildPopup || issuePopup || super.mouseDragged(x, y, button, dx, dy);
+  protected boolean dragFitted(double x, double y, int button, double dx, double dy) {
+    return buildPopup || issuePopup || super.dragFitted(x, y, button, dx, dy);
   }
 
   private void renderIssue(GuiGraphics g) {
@@ -960,41 +889,35 @@ public final class ProfessionScreen extends AbstractContainerScreen<WorkMenu> {
     g.pose().pushPose();
     g.pose().translate(0, 0, 400);
     g.fill(0, 0, width, height, 0xa0000000);
-    g.fill(x, y, x + 360, y + 224, 0xffeadfc8);
-    g.fill(x + 1, y + 1, x + 359, y + 25, 0xff713c35);
-    g.drawString(font, "Work needs attention", x + 10, y + 9, 0xffffe89a, false);
-    g.drawString(font, "X", x + 345, y + 9, 0xffffffff, false);
+    VanillaGui.panel(g, x, y, 360, 224);
+    g.drawString(font, "Work needs attention", x + 10, y + 9, 0xff404040, false);
+    VanillaGui.button(g, x + 334, y + 4, 20, 20, "X", true, true, -1, -1);
     ListTag issues = list("Blockers");
     List<net.minecraft.util.FormattedCharSequence> lines = new java.util.ArrayList<>();
     if (issues.isEmpty())
       lines.add(Component.literal("The blocking issue has cleared.").getVisualOrderText());
     for (int i = 0; i < issues.size(); i++) {
       CompoundTag issue = issues.getCompound(i);
-      for (String line :
-          List.of(
-              "Issue "
-                  + (i + 1)
-                  + "/"
-                  + issues.size()
-                  + (issue.getString("Worker").isEmpty() ? "" : " — " + issue.getString("Worker")),
-              issue.getString("Reason"),
-              "Block: " + issue.getString("Block"),
-              issue.getString("BlockId"),
-              "At: " + issue.getString("Coordinates"),
-              "Dimension: " + issue.getString("Dimension"),
-              "Action: " + issue.getString("Action"),
-              " ")) lines.addAll(font.split(Component.literal(line), 330));
+      List<String> details = new ArrayList<>();
+      if (issues.size() > 1) details.add("Issue " + (i + 1) + " / " + issues.size());
+      if (!issue.getString("Worker").isEmpty()) details.add(issue.getString("Worker"));
+      details.add(issue.getString("Reason"));
+      if (!issue.getString("Block").isEmpty()) details.add("Block: " + issue.getString("Block"));
+      if (!issue.getString("Coordinates").isEmpty()) details.add("Location: " + issue.getString("Coordinates"));
+      if (!issue.getString("Dimension").isEmpty()) details.add("Dimension: " + GuiWords.dimension(issue.getString("Dimension")));
+      details.add("Action: " + issue.getString("Action")); details.add(" ");
+      for (String line : details) lines.addAll(font.split(Component.literal(GuiWords.readable(line)), 330));
     }
     issueLines = lines.size();
     issuePage = Math.min(issuePage, Math.max(0, issueLines - 14));
     for (int i = 0; i < 14 && issuePage + i < lines.size(); i++)
-      g.drawString(font, lines.get(issuePage + i), x + 12, y + 36 + i * 11, 0xff302b28, false);
+      g.drawString(font, lines.get(issuePage + i), x + 12, y + 36 + i * 11, 0xff404040, false);
     if (issueLines > 14) {
-      g.fill(x + 350, y + 34, x + 354, y + 193, 0xffa89b84);
+      g.fill(x + 350, y + 34, x + 354, y + 193, 0xff8b8b8b);
       int thumb = y + 34 + 135 * issuePage / (issueLines - 14);
       g.fill(x + 350, thumb, x + 354, thumb + 24, 0xff713c35);
     }
-    g.drawString(font, "Scroll for details | ESC to close", x + 12, y + 207, 0xff574d40, false);
+    g.drawString(font, issueLines > 14 ? "Scroll for details | ESC to close" : "ESC to close", x + 12, y + 207, 0xff404040, false);
     g.pose().popPose();
   }
 }

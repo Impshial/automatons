@@ -55,11 +55,7 @@ public final class Farming {
       w.state("Assign to a Farm Totem");
       return;
     }
-    if (s.farm == null) {
-      s.farm = new FarmPlan();
-      WorldData.get(l).farms.put(s.identity, s.farm);
-      s.setChanged();
-    }
+    if (s.farm == null) s.bindFarm();
     FarmPlan f = s.farm;
     f.discover(l, s, w);
     if (!f.discovered) {
@@ -272,7 +268,7 @@ public final class Farming {
       if (MiningRules.place(w, p, FarmPlan.crop(item))) {
         BuildingProject.consume(w, item, 1);
         SourceReserves.get(l).forget(p);
-        f.replant.remove(soil.asLong());
+        if (f.replant.remove(soil.asLong()) != null) TownAdvancements.award(w, "farm");
         f.changed(l, s);
         release();
       } else {

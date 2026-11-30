@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Luminall and the Collector"
+  title: "Luminall and Collectors"
   parent: "magic/index.md"
   position: 5
   icon: "automatons:lumina_collector"
@@ -8,35 +8,83 @@ item_ids:
   - "automatons:lumina_drain"
   - "automatons:lumina_collector"
   - "automatons:tank"
+  - "automatons:creative_luminall_tank"
   - "automatons:luminall_bottle"
   - "automatons:luminall_bucket"
   - "automatons:dead_plant"
   - "automatons:dead_crop"
 ---
 
-# Luminall, collectors and upkeep
+# Luminall and Collectors
 
-The fixed conversion is **one Lumina point = two mB**. A full bottle holds **250 mB = 125 points**, a bucket **1,000 mB = 500 points**, and an 8,000 mB tank holds **4,000 points**. The Machine's engine capacity remains 10,000 points.
+Luminall is liquid Lumina. Bottle it to recharge Automatons, or use it to fuel [the Machine](../machine/index.md).
 
-<Recipe id="automatons:tank" />
+| Container | Luminall | Lumina |
+| --- | --- | --- |
+| Bottle | 250 mB | 125 points |
+| Bucket | 1,000 mB | 500 points |
+| Full Tank | 8,000 mB | 4,000 points |
+
+## Set up a Collector
+
 <Recipe id="automatons:lumina_collector" />
 
-The Collector recipe uses four Stone, **two Infused Lumite Shards** and an empty Tank. Its reservoir holds 4,000 mB by default. It produces at most **five mB every 100 ticks**, one quarter of the original rate. Per-source fractions accumulate; low-yield plants still produce over time. Overlapping collectors share one source budget, and full collectors stop extracting.
+Place the Collector among flowers, grass, ripe crops or other living plants. Living trees can also supply it; placed structural logs cannot.
 
-## Source footprint and exhaustion
+Each Collector reaches **four blocks in every horizontal direction**, a centered **9 by 9 area**. It can reach sources up to four blocks above or below it.
 
-The world-aligned footprint is 4×4: X/Z offsets −1 through +2, with four blocks of vertical reach in either direction. Eligible sources include flowers, mature supported crops, ripe berries, stems, pumpkins/melons, grass and recognized living trees. Planted vegetation can contribute; structural wood and immature crops do not. Tall plants are one source.
+The default maximum rate is **5 mB every five seconds**. The Collector holds **4,000 mB** and stops draining plants when full. Overlapping Collectors share the available energy; adding another does not double a plant's supply.
 
-Non-tree plants begin with 200 lifetime Lumina and crops with 100, configurable through plantLifetimeLumina and cropLifetimeLumina. Only actual extraction spends that reserve. Growth and reloads preserve it. Exhaustion replaces the source with **Dead Plant** or **Dead Crop**. These blocks do not grow, accept bone meal or drop anything when broken. Trees and leaves are never killed by collector depletion.
+## Fill bottles
 
-## Containers and recharge
+Right-click a Collector with a Glass Bottle. The bottle floats and rotates above the stand. It stays empty until the basin has a full serving (250 mB), then becomes full in one step. **Right-click the floating bottle to pick it up**, empty or full, with no tool required. If your hand is occupied, the bottle goes into inventory; if there is no room, it drops intact. Shift-right-click is reserved for moving Tanks with the Wand. Keep full bottles in your workers' supply chests.
 
-Place a Glass Bottle on a collector by right-clicking; it fills from actual stored fluid. Retrieve it with an empty hand. Players can drink partial bottles proportionally. Automatons require a full bottle, use it for 32 ticks and return an empty Glass Bottle. Any worker-meter overflow is spent.
+Automatons drink only full bottles. Each restores **125 charge points** and leaves an empty Glass Bottle. Any energy beyond the worker's capacity is wasted. Drinking restores charge, not health.
 
-Buckets transfer 1,000 mB. Compatible pipes extract through collector sides/bottom; its top is reserved for the bottle. Tanks accept compatible registered fluids on all faces and never mix fluids. Shift-right-click a Tank with the Wand to carry its contents. Breaking a Tank normally drops an empty tank and spills its fluid; a Collector retains its stored fluid and bottle when broken.
+Bottles have only two states: **Empty** and **Full**. Drinking or pouring empties the entire bottle in one action; bottles cannot transfer smaller amounts. A destination must have room for the whole serving. Older partial bottles keep their paid contents as a single indivisible serving; placing one on a Collector returns that fluid to its basin before normal filling resumes.
+
+## Replace drained plants
+
+A Collector eventually turns exhausted vegetation into **Dead Plants** or **Dead Crops**. By default, plants supply 200 Lumina over their lifetime and crops supply 100. Immature crops do not supply energy.
+
+Clear dead vegetation and plant something new. Dead Plants and Dead Crops do not grow, respond to bone meal or drop items. Collectors never kill trees or their leaves.
+
+A [Wizard](../professions/luminariton.md) can tend the garden, replace dead plants and fill bottles for you.
+
+## Store and move fluid
+
+<Recipe id="automatons:tank" />
+
+Tanks hold Luminall, milk or another compatible fluid, one type at a time. **Right-click a Tank with a Glass Bottle or empty bucket to fill it.** A bottle requires 250 mB of Luminall or water; a bucket requires 1,000 mB of a compatible fluid. If there is not enough, nothing is consumed. Full Luminall bottles can be poured back in one action when the entire serving fits. Tank edges and corners stay solid and glow through a purple-to-light-purple cycle; the clear panels have no white lines. Compatible pipes can connect to any Tank face and to a Collector's sides or bottom.
+
+You can also **place a Tank on top of a Collector** to fill it directly. Remove the Collector's bottle first. The Tank fills from fluid already stored in the Collector, so this does not increase the collection rate.
+
+To move a filled Tank, **sneak-right-click it with the Wand**, then pick up the Tank item that drops. Its contents stay inside. Breaking it normally spills the fluid. A Collector keeps its stored fluid and bottle when broken.
+
+## Creative Luminall Tank
+
+The **Creative Luminall Tank** supplies unlimited Luminall. Find it in the **Automatons** creative inventory, or use `/give @s automatons:creative_luminall_tank`. It has no survival recipe.
+
+Right-click it with empty Glass Bottles or buckets to fill them. Pipes can extract from any face. It stays full, including after save/reload, and refuses incoming fluid without consuming it. It does not need a Collector, fuel or plants.
+
+Sneak-right-click with the Wand to move it. The dropped item remains a Creative Luminall Tank; replacing it restores the unlimited source. Breaking it normally also drops the creative tank without spilling fluid. The carried tank can refuel the Machine without being depleted. Ordinary Tanks remain finite.
+
+<a name="flowers" />
+## Flowers for the Wizard
+
+Stock the workshop with any of these flowers:
+
+- Dandelion, Poppy, Blue Orchid, Allium and Azure Bluet.
+- Red, Orange, White and Pink Tulips.
+- Oxeye Daisy, Cornflower and Lily of the Valley.
+- Torchflower, Sunflower, Lilac, Rose Bush and Peony.
+- Pitcher Plant and Pink Petals.
+
+Wither Roses, saplings, azaleas and leaves are not planted. Flowers from other mods work when they are recognized as both plantable flowers and Lumina sources and can grow on the garden soil.
+
+<a name="drain" />
+## Turn your Lumina into Luminall
 
 <Recipe id="automatons:lumina_drain" />
 
-Place a Lumina Drain above a Tank and stand on it to convert personal energy at **five points per second = ten mB**. Full or incompatible tanks refuse the transfer. Fractional energy remains conserved.
-
-[Luminariton service](../professions/luminariton.md) maintains collectors, bottles, living plants and healing stock.
+Place a **Lumina Drain** above a Tank and stand on it. It transfers **five of your Lumina points per second**, making ten mB of Luminall. It stops if the Tank is full or contains a different fluid.

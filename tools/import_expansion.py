@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import json
 import shutil
+import argparse
 from import_mine_arch import read_nbt
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,10 +29,19 @@ def canonical(state):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--only', help='Import one layout without rewriting unrelated layouts')
+    args = parser.parse_args()
     reports = []
     for path in sorted((SOURCE / 'manifests').glob('*.json')):
+        if args.only and path.stem != args.only:
+            continue
+        source = SOURCE
+        if path.stem == 'luminariton_tower_courtyard':
+            source = ROOT / 'reference/courtyard-0.11.0'
+            path = source / 'manifests' / path.name
         manifest = json.loads(path.read_text(encoding='utf-8'))
-        binary = SOURCE / 'structures' / (path.stem + '.nbt')
+        binary = source / 'structures' / (path.stem + '.nbt')
         nbt = read_nbt(gzip.decompress(binary.read_bytes()))
         palette = [state_string(entry) for entry in nbt['palette']]
         decoded = {tuple(b['pos']): palette[b['state']] for b in nbt['blocks']}
@@ -60,6 +70,8 @@ def main():
                     materials=manifest['material_bill']['construction_items'],
                     material_bill=manifest['material_bill'], features=manifest['features'],
                     worksite=manifest['worksite'])
+        if 'layout_revision' in manifest:
+            data['layout_revision'] = manifest['layout_revision']
         target = DEST / 'buildings' / path.name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
@@ -68,7 +80,7 @@ def main():
         shutil.copyfile(binary, structures / binary.name)
         exports = ROOT / 'build/expansion-schematics'
         exports.mkdir(parents=True, exist_ok=True)
-        schematic = SOURCE / 'schematics' / (path.stem + '.schem')
+        schematic = source / 'schematics' / (path.stem + '.schem')
         shutil.copyfile(schematic, exports / schematic.name)
         reports.append(dict(name=path.stem, blocks=len(cells), size=data['size'],
                             sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),

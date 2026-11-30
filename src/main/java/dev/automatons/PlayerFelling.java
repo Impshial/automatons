@@ -80,7 +80,7 @@ public final class PlayerFelling {
     var tree =
         new TreeFinder.Tree(
             root,
-            job.tree.logs().stream().filter(p -> !p.equals(job.cut)).toList(),
+            job.tree.logs().stream().filter(p -> p.getY() >= job.cut.getY() && !p.equals(job.cut)).toList(),
             job.tree.leaves(),
             job.tree.baseCount());
     var landing = TreeFinder.landing(l, tree, null, job.player.getUUID(), job.player);

@@ -60,17 +60,21 @@ public final class Luminall {
       Automatons.ITEMS.register("luminall_bottle", LuminallBottle::new);
   public static final RegistryObject<ReservoirBlock> TANK =
       Automatons.BLOCKS.register("tank", () -> new ReservoirBlock(false));
+  public static final RegistryObject<ReservoirBlock> CREATIVE_TANK =
+      Automatons.BLOCKS.register("creative_luminall_tank", () -> new ReservoirBlock(false));
   public static final RegistryObject<ReservoirBlock> COLLECTOR =
       Automatons.BLOCKS.register("lumina_collector", () -> new ReservoirBlock(true));
   public static final RegistryObject<BlockEntityType<Reservoir>> TANK_BE =
       Automatons.BES.register(
-          "tank", () -> BlockEntityType.Builder.of(Reservoir::new, TANK.get()).build(null));
+          "tank", () -> BlockEntityType.Builder.of(Reservoir::new, TANK.get(), CREATIVE_TANK.get()).build(null));
   public static final RegistryObject<BlockEntityType<Reservoir>> COLLECTOR_BE =
       Automatons.BES.register(
           "lumina_collector",
           () -> BlockEntityType.Builder.of(Reservoir::new, COLLECTOR.get()).build(null));
   public static final RegistryObject<Item> TANK_ITEM =
       Automatons.ITEMS.register("tank", () -> new ReservoirItem(TANK.get()));
+  public static final RegistryObject<Item> CREATIVE_TANK_ITEM =
+      Automatons.ITEMS.register("creative_luminall_tank", () -> new ReservoirItem(CREATIVE_TANK.get()));
   public static final RegistryObject<Item> COLLECTOR_ITEM =
       Automatons.ITEMS.register("lumina_collector", () -> new ReservoirItem(COLLECTOR.get()));
   public static final RegistryObject<LuminaDrain> DRAIN =

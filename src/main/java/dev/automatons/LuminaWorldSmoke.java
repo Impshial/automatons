@@ -157,7 +157,7 @@ public final class LuminaWorldSmoke {
                 var dispatcher = l.getServer().getCommands().getDispatcher();
                 check(
                     dispatcher.getRoot().getChild("automaton") == null
-                        && dispatcher.getRoot().getChild("automatons") == null,
+                        && dispatcher.getRoot().getChild("automatons").getChild("regen") == null,
                     "Retired command reappeared after reload");
                 check(
                     dispatcher.getRoot().getChild("give") != null
@@ -170,9 +170,9 @@ public final class LuminaWorldSmoke {
                         .join();
                 check(
                     suggestions.getList().stream()
-                        .noneMatch(s -> s.getText().startsWith("automaton")),
+                        .noneMatch(s -> s.getText().equals("automaton")),
                     "Retired command suggested after reload");
-                report.addProperty("commandsAbsentAfterReload", true);
+                report.addProperty("legacyCommandsAbsentAfterReload", true);
                 write(l, "lumina-world-report.json", report);
               } catch (Throwable error) {
                 try {

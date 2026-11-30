@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Totems and one shared range"
+  title: "Totems"
   parent: "network/index.md"
   position: 2
   icon: "automatons:totem"
@@ -8,18 +8,58 @@ item_ids:
   - "automatons:totem"
 ---
 
-# Configured Totems
+# Totems
 
-An unconfigured Totem opens a profession chooser. Choose one of eleven production purposes, then use **Overview**, **Workers** and **Settings**. Overview shows current work, storage and shortages. Workers lists production workers and guards separately. Settings contains only controls relevant to the selected profession.
+A Totem gives a worksite its profession. **Choose the building and confirm its position before assigning any workers.** Use the Wand to assign an Automaton, and they take on that job automatically.
 
 <Recipe id="automatons:totem" />
 
-A Totem accepts at most **six ordinary workers** from one owner and home network. Assignment automatically gives each worker the site's profession. Guard protection does not consume those six places. Operatortons assigned to a Machine do not count at unrelated Totems.
+Each Totem supports **six workers** from the same owner and home Pedestal. Assigned Guardingtons protect the site without using those six places. Operatortons work at Machines instead of production Totems.
 
-The site's name can be changed. Find outlines an owned loaded worker for 30 seconds. Unloaded workers retain their identity and assignment but cannot work or receive remote items.
+<a name="preview-a-new-building" />
 
-Changing a Totem's profession requires confirmation and no assigned production workers or active work claims. Existing blocks remain. The replacement plan starts paused so its placement and supplies can be reviewed before construction.
+## Preview a new building
 
-Lumber and farm work ranges default to 32 blocks; mine surface storage to six; builder and warehouse to eight. Hunters search a fixed 96-block area while using their local shed for supplies. Mine depots, the authored quarry and registered garden/pasture use their own geometry. Both halves of a double chest need loaded, usable access.
+Placing a new Totem opens **Choose a building**. Select a workplace to close the selector and show its translucent schematic. The Totem is provisional: no worksite is reserved and no Builder starts work yet.
 
-[Construction](../professions/buildington.md) · [Professions](../professions/index.md)
+Aim at the ground to position the preview. It snaps to whole blocks. Press **R** to rotate it a quarter-turn around the ghost Totem, which stays at the anchor.
+
+**Right-click once to freeze** the preview, then walk around to inspect it. To commit, release the button and **right-click the ghost Totem itself** from nearby. Clicking another part of the building does not confirm. **Shift + right-click the frozen Totem** returns to positioning with the same building selected.
+
+A red preview is invalid. The message explains the conflict, such as **Overlaps Lumber Yard** or **Protected area**. The complete worksite is checked, including empty courtyards and pastures, existing buildings and unfinished or paused projects. Ordinary terrain that the Builder can clear does not count as protected land. You can freeze an invalid preview for inspection, but must resolve its conflict or reposition before confirming.
+
+Press **Esc** to cancel and get your Totem back. If your inventory is full, it drops beside you. Disconnecting, dying or leaving the dimension also cancels placement. In Creative, the original Totem stays in your inventory and cancellation does not add another one. Existing placed Totems continue to open their usual control screens.
+
+## Using the Totem
+
+| Tab | Use it to |
+| --- | --- |
+| Overview | Check the site's current work, storage and shortages |
+| Workers | See assigned workers and guards |
+| Settings | Change options for this profession |
+
+Use **Rename…** to name the site. **Workers** shows all six production workers, with guards listed separately. Click a worker’s name to open their screen when you are within eight blocks. **Find Worker** highlights that worker for 30 seconds, and **Unassign** releases their assignment. **Assign…** opens a list of eligible nearby workers to choose from.
+
+For construction supplies, open **Build List**. If a problem needs attention, **Details** gives the location and what needs fixing.
+
+## Changing the profession
+
+Unassign the production workers and let active work finish before changing the Totem's profession.
+
+In **Settings**, choose **Change profession**, select the new workplace, then use **Change to** followed by its name, or **Cancel**. The old building stays in place. The new construction plan starts paused, so check its footprint and clear any conflicts before resuming. Changing the profession does not demolish the old building for you.
+
+## Work areas
+
+On **Overview**, use **Show Range** to display the site's surface work and scan area, along with its mining or quarry boundaries. Close the dialog to walk around the overlay; reopen it and choose **Hide Range** to turn it off. The terrain highlight builds gradually and refreshes periodically without scanning the entire area at once. It shows the range, not permission to work on protected land.
+
+Hunters, Operators and Guards roam or patrol, so they do not have this button. Operators use Machines rather than production Totems.
+
+Breaking a Totem releases its building, quarry or mine, and farm reservations. The server also checks every five seconds for abandoned plots whose Totem is missing. Unloaded sites are left alone until their anchor chunk loads. Cleanup removes reservation records, not the remaining building blocks, chest contents or your wand-protected chunks.
+
+To recover a lost building plot, choose the same building and align the ghost Totem with the original anchor and rotation. After confirmation, matching blocks and displays count as already built. Correctly positioned chests keep their contents; only missing or mismatched blocks need materials. A Builder still performs the final site checks. Misplaced chests that must be cleared drop the chest and its contents on the ground, while protected chests and the active construction chest stay intact.
+
+Work areas depend on the profession. Lumber Yards and Farms have a default **32-block range**. Hunters travel up to **96 blocks from their home Pedestal**. Ranchertons work inside their pasture, Fishertons use the dock, and Quarrytons excavate their marked pit. Mine levels have their own passages and storage.
+
+Keep worksite chests reachable, with room to open their lids. Workers cannot use storage in unloaded chunks.
+
+[Assign a worker](wand.md) · [Choose a profession](../professions/index.md) · [Build a worksite](../worksites/index.md)

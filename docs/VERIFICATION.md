@@ -1,4 +1,88 @@
-# Release verification - 0.10.1
+# Release verification - 0.14.13
+
+All **52 focused Forge GameTests passed**. Java 17 compilation, reobfuscated build, 298 JSON assets, 67 texture dimensions, all profession meshes, 54 handbook pages and exact packaged/source resource agreement passed. See [0.14.13-WORKER-FIXES.md](0.14.13-WORKER-FIXES.md) for coverage and limitations. The packaged client loaded the existing disposable lab save, compiled all 54 handbook pages, checked all 12 runtime material bills and captured the building/worker catalog. The revised fishing foundation and table were visually inspected. Player saves were not edited.
+
+# Release verification - 0.14.12
+
+On November 29, 2026, all **62 focused Forge GameTests passed** (nine outfit checks plus 53 Machine/bottle/tank regressions). Java 17.0.20.1 compilation, reobfuscated packaging, 297 JSON assets, 67 texture dimensions, 53 independently colored garment groups, all profession geometry/UV audits, 54 handbook pages, and packaged/source agreement passed.
+
+The final JAR completed a scripted in-game review in disposable copies of Rackworks Tester. Six workers were assigned to one farm; the actual assignment path was used to change farms, change to Lumberton, and return. Front and back renders of all 14 professions and the six farmers were visually inspected. Neutral garment masks preserved wooden bodies, eyes, hardware, lamps, and exposed armor. A second real Minecraft client joined the local test server after assignment. Both clients agreed with the server for all 21 workers, through profession changes and restoration. Both exited normally.
+
+A separate client/server process then reopened that saved world and verified all 21 outfits against the prior snapshot. The test moved outside their chunks, confirmed all 21 entities actually unloaded, returned, and verified identical saved outfits on both server and client after chunk reload. This was an automated in-game harness, not a manual playthrough. Extended public/dedicated-server play and exhaustive movement-animation review were not performed.
+
+The final JAR has identical gameplay classes and resources to the 62-test build. Only the opt-in review harness and manifest differ. Evidence is under `F:/Minecraft/Automatons/verification/0.14.12`; the full garment list and implementation notes are in `docs/0.14.12-OUTFITS.md`.
+
+A broader legacy worksite run completed **59 tests, 42 passed and 17 failed**. Its failures cover outdated exact material bills, fixture supply capacity, range/courier assumptions, and builder access. These failures remain unresolved in that older suite; the release does not claim that the entire repository suite is green. The corresponding legacy test class and building/project data match 0.14.11. The outfit checks themselves passed.
+
+Earlier review attempts found and fixed a renderer null-unboxing error and test-harness issues with shared native DLLs, offline LAN authentication, and review-camera framing. The successful final host, observer, and reload runs are the release evidence. The user's installed world was not used for these tests.
+
+Installed in Rackworks Tester after the installer confirmed Minecraft was closed. Installed JAR SHA-256: `808FC103567986F4CBC0B0CE452CFBD926230916558CCABA31A6F4A8836B9923`. All 76 handbook files match the packaged guide. Prior JAR and handbook changes are backed up under `.automatons-release-backups/20261129-030520-730`.
+
+# Previous release verification - 0.14.11
+
+All **53 focused Forge GameTests passed** on November 8, 2026. Compilation and reobfuscated JAR packaging passed using Java 17.0.20.1. Validation passed for **296 JSON assets**, 66 textures, all profession meshes, and **54 handbook pages** with 38 live recipes, 49 item associations and 14 building previews. The packaged JAR matches all 404 authored assets/data/structures and keeps the handbook external.
+
+Bore checks cover twenty breakable materials, correct drops and fuel charges, the unchanged floor, all four headings, unbreakable/protected blocks, chest and packed Shulker contents, cargo/fuel shortages, real falling sand and gravel, a sand block falling from 60 blocks overhead, the full 20-tick delay after the last batch, and pause/reload without repeated paid cuts. Existing Machine, Blade, operator, program, unloading, refueling and packing checks also passed. An additional regression preserves the Blade's existing shovel-material drops.
+
+Creative tank checks cover repeated simulated/executed extraction on every face, rejection of incoming/mismatched fluids, repeated whole-bottle and bucket filling, mutable-copy safety, reload, keeping ordinary tanks finite, Wand pickup and replacement retaining the creative item, normal breaking without a spill, not draining a Collector underneath, and carried-tank Machine refueling without depletion or overfilling. Existing bottle/tank regressions also passed.
+
+The first Bore run identified a misleading obstruction message when a failed descent check replaced the current-level protection diagnosis, and an older test's incorrectly encoded completion string. Both were corrected before the passing final run. The creative tank inherits the existing tank model with an amethyst frame texture; asset validation now resolves and validates local model inheritance with cycle detection.
+
+These are automated server checks, not a manual playthrough. The new tank's appearance in a running client, the user settlement, third-party custom block removal hooks and extended multiplayer were not checked. This focused run does not supersede the unrelated broad-suite findings from 0.14.5. Evidence and installation status are recorded under `F:/Minecraft/Automatons/verification/0.14.11` and the release manifest. The installer always checks that Rackworks Tester is closed before replacing its JAR.
+
+Installed in Rackworks Tester after the closed-game check. Exactly one Automatons JAR is installed; its SHA256 matches `106B8A5E6C24DFA53101881B93880BE53D42B0ABAC6B114C9C35D6A102ABEE24`. All 76 handbook files match the release, with three updated files and no preserved-edit conflicts. The preceding JAR and changed handbook files are backed up under `.automatons-release-backups/20261108-160713-049`.
+
+# Previous release verification - 0.14.10
+
+All **34 focused GameTests passed** on October 30, 2026. The final build has byte-identical copies of all **675 server classes and data resources** from the tested JAR; subsequent edits only refine client effects, sound, the review harness and documentation. Final compilation, 292 JSON assets, 65 texture dimensions and all 54 handbook pages passed validation.
+
+The exact final JAR completed a scripted review in an isolated copy of the installed mod set and an existing Automatons Lab save. Seven screenshots cover the 384-mote particle ball and twelve runes, the expanding white energy ring at its 48-block markers, the earlier fade, remaining runes, normal night lighting after expiry, and both quarry approaches. The sphere's particle cloud starts fading at eight ticks and disappears at 24. The ring reaches 48 blocks at 18 ticks and ends at 26. The audio engine started one burst event at volume 4 and pitch 1. The client exited normally with no ERROR entries.
+
+The final 1.8-second mono sound uses independent low noise bands and irregular crackle, with no pitched oscillators or repeated echoes. Decoded peak is 0.8456, first-second RMS -11.84 dBFS and power-weighted spectral centroid 170.9 Hz. These are objective measurements, not a subjective listening verdict. User feedback on earlier candidates informed the lower, non-tonal revision.
+
+An earlier visual review was interrupted by the world-time-driven effect clock. The final animation uses a monotonic client tick clock, pauses with the game, clears on world changes, and completed all expected phases. Rendering remains capped at eight bursts, 384 cached mote directions and twelve runes per burst, plus at most 24 new trail particles per tick across all bursts. No light blocks or world debris are created.
+
+Evidence, the exact reviewed JAR hash, gameplay-identity check, seven screenshots and installation receipt are kept under `F:/Minecraft/Automatons/verification/0.14.10`. Subjective final listening, extended multiplayer, full quarry excavation, live runner dust and guard-help traversal in the user's settlement remain untested. The final focused run does not supersede the unrelated broad-suite failures recorded with 0.14.5. This package includes all pending 0.14.7-0.14.9 changes; installation state is recorded separately in the manifest.
+
+Installed in Rackworks Tester with a fresh closed-game check. Exactly one Automatons JAR is installed, matching the reviewed SHA256 `570ACC3E9EDB9AAF1689CBB56DD6A5033E4819B38F28B95F4302147EF4B38093`. The installer updated 13 handbook files with no preserved-edit conflicts; all 76 released guide files match their installed copies. The prior JAR and guide files are backed up under `C:/Users/impsh/curseforge/minecraft/Instances/Rackworks Tester/.automatons-release-backups/20261030-185550-913`.
+
+# Previous release verification - 0.14.9
+
+All **34 focused GameTests passed** on October 30, 2026. Compilation and reobfuscated packaging finished successfully. Coverage includes the 25 quarry-access, recovery, void and navigation regressions plus nine tests for floor-aligned ladder depth, legacy rung escape and item-preserving repairs across reload, the revised layout and old blueprint compatibility, rear-door routing and neighboring-field protection in all rotations, actual-motion courier dust, spherical 16-block burst damage and reserve accounting, and guard help calls with active-fight/recovery/ownership filtering and persistence.
+
+Resource validation passed **292 JSON assets**, 65 texture dimensions, every profession mesh, and the **54-page handbook**, including 38 recipes, 48 item associations and 14 structure previews. The quarry materials and handbook preview come from the final schematic. The generated burst sound is 2.6 seconds, mono 48 kHz; decoded peak 0.9422, with no digital clipping.
+
+The exact final packaged JAR was launched in a disposable copy of the installed mod set and an old Automatons Lab save. The night-time burst, full-radius sphere, held flash, fade, restored lighting, fence returns and rear door were captured. The audio engine started exactly one `guard_burst` event at volume 4 and pitch 1. The release packager requires a clean exit, no client ERROR entries, and an identical reviewed/released JAR hash. This scripted client check is not a manual settlement playthrough or a subjective listening check.
+
+An earlier review-only sound listener queried volume before sound resolution and was corrected to observe the started audio source. Earlier test iterations corrected missing fixture metadata, an assertion about an outdoor navigation fixture, and the distinction between a building footprint and its reserved doorway. Final logs, seven screenshots, audio measurements and hashes are preserved under `F:/Minecraft/Automatons/verification/0.14.9`. No user save was edited by these checks.
+
+Still untested: subjective loudness, live guard help traversal and runner foot animation in the user's settlement, full quarry construction/excavation, and extended multiplayer. This focused run does not supersede unrelated broader-suite failures recorded with 0.14.5. Installation status and backups are recorded separately in the release manifest and receipt.
+
+# Previous release verification - 0.14.8
+
+All **25 focused GameTests passed** on October 30, 2026: ten quarry-access tests plus fifteen quarry recovery, void detection and movement regressions. The tests exercise all professions and rotations, paused/foreign/saved/deleted projects, immediate registry replacement, full-body movement and pushes, actual bounded route segments around the pit, navigation probe destination retention, cached paths, emergency movement, shared roads, Machine passengers, loaded-worker recovery and item/charge/assignment preservation, and unloaded/no-exit behavior.
+
+Compilation, packaging, 291 JSON assets and the 54-page handbook are validated by the versioned manifest and logs in `F:/Minecraft/Automatons/verification/0.14.8`. No manual playthrough, packaged-client visual movement, full quarry build/excavation or extended multiplayer check was performed for this patch. The 0.14.7 JourneyMap changes and their earlier verification are retained. Installation status and hashes are recorded separately in the release manifest; a successful build is not evidence of installation.
+
+Earlier failed diagnostic runs exposed and resolved same-tick cache replacement and test fixture/partial-navigation assumptions; those logs remain under `build/`. These focused checks do not supersede the unrelated broader-suite failures documented with 0.14.5.
+
+## Previous release verification - 0.11.2
+
+On October 27, 2026, all **42 focused Courtyard/Shelter GameTests passed**. The disposable server saved every dimension and exited cleanly: `BUILD SUCCESSFUL in 3m 20s`. This was a focused regression run, not a new full-suite run. The earlier 0.10.1 full-suite result below remains historical.
+
+Coverage includes every non-guard profession entering a house at dusk, holding shelter and resuming at dawn; recalled guards remaining outdoors; injured guard retaliation; entry/exit door closure and occupied doorways; Hunter cargo retention; live town grouping and ownership; Builder Shed master-list protection including saved courier orders; coordinated construction deliveries and late stock; physical routes in all courtyard rotations; generated dark-oak access; terrain, tank transfer/drop conservation and lower path surfaces. The new Lumber Yard is enclosed, reachable and has accessible storage in all four orientations. Existing saved Lumber Yard layouts retain their previous blueprint.
+
+The test run caught and resolved two shelter problems: route searches performed before a newly spawned worker had ground navigation available could skip its nearest house, and top-half slab roofs were incorrectly treated as open sky. Earlier failed diagnostic logs remain under `build/`.
+
+The master list contains **45 item types across all 18 packaged blueprints**, including preserved layouts. Its generated entries exactly match the runtime construction-cost union. The edited Lumber Yard Sponge schematic round-trips to the runtime JSON and changes only empty cells to existing oak planks plus one oak door. It adds 28 planks and one door.
+
+The packaged client review `build/packaged-smoke/20261027-200031` completed **75 captures** and exited 0. Town Buildings, Guards and Errors were visually checked at small and normal window sizes. The final JAR's client classes and visual assets are byte-identical to the reviewed JAR; subsequent changes affect shelter search/roof recognition, diagnostics and a logistics comment. The package check confirms all **320 authored assets/data/structures** match the final JAR. All **five handbook installer tests** pass; `git diff --check` passes.
+
+Installed in Rackworks Tester after the user confirmed Minecraft was closed, with a fresh process check. The installer updated 12 handbook files with no conflicting local edits. Exactly one Automatons JAR is installed. Its SHA256 is `9C5894805617D3ED1365093E0F98DCDA5A62239457CEF13974A693F1C9E83988`. The prior JAR and changed handbook files are backed up under `.automatons-release-backups/20261027-201517-462`. Player worlds were not modified. GitHub was deferred at the user's request.
+
+Final logs: `build/release-0.11.2-tests.log`, `build/release-0.11.2-visual.log`, `build/release-0.11.2-install.log`. Runtime-only, extended multiplayer and broad third-party compatibility remain outside this focused verification.
+
+## Previous release: 0.10.1
 
 All **289 full regression tests passed** on October 27, 2026. The test server saved all dimensions and exited cleanly (BUILD SUCCESSFUL in 15m 54s). The focused worksite suite also passed **46/46 tests** with clean shutdown.
 

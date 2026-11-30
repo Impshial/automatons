@@ -37,6 +37,8 @@ assert 'OK' in read(root / 'build/expansion-guide-install.log')
 assert 'Imported 10 native layouts' in read(root / 'build/expansion-structures.log')
 smoke = read(client / 'instance-smoke.log')
 assert 'AUTOMATONS_WORKSITE_VISUAL_COMPLETE' in smoke and 'CURRENT_GUIDE_VALID' in smoke
+if version == '0.11.0':
+    assert 'AUTOMATONS_COURTYARD_VISUAL_COMPLETE' in smoke
 assert json.loads(read(client / 'smoke-launch.json'))['jar_sha256'] == sha(jar)
 release = library / 'releases'
 release.mkdir(parents=True, exist_ok=True)
@@ -44,7 +46,7 @@ target, source = release / jar.name, release / f'automatons-{version}-source.zip
 assert not target.exists() and not source.exists(), 'Never overwrite a released archive'
 evidence = library / 'verification' / version
 evidence.mkdir(parents=True, exist_ok=True)
-for pattern in ['expansion-*.log', 'full-regression*.log', 'builder-*.log']:
+for pattern in ['expansion-*.log', 'full-regression*.log', 'builder-*.log', 'courtyard-*.log']:
     for path in (root / 'build').glob(pattern):
         shutil.copy2(path, evidence / path.name)
 for name in ['instance-smoke.log', 'smoke-launch.json']:
@@ -65,6 +67,8 @@ contents = release / version
 shutil.copytree(root / 'resourcepacks/Automatons-Guide', contents / 'resourcepacks/Automatons-Guide')
 shutil.copytree(root / 'build/expansion-schematics', contents / 'schematics')
 shutil.copy2(root / 'build/expansion-import-report.json', contents / 'material-bills.json')
+if version == '0.11.0':
+    shutil.copytree(root / 'reference/courtyard-0.11.0', contents / 'courtyard')
 (library / 'documentation').mkdir(exist_ok=True)
 for path in (root / 'docs').glob('*.md'):
     shutil.copy2(path, library / 'documentation' / path.name)

@@ -1,0 +1,33 @@
+{
+  "construction_items": {
+    "automatons:infusing_pedestal": 1,
+    "automatons:lumina_collector": 12,
+    "automatons:tank": 2,
+    "minecraft:chest": 4,
+    "minecraft:cobblestone_wall": 88,
+    "minecraft:dark_oak_log": 19,
+    "minecraft:dark_oak_planks": 16,
+    "minecraft:dark_oak_slab": 1,
+    "minecraft:dark_oak_stairs": 64,
+    "minecraft:glass": 6,
+    "minecraft:ladder": 5,
+    "minecraft:lantern": 1,
+    "minecraft:purple_banner": 2,
+    "minecraft:spruce_planks": 121,
+    "minecraft:stone_bricks": 113
+  },
+  "terrain_fill_if_not_reused": {
+    "minecraft:dirt": 614
+  },
+  "terrain_work": {
+    "hammer_path_conversions": 232,
+    "hammer_grass_conversions": 288
+  },
+  "fluid_operations": {
+    "minecraft:water_bucket": 1,
+    "returned_minecraft:bucket": 1
+  },
+  "already_placed_anchor_items": {
+    "automatons:totem": 1
+  }
+}

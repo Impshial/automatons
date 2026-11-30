@@ -62,7 +62,8 @@ public final class ForestryAccess {
               .orElse(null);
     boolean buildArea =
         construction != null
-            && construction.clearingArea(level()).inflate(2, 0, 2).contains(Vec3.atCenterOf(p));
+            && (construction.clearingArea(level()).inflate(2, 0, 2).contains(Vec3.atCenterOf(p))
+                || construction.trees.accessArea(p));
     boolean structure = data.buildingProtected(level(), p);
     if (buildArea) {
       BuildingProject clearingProject = construction;
@@ -83,7 +84,7 @@ public final class ForestryAccess {
         && !data.mineProtected(p, null)
         && !structure
         && !data.farmProtected(p)
-        && !SiteLayout.protectedBed(level(), p)
+        && (buildArea || !SiteLayout.protectedBed(level(), p))
         && (buildArea
             ? MiningRules.breakPermission(worker, p, level().getBlockState(p)) >= 0
             : Permissions.allowed(level(), p, worker.owner, Permissions.Action.CUT));
@@ -91,14 +92,13 @@ public final class ForestryAccess {
 
   /** Planning is read-only; no blocks are placed until the claimed job approaches its target. */
   public boolean plan(BlockPos log) {
+    if (worker.job() == WorkerJob.BUILDINGTON) return false;
     if (target != null && target.equals(log)) return true;
     if (active() || material() < 0 || log.getY() < worker.getY() + 2) return false;
     List<BlockPos> choices = new ArrayList<>();
     for (Direction d : Direction.Plane.HORIZONTAL) {
       BlockPos column = log.relative(d);
-      for (int down = 2;
-          down <= (worker.job() == WorkerJob.BUILDINGTON ? 18 : Balance.ROOT_HEIGHT.get() + 2);
-          down++) {
+      for (int down = 2; down <= Balance.LUMBER_SCAN_HEIGHT + 2; down++) {
         BlockPos feet = column.below(down);
         if (!safe(feet)) break;
         if (!MiningRules.supported(level(), feet)) continue;

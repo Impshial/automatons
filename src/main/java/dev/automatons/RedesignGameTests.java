@@ -818,6 +818,16 @@ public final class RedesignGameTests {
     h.assertTrue(!found.isEmpty(), "Grown " + sapling + " has no recognized root");
     h.assertTrue(found.get(0).logs().size() >= 3, "Generated tree lost logs");
     TreeFinder.Tree detected = found.get(0);
+    // Discovery can encounter a corner-connected crown before the grounded trunk.
+    // Every log in the generated tree must resolve back to that same complete tree.
+    for (BlockPos log : detected.logs()) {
+      var fromBranch = TreeFinder.work(h.getLevel(), log, r.totem).tree();
+      h.assertTrue(
+          fromBranch != null
+              && fromBranch.logs().size() == detected.logs().size()
+              && fromBranch.root().equals(detected.root()),
+          "Branch discovery split the generated tree at " + log);
+    }
     chest(h, r, new BlockPos(13, 1, 14));
     Lumberton w = worker(h, r, new BlockPos(4, 1, 4));
     h.succeedWhen(
@@ -834,6 +844,10 @@ public final class RedesignGameTests {
                   + sapling
                   + " did not reach felling: "
                   + w.diagnostic()
+                  + " intended="
+                  + detected.root()
+                  + " base="
+                  + absolute
                   + " reason="
                   + r.totem.scanReason);
           h.assertTrue(
@@ -921,19 +935,34 @@ public final class RedesignGameTests {
     var leg =
         (net.minecraft.world.item.crafting.CraftingRecipe)
             h.getLevel().getRecipeManager().byKey(Automatons.id("automaton_leg")).orElseThrow();
-    for (int x = 0; x < 3; x++) {
-      for (int y = 0; y < 2; y++) {
-        var grid = new TransientCraftingContainer(menu, 3, 3);
+    for (int y = 0; y < 2; y++) {
+      var grid = new TransientCraftingContainer(menu, 3, 3);
+      for (int x : new int[] {0, 2}) {
         grid.setItem(y * 3 + x, new ItemStack(Items.OAK_LOG));
         grid.setItem((y + 1) * 3 + x, new ItemStack(Items.IRON_INGOT));
-        h.assertTrue(arm.matches(grid, h.getLevel()), "Missing translated arm recipe");
       }
-      var grid = new TransientCraftingContainer(menu, 3, 3);
-      grid.setItem(x, new ItemStack(Items.BIRCH_LOG));
-      grid.setItem(x + 3, new ItemStack(Items.BIRCH_PLANKS));
-      grid.setItem(x + 6, new ItemStack(Items.IRON_INGOT));
-      h.assertTrue(leg.matches(grid, h.getLevel()), "Missing translated leg recipe");
+      h.assertTrue(arm.matches(grid, h.getLevel()), "Paired arm recipe rejected");
+      h.assertTrue(arm.assemble(grid, h.getLevel().registryAccess()).getCount() == 2, "Arm output is not two");
+      grid.setItem(y * 3 + 1, new ItemStack(Items.OAK_LOG));
+      h.assertTrue(!arm.matches(grid, h.getLevel()), "Arm recipe accepted filled middle column");
+      grid.setItem(y * 3 + 1, ItemStack.EMPTY);
+      grid.setItem(y * 3 + 2, ItemStack.EMPTY);
+      grid.setItem((y + 1) * 3 + 2, ItemStack.EMPTY);
+      h.assertTrue(!arm.matches(grid, h.getLevel()), "Single column still makes arms");
     }
+    var legs = new TransientCraftingContainer(menu, 3, 3);
+    for (int x : new int[] {0, 2}) {
+      legs.setItem(x, new ItemStack(Items.BIRCH_LOG));
+      legs.setItem(x + 3, new ItemStack(Items.BIRCH_PLANKS));
+      legs.setItem(x + 6, new ItemStack(Items.IRON_INGOT));
+    }
+    h.assertTrue(leg.matches(legs, h.getLevel()), "Paired leg recipe rejected");
+    h.assertTrue(leg.assemble(legs, h.getLevel().registryAccess()).getCount() == 2, "Leg output is not two");
+    legs.setItem(4, new ItemStack(Items.BIRCH_PLANKS));
+    h.assertTrue(!leg.matches(legs, h.getLevel()), "Leg recipe accepted filled middle column");
+    legs.setItem(4, ItemStack.EMPTY);
+    for (int slot : new int[] {2, 5, 8}) legs.setItem(slot, ItemStack.EMPTY);
+    h.assertTrue(!leg.matches(legs, h.getLevel()), "Single column still makes legs");
     var horizontal = new TransientCraftingContainer(menu, 3, 3);
     horizontal.setItem(0, new ItemStack(Items.OAK_LOG));
     horizontal.setItem(1, new ItemStack(Items.IRON_INGOT));

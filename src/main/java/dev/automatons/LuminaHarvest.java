@@ -98,8 +98,22 @@ public final class LuminaHarvest {
         || !(event.getLevel() instanceof ServerLevel l)
         || !(event.getEntity() instanceof Player)) return;
     if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
-      for (var snapshot : multi.getReplacedBlockSnapshots())
-        markPlaced(l, snapshot.getPos(), l.getBlockState(snapshot.getPos()));
+      // Forge captures bonemeal's entire tree growth as a player multi-place transaction.
+      // Only newly grown vegetation is natural; any pre-existing structural wood stays protected.
+      boolean treeGrowth = multi.getReplacedBlockSnapshots().stream()
+          .anyMatch(s -> s.getReplacedBlock().getBlock() instanceof SaplingBlock
+              || s.getReplacedBlock().is(Blocks.MANGROVE_PROPAGULE));
+      for (var snapshot : multi.getReplacedBlockSnapshots()) {
+        BlockPos pos = snapshot.getPos();
+        BlockState state = l.getBlockState(pos);
+        if (treeGrowth && !snapshot.getReplacedBlock().is(net.minecraft.tags.BlockTags.LOGS)
+            && (state.is(net.minecraft.tags.BlockTags.LOGS) || state.is(net.minecraft.tags.BlockTags.LEAVES)
+                || state.is(Blocks.MANGROVE_ROOTS) || state.is(Blocks.MUDDY_MANGROVE_ROOTS))) {
+          WorldData data = WorldData.get(l);
+          data.placedLogs.remove(pos.asLong()); data.placedPlants.remove(pos.asLong());
+          data.placedBlocks.remove(pos.asLong()); data.setDirty(); WorldEvents.changedNear(l, pos);
+        } else markPlaced(l, pos, state);
+      }
     } else markPlaced(l, event.getPos(), event.getPlacedBlock());
   }
 
@@ -108,6 +122,7 @@ public final class LuminaHarvest {
     WorldEvents.changedNear(l, p);
     WorldData d = WorldData.get(l);
     d.naturalLogs.remove(p.asLong());
+    d.placedBlocks.add(p.asLong());
     if (state.is(net.minecraft.tags.BlockTags.LOGS)) d.placedLogs.add(p.asLong());
     else d.placedLogs.remove(p.asLong());
     boolean eligible =
@@ -143,6 +158,8 @@ public final class LuminaHarvest {
       SourceReserves.get(p.level).forget(p.pos);
       award(p.level, Vec3.atCenterOf(p.pos), p.category);
       WorldData d = WorldData.get(p.level);
+      if (p.before.is(Blocks.FARMLAND) && !p.level.getBlockState(p.pos).is(Blocks.FARMLAND))
+        d.farms.values().forEach(farm -> farm.forget(p.pos));
       d.placedLogs.remove(p.pos.asLong());
       d.placedPlants.remove(p.pos.asLong());
       d.naturalLogs.remove(p.pos.asLong());

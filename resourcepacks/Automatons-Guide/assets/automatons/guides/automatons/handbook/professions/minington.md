@@ -10,14 +10,45 @@ categories:
 
 # Minington
 
-Assign an ordinary worker to a Mine Totem and provide a suitable pickaxe, optional shovel, ladders, chests and ordinary torches. A Buildington constructs the surface minehead. Miningtons then build the shaft and underground infrastructure from real supplies.
+Miningtons dig repeating strip mines, with a central passage, side branches and storage on each level.
 
-The first landing is **20 blocks below** the entrance; subsequent landings are **four blocks lower**. Each landing is **5×5 with three blocks of clearance**. Eight chest blocks form four double chests, stacked in two tiers against the back wall. Earlier depots remain available.
+<a name="generated-automaton-model-start" />
 
-Each floor has a three-wide, two-high center corridor extending 25 blocks beyond the landing, plus **20 side branches in ten opposing pairs**. The first four branches extend 24 blocks; the other sixteen extend 25. Workers claim separate branches and resume their saved positions after unloading. A new floor starts only after the current floor's work is settled and workers have left safely.
+<GameScene zoom="4" interactive={true}>
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:2,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{minington:{helmet:'ochre',shirt:'cream',coveralls:'denim',boots:'brown'}}}" />
+  <IsometricCamera yaw="135" pitch="15" />
+</GameScene>
 
-A side branch stops at an exposed cave or fluid boundary. A central-corridor obstruction pauses the floor for player inspection and acknowledgement. Full storage, missing tools, blocked access and unloaded chunks are waits, never completed excavation.
+<a name="generated-automaton-model-end" />
 
-Torches are real inventory items. Managed workspaces need actual block light of at least eight; skylight, glowing ore and held lights do not substitute. Couriers can supply tools and torches and collect registered depots through the ladder route. Miningtons can also clear eligible pickaxe obstacles requested by Lumbertons on the same network.
+Have a Buildington finish the **Mine entrance**, then assign your miners. Give them **pickaxes**, **ladders**, **torches** and **eight chests per landing**. A shovel helps with soil, but does not replace the pickaxe.
 
-[Mine entrance](../worksites/mine.md) · [Quarryton](quarryton.md) · [Recovery](../troubleshooting.md#mine)
+## The mining pattern
+
+The first landing is **20 blocks below the entrance**. Each new level is **four blocks lower**, with no sideways offset.
+
+Each landing is 5×5 with three blocks of headroom. Four double chests provide storage at the back. Earlier landings remain available for unloading and Runnerton collection.
+
+A **three-wide, two-high central corridor** extends 25 blocks beyond the landing. Twenty **one-wide, two-high side branches** form ten opposing pairs. The first four branches are 24 blocks long; the others are 25.
+
+Miners take separate branches, return to them after unloading and finish the current level before moving down.
+
+## Caves, fluids and lighting
+
+A side branch ends when it reaches an open cave or fluid. An obstruction in the central corridor pauses the level for you to inspect and acknowledge.
+
+Keep torches stocked. Miners require **block light of at least eight** in their work area. Glowing ore and a held light do not replace placed lighting.
+
+Keep the ladder route and chest lids clear so miners and Runnertons can reach every landing.
+
+[Mine entrance](../worksites/mine.md) · [Quarryton](quarryton.md) · [Mining problems](../troubleshooting.md#mine)
+
+<a name="generated-building-link-start" />
+
+[Building preview and material costs: Mine](../worksites/mine.md#building-materials)
+
+<a name="generated-building-link-end" />
+
+## Outfit colors
+
+Helmet paint, undershirt, coveralls and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)

@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:oak_door"
+    },
+    "title": {
+      "translate": "advancements.automatons.under_one_roof.title"
+    },
+    "description": {
+      "translate": "advancements.automatons.under_one_roof.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "automatons:town/some_assembly_required",
+  "criteria": {
+    "completed": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "builder"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "completed"
+    ]
+  ]
+}

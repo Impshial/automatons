@@ -16,37 +16,62 @@ item_ids:
 
 # The Machine
 
-The Machine clears soft terrain with a Blade or bores a 3×3 tunnel with nine diamond drills. It has 108 cargo slots and one seat. Drive it yourself, run a Program unattended, or assign an Operatorton.
+The Machine clears land with a **Blade** or digs a **3×3 tunnel** with a **Bore**. Drive it yourself, give it a Program, or assign an Operatorton. It has **108 cargo slots** and one seat.
 
-## Assemble both layers
+## Build the Machine
 
-Read front to rear, with left/right viewed from behind. Fill every cell.
+Build two **3×4 layers**. In both tables, the first row is the front and the last row is the rear. Left and right are viewed from behind the Machine.
 
-| Bottom left | Center | Right |
+**Bottom layer**
+
+| Left | Center | Right |
 | --- | --- | --- |
 | Frame | Frame | Frame |
 | Track | Frame | Track |
 | Track | Frame | Track |
 | Track | Frame | Track |
 
-| Top left | Center | Right |
+**Top layer**
+
+| Left | Center | Right |
 | --- | --- | --- |
-| Frame | Mount | Frame |
-| Cargo | Station | Cargo |
-| Cargo | Tank | Cargo |
-| Frame | Engine | Frame |
+| Frame | Attachment Mount | Frame |
+| Cargo Compartment | Operator Station | Cargo Compartment |
+| Cargo Compartment | Tank | Cargo Compartment |
+| Frame | Lumina Engine | Frame |
 
-Totals: six Tracks, ten Frames, four Cargo Compartments, one Attachment Mount, one Operator Station, one existing Tank and one Lumina Engine. Right-click with the Wand in Assign mode. The 3×2×4 assembly becomes a parked 3×2×3 chassis, engine off.
+You need **ten Frames, six Tracks, four Cargo Compartments, one Attachment Mount, one Operator Station, one Tank and one Lumina Engine**.
 
-## Controls and fuel
+Right-click the completed assembly with the Wand in **Assign** mode. It becomes a parked Machine. If it has no home, select a Pedestal in **Controls**.
 
-Right-click its body for Controls. Click any exposed face of the empty Operator Station, or use Board empty seat. While riding, **R** starts/stops the engine and **I** opens Controls. Your movement keys drive forward/reverse and turn 90 degrees. Your sneak key dismounts and parks; the driver HUD shows your actual bindings.
+## Fuel and equipment
 
-Right-click any part of the Machine with a full or partial Luminall Bottle, bucket, or filled Tank to transfer fuel in one interaction. The Controls refueling slot accepts the same containers. Only the amount that fits is transferred; excess stays in the container. Empty bottles return Glass Bottles, and a carried Tank stays a Tank. By default **250 mB = 125 Lumina**. The engine holds 10,000 Lumina. Starting alone never resumes a saved job; the HUD shows **Starting... Please wait** during its 30-tick startup. Holding R produces only one start/stop action per press.
+Right-click the body to open **Controls**. Install a Blade or Bore before starting work. Pause work before changing attachments.
 
-The complete footprint must stay inside 48 blocks horizontally from its linked home Pedestal. Use Controls to choose another eligible home. It crosses full-width one-block steps and descents, checks turning space, and stops at fluids, gaps, protected work or unloaded terrain.
+Refuel by right-clicking with a Luminall Bottle, bucket or filled Tank, or put the container in the refueling slot. The engine holds **10,000 Lumina**. Bottles empty in one action only when the whole serving fits. Bulk Tanks transfer only what fits and retain the excess.
 
-Pause to change attachments. Storage shows all 108 slots on two scrollable pages. Runnertons on the same network can collect cargo. Shift-right-click with a Wand in any mode to pack it as one carryable Machine. Dismount first. Right-click clear solid ground to reform it, with cargo, attachments, Program and fuel intact. It starts parked; moving it clears the old physical job route, so start a new job. Sneak-hit a parked, empty-seat Machine to dismantle it into components instead.
+## Drive it yourself
+
+Board through the empty Operator Station or use **Board empty seat** in Controls.
+
+| Default control | Action |
+| --- | --- |
+| R | Start or stop the engine |
+| I | Open Controls while riding |
+| Movement keys | Drive forward, reverse and turn |
+| Sneak | Dismount and park |
+
+The driver display shows your current key bindings. Wait for the engine to finish starting before moving. Starting the engine does not resume a paused job.
+
+The whole Machine must stay within **48 horizontal blocks of its home Pedestal**. It can cross full-width one-block steps, but stops at fluids, gaps, protected work and unloaded terrain. Leave room for its three-block width and turns.
+
+## Cargo and moving the Machine
+
+**Storage** has two pages. Runnertons on the same network can collect its cargo.
+
+To pack the Machine, dismount and **sneak-right-click it with the Wand** in any mode. Place the packed item on clear, solid ground to reform it. Cargo, attachments, fuel and the Program stay inside. After moving it this way, start a new job from its new position.
+
+To dismantle it into components instead, **sneak-hit it while parked with an empty seat**.
 
 <SubPages icons={true} />
 
@@ -58,3 +83,5 @@ Pause to change attachments. Storage shows all 108 slots on two scrollable pages
 <Recipe id="automatons:operator_station" />
 <Recipe id="automatons:cargo_compartment" />
 <Recipe id="automatons:lumina_engine" />
+
+[Tank recipe](../magic/luminall.md) · [Assign an Operatorton](../professions/operatorton.md)

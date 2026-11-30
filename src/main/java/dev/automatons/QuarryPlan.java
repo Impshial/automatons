@@ -9,15 +9,32 @@ import net.minecraft.world.level.block.*;
 
 /** A fixed footprint, one complete horizontal layer at a time, with expiring cell leases. */
 public final class QuarryPlan {
+  static final int CAVE_MIN_HEIGHT = 3;
   public BlockPos minimum, maximum;
   public int topY, layer, bottomY;
-  public boolean complete;
+  public boolean complete, excavatedLayer, excavatedAny;
   public String completionReason = "";
+  public boolean recovered;
+  public int footFillDepth;
+  private final QuarryRecovery recovery = new QuarryRecovery();
+
+  public boolean recover(ServerLevel level, MinePlan mine) {
+    if (!recovered) recovered = recovery.tick(level, mine);
+    return recovered;
+  }
   public final BitSet done = new BitSet(225), unbreakable = new BitSet(225);
   public final Set<Long> acknowledged = new HashSet<>(), discoveries = new HashSet<>();
   public final Set<Long> plugs = new HashSet<>();
   private final Map<Integer, UUID> claims = new HashMap<>();
   private final Map<Integer, Long> expires = new HashMap<>();
+  private final Map<Integer, UUID> rows = new HashMap<>();
+  private final Map<Integer, Long> rowExpires = new HashMap<>();
+
+  /** Preserve saved cell indices while visiting physical rows in alternating directions. */
+  static int rowCell(int row, int step) {
+    int side = row % 2 == 0 ? step - 7 : 7 - step;
+    return row * 15 + (side < 0 ? -side * 2 - 1 : side * 2);
+  }
   public static final List<Item> FILLERS =
       List.of(
           Items.COBBLESTONE,
@@ -47,6 +64,11 @@ public final class QuarryPlan {
     return topY - layer;
   }
 
+  /** y() is the next solid layer, so feet and the last usable rung are one block above it. */
+  public int ladderDepth(MinePlan mine) {
+    return Math.max(0, mine.entrance.getY() - (y() + 1));
+  }
+
   public boolean contains(BlockPos p) {
     return p.getX() >= minimum.getX()
         && p.getX() <= maximum.getX()
@@ -72,6 +94,10 @@ public final class QuarryPlan {
   public int claim(Lumberton worker, Station site) {
     long now = worker.level().getGameTime();
     var level = (ServerLevel) worker.level();
+    rows.keySet().removeIf(row -> rowExpires.getOrDefault(row, 0L) <= now
+        || !site.workers.contains(rows.get(row))
+        || !(level.getEntity(rows.get(row)) instanceof Lumberton live) || !live.isAlive()
+        || java.util.stream.IntStream.range(0, 15).allMatch(step -> done.get(rowCell(row, step))));
     claims
         .keySet()
         .removeIf(
@@ -84,19 +110,38 @@ public final class QuarryPlan {
     for (var entry : claims.entrySet())
       if (entry.getValue().equals(worker.getUUID())) {
         expires.put(entry.getKey(), now + 100);
+        rowExpires.put(entry.getKey() / 15, now + 100);
         return entry.getKey();
       }
-    for (int i = 0; i < 225; i++)
+    Integer assigned = rows.entrySet().stream().filter(e -> e.getValue().equals(worker.getUUID()))
+        .map(Map.Entry::getKey).findFirst().orElse(null);
+    if (assigned == null) {
+      double best = Double.MAX_VALUE;
+      for (int row = 0; row < 15; row++) {
+        final int r = row;
+        if (rows.containsKey(row) || java.util.stream.IntStream.range(0, 15).allMatch(step -> done.get(rowCell(r, step)))) continue;
+        double score = worker.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(cell(site.mine, rowCell(row, 0))));
+        for (int busy : rows.keySet()) score += 500.0 / (1 + Math.abs(busy - row));
+        if (score < best) { best = score; assigned = row; }
+      }
+      if (assigned == null) return -1;
+      rows.put(assigned, worker.getUUID());
+    }
+    rowExpires.put(assigned, now + 100);
+    for (int step = 0; step < 15; step++) {
+      int i = rowCell(assigned, step);
       if (!done.get(i) && !claims.containsKey(i)) {
         claims.put(i, worker.getUUID());
         expires.put(i, now + 100);
         return i;
       }
+    }
     return -1;
   }
 
   public void release(UUID worker) {
     claims.values().removeIf(worker::equals);
+    rows.values().removeIf(worker::equals);
   }
 
   public void finish(int index, boolean bedrock) {
@@ -108,10 +153,13 @@ public final class QuarryPlan {
 
   public void next() {
     layer++;
+    excavatedLayer = false;
     done.clear();
     unbreakable.clear();
     claims.clear();
     expires.clear();
+    rows.clear();
+    rowExpires.clear();
   }
 
   public void acknowledge(ServerLevel level) {
@@ -140,18 +188,32 @@ public final class QuarryPlan {
     List<BlockPos> cells = new ArrayList<>(List.of(target, target.below()));
     for (Direction d : Direction.Plane.HORIZONTAL) cells.add(target.relative(d));
     for (BlockPos p : cells) if (!level.hasChunkAt(p)) return "Area unloaded";
-    boolean found = false;
+    BlockPos found = null;
     for (BlockPos p : cells) {
-      if (p.getY() > topY
-          || mine.passage.contains(p.asLong())
-          || acknowledged.contains(p.asLong())
-          || level.getBlockState(p).is(Blocks.LADDER)) continue;
-      if (level.getBlockState(p).isAir()) {
-        discoveries.add(p.asLong());
-        found = true;
+      if (!unknownAir(level, mine, p)) continue;
+      List<BlockPos> column = new ArrayList<>(List.of(p));
+      // Count the contiguous column in both directions: the first exposed cell can
+      // be at its foot, middle or ceiling. Known excavation and surface sky do not
+      // turn a one-block pocket into a cave. At most five cells are read per seed.
+      for (Direction direction : List.of(Direction.DOWN, Direction.UP)) {
+        for (int distance = 1; distance < CAVE_MIN_HEIGHT && column.size() < CAVE_MIN_HEIGHT; distance++) {
+          BlockPos next = p.relative(direction, distance);
+          if (!unknownAir(level, mine, next)) break;
+          column.add(next);
+        }
+      }
+      if (column.size() >= CAVE_MIN_HEIGHT) {
+        column.forEach(cell -> discoveries.add(cell.asLong()));
+        if (found == null) found = p;
       }
     }
-    return found ? "Cave opening — make safe and resume" : "";
+    return found == null ? "" : "Void detected at " + found.toShortString() + " — inspect and resume";
+  }
+
+  private boolean unknownAir(ServerLevel level, MinePlan mine, BlockPos pos) {
+    return pos.getY() <= topY && pos.getY() >= level.getMinBuildHeight()
+        && !mine.passage.contains(pos.asLong()) && !acknowledged.contains(pos.asLong())
+        && level.getBlockState(pos).isAir();
   }
 
   public CompoundTag save() {
@@ -162,6 +224,11 @@ public final class QuarryPlan {
     n.putInt("Layer", layer);
     n.putInt("BottomY", bottomY);
     n.putBoolean("Complete", complete);
+    n.putBoolean("Recovered", recovered);
+    n.putBoolean("FloorAligned", true);
+    n.putInt("FootFillDepth", footFillDepth);
+    n.putBoolean("ExcavatedLayer", excavatedLayer);
+    n.putBoolean("ExcavatedAny", excavatedAny);
     n.putString("CompletionReason", completionReason);
     n.putLongArray("Done", done.toLongArray());
     n.putLongArray("Unbreakable", unbreakable.toLongArray());
@@ -179,6 +246,10 @@ public final class QuarryPlan {
     plan.layer = Math.max(0, n.getInt("Layer"));
     plan.bottomY = n.getInt("BottomY");
     plan.complete = n.getBoolean("Complete");
+    plan.recovered = n.getBoolean("Recovered") && n.getBoolean("FloorAligned");
+    plan.footFillDepth = Math.max(0, n.getInt("FootFillDepth"));
+    plan.excavatedLayer = n.getBoolean("ExcavatedLayer");
+    plan.excavatedAny = n.getBoolean("ExcavatedAny");
     plan.completionReason = n.getString("CompletionReason");
     plan.done.or(BitSet.valueOf(n.getLongArray("Done")));
     plan.unbreakable.or(BitSet.valueOf(n.getLongArray("Unbreakable")));

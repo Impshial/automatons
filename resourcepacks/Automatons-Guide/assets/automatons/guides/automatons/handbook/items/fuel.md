@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Pieces of Coal and Charcoal"
+  title: "Coal and Charcoal Pieces"
   parent: "items/index.md"
   position: 1
   icon: "automatons:coal_piece"
@@ -9,14 +9,16 @@ item_ids:
   - "automatons:charcoal_piece"
 ---
 
-# Pieces of Coal and Charcoal
+# Coal and Charcoal Pieces
 
-Split one Coal or Charcoal into **eight matching pieces**. Combine exactly eight of the same piece to recover its parent. Coal and charcoal pieces cannot be mixed for recombination.
+Only smelting one item? Split a Coal or Charcoal into **eight pieces**. Each piece provides enough fuel to smelt one item in a furnace, blast furnace or smoker.
 
 <Recipe id="automatons:coal_pieces" />
-<Recipe id="automatons:coal_from_pieces" />
 <Recipe id="automatons:charcoal_pieces" />
+
+Combine eight matching pieces to make a full Coal or Charcoal again. Coal pieces and charcoal pieces cannot be combined with each other.
+
+<Recipe id="automatons:coal_from_pieces" />
 <Recipe id="automatons:charcoal_from_pieces" />
 
-Each piece has **one eighth of its parent's fuel time**: normally 200 furnace ticks, enough for one ordinary smelt. Blast furnaces and smokers use their normal faster timing and also process one item per piece.
-Pieces use the familiar vanilla fuel textures, so read the item names when sorting. They do not count as full coal for torch or coal-block crafting.
+Pieces are fuel. They cannot replace full Coal or Charcoal in torch recipes or Coal in a coal-block recipe.

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "automatons:lumina_campfire",
     "automatons:totem"
   ]
 }

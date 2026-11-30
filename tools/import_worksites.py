@@ -50,10 +50,12 @@ def export_schem(data):
     entities = []
     for f in data['frames']:
         x, y, z = f['tile']
+        facing=f.get('facing',2)
+        dx,dz={2:(0,1),3:(0,-1),4:(1,0),5:(-1,0)}[facing]
         entities.append(compound([
             (8, 'Id', string('minecraft:item_frame')),
-            (9, 'Pos', b'\6' + integer(3) + struct.pack('>ddd', x+.5, y+.5, z+.96875)),
-            (1, 'Facing', b'\2'), (3, 'TileX', integer(x)), (3, 'TileY', integer(y)),
+            (9, 'Pos', b'\6' + integer(3) + struct.pack('>ddd', x+.5+dx*.46875, y+.5, z+.5+dz*.46875)),
+            (1, 'Facing', bytes([facing])), (3, 'TileX', integer(x)), (3, 'TileY', integer(y)),
             (3, 'TileZ', integer(z)),
             (10, 'Item', compound([(8, 'id', string(f['item'])), (1, 'Count', b'\1')])),
             (1, 'ItemRotation', b'\0'), (5, 'ItemDropChance', struct.pack('>f', 1))]))
@@ -114,6 +116,20 @@ def materials(data):
     return dict(sorted(counts.items()))
 
 
+def enclose_lumber(data):
+    cells = {(b['x'], b['y'], b['z']): b for b in data['blocks']}
+    for y in (1, 2):
+        for x in range(1, 8):
+            for z in range(1, 8):
+                if x in (1, 7) or z in (1, 7):
+                    cell = cells[(x, y, z)]
+                    if cell['state'] == 'minecraft:air': cell['state'] = 'minecraft:oak_planks'
+    for y, half in ((1, 'lower'), (2, 'upper')):
+        cells[(4, y, 1)]['state'] = f'minecraft:oak_door[facing=north,half={half},hinge=left,open=false,powered=false]'
+    data['layout_revision'] = 'enclosed-0.11.2'
+    return 'Enclosed the existing oak-log frame with oak-plank walls and one front oak door; retained the roof, Totem, chests, lights and display.'
+
+
 def main(bundle):
     destination = ROOT / 'reference/worksites'
     source = destination / 'source'
@@ -128,6 +144,8 @@ def main(bundle):
         data = decode((source / (name+'.schem')).read_bytes())
         cells = {(b['x'], b['y'], b['z']): b for b in data['blocks']}
         changes = []
+        if key == 'lumber':
+            changes.append(enclose_lumber(data))
         if key == 'minehead':
             for b in data['blocks']:
                 if b['state'].startswith('minecraft:oak_trapdoor'):

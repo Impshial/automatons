@@ -26,10 +26,14 @@ def author():
     atlas_size=256
     atlas=canvas(atlas_size,atlas_size)
     x=y=row_height=0
-    for p in parts:
+    # Pack by height without changing surface/parent ordering.
+    for p in sorted(parts, key=lambda p: -(p['size'][1]+p['size'][2])):
         w,h,d=p['size'];bw=2*(w+d);bh=h+d
         if x+bw>atlas_size:x=0;y+=row_height+2;row_height=0
         p['uv']=[x,y];x+=bw+2;row_height=max(row_height,bh)
+    assert y+row_height<=atlas_size, (y,row_height)
+    for p in parts:
+        w,h,d=p['size'];bw=2*(w+d);bh=h+d
         u,v=p['uv'];kind=p['material']
         for xx,yy,ww,hh in [(u+d,v,w,d),(u+d+w,v,w,d),(u,v+d,d,h),(u+d,v+d,w,h),(u+d+w,v+d,d,h),(u+2*d+w,v+d,w,h)]:
             if kind in PALETTES:
@@ -44,6 +48,8 @@ def author():
             rect(atlas,u+d+1,v+d,1,h,rgb('634c31'));rect(atlas,u+d,v+d+1,w,1,rgb('634c31'))
             rect(atlas,u+2*d+w+1,v+d,1,h,rgb('634c31'));rect(atlas,u+2*d+w,v+d+1,w,1,rgb('634c31'))
     assert y+row_height<=atlas_size, (y,row_height)
+    from author_outfit_layers import author as outfit_layers
+    outfit_layers(parts)
     body=next(p for p in parts if p['name']=='body');u,v=body['uv']
     for xx,yy in [(4,2),(3,3),(4,3),(5,3),(4,4)]:atlas[v+6+yy][u+6+xx]=gold[2]
     for expression in ['idle','smile','brow','focused','frown','anger','blink','off']:
@@ -68,6 +74,14 @@ def author():
                 elif expression=='focused':rect(a,eye,fy+2,3,1,wood[1])
                 elif expression=='brow':rect(a,eye,fy+(1 if offset==1 else 2),3,1,wood[1])
         png(RES/f'assets/automatons/textures/entity/lumberton_{expression}.png',a)
+        if expression != 'off':
+            combat=[row[:] for row in a]
+            head=next(p for p in parts if p['name']=='guard_head')
+            u,v=head['uv'];d=head['size'][2];fx=u+d+(head['size'][0]-9)//2;fy=v+d+head['size'][1]-8
+            colors={rgb('a366d5'):rgb('d52d31'),rgb('d9b7f1'):rgb('ff8c83')}
+            for py in range(fy,fy+8):
+                for px in range(fx,fx+9):combat[py][px]=colors.get(a[py][px],a[py][px])
+            png(RES/f'assets/automatons/textures/entity/lumberton_{expression}_combat.png',combat)
         png(ART/f'lumberton-{expression}-atlas-preview.png',[[c for c in row for _ in range(4)] for row in a for _ in range(4)])
     write(ART/'lumberton-model.json',{'texture_size':[atlas_size,atlas_size],'standing_body_height':26,'guard_body_height':40,'units_per_block':16,'parts':parts})
     from worker_surfaces import build, audit, OUTPUT
@@ -115,7 +129,7 @@ def author():
     png(RES/'assets/automatons/textures/item/automaton.png',mini)
     hologram=[[(int(145+(r+g+b)/3*.42),int(110+(r+g+b)/3*.54),int(205+(r+g+b)/3*.19),a) for r,g,b,a in row] for row in mini]
     png(RES/'assets/automatons/textures/item/automaton_display.png',hologram)
-    print(f'Authored 13 professions, 26-unit ordinary and 40-unit armored bodies, eight expressions and cosmetic chair; {len(parts)} cuboids, atlas {atlas_size}x{atlas_size} at 1 texel/unit.')
+    print(f'Authored 14 professions, 26-unit ordinary and 40-unit armored bodies, eight expressions and cosmetic chair; {len(parts)} cuboids, atlas {atlas_size}x{atlas_size} at 1 texel/unit.')
 
 
 if __name__=='__main__':author()

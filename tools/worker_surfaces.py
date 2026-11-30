@@ -78,7 +78,7 @@ def bake_bone(parts):
 
 def build(model):
     parts = model['parts']; lookup = {p['name']:p for p in parts}; variants = []
-    for job in range(14):
+    for job in range(15):
         prefix = 'guard_' if job == 13 else ''
         groups = {bone:[] for bone in BONES}
         for p in parts:
@@ -100,7 +100,7 @@ def build(model):
             low = [p['from'][i]+offset[i]-bone_origin[i] for i in range(3)]
             groups[bone].append(dict(p,lo=low,hi=[low[i]+p['size'][i] for i in range(3)]))
         variants.append({bone:bake_bone(solids) for bone,solids in groups.items() if solids})
-    return {'variants':variants, 'shoulder_offsets':[4.5,6,4.5,4.5,4.5,4.5,5.5,6,5.5,6,5.5,4.5,6.5,7.5]}
+    return {'variants':variants, 'shoulder_offsets':[4.5,6,6,4.5,4.5,6,5.5,6,5.5,6,5.5,4.5,6.5,7.5,6]}
 
 
 def audit(data, model=None):
@@ -121,12 +121,12 @@ def audit(data, model=None):
                 for vertex in vertices:
                     assert 0 <= vertex[3] <= 1 and 0 <= vertex[4] <= 1
                 total += 1
-    print(f'PASS: unassigned and all 13 profession meshes; {total} exposed quads, no overlapping coplanar faces per animated bone; original atlas UVs retained.')
+    print(f'PASS: unassigned and all 14 profession meshes; {total} exposed quads, no overlapping coplanar faces per animated bone; original atlas UVs retained.')
     if model:
         parts = model['parts']; lookup = {p['name']:p for p in parts}; origins = {}
         for p in parts:
             origins[p['name']] = [p['origin'][i]+origins.get(p['parent'],[0,0,0])[i] for i in range(3)]
-        for job in range(14):
+        for job in range(15):
             boxes = []
             for p in parts:
                 if p['name'].startswith(('chair_','fishing_chair')) or p['name'].startswith('guard_') != (job == 13) or p['job'] not in (-1,0,job):
@@ -143,7 +143,7 @@ def audit(data, model=None):
                 for other,group,a,b in boxes:
                     assert group == name or any(min(b[i],high[i]) <= max(a[i],low[i]) for i in range(3)), (job,p['name'],other,'intersecting articulated parts')
                 boxes.append((p['name'],name,low,high))
-        print('PASS: all 14 standing variants have no intersecting solids across articulated body, head, arm and leg groups.')
+        print('PASS: all 15 standing variants have no intersecting solids across articulated body, head, arm and leg groups.')
     for side, suffix in [('right', 'r'), ('left', 'l')]:
         faces = data['variants'][0][side+'_leg']
         assert any(f['part'] == 'boot_'+suffix for f in faces), 'Unassigned worker lost its base boots'

@@ -20,14 +20,22 @@ public final class RangeOverlay {
   private static UUID identity;
   private static String dimension = "";
   private static long refreshed = Long.MIN_VALUE;
+  private static long scannedTick = Long.MIN_VALUE;
+  private static int column, scanRange = -1;
+  private static boolean scanning;
   private static final List<Cell> cells = new ArrayList<>();
   private static final Set<BlockPos> occupied = new HashSet<>();
+  private static final List<Cell> pending = new ArrayList<>();
   public static boolean forestry = true, mining = true;
 
   private record Cell(BlockPos pos) {}
 
+  public static boolean available(Station station) {
+    return station != null && station.isTotem() && WorkerJob.hasWorkRange(station.purpose.job());
+  }
+
   public static boolean shown(Station station) {
-    return station != null
+    return available(station)
         && station.getLevel() != null
         && station.getBlockPos().equals(selected)
         && station.identity.equals(identity)
@@ -39,12 +47,12 @@ public final class RangeOverlay {
       clear();
       return;
     }
-    if (station == null || !station.isTotem() || station.getLevel() == null) return;
+    if (!available(station) || station.getLevel() == null) return;
+    clear();
     selected = station.getBlockPos().immutable();
     identity = station.identity;
     dimension = station.getLevel().dimension().location().toString();
-    refreshed = Long.MIN_VALUE;
-    cells.clear();
+    forestry = mining = true;
   }
 
   private static void clear() {
@@ -52,6 +60,11 @@ public final class RangeOverlay {
     identity = null;
     dimension = "";
     cells.clear();
+    occupied.clear();
+    pending.clear();
+    refreshed = scannedTick = Long.MIN_VALUE;
+    scanRange = -1;
+    scanning = false;
   }
 
   @SubscribeEvent
@@ -61,12 +74,28 @@ public final class RangeOverlay {
 
   private static void refresh(Station station) {
     var level = station.getLevel();
+    long now = level.getGameTime();
+    if (scannedTick == now) return;
+    scannedTick = now;
     int range = station.workRange(),
-        height = Math.max(Balance.ROOT_HEIGHT.get(), Balance.HEIGHT.get());
-    cells.clear();
-    occupied.clear();
-    for (int dx = -range; dx <= range; dx++)
-      for (int dz = -range; dz <= range; dz++) {
+        height = Math.max(Balance.LUMBER_SCAN_HEIGHT, Balance.HEIGHT.get());
+    if (scanRange != range) {
+      scanRange = range;
+      scanning = false;
+      refreshed = Long.MIN_VALUE;
+      cells.clear();
+      occupied.clear();
+    }
+    if (!scanning) {
+      if (refreshed != Long.MIN_VALUE && now - refreshed < 100) return;
+      column = 0;
+      pending.clear();
+      scanning = true;
+    }
+    // Bound terrain reads per game tick, never a whole range scan on a render frame.
+    int side = range * 2 + 1, stop = Math.min(side * side, column + 128);
+    for (; column < stop; column++) {
+        int dx = column / side - range, dz = column % side - range;
         for (int y = Math.min(level.getMaxBuildHeight() - 1, selected.getY() + height);
             y >= Math.max(level.getMinBuildHeight() + 1, selected.getY() - height);
             y--) {
@@ -74,18 +103,24 @@ public final class RangeOverlay {
           if (!level.hasChunkAt(at)) break;
           if (level.getBlockState(at).isAir() && !level.getBlockState(at.below()).isAir()) {
             boolean visible =
-                forestry
-                    && Math.abs(dx) <= range
+                Math.abs(dx) <= range
                     && Math.abs(dz) <= range
-                    && Math.abs(y - selected.getY()) <= Balance.ROOT_HEIGHT.get();
+                    && Math.abs(y - selected.getY()) <= Balance.LUMBER_SCAN_HEIGHT;
             if (!visible) continue;
-            cells.add(new Cell(at));
-            occupied.add(at);
+            pending.add(new Cell(at));
             break;
           }
         }
       }
-    refreshed = level.getGameTime();
+    if (column == side * side) {
+      cells.clear();
+      cells.addAll(pending);
+      occupied.clear();
+      for (Cell cell : cells) occupied.add(cell.pos);
+      pending.clear();
+      scanning = false;
+      refreshed = now;
+    }
   }
 
   @SubscribeEvent
@@ -145,7 +180,7 @@ public final class RangeOverlay {
       clear();
       return;
     }
-    if (mc.level.getGameTime() - refreshed >= 20 || refreshed == Long.MIN_VALUE) refresh(station);
+    refresh(station);
     var camera = event.getCamera().getPosition();
     PoseStack pose = event.getPoseStack();
     pose.pushPose();
@@ -159,9 +194,7 @@ public final class RangeOverlay {
     var buffer = Tesselator.getInstance().getBuilder();
     buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
     for (Cell cell : cells) {
-      if (!mc.level.getBlockState(cell.pos).isAir()
-          || mc.level.getBlockState(cell.pos.below()).isAir()
-          || cell.pos.distToCenterSqr(camera) > 128 * 128) continue;
+      if (!forestry || cell.pos.distToCenterSqr(camera) > 128 * 128) continue;
       cube(buffer, pose.last().pose(), cell);
     }
     BufferUploader.drawWithShader(buffer.end());
@@ -202,6 +235,12 @@ public final class RangeOverlay {
         .15f,
         .65f);
     MinePlan m = station.mine;
+    if (mining && m != null && m.quarry != null && m.quarry.minimum != null && m.quarry.maximum != null) {
+      var q = m.quarry;
+      lineBox(pose, lines, new net.minecraft.world.phys.AABB(
+          q.minimum.getX(), q.bottomY, q.minimum.getZ(),
+          q.maximum.getX() + 1, q.topY + 1, q.maximum.getZ() + 1), .7f, .55f, 1, .8f);
+    }
     if (mining && m != null && m.entrance != null) {
       // Only declared mine geometry is visible; no world/ore scan occurs here.
       lineBox(

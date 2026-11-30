@@ -19,6 +19,9 @@ public final class WorksiteAccess {
   private static final Map<ServerLevel, Map<UUID, Lease>> leases = new WeakHashMap<>();
   private final Lumberton worker;
   private Route active;
+  private Route approaching;
+  private Vec3 lastProgress;
+  private long progressAt, retryAfter;
   private boolean ascending, dismount;
 
   public WorksiteAccess(Lumberton worker) {
@@ -49,9 +52,8 @@ public final class WorksiteAccess {
         BlockPos p = bottom.relative(side);
         if (level.hasChunkAt(p)
             && MiningRules.supported(level, p)
-            && level.noCollision(
-                worker,
-                worker.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(p)))) {
+            && !level.getBlockCollisions(worker,
+                worker.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(p))).iterator().hasNext()) {
           ground = p;
           break;
         }
@@ -92,23 +94,48 @@ public final class WorksiteAccess {
         destination.getY() >= route.exit.getY()
             && route.project.contains((ServerLevel) worker.level(), destination);
     BlockPos approach = up ? route.ground : route.exit;
+    if (worker.level().getGameTime() < retryAfter || !claim(route)) {
+      waitClear(approach);
+      return true;
+    }
+    approaching = route;
     Vec3 shaft = Vec3.atBottomCenterOf(route.bottom);
     boolean onLadder =
         worker.position().subtract(shaft).horizontalDistanceSqr() < .7
             && worker.getY() >= route.bottom.getY()
             && worker.getY() <= route.exit.getY();
-    if (!onLadder && !WorkerMovement.walkGround(worker, approach, "Approaching workshop ladder"))
-      return true;
-    if (!claim(route)) {
-      worker.state("Waiting for workshop ladder");
+    if (!onLadder && !WorkerMovement.walkGround(worker, approach, "Approaching workshop ladder")) {
+      if (lastProgress == null || lastProgress.distanceToSqr(worker.position()) > .0625) {
+        lastProgress = worker.position(); progressAt = worker.level().getGameTime();
+      } else if (worker.level().getGameTime() - progressAt > 100) {
+        release(); retryAfter = worker.level().getGameTime() + 40;
+        worker.blocked(approach, "Workshop ladder approach blocked",
+            "Clear the ladder landing and the path to it. The worker will retry after yielding to other traffic.");
+      }
       return true;
     }
     active = route;
+    approaching = null;
+    lastProgress = worker.position(); progressAt = worker.level().getGameTime();
     ascending = up;
     dismount = false;
     worker.getNavigation().stop();
     ((WorkerMoveControl) worker.getMoveControl()).stop();
     return true;
+  }
+
+  private void waitClear(BlockPos landing) {
+    if (worker.position().distanceToSqr(Vec3.atBottomCenterOf(landing)) < 4) {
+      for (Direction direction : Direction.Plane.HORIZONTAL) {
+        BlockPos waiting = landing.relative(direction, 2);
+        if (WorkerMovement.standingPoint(worker, waiting) != null) {
+          WorkerMovement.walkGround(worker, waiting, "Waiting clear of workshop ladder"); return;
+        }
+      }
+    }
+    worker.getNavigation().stop();
+    ((WorkerMoveControl) worker.getMoveControl()).stop();
+    worker.state("Waiting for workshop ladder");
   }
 
   private boolean claim(Route route) {
@@ -121,25 +148,29 @@ public final class WorksiteAccess {
         && level.getEntity(prior.worker) instanceof Lumberton other
         && other.isAlive()
         && other.operating() > 0
-        && other.worksiteAccess.active != null) return false;
+        && (other.worksiteAccess.active != null || other.worksiteAccess.approaching != null)) return false;
     map.put(route.project.id, new Lease(worker.getUUID(), level.getGameTime() + 100));
     return true;
   }
 
   public void release() {
-    if (active == null) return;
+    Route held = active != null ? active : approaching;
+    if (held == null) return;
     if (worker.level() instanceof ServerLevel level) {
       Map<UUID, Lease> map = leases.get(level);
       if (map != null)
         map.computeIfPresent(
-            active.project.id, (id, lease) -> lease.worker.equals(worker.getUUID()) ? null : lease);
+            held.project.id, (id, lease) -> lease.worker.equals(worker.getUUID()) ? null : lease);
     }
     active = null;
+    approaching = null;
+    lastProgress = null;
     worker.setDeltaMovement(Vec3.ZERO);
     worker.setNoGravity(false);
   }
 
   public void motionTick() {
+    if (approaching != null && (!worker.isAlive() || worker.packing || worker.operating() == 0)) release();
     if (active == null) return;
     if (!worker.isAlive() || worker.packing || worker.operating() == 0 || !valid(active)) {
       release();
@@ -148,6 +179,14 @@ public final class WorksiteAccess {
     }
     worker.getNavigation().stop();
     ((WorkerMoveControl) worker.getMoveControl()).stop();
+    if (lastProgress == null || lastProgress.distanceToSqr(worker.position()) > .01) {
+      lastProgress = worker.position(); progressAt = worker.level().getGameTime();
+    } else if (worker.level().getGameTime() - progressAt > 100) {
+      BlockPos blocked = ascending ? active.exit : active.ground;
+      release(); retryAfter = worker.level().getGameTime() + 40;
+      worker.blocked(blocked, "Workshop ladder passage blocked", "Clear the ladder and its landings. Traffic will retry automatically.");
+      return;
+    }
     if (!claim(active)) {
       worker.setDeltaMovement(Vec3.ZERO);
       return;

@@ -15,6 +15,7 @@ public final class WorldEvents {
   @SubscribeEvent
   public static void reload(net.minecraftforge.event.AddReloadListenerEvent e) {
     e.addListener(new TreeSpecies());
+    e.addListener(new FlowerPlanting());
   }
 
   private static long tick;
@@ -170,7 +171,7 @@ public final class WorldEvents {
       if (site == null
           || !(event.getEntity() instanceof net.minecraft.world.entity.animal.Animal animal)
           || !Hunting.eligible(animal, site)) event.setCanceled(true);
-    } else if (worker.isGuard() && !Threats.supported(event.getEntity())) event.setCanceled(true);
+    } else if (worker.isGuard() && !Threats.guardTarget(worker, event.getEntity())) event.setCanceled(true);
   }
 
   @SubscribeEvent

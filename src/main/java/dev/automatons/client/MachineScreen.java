@@ -4,12 +4,11 @@ import dev.automatons.*;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
+public final class MachineScreen extends FittedContainerScreen<MachineMenu> {
   private EditBox name;
   private ProgramEditor editor;
   private final List<AbstractWidget> controls = new ArrayList<>(),
@@ -22,7 +21,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
   private String loadedProgram;
   private String observedText = "";
   private ListTag choices;
-  private int choiceAction, choiceScroll;
+  private int choiceAction, choiceScroll, choiceFocus = -1;
 
   public MachineScreen(MachineMenu menu, Inventory inv, Component title) {
     super(menu, inv, title);
@@ -186,6 +185,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     choices = options.copy();
     choiceAction = action;
     choiceScroll = 0;
+    choiceFocus = 0;
   }
 
   private void page(int page) {
@@ -226,22 +226,10 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 
   @Override
   protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-    g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xffc6c6c6);
-    g.fill(leftPos + 3, topPos + 3, leftPos + imageWidth - 3, topPos + 17, 0xffe2e2e2);
+    VanillaGui.panel(g, leftPos, topPos, imageWidth, imageHeight);
     for (var slot : menu.slots)
       if (slot.isActive()) {
-        g.fill(
-            leftPos + slot.x - 1,
-            topPos + slot.y - 1,
-            leftPos + slot.x + 17,
-            topPos + slot.y + 17,
-            0xff373737);
-        g.fill(
-            leftPos + slot.x,
-            topPos + slot.y,
-            leftPos + slot.x + 16,
-            topPos + slot.y + 16,
-            0xff8b8b8b);
+        VanillaGui.slot(g, leftPos + slot.x, topPos + slot.y);
       }
     if (menu.tab == 0) {
       text(g, "Program", 30, 49);
@@ -333,7 +321,7 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
   }
 
   @Override
-  public boolean mouseScrolled(double x, double y, double delta) {
+  protected boolean scrollFitted(double x, double y, double delta) {
     if (choices != null) {
       choiceScroll =
           Math.max(
@@ -344,13 +332,23 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
       page(delta < 0 ? 1 : 0);
       return true;
     }
-    return super.mouseScrolled(x, y, delta);
+    return super.scrollFitted(x, y, delta);
   }
 
   @Override
   public boolean keyPressed(int key, int scan, int modifiers) {
     if (choices != null) {
       if (key == 256) choices = null;
+      else if (key == 264 || key == 258) {
+        choiceFocus = choiceFocus >= choices.size() - 1 ? -1 : choiceFocus + 1;
+      } else if (key == 265) choiceFocus = choiceFocus < 0 ? choices.size() - 1 : choiceFocus - 1;
+      else if (key == 257 || key == 335 || key == 32) {
+        if (choiceFocus >= 0 && choiceFocus < choices.size())
+          send(choiceAction, choices.getCompound(choiceFocus).getUUID("Id").toString(), "");
+        choices = null;
+      }
+      if (choices != null && choiceFocus >= 0)
+        choiceScroll = Math.max(0, Math.min(Math.max(choiceScroll, choiceFocus - 5), choiceFocus));
       return true;
     }
     if (menu.tab == 1 && (name.isFocused() || editor.isFocused()) && key != 256) {
@@ -361,15 +359,15 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
   }
 
   @Override
-  public void render(GuiGraphics g, int x, int y, float partial) {
+  protected void renderFitted(GuiGraphics g, int x, int y, float partial) {
     renderBackground(g);
-    super.render(g, x, y, partial);
+    super.renderFitted(g, x, y, partial);
     if (choices != null) {
       int px = (width - 230) / 2, py = (height - 174) / 2;
       g.pose().pushPose();
       g.pose().translate(0, 0, 400);
       g.fill(0, 0, width, height, 0x99000000);
-      g.fill(px, py, px + 230, py + 174, 0xffc6c6c6);
+      VanillaGui.panel(g, px, py, 230, 174);
       g.drawString(
           font,
           choiceAction == 11 ? "Select home Pedestal" : "Assign Operatorton",
@@ -377,11 +375,12 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
           py + 9,
           0xff333333,
           false);
-      g.drawString(font, "×", px + 215, py + 9, 0xff333333, false);
+      VanillaGui.button(g, px + 205, py + 4, 20, 20, "X", true, choiceFocus < 0, x, y);
       for (int row = 0; row < 6 && row + choiceScroll < choices.size(); row++) {
         int y0 = py + 26 + row * 22;
         boolean hovered = x >= px + 6 && x < px + 224 && y >= y0 && y < y0 + 20;
-        g.fill(px + 6, y0, px + 224, y0 + 20, hovered ? 0xff9d86b6 : 0xff888888);
+        VanillaGui.button(
+            g, px + 6, y0, 218, 20, "", true, choiceFocus == row + choiceScroll, x, y);
         g.drawString(
             font,
             font.plainSubstrByWidth(choices.getCompound(row + choiceScroll).getString("Name"), 202),
@@ -402,21 +401,18 @@ public final class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     }
     renderTooltip(g, x, y);
     if (y >= topPos + 260 && y <= topPos + 280 && x >= leftPos && x <= leftPos + imageWidth)
-      g.renderTooltip(
-          font,
+      setTooltipForNextRenderPass(
           font.split(
               Component.literal(
                   menu.tab == 1 && validation.isEmpty()
                       ? editor.description()
                       : validation.isEmpty() ? menu.snapshot.getString("Status") : validation),
-              280),
-          x,
-          y);
+              280));
   }
 
   @Override
-  public boolean mouseClicked(double x, double y, int button) {
-    if (choices == null) return super.mouseClicked(x, y, button);
+  protected boolean clickFitted(double x, double y, int button) {
+    if (choices == null) return super.clickFitted(x, y, button);
     int px = (width - 230) / 2, py = (height - 174) / 2;
     if (x < px || x > px + 230 || y < py || y > py + 174 || x > px + 208 && y < py + 24) {
       choices = null;

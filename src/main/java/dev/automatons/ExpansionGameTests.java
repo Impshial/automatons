@@ -614,20 +614,22 @@ public final class ExpansionGameTests {
     q.release(second.getUUID());
     h.assertTrue(q.claim(second, site) == a, "Dead worker retained a quarry cell");
     BlockPos cell = q.cell(mine, a);
-    for (BlockPos p : BlockPos.betweenClosed(cell.offset(-2, -2, -2), cell.offset(2, 2, 2)))
+    for (BlockPos p : BlockPos.betweenClosed(cell.offset(-2, -4, -2), cell.offset(2, 2, 2)))
       level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
-    level.setBlock(cell.below(), Blocks.AIR.defaultBlockState(), 2);
+    for (int depth = 1; depth <= 3; depth++)
+      level.setBlock(cell.below(depth), Blocks.AIR.defaultBlockState(), 2);
     h.assertTrue(
-        q.cave(level, mine, cell).startsWith("Cave opening"),
-        "Unexplored cave did not pause excavation");
+        q.cave(level, mine, cell).startsWith("Void detected"),
+        "Unexplored void did not pause excavation");
     q.acknowledge(level);
     h.assertTrue(
         q.cave(level, mine, cell).isEmpty() && q.done.isEmpty(),
         "Acknowledgement skipped excavation or retained the same warning");
-    level.setBlock(cell.east(), Blocks.AIR.defaultBlockState(), 2);
+    for (int depth = 0; depth < 3; depth++)
+      level.setBlock(cell.east().below(depth), Blocks.AIR.defaultBlockState(), 2);
     h.assertTrue(
-        q.cave(level, mine, cell).startsWith("Cave opening"),
-        "An earlier acknowledgement approved a newly exposed cave");
+        q.cave(level, mine, cell).startsWith("Void detected"),
+        "An earlier acknowledgement approved a newly exposed void");
     q.plugs.add(cell.asLong());
     QuarryPlan restored = QuarryPlan.load(q.save());
     h.assertTrue(
@@ -1918,7 +1920,9 @@ public final class ExpansionGameTests {
       project.front = front;
       var layout = new SiteLayout(project, h.getLevel());
       h.assertTrue(
-          layout.beds().size() == 12 && layout.plantingCells().size() == 180,
+          layout.beds().size() == 4
+              && layout.gardenCells().size() == 288
+              && layout.plantingCells().size() == 288,
           "Mage beds lost planting cells");
       var template = project.template(h.getLevel());
       Set<BlockPos> actual = new HashSet<>();
@@ -1930,8 +1934,8 @@ public final class ExpansionGameTests {
           "Collector rotation no longer covers its authored bed");
       for (BlockPos cell : layout.plantingCells())
         h.assertTrue(
-            actual.stream().filter(c -> LuminaCollection.includes(c, cell, 4)).count() == 1,
-            "Planted bed cell has missing or overlapping collector coverage");
+            actual.stream().filter(c -> LuminaCollection.includes(c, cell, 4)).count() >= 1,
+            "Planted bed cell has no collector coverage");
     }
     h.succeed();
   }
@@ -2043,7 +2047,8 @@ public final class ExpansionGameTests {
     h.assertTrue(restored.operating() == 199000, "Partial energy interval reset on reload");
     restored.operating(1000);
     restored.setHealth(7);
-    restored.cargo.setStackInSlot(0, LuminallBottle.create(249));
+    var oldPartial = LuminallBottle.create(250); oldPartial.getOrCreateTag().putInt("Amount", 249);
+    restored.cargo.setStackInSlot(0, oldPartial);
     h.assertTrue(!restored.energy.drink(false), "Worker consumed a partial bottle");
     restored.cargo.setStackInSlot(0, LuminallBottle.create(250));
     for (int i = 0; i < 32; i++) restored.energy.drink(false);

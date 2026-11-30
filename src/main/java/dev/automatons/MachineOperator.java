@@ -132,6 +132,10 @@ public final class MachineOperator {
       w.state("Waiting to board");
       return;
     }
+    if (QuarryAccess.forbidden(w, m.getBoundingBox().inflate(1, 0, 1))) {
+      QuarryAccess.stop(w);
+      return;
+    }
     for (Direction d :
         List.of(m.heading.getClockWise(), m.heading.getCounterClockWise(), m.heading.getOpposite())
             .stream()

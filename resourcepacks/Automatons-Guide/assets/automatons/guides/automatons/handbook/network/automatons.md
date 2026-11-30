@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Jobs, names and cargo"
+  title: "Worker Care and Inventory"
   parent: "network/index.md"
   position: 3
   icon: "automatons:automaton"
@@ -9,18 +9,54 @@ item_ids:
   - "automatons:gravestone"
 ---
 
-# Workers, equipment and recovery
+# Looking After Your Automatons
 
-Right-click an owned worker for **Status** and **Inventory**. Status shows its name, read-only profession, assignment, health, operating charge and current task. Assign it to a configured Totem to change profession. Operatortons use Machine assignment; armored Guardingtons retain their body and profession.
+Right-click one of your Automatons to open **Status** and **Inventory**. Status shows a small worker preview, their profession, **Home worksite**, health, **Charge** and current task. A Buildington’s **Project** is shown separately from their home worksite. **Build List** is available only while a construction project is assigned. Use **Rename…** to change their name or **Change Home…** to bind them to an eligible nearby home Pedestal. To check the whole network, open **Town** at the home Pedestal.
 
-<ItemImage id="automatons:automaton" scale="3" />
+<GameScene zoom="4" interactive={true}>
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:0,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000}}" />
+  <IsometricCamera yaw="135" pitch="15" />
+</GameScene>
 
-Ordinary workers have three profession-filtered equipment slots and nine cargo slots. Runnertons have eighteen cargo slots. Incompatible tools move to cargo or available linked chest storage during reassignment, with their names, enchantments and durability intact. If everything cannot fit, reassignment waits without partially changing the inventory.
+## Equipment and cargo
 
-Workers have 200 operating Lumina, initially full. They consume one point per 1,200 loaded ticks. At two points or less they stop working and return for a full bottle. Drinking takes 32 ticks and returns an empty bottle; overflow beyond capacity is spent. At zero, movement and work stop and the eyes turn black. Give the worker a full bottle to restart it. Charge does not restore health.
+Ordinary Automatons have **three equipment slots** and **nine cargo slots**. Runnertons have **eighteen cargo slots**. The **Equipment** and **Cargo** headings sit above their slots; **Your Inventory** is separate below. Put tools in equipment slots and supplies in cargo or the worksite's chests.
 
-Packing preserves identity, name, home, profession and charge, while dropping carried equipment/cargo once. On death, belongings and recoverable body parts go into an ordinary chest with a gravestone. The torso always survives; three to six total parts are recovered. A blocked grave location keeps its contents pending rather than destroying existing valuable containers.
+To change a worker's profession, assign them to a different configured Totem. If their old equipment will not fit in cargo or nearby storage, make room before reassigning them. Guardingtons always remain guards; Operatortons are assigned to Machines.
 
-Nearby dropped-item pickup uses available cargo space and respects item ownership. Flower collection stays within two blocks of the current route, skips protected collector beds and never diverts a worker during combat, escape or climbing.
+Workers assigned to unfinished workplaces wait beside their construction site, clear of the building footprint, rather than returning to the home Pedestal. Night shelter and danger still take priority.
 
-[Wand controls](wand.md) · [Guardington](../professions/guardington.md) · [Healing](../professions/luminariton.md)
+## Recharging
+
+An Automaton starts with **200 charge points** and uses **one point per minute** while loaded. That's 20 points over a full Minecraft day. Sleeping through the night does not charge them for the skipped time.
+
+At **two points or less**, they stop work and return for a full Luminall Bottle. A bottle restores **125 points**; any excess is wasted.
+
+At zero charge, they stop moving and their eyes go dark. Right-click them with a full Luminall Bottle to restart them.
+
+**Charge and health are separate.** Bottles restore energy. A [Wizard](../professions/luminariton.md) heals damage.
+
+<a name="shelter" />
+## Night shelter
+
+At dusk, workers stop their jobs and head into an enclosed building. They stay inside until dawn and resume once the area is safe. They do not need beds.
+
+Provide a roof, walls, an accessible wooden door and room to stand inside. Workers can use completed worksite buildings or nearby player-built houses. A tree canopy is not a shelter.
+
+They close doors after entering and leaving, allowing nearby Automatons through before closing the doorway. While sheltering, they keep doors closed when hostile mobs are waiting outside.
+
+**Guardingtons stay outdoors**, including at dusk and when called home. Keep outdoor routes wide enough for them to patrol.
+
+## Danger and recovery
+
+Zombies, Skeletons, Spiders and Cave Spiders can attack workers during the day too. Workers can take shelter when threatened; [Guardingtons](../professions/guardington.md) defend them.
+
+When an Automaton dies, look for a gravestone and recovery chest. The chest contains their tools, cargo and **three to five body parts**, with a small chance of recovering all six. The torso always survives. Use the surviving parts to help assemble a replacement.
+
+To move a worker safely, use the Wand's **Wrench** mode to [pack them](wand.md). Their name, home, profession and charge are preserved, but their tools and cargo drop separately. Pick those up before leaving.
+
+## Things they pick up along the way
+
+Workers collect nearby dropped items when they have room. They also gather flowers within two blocks of their route, except flowers in protected Collector gardens. They leave flowers alone while fighting, fleeing or climbing.
+
+Automatons share door access. A used door stays open for at least two seconds after the most recent worker passes, and closes only when the doorway and approaching route are clear.

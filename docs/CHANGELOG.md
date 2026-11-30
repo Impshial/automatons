@@ -1,5 +1,200 @@
 # Changelog
 
+## 0.14.11 - Bore update and Creative Luminall Tank
+
+- Allow the Bore to mine any breakable block, including wood, plants, dirt, grass, sand, gravel and containers. Keep unbreakable blocks, permissions and operating safety checks intact.
+- Use normal diamond-tier harvest drops and preserve container contents through normal removal callbacks.
+- Wait at least 20 ticks after each Bore cut batch, keep waiting for falling blocks overhead, and clear the same face before advancing. Preserve this stage across pause/reload without repeating paid cuts.
+- Add a Creative Luminall Tank with unlimited extraction, bottle/bucket filling, portable refueling, normal Wand pickup and no survival recipe. It rejects incoming fluid and does not spill when broken.
+- Update the Machine and Luminall handbook pages and documentation.
+
+## 0.14.10 - Magical Guardington burst
+
+- Replace the burst's tonal impact with an original deep pressure rush and low irregular static, removing pitched and echo layers.
+- Replace the solid ball with a spherical cloud of glowing particles and runes; add an emissive white energy ring reaching 48 blocks in 18 ticks, fading out by tick 26.
+- Add twelve expanding emissive runes and short-lived purple sparks, respecting particle settings and bounded rendering budgets.
+- Start fading the ball at eight ticks and remove it at 24 ticks; retain the two-second scene flash, radius, damage and recovery behavior.
+- Include the pending 0.14.9 quarry, runner and guard-help updates, and update the handbook.
+
+## 0.14.9 - Quarry floors and Guardington response
+
+- Start new quarries without a shaft or ladder. Extend the ladder to the walkable floor, never the next solid layer. Recover workers from an exposed extra rung and repair its footing with real filler, returning the ladder and preserving repair progress across reloads.
+- Connect quarry fences to the hut, with two clear blocks either side of the ladder approach. Add a rear door next to the Totem for land/storage access; keep the pit door. Rotate both entrances and reserve the fenced approach for Quarrytons. Preserve old build journals and completed layouts.
+- Emit Runnerton foot dust only during actual horizontal motion, retaining running speed.
+- Expand the Guardington burst to radius 16, triple base damage to 0.3 health per Lumina spent, hold the bright scene flash for 40 ticks and fade for eight. Add an original loud resonant/crystalline sound at volume 4. Preserve the ten-Lumina reserve, filtering and emergency recovery.
+- Call every available loaded guard in the same owner's Network when a guard is attacked. Preserve active fights and emergency recovery. Persist calls and clear dead, unavailable or expired targets.
+- Regenerate the quarry preview and material bill, and update the handbook. Includes the 0.14.7 JourneyMap ore overlay and 0.14.8 shared quarry access restrictions.
+
+## 0.14.8 - Quarryton-only excavation access
+
+- Keep every other profession outside quarry excavations and access shafts, including Builders, Guards and Runnertons. Apply rotated, full-body boundaries to path searches, cached routes, direct movement, pushes and Machine passengers; pauses, ownership and emergencies do not bypass them.
+- Keep the surface hut and storage accessible. Builders retain remote construction from their permitted supply-chest stance.
+- Recover non-Quarrytons already inside to loaded, safe ground outside the fence, preserving cargo, charge, assignments and construction progress. If there is no safe exit, stop and report it; retry without loading chunks or modifying terrain.
+- Update the handbook. Includes the 0.14.7 JourneyMap Ore Regen overlay and independent right-side toggle.
+
+## 0.14.7 - JourneyMap ore coverage
+
+- Add a dedicated Ore Regen On/Off button on the right, directly above Automaton On/Off. It affects only the fullscreen overlay, never the running sweep or Automaton labels.
+- Show completed chunks in a translucent cyan grid. Keep cumulative completion history across repeat passes and reloads; exclude skipped and unfinished chunks. Import surviving 0.14.6 receipts gradually without chunk loading or regeneration.
+- Bound map requests and images to the visible area; preserve independent preferences and clear images/textures on toggles, map closure and world changes. Update the handbook. Matching client/server release required (network protocol 14).
+
+## 0.14.6 - Building kits and repeatable ore sweeps
+
+- Add `/automatons kit <building>` with all 12 requested names, tab completion, authoritative schematic material counts, a Totem and construction chest. Preserve overflow in Survival and Creative inventories.
+- Add `/automatons oreregen` with status, cancel and resume controls. Process already-generated Overworld chunks incrementally using configured ore features, without generating new terrain. Keep per-chunk progress, skip protected and recorded player-placed blocks, and allow fresh passes after completion.
+- Add a Testing Commands handbook page. Both commands require cheats/operator permission level 2.
+
+## 0.14.5 - JourneyMap integration
+
+- Add optional JourneyMap building and worker markers, work/protection outlines, status details and Find Worker highlighting.
+- Add the persistent right-side Automaton On/Off label toggle. See `0.14.5-JOURNEYMAP.md` for checks and known broader-suite failures.
+
+## 0.14.4 - Quarry void threshold
+
+- Warn only for three or more vertically connected unexplored air blocks beside or beneath the quarry work face. One- and two-block pockets no longer trigger the opening warning; sky above the original surface and known excavation do not inflate the count.
+- Replace the quarry warning with "Void detected at X, Y, Z — inspect and resume" and retain explicit acknowledgement, saved pauses and all other hazard checks.
+- Update the Quarryton handbook. Include 0.14.3's recharge reserves and farmland-memory fix.
+
+## 0.14.3 - Building recharge reserves and farmland removal
+
+- Runnertons replenish one full Luminall Bottle per assigned Automaton in each completed building's designated storage, with a minimum of one for an unstaffed building. Worker backpack bottles remain independent reserves.
+- Count unloaded assigned workers, batch reserve deliveries, retain cargo when storage is full or unavailable, and recheck real stock before transfer. Filled bottles still come only from the Wizard for delivery; personal chests and player inventories stay excluded.
+- Allow Runnertons to use their own building's delivered reserve for personal recharging without permitting redistribution.
+- Forget a farmland soil cell after a successful player break, clearing strip, replant and worker claims while preserving crop selectors and ordinary crop harvesting.
+- Update the Runnerton and Farmington handbook pages. Pass 22 focused courier and Farm regression checks.
+
+## 0.14.2 - Courier supply ownership
+
+- Source filled Luminall Bottles only from Wizard storage for requested deliveries; leave recipient bottles in place and exclude filled bottles from mixed/bulk output collection.
+- Restrict Runnerton storage access to schematic storage, registered depots, construction chests and initial Builder staging, excluding nearby personal chests and player inventories.
+- Revalidate saved pickups; preserve and return cancelled or legacy bottle cargo to Wizard storage. Courier emergency refills follow the same source rule.
+- Update the Runnerton and Wizard handbook pages.
+
+## 0.14.1 - Worksite warnings and Farm persistence
+
+- Reattach saved Farm plans on Totem load and worker fallback, retaining crop selectors, bone-meal settings and field progress.
+- Clear stale Fisherton missing-rod alerts when fishing resumes; clear shared tool shortages without erasing unrelated warnings.
+- Keep completed building material and terrain-work counts at zero after renovations or blueprint updates. Preserve active construction accounting and block reuse.
+- Document completed-building customization and amber worker beacons in the handbook.
+
+## 0.14.0 - Settlement paths and Lumina
+
+- Add the Landscaper, shack, persistent shared path network, entrance corridors, tree-help jobs, physical bridges, decorations and shared worker path preference.
+- Add a fishing hut side entrance and consistent above-water dock validation. Rename the displayed Luminariton profession to Wizard while preserving saved IDs, and fix Tank bottling, service scheduling and healing availability.
+- Add shared infusion placement sounds and subtle runes, Lumina lights and fueled healing Campfire, the Nether Ashwisp and Ember, and Guardington emergency bursts with outdoor recovery.
+- Refresh handbook instructions, building material tables and 3D scenes. See `0.14.0-TOWN-EXPANSION.md` for recipes, balance defaults and verification limits.
+
+## 0.13.7 - Building catalog, paired parts and timber recovery
+
+- Add current schematic material tables and rotatable 3D previews for all 11 buildings, including furnishings, courtyard and pasture areas. Add a 3D model to all 13 profession pages and the unassigned Automaton page.
+- Derive handbook costs from the current blueprints and verify them against the construction system. Refresh the Lumber Yard preview to its enclosed design and show display frames and armor stands.
+- Recover a fall that cannot advance for five seconds as collectible wood and saved canopy drops. Preserve unpaid recovery items across reloads, and leave replacement blocks intact. Sideways fallen logs no longer qualify as rooted trees.
+- Craft ordinary arms and legs in two outer columns with an empty middle column, producing two matching parts. Update the handbook's live recipes and instructions.
+- Preserve the infusion changes and keep the farming investigation paused.
+
+## 0.13.6 - Steady shards and clearer transfer sound
+
+- Remove the shard's size pulse on each Lumina transfer. Retain the bottom-up fill, floating, rotation and particles.
+- Raise the transfer sound volume from 0.28 to 0.40; retain its pitch and timing.
+- Update the Infusing Pedestal handbook page. Farming behavior is unchanged while its investigation is paused.
+
+## 0.13.5 - Restore Totem range and simplify Farm selectors
+
+- Farms continue discovering newly added farmland after their initial survey, using a bounded shared scan. Existing strip assignments and crop selections remain intact; protected ground, buildings and other farms are excluded.
+
+- Restore Show Range / Hide Range on the active Totem Overview screen. The dialog redesign had left the control on the unused legacy screen. Exclude Hunters, Operators, Guards and unconfigured sites.
+- Retain the overlay after closing the menu, show the current quarry footprint and depth, and bound terrain reads per tick with cached periodic refreshes.
+- Remove Farm Clear buttons. Both mouse buttons apply the cursor's crop sample or remove the selection when the cursor is empty; labels update from the server's selection. Invalid samples are ignored and samples are not consumed.
+- Update the handbook's Totem and Farmington pages. Retain the 0.13.4 infused-shard pickup fix.
+
+## 0.13.4 - Collect infused shards into the held stack
+
+- Retrieve a completed shard with an empty hand or a matching infused-shard stack with available space. Preserve donor ownership, item metadata, the stack limit and the pickup pop.
+- Full or mismatched stacks leave the pedestal shard untouched; completed shards are never placed back on an empty corner. Partial shards still require an empty hand. Preserve protection against automatic empty-offhand pickup when the main hand already holds infused shards.
+- Update the Infusing Pedestal handbook instructions.
+
+## 0.13.3 - Infusion feedback and chest-side building
+
+- Add quiet, rate-limited crystal pulses during actual Lumina transfer and a pickup pop when a shard is removed. No XP sound effects.
+- Fill displayed shards from bottom to top using the infused shard's texture, preserving the raw texture above the charge level and avoiding overlapping faces.
+- Move the Pedestal's Lumina label, bar, points and messages below the Town button; label the assembly output Result.
+- Keep builders on safe ground within four blocks of their construction chest for clearing, terrain preparation, construction and decorations. Retain normal workshop supply trips and final chest collection.
+- Replace spruce and dark oak parts with oak across runtime schematics, structure previews, material counts and the courier construction reserve. Existing wood in older projects remains valid; new missing parts use oak.
+- Update the matching handbook and structure previews.
+
+## 0.13.2 - Recover quarry depth and worksite waiting
+
+- Replacement quarry Totems and older quarry plans survey the loaded excavation, one layer per tick, before assigning work. Credit cleared layers and cells, retain remaining rock and fluids, reuse correctly oriented supported ladders, and rebuild missing access sections in order.
+- Preserve pauses, bottom-height limits and unexplored cave warnings. Recovery does not alter terrain, consume supplies or award mining advancements.
+- Show the destination coordinates and Details when a mine/quarry access path cannot be reached. Failed path searches respect their retry interval.
+- Idle assigned workers wait at their Totem rather than the main Pedestal. Explicit Call All Home still returns to the Pedestal, and the travel message names that destination.
+- Update the Quarryton and Runnerton handbook pages.
+
+## 0.13.1 - Reuse existing buildings and preserve chest drops
+
+- Fix a world-save/update crash while a Quarryton recovers an obsolete floor torch without a replacement position. Preserve that optional position correctly across reloads.
+- Fix an idle courier loop that could run eight full path searches every tick. Keep progressing routes, bound retries, use the tower ladder to leave, and stagger empty delivery queue checks every 40–49 ticks while movement continues every tick.
+- Runnertons always sprint while powered and working, moving 30% faster than their configured walking speed.
+- Cache schematic chest coordinates instead of scanning entire blueprints for each courier inventory lookup. A live profile found courier selection in 69% of sampled server execution, with repeated chest-list generation in 46%.
+- Replacing a lost Totem credits matching schematic blocks immediately, preserving chest contents and existing displays. Only missing or incorrectly oriented blocks need materials.
+- Fully present buildings pass through the Builder's final checks without demanding a spare construction chest or consuming materials.
+- Cleanup breaks misplaced chests through Minecraft's normal destruction path, dropping the chest and its contents even when the Builder's cargo is full. Matching schematic chests, active construction chests and protected blocks remain intact.
+- Document recovery and chest cleanup in the handbook.
+
+## 0.13.0 - Inspectable ghost Totem placement
+
+- New Totems open a building selector and preview the current schematic with translucent textures, whole-block positioning and four rotations around the Totem anchor.
+- Separate right-clicks freeze and confirm; confirmation targets only the ghost Totem. Shift-right-click repositions it and Escape cancels.
+- Validate complete reserved footprints and existing protection on the server before committing. Invalid previews turn red and show the reason; preview sessions never reserve a worksite or start construction.
+- Hold survival Totems provisionally and refund once on cancellation, disconnect, death or reload; creative stacks remain unchanged. Keep the 0.12.1 orphan-zone cleanup.
+- Update the handbook's getting-started, Totem and worksite instructions.
+
+## 0.12.1 - Orphaned worksite cleanup hotfix
+
+- Breaking a Totem immediately releases its building, mine/quarry, farm, tree cleanup and logistics reservations.
+- Check loaded worksite anchors every 100 ticks (five seconds) and remove abandoned plots. Recover old quarry reservations using their saved shaft, orientation and verified excavation boundary.
+- Preserve valid paused sites, unloaded sites, physical blocks, chest contents and player-protected chunks. Persist mine-to-Totem ownership for reliable future cleanup.
+- Ghost schematic placement remains in development and is not included in this hotfix.
+
+## 0.12.0 - Town dialogs, advancements and worker recovery
+
+- Reorganize worksite and worker screens, restore complete rosters and Find Worker, and share consistent material/ingredient dialogs and actionable Details.
+- Add the approved twenty-advancement tree with saved owner credit, offline replay and twelve distinct profession criteria. Update forty GuideMe handbook pages to match the final labels and behavior.
+- Fix Runnerton tower ladder contention and the courtyard exit loop. Retain progressing movement paths and short approach commands across work ticks.
+- Give Quarrytons separate serpentine rows, specific supply requests, courier resupply and spaced permanent wall lights. Fence newly constructed quarries.
+- Bring the Builder's chest and available materials before clearing; stage the load while allowing cleanup to continue when additional materials are missing. Assigned workers wait near unfinished buildings.
+- Add the Crafterton's Wrench and ingredient list, named unsupported-recipe errors, a framed wrench on new workshops, ground-length Luminariton robes and a distinct Quarryton helmet/goggle arrangement.
+
+See [0.12.0 integration and verification](0.12.0-INTEGRATION.md) for focused checks and explicitly untested long-term gameplay.
+
+## 0.11.2 - Town overview, night shelter and guard defense
+
+- Enclose new Lumber Yard buildings with the existing oak-plank palette and one oak door. Update the exported schematic and material bills; preserve existing saved layouts.
+
+- Generate a count-free construction master list from every packaged schematic. Runnertons never remove those materials from Builder Sheds, even for explicit requests or saved orders; other Shed items may fulfill explicit Automaton requests. Builders continually publish missing material and equipment requests.
+- Add a live Town dialog on the Pedestal with buildings and assigned workers, guards, health, energy, status, locations and detailed blockers. Mark unloaded records as last known.
+- Workers seek enclosed buildings at dusk and resume at dawn. Guardingtons remain outdoors during danger, darkness and recall, keeping their full-sized bodies.
+- Close used wooden doors after entry and exit, including player-built houses; wait for approaching workers and occupied doorways. Respect powered doors and keep shelter doors closed against outside hostiles.
+- Prioritize Guardington retaliation, including when injured. Target hostile mobs and mobs attacking players, recover stalled patrols and clear eligible natural obstructions without damaging buildings or protected/player-placed blocks.
+- Hunters keep partial cargo while roaming, unloading when full or within 20 blocks of their building.
+
+## 0.11.0 - Courtyard, worker travel and supply loads
+
+- Coordinate Builder and Runnerton construction deliveries, including late Shed stock and saved in-transit reservations.
+- Huntertons roam six chunks (96 blocks) from their home Pedestal and name their prey in their status. Camouflage reduces initial hostile detection by 25%.
+- All professions can take shelter in nearby enclosed buildings with reachable wooden doors, including player-built houses. They close the door after entering and keep it closed while hostile mobs wait outside.
+- Replace newly commissioned Luminariton courtyards with four connected gardens, twelve Collectors, dirt paths, 88 boundary/approach walls and a contained fountain. Preserve the raised tower and all existing saved blueprint identities.
+- Reuse soil, pay real Dirt for missing ground, and use Hammer actions to prepare grass and paths. Place fountain water last with one Water Bucket and retain the empty Bucket.
+- Finish bounded, identified obstructing trees, including their canopy beyond the usual 16-block clearing height. Preflight protection and structural wood before cutting, and persist interrupted cleanup. Builders clear overhead foliage from stable ground without climbing blocks; recover old temporary supports.
+- Halve Builder construction speed. Fill useful cargo across Builder Shed chests, keep checking late materials and return full cleanup loads before collecting an emptied construction chest.
+- Improve shared navigation on lower path/slab surfaces, retain progressing routes and retry stalled or partial routes. Wide Guards finish dirt-path steps correctly. Lumbertons recognize diagonal branches as part of their rooted tree and remove natural leaves obstructing nearby timber while preserving placed/protected leaves.
+- Batch routine Runnerton pickups until multiple items are available; full stacks leave promptly, smaller batches age for ten seconds. Explicit requests can still collect one item. Collect other eligible stock at the visited chest and preserve mixed freight through reload and delivery.
+- Restore Find Worker on Totem worker rosters, highlighting the selected owned worker for 30 seconds.
+- Use vanilla panels, buttons, slots, keyboard navigation and fitted layouts across control screens and dialogs, including small windows. Keep the shared Build List, Details and Totem E-key behavior.
+- Plant eligible shared-tag flowers only when existing Lumina source rules also accept them. Cover 180 production cells while protecting all 288 garden cells. Add narrow planting tags/item mappings for compatibility without granting energy eligibility.
+- Synchronize red Guardington combat eyes; restore normal eyes after combat and retain black eyes at zero charge, without changing their body geometry.
+- A Tank placed above a Collector fills at the bottle transfer rate, preserving capacity and fluid type. Give standalone Tanks solid purple edges/corners. Wand packing drops the filled Tank into the world instead of inserting it into the player's inventory.
+
 ## 0.10.1 - Builder recovery, work details and rendering
 
 - Show the Builder's assigned building and coordinates, with a Build List scoped to that assignment. Totems open the shared Pedestal material table in a dialog.

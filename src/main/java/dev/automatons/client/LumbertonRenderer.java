@@ -12,6 +12,7 @@ public class LumbertonRenderer extends MobRenderer<Lumberton, LumbertonModel> {
 
   public LumbertonRenderer(EntityRendererProvider.Context c, boolean armored) {
     super(c, new LumbertonModel(c.bakeLayer(LumbertonModel.LAYER), armored), armored ? .7f : .4f);
+    addLayer(new WorkerOutfitLayer(this));
     addLayer(new ItemInHandLayer<>(this, c.getItemInHandRenderer()));
   }
 
@@ -23,12 +24,12 @@ public class LumbertonRenderer extends MobRenderer<Lumberton, LumbertonModel> {
   @Override
   public ResourceLocation getTextureLocation(Lumberton w) {
     if (w.operating() == 0) return Automatons.id("textures/entity/lumberton_off.png");
-    if (Math.floorMod(w.tickCount + w.getId() * 17, 100) < 3)
-      return Automatons.id("textures/entity/lumberton_blink.png");
+    String expression =
+        Math.floorMod(w.tickCount + w.getId() * 17, 100) < 3
+            ? "blink"
+            : new String[] {"idle", "smile", "brow", "focused", "frown", "anger"}
+                [Math.min(5, w.face())];
     return Automatons.id(
-        "textures/entity/lumberton_"
-            + new String[] {"idle", "smile", "brow", "focused", "frown", "anger"}
-                [Math.min(5, w.face())]
-            + ".png");
+        "textures/entity/lumberton_" + expression + (w.combatEyes() ? "_combat" : "") + ".png");
   }
 }

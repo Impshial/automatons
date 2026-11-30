@@ -38,6 +38,7 @@ public final class PackedAutomatonRenderer extends BlockEntityWithoutLevelRender
     }
     int job = armored ? WorkerJob.GUARDINGTON : stored.getInt("Job");
     if (preview.job() != job) preview.setJob(job);
+    preview.previewOutfits(stored.getCompound("Outfits"));
     var energy = stored.getCompound("Energy");
     preview.operating(
         energy.contains("Operating") ? energy.getInt("Operating") : WorkerEnergy.CAPACITY);

@@ -23,10 +23,10 @@ public final class WorkerStock {
   }
 
   public static boolean needsTool(Lumberton worker) {
+    if (worker.job() == WorkerJob.LANDSCAPER) return worker.landscaping.needsPick() || worker.landscaping.needsShovel();
     if (worker.excavator()) return worker.mining.needsTool();
     if (worker.job() == WorkerJob.UNASSIGNED
         || worker.job() == WorkerJob.RUNNERTON
-        || worker.job() == WorkerJob.CRAFTERTON
         || worker.job() == WorkerJob.LUMINARITON
         || worker.job() == WorkerJob.OPERATORTON) return false;
     for (int i = 0; i < worker.tools.getSlots(); i++)
@@ -38,6 +38,7 @@ public final class WorkerStock {
     Map<Item, Integer> need = new LinkedHashMap<>();
     need.put(Luminall.BOTTLE.get(), worker.job() == WorkerJob.LUMINARITON ? 3 : 1);
     switch (worker.job()) {
+      case WorkerJob.LANDSCAPER -> need.putAll(worker.landscaping.supplies());
       case WorkerJob.MININGTON -> need.putAll(worker.mining.requiredStock());
       case WorkerJob.FARMINGTON -> need.putAll(worker.farming.reserve());
       case WorkerJob.HUNTERTON, WorkerJob.GUARDINGTON -> need.put(Items.ARROW, 32);

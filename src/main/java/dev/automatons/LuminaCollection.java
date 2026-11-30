@@ -14,6 +14,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** One shared production budget per producer per interval, across all active collectors. */
 public final class LuminaCollection {
+  public static final int RADIUS = 4;
   private static final Set<Reservoir> loaded = Collections.newSetFromMap(new WeakHashMap<>());
 
   public static void loaded(Reservoir machine) {
@@ -26,20 +27,20 @@ public final class LuminaCollection {
 
   public static AABB bounds(BlockPos p, int reach) {
     return new AABB(
-        p.getX() - 1,
+        p.getX() - RADIUS,
         p.getY() - reach,
-        p.getZ() - 1,
-        p.getX() + 3,
+        p.getZ() - RADIUS,
+        p.getX() + RADIUS + 1,
         p.getY() + reach + 1,
-        p.getZ() + 3);
+        p.getZ() + RADIUS + 1);
   }
 
   public static boolean includes(BlockPos collector, BlockPos producer, int reach) {
     int x = producer.getX() - collector.getX(), z = producer.getZ() - collector.getZ();
-    return x >= -1
-        && x <= 2
-        && z >= -1
-        && z <= 2
+    return x >= -RADIUS
+        && x <= RADIUS
+        && z >= -RADIUS
+        && z <= RADIUS
         && Math.abs(producer.getY() - collector.getY()) <= reach;
   }
 
@@ -99,7 +100,7 @@ public final class LuminaCollection {
       budgets.put(machine, Math.min(machine.space(), Balance.COLLECTOR_MAX.get()));
       BlockPos origin = machine.getBlockPos();
       for (BlockPos pos :
-          BlockPos.betweenClosed(origin.offset(-1, -height, -1), origin.offset(2, height, 2))) {
+          BlockPos.betweenClosed(origin.offset(-RADIUS, -height, -RADIUS), origin.offset(RADIUS, height, RADIUS))) {
         if (!level.hasChunkAt(pos) || level.isOutsideBuildHeight(pos)) continue;
         producers.computeIfAbsent(pos.immutable(), ignored -> new ArrayList<>()).add(machine);
       }

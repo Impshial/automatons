@@ -1,22 +1,46 @@
 ---
 navigation:
-  title: "Your first Network"
+  title: "Your First Automaton"
   parent: "index.md"
   position: 1
   icon: "automatons:pedestal"
 ---
 
-# Your first working network
+# Your First Automaton
 
-1. Mine Lumite Ore with a stone pickaxe or better. Collect personal Lumina from eligible natural vegetation.
-2. Craft an Infusing Pedestal and Empty Cores. Infuse raw shards at 25 Lumina each; craft four infused shards around an Empty Core for a Lumina Core.
-3. Craft an Automaton Pedestal, Wand, Totem and the six ordinary body parts. Assemble the parts in the pedestal's body-shaped slots. The pedestal becomes the worker's home.
-4. Place the Automaton on clear ground. It starts paused. Open the Totem and choose **Building**, then its orientation. This bootstrap site does not need an already completed workshop.
-5. Put a Hammer in the worker's tool slots. Supply materials in reachable chests outside the building footprint. Use the site's missing-material list for quantities.
-6. Select the worker with the Wand and right-click the configured Totem. It becomes a Buildington and builds its shed from real supplies.
-7. Configure more Totems on the same home network. Builders construct their layouts. Assign ordinary workers to give them the appropriate jobs, up to six per Totem.
-8. Supply tools, planting items and full Luminall bottles. Workers have 200 operating Lumina and consume one point per minute of loaded time. A full 250 mB bottle adds 125 points.
+Start with a Buildington. They build their own workshop, then construct the workplaces for your other Automatons.
 
-Use a fresh test world for this prerelease expansion. A profession change preserves existing world blocks and creates a paused replacement construction plan; it does not demolish the old building.
+## Gather Lumina and Lumite
 
-[Totems and assignments](network/totems.md) · [All professions](professions/index.md) · [Luminall](magic/luminall.md)
+Harvest plants and trees to collect [Lumina](magic/lumina.md), then mine [Lumite Ore](magic/lumite.md) with a stone pickaxe or better. Lumina is the energy; Lumite Shards are the crafting material.
+
+Craft an [Infusing Pedestal](magic/infusing-pedestal.md). Place raw shards on its corners and stand within four blocks to charge them. Each shard needs 25 Lumina.
+
+Use four infused shards and an Empty Core to craft a [Lumina Core](magic/cores.md). You'll need cores for your Automaton and the blocks used to manage them.
+
+## Assemble your worker
+
+1. Craft and place an [Automaton Pedestal](network/automaton-pedestal.md). This is your workers' home.
+2. Craft one head, one torso, two arms and two legs. The [body parts page](items/components.md) has the recipes.
+3. Put the parts into the matching slots in the Pedestal. Take the assembled Automaton and place them on clear ground nearby.
+4. Craft a [Wand](network/wand.md), a [Totem](network/totems.md) and a [Hammer](items/tools.md).
+
+## Build the first shed
+
+1. Place the Totem and choose **Builder's Workshop**. Aim to position the ghost building and press **R** to rotate it. Right-click once to freeze it, inspect it, then right-click the ghost Totem itself to confirm.
+2. Check the yellow outline. Put your supply chests outside it, leaving the entrance clear.
+3. Open **Build List** and supply the missing materials. You can add more while construction is underway.
+4. Put the Hammer in the Automaton's equipment slots.
+5. Set the Wand to **Assign**. Right-click the Automaton, then the Totem.
+
+Your Automaton becomes a Buildington. If work is paused, use **Resume Work** at the home Pedestal and check the Totem's construction controls.
+
+## Add more workers
+
+Place another Totem, choose its building, and confirm its ghost preview. Your Buildington constructs the workplace; assign another Automaton to work there. Each Totem can have up to **six workers**, plus guards.
+
+Keep tools and supplies in the worksite's chests. Add a [Runnerton](professions/runnerton.md) when you want deliveries between sites. Open **Town** at the home Pedestal to check buildings, workers, guards and reported problems.
+
+Provide an enclosed building with a roof, walls and a reachable wooden door. Workers stop at dusk and shelter until dawn; Guardingtons stay outside. Your first Buildington also needs somewhere safe if their shed is unfinished.
+
+Automatons also need [Luminall](magic/luminall.md) to recharge. A full bottle restores **125 of their 200 charge points**. For healing, you'll need a [Wizard](professions/luminariton.md).

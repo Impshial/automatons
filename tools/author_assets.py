@@ -86,8 +86,8 @@ for family,title in [('storage','Totem Range Upgrade'),('lumber','Lumber Range')
 write(RES/'assets/automatons/models/item/lumberton_test_egg.json',{'parent':'minecraft:item/template_spawn_egg'})
 write(RES/'assets/automatons/lang/en_us.json',lang)
 
-def shaped(name,pattern,keys):
-    write(RES/f'data/automatons/recipes/{name}.json',{'type':'minecraft:crafting_shaped','pattern':pattern,'key':{k:({'tag':v[1:]} if v.startswith('#') else {'item':v}) for k,v in keys.items()},'result':{'item':'automatons:'+name}})
+def shaped(name,pattern,keys,count=1):
+    write(RES/f'data/automatons/recipes/{name}.json',{'type':'minecraft:crafting_shaped','pattern':pattern,'key':{k:({'tag':v[1:]} if v.startswith('#') else {'item':v}) for k,v in keys.items()},'result':{'item':'automatons:'+name,**({'count':count} if count!=1 else {})}})
 write(RES/'data/automatons/tags/items/axes.json',{'replace':False,'values':[f'minecraft:{s}_axe' for s in ['wooden','stone','iron','golden','diamond','netherite']]})
 write(RES/'data/automatons/tags/blocks/tree_logs.json',{'replace':False,'values':[f'minecraft:{s}_log' for s in ['oak','spruce','birch','jungle','acacia','dark_oak','cherry','mangrove']]})
 write(RES/'data/automatons/tags/blocks/storage_chests.json',{'replace':False,'values':['minecraft:chest','minecraft:trapped_chest']})
@@ -158,8 +158,8 @@ def shapeless(name,ingredients):
     assert 1<=len(ingredients)<=9,(name,len(ingredients))
     write(RES/f'data/automatons/recipes/{name}.json',{'type':'minecraft:crafting_shapeless','ingredients':[{'tag':v[1:]} if v.startswith('#') else {'item':v} for v in ingredients],'result':{'item':MOD+name}})
 shaped('automaton_head',['LPL','NRN','LIL'],{'L':'#automatons:overworld_logs','P':'#automatons:overworld_planks','N':MC+'iron_nugget','R':MC+'redstone','I':MC+'iron_ingot'})
-shaped('automaton_arm',['L','I'],{'L':'#automatons:overworld_logs','I':MC+'iron_ingot'})
-shaped('automaton_leg',['L','P','I'],{'L':'#automatons:overworld_logs','P':'#automatons:overworld_planks','I':MC+'iron_ingot'})
+shaped('automaton_arm',['L L','I I'],{'L':'#automatons:overworld_logs','I':MC+'iron_ingot'},2)
+shaped('automaton_leg',['L L','P P','I I'],{'L':'#automatons:overworld_logs','P':'#automatons:overworld_planks','I':MC+'iron_ingot'},2)
 # Retire only the known old four-slot recipe generated above.
 (RES/'data/automatons/recipes/lumberton.json').unlink(missing_ok=True)
 write(RES/'data/automatons/recipes/automaton.json',{'type':'automatons:creation','components':[{'item':MOD+n} for n in ['automaton_head','automaton_arm','automaton_core','automaton_arm','automaton_leg','automaton_leg']]})

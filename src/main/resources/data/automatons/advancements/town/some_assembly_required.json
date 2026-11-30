@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "automatons:automaton"
+    },
+    "title": {
+      "translate": "advancements.automatons.some_assembly_required.title"
+    },
+    "description": {
+      "translate": "advancements.automatons.some_assembly_required.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "automatons:town/a_little_spark",
+  "criteria": {
+    "completed": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "assembly"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "completed"
+    ]
+  ]
+}

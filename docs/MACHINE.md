@@ -30,7 +30,7 @@ Right-click the body for Controls, Program, and Storage tabs. Right-click the em
 
 Put a full or partial **Luminall Bottle**, bucket or filled Tank into the refueling slot. The fixed conversion is **250 mB = 125 Lumina**. Only fluid that fits is transferred; excess stays in its container. Empty bottles return glass. Tank contents transfer on assembly. Stopped engines consume no fuel. Starting the engine alone never resumes a saved job.
 
-The initial balance in `MachineRules` is: 10,000 Lumina capacity; 30-tick startup; 12-tick shutdown, movement and turning; four ticks per cutting transaction; one third of a Lumina per block moved, quarter-turn, or block broken. These are simulation ticks, so movement takes 0.6 seconds at 20 TPS. Breaking costs are applied to each harvested block, including recognized trees.
+The initial balance in `MachineRules` is: 10,000 Lumina capacity; 30-tick startup; 12-tick shutdown, movement and turning; four ticks per cutting transaction; a 20-tick settling pause after each Bore cut batch; one third of a Lumina per block moved, quarter-turn, or block broken. These are simulation ticks, so movement takes 0.6 seconds at 20 TPS. Breaking costs are applied to each harvested block, including recognized trees.
 
 All modes stay within a **48-block horizontal radius** of the linked home Pedestal, checking the whole vehicle and attachment. Controls lists eligible Pedestals by position and available operators by name. No terrain is force-loaded. Obstructions, protection, cargo capacity, fluids and unloaded terrain produce specific status messages.
 
@@ -41,7 +41,7 @@ The Machine crosses supported full-width one-block steps and descents. It does n
 Install one attachment through Controls while deliberately parked or paused. Attachments cannot be toggled or swapped during active work, including the brief stop between grid steps.
 
 - **Blade:** a broad three-wide, two-high soft-material cutter. It clears vegetation and shovel/axe materials, recognizes whole natural trees, and refuses pickaxe blocks. Eligible natural harvests credit the existing Lumina rewards once, directly to the engine. Placed vegetation follows the existing eligibility rules.
-- **Bore:** nine diamond-tipped drills in a 3×3 bank. It cuts pickaxe materials at Diamond Pickaxe capability, leaves the floor, and earns no Lumina from mining. It does not clear dirt or other soft blocks.
+- **Bore:** nine diamond-tipped drills in a 3×3 bank. It cuts any breakable material, including logs, plants, dirt, grass, sand, gravel and stone, while leaving the floor. Bedrock and other unbreakable blocks stop it. Drops use the appropriate diamond-tier tool rules; boring earns no Lumina. Container contents spill normally, while the container block or packed Shulker Box goes into cargo. After each cut batch, it waits at least one second for gravity blocks to settle, then clears the same face again if needed before moving. Falling blocks overhead extend the wait. Pause and reload preserve this stage. Protection, fluid, fuel, cargo and safe-ground checks still apply.
 
 Storage has **108 real slots**, displayed as two scrollable pages of six rows. Stack merging and item stack limits determine capacity. A cut is refused if all its output cannot fit. Runnertons on the same network can collect real cargo through their existing delivery requests; their normal exclusions for tools, torches, and saplings still apply.
 

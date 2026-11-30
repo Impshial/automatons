@@ -27,15 +27,32 @@ public final class BuildingTemplate {
   public final JsonObject metadata;
   public final List<BlockPos> stands;
   public final boolean explicitAir;
-  private final Map<Direction, Map<BlockPos, BlockPos>> collectorRotations = new EnumMap<>(Direction.class);
 
-  private BuildingTemplate(List<Cell> cells, BlockPos anchor, BlockPos size, List<Frame> frames, JsonObject metadata) {
+  public enum Terrain {
+    GRASS,
+    PATH,
+    SUPPORT
+  }
+
+  public final Map<BlockPos, Terrain> terrain = new LinkedHashMap<>();
+  private final Map<Direction, Map<BlockPos, BlockPos>> collectorRotations =
+      new EnumMap<>(Direction.class);
+
+  private BuildingTemplate(
+      List<Cell> cells, BlockPos anchor, BlockPos size, List<Frame> frames, JsonObject metadata) {
     this.cells = List.copyOf(cells);
     this.anchor = anchor;
     this.size = size;
     this.frames = List.copyOf(frames);
     this.metadata = metadata;
-    explicitAir = metadata.get("version").getAsInt() >= 4;
+    explicitAir = metadata.has("version") && metadata.get("version").getAsInt() >= 4;
+    if (worksite().has("terrain_operations"))
+      for (JsonElement value : worksite().getAsJsonArray("terrain_operations")) {
+        JsonObject op = value.getAsJsonObject();
+        terrain.put(
+            logicalLocal(point(op.get("pos"))),
+            Terrain.valueOf(op.get("role").getAsString().toUpperCase(Locale.ROOT)));
+      }
     stands = new ArrayList<>();
     if (metadata.has("armor_stands"))
       metadata.getAsJsonArray("armor_stands").forEach(p -> stands.add(point(p)));
@@ -52,7 +69,7 @@ public final class BuildingTemplate {
     this.materials = Collections.unmodifiableMap(counted);
   }
 
-  public static BuildingTemplate load(ServerLevel level, String name) {
+  public static BuildingTemplate load(net.minecraft.world.level.Level level, String name) {
     try (InputStream in =
         BuildingTemplate.class.getResourceAsStream(
             "/data/automatons/buildings/" + name + ".json")) {
@@ -85,13 +102,17 @@ public final class BuildingTemplate {
               new Frame(
                   new BlockPos(
                       tile.get(0).getAsInt(), tile.get(1).getAsInt(), tile.get(2).getAsInt()),
-                  item, f.has("facing") ? Direction.from3DDataValue(f.get("facing").getAsInt()) : Direction.NORTH));
+                  item,
+                  f.has("facing")
+                      ? Direction.from3DDataValue(f.get("facing").getAsInt())
+                      : Direction.NORTH));
         }
       return new BuildingTemplate(
           cells,
           new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()),
           new BlockPos(size.get(0).getAsInt(), size.get(1).getAsInt(), size.get(2).getAsInt()),
-          frames, data);
+          frames,
+          data);
     } catch (Exception e) {
       throw new IllegalStateException("Invalid building blueprint " + name, e);
     }
@@ -107,8 +128,10 @@ public final class BuildingTemplate {
   }
 
   public BlockPos world(BlockPos origin, Direction front, BlockPos local) {
-    BlockPos offset = collectorRotations.computeIfAbsent(front, this::collectorOffsets)
-        .getOrDefault(local, local.subtract(anchor).rotate(rotationFor(front)));
+    BlockPos offset =
+        collectorRotations
+            .computeIfAbsent(front, this::collectorOffsets)
+            .getOrDefault(local, local.subtract(anchor).rotate(rotationFor(front)));
     return origin.offset(offset);
   }
 
@@ -122,17 +145,25 @@ public final class BuildingTemplate {
   }
 
   public BlockPos logicalLocal(BlockPos logical) {
-    return logical.subtract(metadata.has("logical_min") ? point(metadata.get("logical_min")) : BlockPos.ZERO);
+    return logical.subtract(
+        metadata.has("logical_min") ? point(metadata.get("logical_min")) : BlockPos.ZERO);
   }
 
   public BlockPos logicalWorld(BlockPos origin, Direction front, BlockPos logical) {
     return origin.offset(logicalLocal(logical).subtract(anchor).rotate(rotationFor(front)));
   }
 
-  public JsonObject worksite() { return metadata.has("worksite") ? metadata.getAsJsonObject("worksite") : new JsonObject(); }
+  public int placementLift() {
+    return metadata.has("placement_anchor_lift") ? metadata.get("placement_anchor_lift").getAsInt() : 0;
+  }
+
+  public JsonObject worksite() {
+    return metadata.has("worksite") ? metadata.getAsJsonObject("worksite") : new JsonObject();
+  }
 
   public BlockPos feature(BlockPos origin, Direction front, String name, BlockPos fallback) {
-    JsonObject features = metadata.has("features") ? metadata.getAsJsonObject("features") : new JsonObject();
+    JsonObject features =
+        metadata.has("features") ? metadata.getAsJsonObject("features") : new JsonObject();
     return features.has(name) ? logicalWorld(origin, front, point(features.get(name))) : fallback;
   }
 
@@ -144,14 +175,31 @@ public final class BuildingTemplate {
       JsonArray bounds = bed.getAsJsonArray("bounds_xz");
       BlockPos original = logicalLocal(point(bed.get("collector")));
       int y = point(bed.get("collector")).getY();
-      BlockPos a = logicalWorld(BlockPos.ZERO, front, new BlockPos(bounds.get(0).getAsJsonArray().get(0).getAsInt(), y, bounds.get(0).getAsJsonArray().get(1).getAsInt()));
-      BlockPos b = logicalWorld(BlockPos.ZERO, front, new BlockPos(bounds.get(1).getAsJsonArray().get(0).getAsInt(), y, bounds.get(1).getAsJsonArray().get(1).getAsInt()));
-      BlockPos desired = new BlockPos(Math.min(a.getX(), b.getX()) + 1, a.getY(), Math.min(a.getZ(), b.getZ()) + 1);
-      Rotation inverse = switch (rotationFor(front)) {
-        case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
-        case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
-        default -> rotationFor(front);
-      };
+      BlockPos a =
+          logicalWorld(
+              BlockPos.ZERO,
+              front,
+              new BlockPos(
+                  bounds.get(0).getAsJsonArray().get(0).getAsInt(),
+                  y,
+                  bounds.get(0).getAsJsonArray().get(1).getAsInt()));
+      BlockPos b =
+          logicalWorld(
+              BlockPos.ZERO,
+              front,
+              new BlockPos(
+                  bounds.get(1).getAsJsonArray().get(0).getAsInt(),
+                  y,
+                  bounds.get(1).getAsJsonArray().get(1).getAsInt()));
+      BlockPos desired =
+          new BlockPos(
+              Math.min(a.getX(), b.getX()) + 1, a.getY(), Math.min(a.getZ(), b.getZ()) + 1);
+      Rotation inverse =
+          switch (rotationFor(front)) {
+            case CLOCKWISE_90 -> Rotation.COUNTERCLOCKWISE_90;
+            case COUNTERCLOCKWISE_90 -> Rotation.CLOCKWISE_90;
+            default -> rotationFor(front);
+          };
       BlockPos displaced = desired.rotate(inverse).offset(anchor);
       swaps.put(original, desired);
       swaps.put(displaced, original.subtract(anchor).rotate(rotationFor(front)));
@@ -160,8 +208,10 @@ public final class BuildingTemplate {
   }
 
   public static ItemStack cost(BlockState state) {
-    if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND)) return new ItemStack(Items.DIRT);
-    if (state.is(Blocks.WATER)) return new ItemStack(Items.WATER_BUCKET);
+    if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH))
+      return new ItemStack(Items.DIRT);
+    if (state.is(Blocks.WATER))
+      return state.getFluidState().isSource() ? new ItemStack(Items.WATER_BUCKET) : ItemStack.EMPTY;
     if (state.isAir()
         || state.is(Automatons.TOTEM.get())
         || state.getBlock() instanceof DoorBlock
@@ -180,6 +230,7 @@ public final class BuildingTemplate {
         .sorted(
             Comparator.comparingInt(
                     (Cell c) -> {
+                      if (c.state.is(Blocks.WATER)) return 200;
                       if (c.state.getBlock() instanceof DoorBlock) return 100 + c.local.getY();
                       if (c.state.getBlock() instanceof LanternBlock
                           || c.state.getBlock() instanceof TorchBlock) return 90;

@@ -15,7 +15,7 @@ public final class BuildConflicts {
     WorldData data = WorldData.get(level);
     List<Conflict> result = new ArrayList<>();
     AABB proposed = plan.bounds(level);
-    AABB entrance = new AABB(plan.entrance(level).relative(plan.front)).expandTowards(0, 1, 0);
+    List<AABB> entrances = entranceBounds(level, plan);
     for (long key : data.protection.keySet()) {
       ChunkPos chunk = new ChunkPos(key);
       AABB box =
@@ -26,20 +26,21 @@ public final class BuildConflicts {
               chunk.getMaxBlockX() + 1,
               level.getMaxBuildHeight(),
               chunk.getMaxBlockZ() + 1);
-      if (box.intersects(proposed) || box.intersects(entrance))
+      if (box.intersects(proposed) || entrances.stream().anyMatch(box::intersects))
         result.add(new Conflict("Protected chunk " + chunk.x + ", " + chunk.z, box));
     }
     for (BuildingProject other : data.buildings.values()) {
       if (other == plan) continue;
       AABB box = other.bounds(level);
-      AABB door = new AABB(other.entrance(level).relative(other.front)).expandTowards(0, 1, 0);
+      List<AABB> doors = entranceBounds(level, other);
       if (footprintsOverlap(box, proposed)
-          || footprintsOverlap(box, entrance)
-          || footprintsOverlap(door, proposed)) {
+          || entrances.stream().anyMatch(e -> footprintsOverlap(box, e))
+          || doors.stream().anyMatch(d -> footprintsOverlap(d, proposed)
+              || entrances.stream().anyMatch(e -> footprintsOverlap(d, e)))) {
         result.add(
             new Conflict(
                 "Reserved " + other.purpose.label + " at " + other.anchor.toShortString(), box));
-        result.add(new Conflict("Reserved worksite entrance", door));
+        for (AABB door : doors) result.add(new Conflict("Reserved worksite entrance", door));
       }
     }
     for (FarmPlan farm : data.farms.values()) {
@@ -51,7 +52,7 @@ public final class BuildConflicts {
               .anyMatch(
                   p ->
                       new AABB(p).expandTowards(0, 1, 0).intersects(proposed)
-                          || new AABB(p).expandTowards(0, 1, 0).intersects(entrance));
+                          || entrances.stream().anyMatch(new AABB(p).expandTowards(0, 1, 0)::intersects));
       if (overlaps)
         for (long cell : cells)
           result.add(
@@ -87,10 +88,15 @@ public final class BuildConflicts {
       }
       for (long cell : cells) regions.add(new AABB(BlockPos.of(cell)));
       for (AABB box : regions)
-        if (box.intersects(proposed) || box.intersects(entrance))
+        if (box.intersects(proposed) || entrances.stream().anyMatch(box::intersects))
           result.add(new Conflict("Reserved mine at " + mine.entrance.toShortString(), box));
     }
     return result;
+  }
+
+  private static List<AABB> entranceBounds(ServerLevel level, BuildingProject project) {
+    return BuildingEntrances.of(project, level).stream()
+        .map(e -> new AABB(e.outside()).expandTowards(0, 1, 0)).toList();
   }
 
   private static boolean footprintsOverlap(AABB a, AABB b) {

@@ -8,8 +8,52 @@ navigation:
 
 # Guardington
 
-Requires six armored body parts assembled at a pedestal. Armored recipes replace each log in the ordinary counterpart with an iron ingot; the torso retains two Lumina Cores. An ordinary worker cannot change into an armored guard.
+Guardingtons protect your workers. Assemble one at the home Pedestal using a complete set of [armored body parts](../items/components.md).
 
-Guards have 60 HP, 12 base armor and a 1.4-wide, 2.5-high body. Supply swords or bows, arrows, recharge bottles and optional armor. Fists deal two damage per second when no weapon is available. Use the guard's controls for a single protected site or network circuit patrol. Guards have a separate roster and do not use the six production slots.
+<a name="generated-automaton-model-start" />
 
-They defend against Zombies, Skeletons, Spiders and Cave Spiders. They do not pursue Creepers. Patrols stay on accessible ground and avoid underground mines, quarry pits and the mage's raised workshop. Recall changes them to a ten-block home perimeter; releasing recall restores the previous patrol mode.
+<GameScene zoom="2.7" interactive={true}>
+  <Entity id="automatons:guardington" rotationY="180" data="{Job:13,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{guardington:{cloth:'cream',markings:'cream',trim:'cream'}}}" />
+  <IsometricCamera yaw="135" pitch="15" />
+</GameScene>
+
+<a name="generated-automaton-model-end" />
+
+They have **30 hearts**, **six armor shields** and a body **2.5 blocks tall and 1.4 blocks wide**. Allow room for them to patrol; they cannot use ordinary doorways like smaller workers.
+
+## Equipment
+
+Supply a **sword**, a **bow and arrows**, or both, along with full Luminall Bottles. Their armored body supplies their base protection. If they run out of weapons during a fight, they use their fists.
+
+## Patrols
+
+Use the Guardington's controls to protect one Totem or patrol a circuit between sites. Guards have their own roster and do not use a Totem's six worker places.
+
+They fight hostile mobs, including **Creepers** and supported modded hostiles. They also defend against mobs targeting players or Automatons and mobs that recently hurt a player. A guard normally fights back when attacked. Emergency recovery temporarily overrides fighting.
+
+When a Guardington is attacked, it calls every available, loaded guard in the same owner's Network to help. Guards already fighting keep their opponent; guards in emergency recovery, without charge, packed, or paused do not join. Responders pursue the attacker using the usual safe outdoor routes and quarry restrictions. Calls survive reloads while the attacker remains available, expire after a minute without renewal, and end when the attacker dies or unloads.
+
+Their eyes turn **red during combat** and return to normal afterward. Black eyes mean they have run out of charge.
+
+**Guardingtons stay outdoors at all times**, including at dusk. Patrols avoid indoor spaces, underground mines, quarry pits and the Wizard's raised workshop.
+
+When you **Call All Home**, guards patrol outside around the Pedestal and defend the area within **ten blocks**. **Resume Work** returns them to their previous patrol. Multiple guards spread out along their route.
+
+If a route is blocked, a guard tries another way and may clear natural obstacles outside protected land and buildings. Leave wide openings along patrol routes so they have room to pass.
+## Emergency Lumina burst
+
+Armor becomes more purple as health falls and returns toward its normal color as the guard heals. After surviving a hit that crosses down to **three hearts or less**, an armed emergency ability releases a sphere of light up to **16 blocks** away (32 blocks across).
+
+The guard spends operating charge above a **5% reserve**: with a 200-point capacity, it retains ten Lumina. Every Lumina actually spent gives **0.3 health points of base damage** before normal damage reduction. Spending 190 Lumina gives 57 health points (28.5 hearts); spending 40 gives 12 health points (six hearts). Hostile targets inside the sphere are hit once and pushed outward. Players, friendly workers and friendly animals are excluded; blocks and dropped items are unaffected.
+
+A spherical cloud of 384 glowing white-purple motes and twelve runes reaches full size in six ticks, starts fading after eight ticks (0.4 seconds), and disappears at 24 ticks (1.2 seconds). A luminous white ring expands three chunks (48 blocks) outward in 0.9 seconds and fades away by 1.3 seconds. This ring is visual; damage still reaches 16 blocks. Twelve glowing runes drift outward and fade by 36 ticks; short-lived purple sparks follow the expanding wave. The nearby scene flash lasts two seconds and respects Minecraft's lightning-flash setting. A deep magical rush with low irregular crackle plays once at volume 4 with normal distance attenuation; the Hostile Creatures and Master volume controls apply. Particle settings are respected, with a shared cap of 24 new sparks per tick and eight simultaneous bursts.
+
+The guard immediately retreats to outdoor safety and seeks bottles and Wizard healing. Retreat overrides retaliation, pursuit, patrol and recall, including while enemies remain nearby. If it has no charge above the reserve it retreats without a burst. A fatal hit remains fatal.
+
+Recovery survives reloads. Both health and operating charge must reach **50%** before the ability rearms. Rearming does not fire another burst: another downward crossing caused by damage is required.
+
+## Outfit colors
+
+Cloth panels, shoulder markings and helmet trim vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
+
+During normal combat, Guards keep their target and take a direct safe route toward it. Aiming or striking cancels leftover movement from patrols or supply trips. Emergency burst and recovery still take priority; Guards continue to stay out of quarry pits and ordinary buildings.

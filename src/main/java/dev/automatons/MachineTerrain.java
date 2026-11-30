@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -146,23 +147,28 @@ public final class MachineTerrain {
   }
 
   public static boolean compatible(Machine m, BlockPos p, BlockState state) {
+    if (state.getDestroySpeed(m.level(), p) < 0) return false;
     boolean pickaxe = state.is(BlockTags.MINEABLE_WITH_PICKAXE);
     if (m.attachment() == 1)
       return !pickaxe
           && (!state.requiresCorrectToolForDrops()
               || new ItemStack(Items.DIAMOND_AXE).isCorrectToolForDrops(state)
               || new ItemStack(Items.DIAMOND_SHOVEL).isCorrectToolForDrops(state));
-    return m.attachment() == 2
-        && pickaxe
-        && (!state.requiresCorrectToolForDrops()
-            || new ItemStack(Items.DIAMOND_PICKAXE).isCorrectToolForDrops(state));
+    // Harvest tier controls drops, not whether the bore can break a material.
+    return m.attachment() == 2;
   }
 
   public static Plan plan(Machine m, Direction travel) {
+    return plan(m, travel, null);
+  }
+
+  static Plan plan(Machine m, Direction travel, BlockPos cuttingDestination) {
     BlockPos base = m.grid.relative(travel);
     Plan failure = new Plan(base, List.of(), "Unsupported terrain");
     for (int dy : new int[] {0, 1, -1}) {
       BlockPos dest = base.above(dy);
+      // Keep cutting a refilled face instead of stepping onto the fallen material.
+      if (cuttingDestination != null && !dest.equals(cuttingDestination)) continue;
       if (!supported(m, dest, travel)) continue;
       var occupied = cells(m, dest, m.heading, m.attachment());
       String boundary = boundary(m, occupied);
@@ -198,9 +204,11 @@ public final class MachineTerrain {
             break;
           } else continue;
         }
-        if (state.hasBlockEntity()
-            || state.getDestroySpeed(m.level(), p) < 0
-            || !compatible(m, p, state)) {
+        if (state.getDestroySpeed(m.level(), p) < 0) {
+          error = "Unbreakable block: " + state.getBlock().getName().getString();
+          break;
+        }
+        if ((state.hasBlockEntity() && m.attachment() != 2) || !compatible(m, p, state)) {
           error = "Attachment blocked: " + state.getBlock().getName().getString();
           break;
         }
@@ -211,11 +219,45 @@ public final class MachineTerrain {
         cuts.add(p);
       }
       if (error.isEmpty()) return new Plan(dest, cuts, "");
-      failure = new Plan(dest, List.of(), error);
+      // Keep the obstruction on the current level as the useful diagnosis if step/descend
+      // alternatives also fail (rather than reporting the intact floor beneath the vehicle).
+      if (failure.error().equals("Unsupported terrain")) failure = new Plan(dest, List.of(), error);
       // Never climb a two-high obstruction or use step logic to tunnel with the wrong tool.
       if (!cuts.isEmpty() || dy != 0) break;
     }
     return failure;
+  }
+
+  static boolean fallingInPath(Machine m, BlockPos destination) {
+    // Entity lookup reads only loaded chunks. Check the columns above the destination as well:
+    // a high falling sand stack may not have entered the three-high cutting face yet.
+    var cells = cells(m, destination, m.heading, m.attachment());
+    int minX = destination.getX(), maxX = minX, minZ = destination.getZ(), maxZ = minZ;
+    for (BlockPos p : cells) {
+      minX = Math.min(minX, p.getX());
+      maxX = Math.max(maxX, p.getX());
+      minZ = Math.min(minZ, p.getZ());
+      maxZ = Math.max(maxZ, p.getZ());
+    }
+    return !m.level()
+        .getEntitiesOfClass(
+            FallingBlockEntity.class,
+            new AABB(
+                minX, destination.getY(), minZ, maxX + 1, m.level().getMaxBuildHeight(), maxZ + 1),
+            e -> !e.isRemoved())
+        .isEmpty();
+  }
+
+  private static ItemStack harvestTool(Machine m, BlockState state) {
+    if (m.attachment() != 2) return new ItemStack(Items.DIAMOND_AXE);
+    return new ItemStack(
+        state.is(BlockTags.MINEABLE_WITH_AXE)
+            ? Items.DIAMOND_AXE
+            : state.is(BlockTags.MINEABLE_WITH_SHOVEL)
+                ? Items.DIAMOND_SHOVEL
+                : state.is(BlockTags.MINEABLE_WITH_HOE)
+                    ? Items.DIAMOND_HOE
+                    : Items.DIAMOND_PICKAXE);
   }
 
   public static boolean cut(Machine m, List<BlockPos> positions) {
@@ -239,7 +281,6 @@ public final class MachineTerrain {
         }
         expanded.addAll(whole);
       }
-    ItemStack tool = new ItemStack(m.attachment() == 2 ? Items.DIAMOND_PICKAXE : Items.DIAMOND_AXE);
     ItemStackHandler trial = new ItemStackHandler(MachineRules.CARGO_SLOTS);
     trial.deserializeNBT(m.cargo.serializeNBT());
     record Cut(BlockPos pos, BlockState state, List<ItemStack> drops, String category) {}
@@ -247,13 +288,17 @@ public final class MachineTerrain {
     for (BlockPos p : expanded) {
       BlockState s = level.getBlockState(p);
       if (!compatible(m, p, s)
-          || s.hasBlockEntity()
+          || (s.hasBlockEntity() && m.attachment() != 2)
           || s.getDestroySpeed(level, p) < 0
           || !Permissions.allowed(level, p, m.owner, Permissions.Action.PROCESS)) {
         m.status = "Work area changed";
         return false;
       }
-      List<ItemStack> drops = Block.getDrops(s, level, p, null, m, tool);
+      ItemStack tool = harvestTool(m, s);
+      List<ItemStack> drops =
+          m.attachment() != 2 || !s.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(s)
+              ? Block.getDrops(s, level, p, level.getBlockEntity(p), m, tool)
+              : List.of();
       for (ItemStack stack : drops)
         if (!Inventories.insert(trial, stack.copy(), false).isEmpty()) {
           m.status = "Cargo full";
@@ -270,8 +315,12 @@ public final class MachineTerrain {
     }
     for (Cut c : transaction) {
       if (!level.getBlockState(c.pos).equals(c.state)) continue;
-      if (!level.setBlock(c.pos, Blocks.AIR.defaultBlockState(), 3)) continue;
-      for (ItemStack drop : c.drops) Inventories.insert(m.cargo, drop, false);
+      // Normal removal callbacks spill container contents; do not separately extract them.
+      if (!level.setBlock(c.pos, c.state.getFluidState().createLegacyBlock(), 3)) continue;
+      for (ItemStack drop : c.drops) {
+        ItemStack rest = Inventories.insert(m.cargo, drop, false);
+        if (!rest.isEmpty()) Block.popResource(level, c.pos, rest);
+      }
       m.fuel -= MachineRules.BREAK_COST;
       for (var reward :
           LuminaHarvest.drops(

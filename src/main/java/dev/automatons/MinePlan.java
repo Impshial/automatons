@@ -175,6 +175,8 @@ public final class MinePlan {
   }
 
   public UUID id = UUID.randomUUID();
+  public UUID sourceTotem;
+  public BlockPos sourceAnchor;
   public BlockPos entrance;
   public Direction forward = Direction.NORTH;
   public int shaftDepth = 20;
@@ -595,6 +597,8 @@ public final class MinePlan {
     if (strip != null) n.put("Strip", strip.save());
     if (quarry != null) n.put("Quarry", quarry.save());
     n.putUUID("Id", id);
+    if (sourceTotem != null) n.putUUID("SourceTotem", sourceTotem);
+    if (sourceAnchor != null) n.putLong("SourceAnchor", sourceAnchor.asLong());
     if (leadMiner != null) n.putUUID("LeadMiner", leadMiner);
     ListTag fronts = new ListTag();
     tunnels.forEach(t -> fronts.add(t.save()));
@@ -640,8 +644,9 @@ public final class MinePlan {
     n.putLongArray("TorchSupports", torchSupports.stream().mapToLong(Long::longValue).toArray());
     if (relocatingTorch != null) {
       n.putLong("RelocatingTorch", relocatingTorch.asLong());
-      n.putLong("RelocationFloor", relocationFloor.asLong());
-      n.putLong("ExcavationConflict", excavationConflict.asLong());
+      // Quarry cleanup recovers obsolete floor torches without placing a replacement.
+      if (relocationFloor != null) n.putLong("RelocationFloor", relocationFloor.asLong());
+      if (excavationConflict != null) n.putLong("ExcavationConflict", excavationConflict.asLong());
       n.putBoolean("ReplacementPlaced", replacementPlaced);
     }
     if (pendingLight != null) n.putLong("PendingLight", pendingLight.asLong());
@@ -653,6 +658,8 @@ public final class MinePlan {
     if (n.contains("Strip")) p.strip = StripMine.load(n.getCompound("Strip"));
     if (n.contains("Quarry")) p.quarry = QuarryPlan.load(n.getCompound("Quarry"));
     if (n.hasUUID("Id")) p.id = n.getUUID("Id");
+    if (n.hasUUID("SourceTotem")) p.sourceTotem = n.getUUID("SourceTotem");
+    if (n.contains("SourceAnchor")) p.sourceAnchor = BlockPos.of(n.getLong("SourceAnchor"));
     if (n.hasUUID("LeadMiner")) p.leadMiner = n.getUUID("LeadMiner");
     for (Tag t : n.getList("Tunnels", Tag.TAG_COMPOUND))
       p.tunnels.add(Tunnel.load((CompoundTag) t));
@@ -667,7 +674,7 @@ public final class MinePlan {
     }
     p.shaftDepth =
         p.quarry != null
-            ? Math.max(1, n.getInt("ShaftDepth"))
+            ? Math.max(0, n.getInt("ShaftDepth"))
             : p.strip != null
                 ? p.strip.depth()
                 : n.contains("ShaftDepth")
@@ -714,8 +721,8 @@ public final class MinePlan {
     for (long v : n.getLongArray("TorchSupports")) p.torchSupports.add(v);
     if (n.contains("RelocatingTorch")) {
       p.relocatingTorch = BlockPos.of(n.getLong("RelocatingTorch"));
-      p.relocationFloor = BlockPos.of(n.getLong("RelocationFloor"));
-      p.excavationConflict = BlockPos.of(n.getLong("ExcavationConflict"));
+      if (n.contains("RelocationFloor")) p.relocationFloor = BlockPos.of(n.getLong("RelocationFloor"));
+      if (n.contains("ExcavationConflict")) p.excavationConflict = BlockPos.of(n.getLong("ExcavationConflict"));
       p.replacementPlaced = n.getBoolean("ReplacementPlaced");
     }
     if (n.contains("PendingLight")) p.pendingLight = BlockPos.of(n.getLong("PendingLight"));

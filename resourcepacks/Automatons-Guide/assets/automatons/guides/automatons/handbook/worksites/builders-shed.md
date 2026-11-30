@@ -1,30 +1,92 @@
 ---
+
 navigation:
-  title: "Builder's Shed"
+
+  title: "Builder's Workshop"
+
   parent: "worksites/index.md"
+
   position: 3
+
   icon: "automatons:totem"
+
 categories:
+
   - "worksites"
+
 ---
 
-# Builder's Shed
 
-Configure the matching purpose in **the Totem profession chooser** before assigning your Buildington. A Buildington constructs the surface building from the current blueprint.
+
+# Builder's Workshop
+
+
+
+Choose **Builder's Workshop** at a Totem, equip an Automaton with a **Hammer** and assign them. They build this shed first, then take on other projects on the network.
+
+
+
+<a name="generated-building-preview-start" />
 
 <GameScene zoom="1.3" interactive={true}>
   <ImportStructure src="../assets/structures/builder.nbt" />
+  <Entity id="minecraft:item_frame" rotationY="180" x="4.5" y="3.5" z="0.96875" data='{Fixed:1b,Invulnerable:1b,TileX:4,TileY:3,TileZ:0,Facing:2b,Item:{id:"automatons:hammer",Count:1b}}' />
   <IsometricCamera yaw="135" pitch="30" />
 </GameScene>
 
-The illustration preserves the blueprint's block states and Totem anchor. Item-frame signs are omitted from this scene; their real item costs remain in Build List.
-The first Buildington builds this shed before accepting other Network projects. Place its initial supply chest within range and outside the footprint and entrance approach.
+Drag the preview to rotate it and inspect the building.
+
+<a name="generated-building-preview-end" />
+
+
+
+For the first Workshop build, put supply chests in the small staging area **1–3 blocks directly in front of its planned doorway**, at doorway height (or one block above/below) and no more than one block to either side. Leave a walking route to the door. After completion, only chests **inside the Workshop** supply the builder; nearby personal chests and the former staging chests are excluded. The builder also uses its own temporary construction chest at each project.
+
+
+
+Runnertons leave all materials on the construction master list in this Workshop. They can take other items only for another Automaton's request. See [Builder's Workshop stock](../professions/runnerton.md#builder-stock).
+
+
 
 <a name="supplies" />
-## Supplies and recovery
 
-Open **Build List** for exact total, remaining, available and missing resources, including stock in valid inventories. Door halves cost one door together; double slabs cost two slabs. Containers start empty.
-The yellow perimeter shows the reserved space. Bring missing supplies or clear a reported hard obstruction, then let the worker retry.
-Use **Pause/Resume** for construction control. **Repair** schedules missing building cells without silently overwriting different blocks.
+## Supplying the worksite
 
-[Read the Buildington guide](../professions/buildington.md).
+
+
+Open **Build List** for the quantities needed at your site. Partial supplies are enough to start. Add missing materials as work continues.
+
+
+
+[Buildington](../professions/buildington.md) Â· [Construction and repairs](index.md)
+
+
+
+<a name="generated-building-materials-start" />
+
+<a name="building-materials" />
+## Building materials
+
+Full cost for the current building, including its furnishings and displayed items. Correctly placed existing blocks reduce the amount needed; **Build List → Missing** shows your site’s remaining shortage.
+
+Bring **one Totem** to place the site and **one extra Chest** for the temporary construction chest, which the Builder collects afterward. These are separate from the permanent materials below.
+
+| Material | Quantity |
+| --- | ---: |
+| <ItemLink id="minecraft:chest" /> | 8 |
+| <ItemLink id="minecraft:cobblestone" /> | 25 |
+| <ItemLink id="minecraft:cobblestone_slab" /> | 2 |
+| <ItemLink id="minecraft:crafting_table" /> | 1 |
+| <ItemLink id="minecraft:glass" /> | 6 |
+| <ItemLink id="automatons:hammer" /> | 1 |
+| <ItemLink id="minecraft:item_frame" /> | 1 |
+| <ItemLink id="minecraft:lantern" /> | 2 |
+| <ItemLink id="minecraft:oak_door" /> | 1 |
+| <ItemLink id="minecraft:oak_log" /> | 34 |
+| <ItemLink id="minecraft:oak_planks" /> | 68 |
+| <ItemLink id="minecraft:oak_slab" /> | 103 |
+| <ItemLink id="minecraft:stonecutter" /> | 1 |
+| <ItemLink id="minecraft:torch" /> | 4 |
+
+<a name="generated-building-materials-end" />
+

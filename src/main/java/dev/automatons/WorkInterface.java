@@ -80,7 +80,13 @@ public final class WorkInterface {
     n.putString("Name", s.getDisplayName().getString());
     n.putString("ChangeIssue", s.professionChangeIssue());
     n.putBoolean("WorksiteReady", s.worksiteReady());
+    if (p != null) {
+      n.putInt("BuildDone", p.completed.size());
+      n.putInt("BuildTotal", p.template(level).cells.size());
+    }
     n.putBoolean("WorkPaused", s.recalled);
+    n.putBoolean("LandscapeFlowers", s.landscapeFlowers);
+    n.putBoolean("LandscapeShrubs", s.landscapeShrubs);
     n.putInt("StorageCount", s.chests.size());
     n.putString(
         "SiteStatus", p == null ? s.setupIssue : p.paused ? "Construction paused" : p.reason);
@@ -94,10 +100,12 @@ public final class WorkInterface {
             w ->
                 w.isAlive()
                     && !w.packing
+                    && w.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(s.getBlockPos())) <= 32 * 32
                     && Objects.equals(w.owner, s.owner)
                     && (s.logisticsHome == null || Objects.equals(w.homeId, s.logisticsHome))
                     && !s.workers.contains(w.getUUID())
-                    && !s.guards.contains(w.getUUID()))
+                    && !s.guards.contains(w.getUUID())
+                    && (w.isGuard() || Assignments.rejection(w, s).isEmpty()))
         .stream()
         .limit(24)
         .forEach(w -> candidates.add(worker(level, w.getUUID())));
@@ -156,11 +164,7 @@ public final class WorkInterface {
       List<String> text =
           new ArrayList<>(
               List.of(
-                  "Fixed strip: 20 passages",
                   "Level " + plan.floors.size() + " at Y " + mine.chamber().getY(),
-                  "Center corridor: 3 wide",
-                  "Passages: 1 wide, 2 high",
-                  "Storage: four double chests",
                   mine.reason));
       int finished = 0, stopped = 0;
       for (int i = 0; i < 20; i++) {
@@ -177,6 +181,27 @@ public final class WorkInterface {
     if (p != null && s.purpose == WorksitePurpose.FISH) {
       n.putBoolean("WaterValid", new SiteLayout(p, level).waterValid());
       n.putInt("DockUsed", s.dockSlots.size());
+      ListTag places = new ListTag();
+      for (int i = 0; i < 6; i++) {
+        UUID id = s.dockSlots.get(i);
+        places.add(StringTag.valueOf(id == null ? "Empty" : worker(level, id).getString("Label")));
+      }
+      n.put("DockPlaces", places);
+    }
+    if (p != null && s.purpose == WorksitePurpose.LUMINA) {
+      int reserve = 0, capacity = 0, amount = 0, tankCapacity = 0;
+      for (Lumberton live : s.loadedWorkers()) if (live.job() == WorkerJob.LUMINARITON) {
+        reserve += live.serviceReserve(); capacity += WorkerEnergy.SERVICE_CAPACITY;
+      }
+      for (var cell : p.template(level).cells) {
+        BlockPos pos = p.template(level).world(p.anchor, p.front, cell.local());
+        if (cell.state().is(Luminall.TANK.get()) && level.hasChunkAt(pos)
+            && level.getBlockEntity(pos) instanceof Reservoir tank) {
+          amount += tank.tank.getFluidAmount(); tankCapacity += tank.tank.getCapacity();
+        }
+      }
+      n.putInt("LuminaReserve", reserve); n.putInt("LuminaCapacity", capacity);
+      n.putInt("TankAmount", amount); n.putInt("TankCapacity", tankCapacity);
     }
     if (p != null && s.purpose == WorksitePurpose.RANCH) {
       int[] adults = new int[4], babies = new int[4];

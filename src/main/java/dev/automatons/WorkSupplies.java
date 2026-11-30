@@ -32,20 +32,27 @@ public final class WorkSupplies {
 
   public static boolean tool(Lumberton w, Station station) {
     w.selectTool();
-    if (Inventories.tool(w.job(), w.activeTool())) return true;
+    if (Inventories.tool(w.job(), w.activeTool())) {
+      w.alerts &= ~Lumberton.TOOLS;
+      return true;
+    }
     for (BlockPos p : station.chests) {
       if (ConstructionSupply.reserved((ServerLevel) w.level(), p)) continue;
       IItemHandler h = Storage.handler((ServerLevel) w.level(), p, station);
       if (h == null) continue;
       for (int slot = 0; slot < h.getSlots(); slot++)
-        if (Inventories.tool(w.job(), h.getStackInSlot(slot))) {
+        if (Inventories.tool(w.job(), h.getStackInSlot(slot))
+            && Storage.accepts(w.tools, h.getStackInSlot(slot))) {
           if (!w.canReach(p)) continue;
-          if (w.travelTo(p, "Collecting tool", "Collecting tool"))
+          if (w.travelTo(p, "Collecting tool", "Collecting tool")) {
             BuildingProject.move(h, slot, w.tools, 1);
+            w.selectTool();
+            if (Inventories.tool(w.job(), w.activeTool())) w.alerts &= ~Lumberton.TOOLS;
+          }
           return true;
         }
     }
-    w.alerts = Lumberton.TOOLS;
+    w.alerts |= Lumberton.TOOLS;
     return false;
   }
 

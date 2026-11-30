@@ -63,7 +63,7 @@ public final class CurrentRunVisualSmoke {
         Guides.getAll().stream().filter(g -> g.getId().equals(HandbookItem.GUIDE_ID)).count() == 1,
         "Duplicate handbook");
     pages = guide.getPages().stream().map(p -> p.getId().getPath()).sorted().toList();
-    check(pages.size() >= 29, "Missing handbook pages: " + pages.size());
+    check(pages.size() == 40, "Missing handbook pages: " + pages.size());
     int[] recipes = {0}, scenes = {0};
     for (String path : pages) {
       GuidePage page = guide.getPage(Automatons.id(path));
@@ -106,7 +106,7 @@ public final class CurrentRunVisualSmoke {
             "Missing item association " + item.getId());
         items++;
       }
-    check(recipes[0] >= 17 && scenes[0] >= 7, "Missing live recipe or scene layouts");
+    check(recipes[0] >= 34 && scenes[0] == 6, "Missing live recipe or scene layouts");
     System.out.println(
         "CURRENT_GUIDE_VALID pages="
             + pages.size()

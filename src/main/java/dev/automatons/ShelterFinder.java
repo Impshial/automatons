@@ -1,0 +1,145 @@
+package dev.automatons;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
+
+/** Bounded, loaded-only doorway search, including ordinary player-built houses. */
+public final class ShelterFinder {
+  public record Place(BlockPos door, BlockPos inside) {}
+
+  private final Lumberton worker;
+  private BlockPos origin;
+  private final List<BlockPos> scan = new ArrayList<>();
+  private int cursor;
+  private static final Map<Lumberton, Place> claimed = new WeakHashMap<>();
+  private final Map<BlockPos, Long> rejected = new HashMap<>();
+
+  public void release() { claimed.remove(worker); }
+
+  public void reject(Place place) {
+    release();
+    rejected.put(place.door(), worker.level().getGameTime() + 200);
+    origin = null;
+  }
+
+
+  public ShelterFinder(Lumberton worker) {
+    this.worker = worker;
+  }
+
+  public boolean valid(Place place) {
+    var level = worker.level();
+    return level.hasChunkAt(place.door)
+        && DoorBlock.isWoodenDoor(level, place.door)
+        && WorkerMovement.standingPoint(worker, place.inside) != null
+        && enclosed(worker, place.inside);
+  }
+
+  public Place find() {
+    ServerLevel level = (ServerLevel) worker.level();
+    // Ground navigation cannot evaluate routes during the initial falling/spawn tick.
+    // Keep the search cursor at the nearest doors until routes can actually be tested,
+    // rather than skipping them and committing to a much more distant building.
+    if (!worker.onGround() && !worker.isInWater() && !worker.isPassenger()) return null;
+    if (origin == null || origin.distSqr(worker.blockPosition()) > 64) {
+      origin = worker.blockPosition();
+      cursor = 0;
+      scan.clear();
+      // Prefer known nearby doors; the worksite need not belong to this worker's profession.
+      for (BuildingProject project : WorldData.get(level).buildings.values())
+        if (project.ready && project.anchor.distSqr(origin) <= 160 * 160)
+          for (var cell : project.template(level).cells)
+            if (cell.state().getBlock() instanceof DoorBlock
+                && cell.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER)
+              scan.add(project.template(level).world(project.anchor, project.front, cell.local()));
+      if (worker.home != null && level.hasChunkAt(worker.home))
+        for (BlockPos p : BlockPos.betweenClosed(worker.home.offset(-8, -2, -8), worker.home.offset(8, 3, 8)))
+          if (level.hasChunkAt(p) && DoorBlock.isWoodenDoor(level, p)) scan.add(p.immutable());
+      scan.sort(Comparator.comparingDouble(origin::distSqr));
+      // Near doors first. Scan at most 256 cells per call, sharing the global work budget.
+      for (int radius = 0; radius <= 16; radius++)
+        for (int x = -radius; x <= radius; x++)
+          for (int z = -radius; z <= radius; z++) {
+            if (Math.max(Math.abs(x), Math.abs(z)) != radius) continue;
+            for (int y = -4; y <= 4; y++) scan.add(origin.offset(x, y, z));
+          }
+      scan.sort(Comparator.comparingDouble(origin::distSqr));
+    }
+    int checked = 0;
+    while (cursor < scan.size() && checked++ < 256) {
+      if (!WorldEvents.budget(1)) return null;
+      BlockPos door = scan.get(cursor++);
+      if (!level.hasChunkAt(door) || !DoorBlock.isWoodenDoor(level, door)
+          || rejected.getOrDefault(door, 0L) > level.getGameTime()) continue;
+      var state = level.getBlockState(door);
+      if (state.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) continue;
+      Direction facing = state.getValue(DoorBlock.FACING);
+      List<BlockPos> insidePoints = new ArrayList<>();
+      for (Direction side : List.of(facing, facing.getOpposite()))
+        for (int distance = 2; distance <= 4; distance++)
+          for (int offset : new int[] {0, -1, 1, -2, 2})
+            insidePoints.add(door.relative(side, distance).relative(side.getClockWise(), offset));
+      insidePoints.sort(Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p))));
+      for (BlockPos inside : insidePoints) {
+        Vec3 point = WorkerMovement.standingPoint(worker, inside);
+        if (point == null || !enclosed(worker, inside)) continue;
+        if (claimed.entrySet().stream().anyMatch(e -> e.getKey() != worker
+            && e.getKey().isAlive() && e.getKey().level() == level && e.getKey().threats.escaping
+            && e.getValue().inside().distSqr(inside) < 2)) continue;
+        if (!level.getEntitiesOfClass(Lumberton.class,
+                worker.getDimensions(worker.getPose()).makeBoundingBox(point).inflate(.1),
+                other -> other != worker && other.isAlive()).isEmpty()) continue;
+        if (!WorldEvents.pathBudget()) { cursor--; return null; }
+        var path = worker.getNavigation().createPath(inside, 0);
+        if (path != null && (path.canReach()
+            || worker.position().distanceToSqr(point) > 16 * 16
+                && WorkerMovement.advances(worker, path, inside))) {
+          Place place = new Place(door, inside);
+          claimed.put(worker, place);
+          return place;
+        }
+      }
+    }
+    if (cursor >= scan.size()) {
+      cursor = 0;
+    }
+    return null;
+  }
+
+  static boolean enclosed(Lumberton worker, BlockPos inside) {
+    var level = worker.level();
+    boolean roof = false;
+    int height = (int) Math.ceil(worker.getDimensions(worker.getPose()).height);
+    for (int y = height; y <= 6; y++) {
+      BlockPos at = inside.above(y);
+      if (!level.hasChunkAt(at)) return false;
+      var roofState = level.getBlockState(at);
+      // Top slabs also provide a roof; their underside is inside the block, so the
+      // full-block DOWN-face support test incorrectly classifies them as open sky.
+      if (!roofState.is(net.minecraft.tags.BlockTags.LEAVES)
+          && roofState.getCollisionShape(level, at).toAabbs().stream().anyMatch(box ->
+              box.minX <= 0 && box.maxX >= 1 && box.minZ <= 0 && box.maxZ >= 1)) {
+        roof = true;
+        break;
+      }
+    }
+    if (!roof) return false;
+    int walls = 0;
+    for (Direction direction : Direction.Plane.HORIZONTAL)
+      for (int distance = 1; distance <= 8; distance++) {
+        BlockPos at = inside.above().relative(direction, distance);
+        if (!level.hasChunkAt(at)) break;
+        if (!level.getBlockState(at).is(net.minecraft.tags.BlockTags.LEAVES)
+            && !level.getBlockState(at).getCollisionShape(level, at).isEmpty()) {
+          walls++;
+          break;
+        }
+      }
+    return walls >= 3;
+  }
+}

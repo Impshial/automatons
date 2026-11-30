@@ -60,6 +60,8 @@ public final class Machine extends Entity implements MenuProvider {
   private final LazyOptional<IItemHandler> inventory = LazyOptional.of(() -> cargo);
   private BlockPos motionTarget;
   private Direction turnTarget;
+  private BlockPos boreDestination;
+  private int boreSettleTicks;
   private int manualInput, inputAge;
   private boolean recovered, loading;
   private double lerpX, lerpY, lerpZ;
@@ -93,7 +95,8 @@ public final class Machine extends Entity implements MenuProvider {
   }
 
   public boolean locked() {
-    return job.active || motionTicks > 0 || workTicks > 0;
+    return job.active || motionTicks > 0 || workTicks > 0
+        || engine == Engine.RUNNING && boreSettleTicks > 0;
   }
 
   public boolean stopped() {
@@ -272,6 +275,7 @@ public final class Machine extends Entity implements MenuProvider {
       status = "Engine running";
     } else if (engine == Engine.STOPPING && --engineTicks <= 0) engine = Engine.OFF;
     if (engine == Engine.RUNNING) {
+      if (boreSettleTicks > 0) boreSettleTicks--;
       // A move/turn is paid before interpolation starts. Finish that paid step,
       // then stop at its committed grid position if it used the last fuel.
       if (motionTicks > 0) animateMotion();
@@ -321,7 +325,10 @@ public final class Machine extends Entity implements MenuProvider {
           grid.getZ() + .5 + (motionTarget.getZ() - grid.getZ()) * (double) elapsed / duration);
     if (motionTicks == 0) {
       if (turnTarget != null) heading = turnTarget;
-      else if (motionTarget != null) grid = motionTarget;
+      else if (motionTarget != null) {
+        grid = motionTarget;
+        boreDestination = null;
+      }
       turnTarget = null;
       motionTarget = null;
       snap();
@@ -341,6 +348,8 @@ public final class Machine extends Entity implements MenuProvider {
       return false;
     }
     fuel -= MachineRules.TURN_COST;
+    boreDestination = null;
+    boreSettleTicks = 0;
     turnTarget = next;
     motionTicks = MachineRules.TURN_TICKS;
     status = "Turning";
@@ -351,7 +360,30 @@ public final class Machine extends Entity implements MenuProvider {
   public boolean advance(Direction direction) {
     if (engine != Engine.RUNNING || motionTicks > 0 || direction.getAxis() != heading.getAxis())
       return false;
-    var plan = MachineTerrain.plan(this, direction);
+    boolean boring = attachment() == 2 && direction == heading;
+    if (boreDestination != null
+        && (boreDestination.getX() != grid.getX() + heading.getStepX()
+            || boreDestination.getZ() != grid.getZ() + heading.getStepZ()
+            || Math.abs(boreDestination.getY() - grid.getY()) > 1)) {
+      // Packing and placing at another location must not retain the old cutting face.
+      boreDestination = null;
+      boreSettleTicks = 0;
+    }
+    if (!boring) {
+      boreDestination = null;
+      boreSettleTicks = 0;
+    } else if (boreSettleTicks > 0) {
+      status = "Waiting for falling blocks";
+      return false;
+    }
+    if (boring && MachineTerrain.fallingInPath(this,
+        boreDestination == null ? grid.relative(direction) : boreDestination)) {
+      boreSettleTicks = MachineRules.BORE_SETTLE_TICKS;
+      workTicks = 0;
+      status = "Waiting for falling blocks";
+      return false;
+    }
+    var plan = MachineTerrain.plan(this, direction, boreDestination);
     if (!plan.error().isEmpty()) {
       workTicks = 0;
       status = plan.error();
@@ -368,6 +400,12 @@ public final class Machine extends Entity implements MenuProvider {
       if (!MachineTerrain.cut(this, plan.cuts())) {
         sync();
         return false;
+      }
+      if (boring) {
+        boreDestination = plan.destination();
+        boreSettleTicks = MachineRules.BORE_SETTLE_TICKS;
+        status = "Waiting for falling blocks";
+        sync();
       }
       return false; // Revalidate after neighbor updates, fluids or falling blocks.
     }
@@ -574,6 +612,19 @@ public final class Machine extends Entity implements MenuProvider {
 
   @Override
   protected void positionRider(Entity passenger, MoveFunction move) {
+    if (hasPassenger(passenger) && passenger instanceof Lumberton worker) {
+      Vec3 seat = new Vec3(getX() - Math.sin(Math.toRadians(getYRot())) * .65,
+          getY() + .55 + passenger.getMyRidingOffset(),
+          getZ() + Math.cos(Math.toRadians(getYRot())) * .65);
+      Vec3 delta = seat.subtract(worker.position());
+      if (QuarryAccess.forbidden(worker, worker.getDimensions(Pose.STANDING).makeBoundingBox(seat))
+          || QuarryAccess.clip(worker, delta) != delta) {
+        halt("Quarry restricted to Quarrytons");
+        worker.stopRiding();
+        QuarryAccess.stop(worker);
+        return;
+      }
+    }
     if (hasPassenger(passenger))
       move.accept(
           passenger,
@@ -590,7 +641,8 @@ public final class Machine extends Entity implements MenuProvider {
           BlockPos pos = grid.relative(d, r).above(dy);
           AABB box =
               passenger.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(pos));
-          if (level().hasChunkAt(pos)
+          if (!(passenger instanceof Lumberton worker && QuarryAccess.forbidden(worker, box))
+              && level().hasChunkAt(pos)
               && level().noCollision(passenger, box)
               && level()
                   .getBlockState(pos.below())
@@ -751,6 +803,8 @@ public final class Machine extends Entity implements MenuProvider {
     n.put("Equipment", equipment.serializeNBT());
     n.put("TankData", tankData.copy());
     n.put("Job", job.save());
+    if (boreDestination != null) n.putLong("BoreDestination", boreDestination.asLong());
+    n.putInt("BoreSettleTicks", boreSettleTicks);
   }
 
   @Override
@@ -772,6 +826,8 @@ public final class Machine extends Entity implements MenuProvider {
     equipment.deserializeNBT(n.getCompound("Equipment"));
     tankData = n.getCompound("TankData").copy();
     job.load(n.getCompound("Job"));
+    boreDestination = n.contains("BoreDestination") ? BlockPos.of(n.getLong("BoreDestination")) : null;
+    boreSettleTicks = Math.max(0, Math.min(MachineRules.BORE_SETTLE_TICKS, n.getInt("BoreSettleTicks")));
     // A saved incomplete visual movement rolls back to the last completed grid step.
     job.active = false;
     engine = Engine.OFF;

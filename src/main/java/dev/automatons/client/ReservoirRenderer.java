@@ -62,89 +62,17 @@ public final class ReservoirRenderer implements BlockEntityRenderer<Reservoir> {
             properties.getTintColor(fluid),
             light);
     }
+    if (!machine.collector) renderTankFrame(machine, partial, pose, buffers);
     if (machine.collector && !machine.bottle.isEmpty()) {
-      var highlight = sprite(new ResourceLocation("automatons:block/white_stone"));
-      for (float x : new float[] {6f, 9.65f})
-        for (float z : new float[] {6f, 9.65f})
-          cuboid(
-              pose,
-              buffers,
-              highlight,
-              x / 16,
-              16.1f / 16,
-              z / 16,
-              (x + .35f) / 16,
-              21.1f / 16,
-              (z + .35f) / 16,
-              0xcceef6ff,
-              light);
-      for (float x : new float[] {7f, 8.65f})
-        for (float z : new float[] {7f, 8.65f})
-          cuboid(
-              pose,
-              buffers,
-              highlight,
-              x / 16,
-              21.1f / 16,
-              z / 16,
-              (x + .35f) / 16,
-              23.1f / 16,
-              (z + .35f) / 16,
-              0xcceef6ff,
-              light);
-      // Glass occupies a separate shell around the fluid, avoiding coplanar faces.
-      var glass = sprite(new ResourceLocation("minecraft:block/glass"));
-      cuboid(
-          pose,
-          buffers,
-          glass,
-          6f / 16,
-          16.1f / 16,
-          6f / 16,
-          10f / 16,
-          21.1f / 16,
-          10f / 16,
-          0xbaffffff,
-          light);
-      cuboid(
-          pose,
-          buffers,
-          sprite(new ResourceLocation("minecraft:block/stripped_oak_log_top")),
-          7f / 16,
-          23.1f / 16,
-          7f / 16,
-          9f / 16,
-          24.1f / 16,
-          9f / 16,
-          0xffffffff,
-          light);
-      cuboid(
-          pose,
-          buffers,
-          glass,
-          7f / 16,
-          21.1f / 16,
-          7f / 16,
-          9f / 16,
-          23.1f / 16,
-          9f / 16,
-          0xbaffffff,
-          light);
-      float fraction =
-          (float) LuminallBottle.amount(machine.bottle) / LuminallBottle.volume(machine.bottle);
-      if (fraction > 0)
-        cuboid(
-            pose,
-            buffers,
-            sprite(new ResourceLocation("minecraft:block/water_still")),
-            6.3f / 16,
-            16.4f / 16,
-            6.3f / 16,
-            9.7f / 16,
-            (16.4f + 4.4f * fraction) / 16,
-            9.7f / 16,
-            Luminall.COLOR,
-            light);
+      double time = machine.getLevel() == null ? 0 : machine.getLevel().getGameTime() + partial;
+      pose.pushPose();
+      pose.translate(.5, 1.35 + Math.sin(time / 24) * .025, .5);
+      pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees((float)(time * 2 % 360)));
+      pose.scale(.65f, .65f, .65f);
+      Minecraft.getInstance().getItemRenderer().renderStatic(machine.bottle,
+          net.minecraft.world.item.ItemDisplayContext.FIXED, light, overlay, pose, buffers,
+          machine.getLevel(), 0);
+      pose.popPose();
     }
     if (machine.collector
         && machine.getLevel() != null
@@ -176,6 +104,25 @@ public final class ReservoirRenderer implements BlockEntityRenderer<Reservoir> {
         }
       }
     }
+  }
+
+  private static final float[][] RAILS = {
+    {0,0,0,1,16,1}, {15,0,0,16,16,1}, {0,0,15,1,16,16}, {15,0,15,16,16,16},
+    {1,0,0,15,1,1}, {1,0,15,15,1,16}, {0,0,1,1,1,15}, {15,0,1,16,1,15},
+    {1,15,0,15,16,1}, {1,15,15,15,16,16}, {0,15,1,1,16,15}, {15,15,1,16,16,15}
+  };
+
+  private static void renderTankFrame(Reservoir machine, float partial, PoseStack pose,
+      MultiBufferSource buffers) {
+    double time = machine.getLevel() == null ? 0 : machine.getLevel().getGameTime() + partial;
+    double phase = (1 - Math.cos(time * Math.PI / 40)) * .5;
+    int color = 0xff000000 | ((int)(132 + 86 * phase) << 16)
+        | ((int)(42 + 100 * phase) << 8) | (int)(205 + 50 * phase);
+    var surface = sprite(new ResourceLocation("automatons:block/white_stone"));
+    // Solid opaque rails retain their shape; only color changes. Offset avoids z-fighting.
+    for (float[] r : RAILS) cuboid(pose, buffers, surface,
+        r[0]/16-.0005f, r[1]/16-.0005f, r[2]/16-.0005f,
+        r[3]/16+.0005f, r[4]/16+.0005f, r[5]/16+.0005f, color, LightTexture.FULL_BRIGHT);
   }
 
   private static TextureAtlasSprite sprite(ResourceLocation location) {

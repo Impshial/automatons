@@ -45,6 +45,9 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
   public boolean paused, segmented, rigidFall, placeOnLanding;
   public int processingTicks;
   private int abandonedTicks;
+  static final int STALLED_RECOVERY_TICKS = 100;
+  private int stalledTicks;
+  private boolean recovering;
   private float previousVisual, currentVisual;
   private AABB timberBounds;
 
@@ -126,6 +129,7 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
 
   /** Reconcile only this job's original blocks. Player replacements never become job cargo. */
   void sweepPlacedLogs() {
+    if (recovering) return;
     if (!hasPlacedBlocks() || !(level() instanceof ServerLevel l)) return;
     for (int i = 0; i < targets.size(); i++) {
       if (consumed(i) || pendingLoot != null && pendingIndex == i) continue;
@@ -240,6 +244,7 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
   }
 
   public boolean finished() {
+    if (recovering && pendingLoot != null && !pendingLoot.isEmpty()) return false;
     for (int i = 0; i < wood.size(); i++) if (!consumed(i)) return false;
     return true;
   }
@@ -260,6 +265,16 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
     if (!TreeFinder.revalidate(l, tree, s, w.owner)
         || !TreeFinder.landingStillSafe(l, tree, landing, s, w.owner, w)) return null;
     return transfer(l, tree, landing, w.owner, w.getUUID(), w, w.activeTool());
+  }
+
+  public static Timber commitCut(
+      ServerLevel level, TreeFinder.Tree original, BlockPos cut, TreeFinder.Landing landing,
+      Lumberton worker, Station station) {
+    // Validate the rooted source tree before transferring only the selected upper section.
+    if (!TreeFinder.revalidate(level, original, station, worker.owner)) return null;
+    TreeFinder.Tree falling = TreeFinder.fallingSection(original, cut);
+    if (!TreeFinder.landingStillSafe(level, falling, landing, station, worker.owner, worker)) return null;
+    return transfer(level, falling, landing, worker.owner, worker.getUUID(), worker, worker.activeTool());
   }
 
   static Timber commitPlayer(
@@ -351,7 +366,7 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
     if (!(level() instanceof ServerLevel l)
         || !layoutReady()
         || owner == null
-        || (s != null && !TreeFinder.within(s, blockPosition()))) return false;
+        || (s != null && !PathTreeHelp.approved(s, this) && !TreeFinder.within(s, blockPosition()))) return false;
     if (hasPlacedBlocks()) {
       for (int i = 0; i < targets.size(); i++)
         if (!consumed(i)
@@ -397,6 +412,10 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
     }
     setDeltaMovement(Vec3.ZERO);
     if (!level().isClientSide) {
+      if (recovering) {
+        dropRecoveredLoot();
+        return;
+      }
       sweepPlacedLogs();
       if (isRemoved()) return;
       repairLegacyLayout();
@@ -415,11 +434,53 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
       if (tickCount % 5 == 0)
         for (Lumberton w : level().getEntitiesOfClass(Lumberton.class, getBoundingBox().inflate(1)))
           if (dangerAt(w.getBoundingBox())) w.moveClearOf(this);
+      int before = progress();
       paused = !safe(null);
       if (!paused && progress() < duration) entityData.set(PROGRESS, progress() + 1);
       if (!paused && !hasPlacedBlocks() && progress() >= duration) placeLandedLogs();
+      if (hasPlacedBlocks() || progress() > before) stalledTicks = 0;
+      else if (++stalledTicks >= STALLED_RECOVERY_TICKS) recoverUnplacedLogs();
       if (finished()) discard();
     }
+  }
+
+  /** A changed landing must never strand wood in an unbreakable animation. */
+  private void recoverUnplacedLogs() {
+    if (hasPlacedBlocks() || recovering) return;
+    ServerLevel l = (ServerLevel) level();
+    List<ItemStack> loot = new ArrayList<>();
+    if (pendingLoot != null) loot.addAll(pendingLoot);
+    for (int i = 0; i < wood.size(); i++) {
+      if (consumed(i)) continue;
+      if (pendingLoot == null || pendingIndex != i) loot.addAll(drops(i, ItemStack.EMPTY, this));
+      mark(i);
+    }
+    loot.addAll(crownLoot);
+    crownLoot.clear();
+    pendingLoot = loot;
+    pendingIndex = -1;
+    recovering = true;
+    WorldData data = WorldData.get(l);
+    for (BlockPos source : sources)
+      if (l.hasChunkAt(source) && !TreeFinder.supported(l.getBlockState(source)))
+        data.naturalLogs.remove(source.asLong());
+    data.setDirty();
+    dropRecoveredLoot();
+  }
+
+  private void dropRecoveredLoot() {
+    // These items already belonged to the removed tree. Do not modify terrain or require
+    // permission to break a replacement block; retain any rejected spawn across reloads.
+    if (pendingLoot != null)
+      for (var it = pendingLoot.iterator(); it.hasNext(); ) {
+        ItemStack stack = it.next();
+        if (stack.isEmpty()) { it.remove(); continue; }
+        var item = new net.minecraft.world.entity.item.ItemEntity(
+            level(), getX(), getY() + .5, getZ(), stack.copy());
+        item.setDefaultPickUpDelay();
+        if (level().addFreshEntity(item)) it.remove();
+      }
+    if (pendingLoot == null || pendingLoot.isEmpty()) discard();
   }
 
   /** Finish the animation with actual sideways logs; retain only the worker's job ledger. */
@@ -575,6 +636,8 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
     n.putBoolean("PlaceOnLanding", placeOnLanding);
     n.putBoolean("PlacedBlocks", hasPlacedBlocks());
     n.putInt("ProcessingTicks", processingTicks);
+    n.putInt("StalledTicks", stalledTicks);
+    n.putBoolean("Recovering", recovering);
     n.putInt("Direction", direction.get3DDataValue());
     n.putInt("Duration", duration);
     n.putInt("Progress", progress());
@@ -609,6 +672,8 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
     placeOnLanding = n.getBoolean("PlaceOnLanding");
     entityData.set(PLACED, n.getBoolean("PlacedBlocks"));
     processingTicks = Math.max(0, n.getInt("ProcessingTicks"));
+    stalledTicks = Math.max(0, n.getInt("StalledTicks"));
+    recovering = n.getBoolean("Recovering");
     direction = Direction.from3DDataValue(n.getInt("Direction"));
     duration = Math.max(20, n.getInt("Duration"));
     entityData.set(PROGRESS, n.getInt("Progress"));

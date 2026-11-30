@@ -7,6 +7,14 @@ import net.minecraft.world.level.block.DoorBlock;
 /** Center each worker's body in the usable gap beside an open door panel. */
 public final class WorkerMoveControl extends MoveControl {
   private final Lumberton worker;
+  private net.minecraft.world.phys.Vec3 approach;
+  private int approachUntil;
+
+  public void approach(net.minecraft.world.phys.Vec3 point) {
+    approach = point;
+    approachUntil = worker.tickCount + 20;
+    setWantedPosition(point.x, point.y, point.z, 1);
+  }
 
   public WorkerMoveControl(Lumberton worker) {
     super(worker);
@@ -15,6 +23,7 @@ public final class WorkerMoveControl extends MoveControl {
 
   /** Navigation.stop() leaves a pending final step in MoveControl. */
   public void stop() {
+    approach = null;
     operation = Operation.WAIT;
     worker.setSpeed(0);
     worker.setXxa(0);
@@ -24,6 +33,11 @@ public final class WorkerMoveControl extends MoveControl {
   @Override
   public void tick() {
     var path = worker.getNavigation().getPath();
+    if (approach != null) {
+      if (worker.tickCount > approachUntil || !worker.getNavigation().isDone()
+          || worker.position().distanceToSqr(approach) < .04) approach = null;
+      else setWantedPosition(approach.x, approach.y, approach.z, 1);
+    }
     if (operation == Operation.MOVE_TO && path != null && !path.isDone()) {
       for (int i = Math.max(0, path.getNextNodeIndex() - 1);
           i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2);

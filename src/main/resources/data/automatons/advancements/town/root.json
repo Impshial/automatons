@@ -1,0 +1,44 @@
+{
+  "display": {
+    "icon": {
+      "item": "automatons:lumite_shard"
+    },
+    "title": {
+      "translate": "advancements.automatons.root.title"
+    },
+    "description": {
+      "translate": "advancements.automatons.root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:textures/block/oak_planks.png"
+  },
+  "criteria": {
+    "raw_shard": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "automatons:lumite_shard"
+            ]
+          }
+        ]
+      }
+    },
+    "lumina": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "harvest_lumina"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "raw_shard",
+      "lumina"
+    ]
+  ]
+}

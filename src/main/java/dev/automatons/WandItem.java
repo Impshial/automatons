@@ -105,7 +105,8 @@ public class WandItem extends Item {
     Player p = c.getPlayer();
     if (p == null) return InteractionResult.PASS;
     if (p.isShiftKeyDown()
-        && c.getLevel().getBlockState(c.getClickedPos()).is(Luminall.TANK.get())) {
+        && (c.getLevel().getBlockState(c.getClickedPos()).is(Luminall.TANK.get())
+            || c.getLevel().getBlockState(c.getClickedPos()).is(Luminall.CREATIVE_TANK.get()))) {
       if (!c.getLevel().isClientSide) ReservoirBlock.pack((ServerPlayer) p, c.getClickedPos());
       return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
     }

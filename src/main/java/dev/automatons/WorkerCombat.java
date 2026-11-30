@@ -14,20 +14,62 @@ public final class WorkerCombat {
   private final Lumberton worker;
   private int cooldown, draw;
   private int lastFight = -100;
-  public boolean busy() { return worker.tickCount - lastFight < 40; }
-  public WorkerCombat(Lumberton worker) { this.worker = worker; }
+  private LivingEntity engaged;
+  private Mob pursuit;
+
+  Mob guardTarget() {
+    return pursuit != null && pursuit.isAlive() && !pursuit.isRemoved()
+        && worker.distanceToSqr(pursuit) <= 32 * 32 && Threats.guardTarget(worker, pursuit)
+        ? pursuit : null;
+  }
+
+  private void stopMoving() {
+    worker.getNavigation().stop();
+    ((WorkerMoveControl)worker.getMoveControl()).stop();
+  }
+
+  public boolean busy() {
+    return worker.tickCount - lastFight < 40;
+  }
+
+  public WorkerCombat(Lumberton worker) {
+    this.worker = worker;
+  }
+
+  /** The controller renews an engagement each brain tick, including pursuit and attack cooldown. */
+  public void endTick() {
+    boolean active =
+        lastFight == worker.tickCount
+            && engaged != null
+            && engaged.isAlive()
+            && !engaged.isRemoved()
+            && worker.isAlive()
+            && !worker.isNoAi()
+            && worker.operating() > WorkerEnergy.LOW;
+    worker.combatEyes(active);
+    if (!active) {
+      engaged = null;
+      worker.stopUsingItem();
+      draw = 0;
+    }
+  }
+
   private int equipment(Class<?> kind) {
     for (int i = 0; i < worker.tools.getSlots(); i++) {
       ItemStack stack = worker.tools.getStackInSlot(i);
-      if (!stack.isEmpty() && kind.isInstance(stack.getItem()) && (!stack.isDamageableItem() || stack.getDamageValue() < stack.getMaxDamage())) return i;
+      if (!stack.isEmpty()
+          && kind.isInstance(stack.getItem())
+          && (!stack.isDamageableItem() || stack.getDamageValue() < stack.getMaxDamage())) return i;
     }
     return -1;
   }
+
   public int arrowSlot() {
     for (int i = 0; i < worker.cargo.getSlots(); i++)
       if (worker.cargo.getStackInSlot(i).getItem() instanceof ArrowItem) return i;
     return -1;
   }
+
   public boolean shotClear(LivingEntity target) {
     if (!worker.hasLineOfSight(target)) return false;
     Vec3 from = worker.getEyePosition(), to = target.getEyePosition();
@@ -40,51 +82,96 @@ public final class WorkerCombat {
     }
     return true;
   }
+
+  public boolean canAttackFromHere(LivingEntity target) {
+    double distance = worker.distanceToSqr(target);
+    return worker.hasLineOfSight(target)
+        && (distance <= Math.pow(worker.getBbWidth() + target.getBbWidth() + .8, 2)
+            || equipment(BowItem.class) >= 0 && arrowSlot() >= 0 && distance <= 24 * 24 && shotClear(target));
+  }
+
   public void fight(LivingEntity target) {
+    fight(target, "Defending network");
+  }
+
+  public void fight(LivingEntity target, String activity) {
     lastFight = worker.tickCount;
-    if (worker.operating() <= WorkerEnergy.LOW || !target.isAlive()) { worker.stopUsingItem(); draw = 0; return; }
+    if (worker.operating() <= WorkerEnergy.LOW || !target.isAlive() || target.isRemoved()) {
+      engaged = null;
+      worker.combatEyes(false);
+      worker.stopUsingItem();
+      draw = 0;
+      return;
+    }
+    if (worker.isGuard()) {
+      if (pursuit != target) { worker.resetWorkPath(); stopMoving(); }
+      pursuit = target instanceof Mob mob ? mob : null;
+    }
+    engaged = target;
+    worker.combatEyes(true);
     worker.getLookControl().setLookAt(target, 30, 30);
     int bow = equipment(BowItem.class), sword = equipment(SwordItem.class), ammo = arrowSlot();
     double distance = worker.distanceToSqr(target);
-    if (bow >= 0 && ammo >= 0 && distance > 9 && distance <= 24 * 24) {
+    if (bow >= 0 && ammo >= 0 && distance > 9 && distance <= 24 * 24 && shotClear(target)) {
       worker.activateTool(bow);
-      worker.state("Aiming bow");
-      worker.getNavigation().stop();
-      if (!shotClear(target)) { worker.stopUsingItem(); draw = 0; return; }
+      worker.state(activity + " — aiming bow");
+      stopMoving();
       if (worker.tickCount < cooldown) return;
-      if (!worker.isUsingItem()) { worker.startUsingItem(InteractionHand.MAIN_HAND); draw = worker.tickCount; return; }
+      if (!worker.isUsingItem()) {
+        worker.startUsingItem(InteractionHand.MAIN_HAND);
+        draw = worker.tickCount;
+        return;
+      }
       if (worker.tickCount - draw < 20) return;
       ItemStack arrows = worker.cargo.getStackInSlot(ammo), weapon = worker.activeTool();
       AbstractArrow arrow = ProjectileUtil.getMobArrow(worker, arrows.copyWithCount(1), 1);
-      arrow = ((BowItem)weapon.getItem()).customArrow(arrow);
+      arrow = ((BowItem) weapon.getItem()).customArrow(arrow);
       double dx = target.getX() - worker.getX(), dz = target.getZ() - worker.getZ();
       double dy = target.getY(.333) - arrow.getY() + Math.sqrt(dx * dx + dz * dz) * .2;
       arrow.shoot(dx, dy, dz, 1.6f, 2);
       if (worker.level().addFreshEntity(arrow)) {
-        boolean infinity = arrows.is(Items.ARROW) && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, weapon) > 0;
+        boolean infinity =
+            arrows.is(Items.ARROW)
+                && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, weapon)
+                    > 0;
         if (infinity) arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         else worker.cargo.extractItem(ammo, 1, false);
         worker.wear(1);
         cooldown = worker.tickCount + 20;
         worker.playSound(net.minecraft.sounds.SoundEvents.ARROW_SHOOT, 1, 1);
       }
-      worker.stopUsingItem(); draw = 0; return;
+      worker.stopUsingItem();
+      draw = 0;
+      return;
     }
-    worker.stopUsingItem(); draw = 0;
+    worker.stopUsingItem();
+    draw = 0;
     if (sword >= 0) worker.activateTool(sword);
     else {
       // A real empty equipment slot is used for fists, retaining an unusable bow in cargo/tools.
       for (int i = 0; i < worker.tools.getSlots(); i++)
-        if (worker.tools.getStackInSlot(i).isEmpty()) { worker.activateTool(i); break; }
+        if (worker.tools.getStackInSlot(i).isEmpty()) {
+          worker.activateTool(i);
+          break;
+        }
     }
-    if (distance > Math.pow(worker.getBbWidth() + target.getBbWidth() + .8, 2) || !worker.hasLineOfSight(target)) {
-      WorkerMovement.walk(worker, target.blockPosition(), "Defending network"); return;
+    if (distance > Math.pow(worker.getBbWidth() + target.getBbWidth() + .8, 2)
+        || !worker.hasLineOfSight(target)) {
+      if (worker.isGuard()) {
+        // Combat takes the direct safe walking route, not settlement path/service detours.
+        if (!worker.guarding.forbidden(target.blockPosition()))
+          WorkerMovement.walkGround(worker, target.blockPosition(), activity);
+        else { stopMoving(); worker.state("Enemy beyond safe access"); }
+      } else WorkerMovement.walk(worker, target.blockPosition(), activity);
+      return;
     }
-    worker.getNavigation().stop(); worker.state("Defending network");
+    stopMoving();
+    worker.state(activity);
     if (worker.tickCount < cooldown) return;
     cooldown = worker.tickCount + 20;
     worker.swing(InteractionHand.MAIN_HAND);
-    if (sword >= 0) { if (worker.doHurtTarget(target)) worker.wear(1); }
-    else target.hurt(worker.damageSources().mobAttack(worker), 2);
+    if (sword >= 0) {
+      if (worker.doHurtTarget(target)) worker.wear(1);
+    } else target.hurt(worker.damageSources().mobAttack(worker), 2);
   }
 }

@@ -1,5 +1,5 @@
 # Automatons — Minecraft 1.20.1 / Forge
-Current version **0.10.1** adds Builder supply recovery and 16-block site clearing, precise blocking-error details, shared build lists, reliable perimeter outlines, Quarryton recall fixes, and corrected worker models. See [changes](docs/CHANGELOG.md) and [verification](docs/VERIFICATION.md).
+Current version **0.14.13** fixes shared quarry ladder travel, bonemeal-grown tree detection, floating-log discovery, duplicate equipment, dock fish pickup, normal guard pursuit and shared door timing. New fishing huts have an extra lower foundation. Personal outfits and emergency Guard recovery are preserved.
 
 Version **0.10.0** expands the existing six professions to thirteen. It adds Hunterton, Crafterton, Fisherton, Rancherton, Quarryton, Luminariton and the armored Guardington, using the supplied building schematics. Runnerton is the courier's current name.
 
@@ -29,8 +29,9 @@ Guardingtons require six matching armored components. They have a permanent prof
 | Fisherton | Reserved dock positions and ordinary fishing loot |
 | Rancherton | Protected livestock, breeding, shearing, eggs and milk |
 | Quarryton | 15×15 excavation with external ladder access |
-| Luminariton | Non-tree planting, bottles, infusion and healing |
+| Wizard | Non-tree planting, bottles, infusion and healing |
 | Guardington | Surface patrols with an armored body |
+| Landscaper | Shared paths, bridges, flowers and shrubs |
 
 ## Guides and development
 See [network setup](docs/THE_NETWORK.md), [mining and quarrying](docs/MININGTON.md), [couriers](docs/RUNNERTON.md), [Luminall](docs/LUMINALL.md), [Machine controls](docs/MACHINE.md), [limits](docs/LIMITS.md), [balance](docs/BALANCE.md) and [verification](docs/VERIFICATION.md).
@@ -39,6 +40,6 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.10.1.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.14.12.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.

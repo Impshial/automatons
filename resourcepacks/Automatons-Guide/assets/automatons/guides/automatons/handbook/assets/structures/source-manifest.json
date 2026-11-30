@@ -12,7 +12,7 @@
       1,
       5
     ],
-    "framesExcludedFromScene": [
+    "framesRenderedByPage": [
       {
         "tile": [
           3,
@@ -21,7 +21,8 @@
         ],
         "item": "minecraft:stone_pickaxe"
       }
-    ]
+    ],
+    "armorStandsRenderedByPage": []
   },
   "warehouse": {
     "source": "src/main/resources/data/automatons/buildings/warehouse.json",
@@ -36,7 +37,7 @@
       1,
       8
     ],
-    "framesExcludedFromScene": [
+    "framesRenderedByPage": [
       {
         "tile": [
           3,
@@ -45,11 +46,12 @@
         ],
         "item": "minecraft:chest"
       }
-    ]
+    ],
+    "armorStandsRenderedByPage": []
   },
   "builder": {
     "source": "src/main/resources/data/automatons/buildings/builder.json",
-    "sha256": "fcead7ebcd6748078025679290e7fa843598594f52a60f3bafc87c1547a03817",
+    "sha256": "eaee597d9345523bce3c31d5081b38aef6199294dd74fb75605b541bef80ae03",
     "size": [
       9,
       7,
@@ -60,7 +62,7 @@
       1,
       7
     ],
-    "framesExcludedFromScene": [
+    "framesRenderedByPage": [
       {
         "tile": [
           4,
@@ -69,11 +71,12 @@
         ],
         "item": "automatons:hammer"
       }
-    ]
+    ],
+    "armorStandsRenderedByPage": []
   },
   "lumber": {
     "source": "src/main/resources/data/automatons/buildings/lumber.json",
-    "sha256": "b3209a649ff7177b14f91966b3b865bdfbc7195d21b6a525427968321e02f645",
+    "sha256": "fe76b4a2e01d4713fd43a0cf9c1a22aec2e25278cd1b3b4758d75372d27588af",
     "size": [
       9,
       6,
@@ -84,7 +87,7 @@
       1,
       7
     ],
-    "framesExcludedFromScene": [
+    "framesRenderedByPage": [
       {
         "tile": [
           4,
@@ -93,11 +96,12 @@
         ],
         "item": "minecraft:stone_axe"
       }
-    ]
+    ],
+    "armorStandsRenderedByPage": []
   },
   "farm": {
     "source": "src/main/resources/data/automatons/buildings/farm.json",
-    "sha256": "062d23cd93609c6ccbeb28d22f029fe1dee600d326ca7567dc58973eee6424f0",
+    "sha256": "e42a1a75f333f10c7bff9db5fbf159438718a0f0989f06600cfedecefb6ab9a6",
     "size": [
       9,
       7,
@@ -108,7 +112,7 @@
       1,
       7
     ],
-    "framesExcludedFromScene": [
+    "framesRenderedByPage": [
       {
         "tile": [
           4,
@@ -117,6 +121,155 @@
         ],
         "item": "minecraft:stone_hoe"
       }
+    ],
+    "armorStandsRenderedByPage": []
+  },
+  "hunterton_shed": {
+    "source": "src/main/resources/data/automatons/buildings/hunterton_shed.json",
+    "sha256": "e6f726e9c261488a57e09644b8ea6917a0cef96f658f9ec070e6fcd594b2a45b",
+    "size": [
+      7,
+      5,
+      7
+    ],
+    "anchor": [
+      3,
+      1,
+      0
+    ],
+    "framesRenderedByPage": [],
+    "armorStandsRenderedByPage": []
+  },
+  "crafterton_workshop": {
+    "source": "src/main/resources/data/automatons/buildings/crafterton_workshop.json",
+    "sha256": "74bb23ff9d6967fe414fb4b9fbb7b853ac3e71dba73741eab93ecfbe8b1959b6",
+    "size": [
+      7,
+      8,
+      8
+    ],
+    "anchor": [
+      3,
+      1,
+      1
+    ],
+    "framesRenderedByPage": [
+      {
+        "tile": [
+          3,
+          3,
+          7
+        ],
+        "item": "automatons:wrench",
+        "facing": 3
+      }
+    ],
+    "armorStandsRenderedByPage": [
+      [
+        1,
+        1,
+        5
+      ]
     ]
+  },
+  "fisherton_hut_dock": {
+    "source": "src/main/resources/data/automatons/buildings/fisherton_hut_dock.json",
+    "sha256": "e61a27f950c775cba50311e683cd181e7bb411c37223382e9cdb266f97e69539",
+    "size": [
+      11,
+      9,
+      17
+    ],
+    "anchor": [
+      5,
+      2,
+      0
+    ],
+    "framesRenderedByPage": [],
+    "armorStandsRenderedByPage": []
+  },
+  "rancherton_ranch": {
+    "source": "src/main/resources/data/automatons/buildings/rancherton_ranch.json",
+    "sha256": "c595ed20ece6a86d82624ded107ee122472cf081de20c738d7a18c7ba848995f",
+    "size": [
+      23,
+      9,
+      17
+    ],
+    "anchor": [
+      1,
+      1,
+      8
+    ],
+    "framesRenderedByPage": [
+      {
+        "tile": [
+          1,
+          2,
+          7
+        ],
+        "item": "minecraft:shears",
+        "facing": 5
+      }
+    ],
+    "armorStandsRenderedByPage": []
+  },
+  "quarryton_surface": {
+    "source": "src/main/resources/data/automatons/buildings/quarryton_surface.json",
+    "sha256": "5b7b0548622071c2dafc3226eda9913e24c50189bb3e76362a951e048ff72b51",
+    "size": [
+      17,
+      5,
+      26
+    ],
+    "anchor": [
+      8,
+      1,
+      0
+    ],
+    "framesRenderedByPage": [],
+    "armorStandsRenderedByPage": []
+  },
+  "luminariton_tower_courtyard": {
+    "source": "src/main/resources/data/automatons/buildings/luminariton_tower_courtyard.json",
+    "sha256": "275eae3338bf0b1277ffa463f7a09751cc4352892d9592a32191008f51bc8293",
+    "size": [
+      25,
+      14,
+      33
+    ],
+    "anchor": [
+      12,
+      1,
+      1
+    ],
+    "framesRenderedByPage": [],
+    "armorStandsRenderedByPage": []
+  },
+  "landscaper_shack": {
+    "source": "src/main/resources/data/automatons/buildings/landscaper_shack.json",
+    "sha256": "760c634250cc1c5b257a8ecef5b4e56dbffd76baa10d413a2ba0a5460eff6d91",
+    "size": [
+      5,
+      5,
+      5
+    ],
+    "anchor": [
+      1,
+      1,
+      0
+    ],
+    "framesRenderedByPage": [
+      {
+        "tile": [
+          2,
+          3,
+          -1
+        ],
+        "item": "minecraft:iron_shovel",
+        "facing": 2
+      }
+    ],
+    "armorStandsRenderedByPage": []
   }
 }

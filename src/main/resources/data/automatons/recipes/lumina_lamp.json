@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "SIS",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stone_bricks"
+    },
+    "I": {
+      "item": "automatons:infused_lumite_shard"
+    }
+  },
+  "result": {
+    "item": "automatons:lumina_lamp",
+    "count": 1
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "minecraft:oak_sapling"
+    },
+    "title": {
+      "translate": "advancements.automatons.signs_of_life.title"
+    },
+    "description": {
+      "translate": "advancements.automatons.signs_of_life.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "automatons:town/root",
+  "criteria": {
+    "completed": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "harvest_lumina"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "completed"
+    ]
+  ]
+}

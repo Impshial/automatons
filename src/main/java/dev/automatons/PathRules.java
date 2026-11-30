@@ -1,0 +1,106 @@
+package dev.automatons;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.*;
+
+/** Work-area restrictions are intersections: every overlapping area must permit the corridor. */
+public final class PathRules {
+  public final ServerLevel level;
+  public final UUID owner, home;
+  public String reason = "Inaccessible ground";
+  private final List<BuildingProject> buildings;
+  public PathRules(ServerLevel level, UUID owner, UUID home) {
+    this.level=level;this.owner=owner;this.home=home;buildings=List.copyOf(WorldData.get(level).buildings.values());
+  }
+  public boolean area(BuildingProject b, BlockPos p) {
+    AABB box=b.bounds(level);
+    if (b.purpose==WorksitePurpose.LUMBER) {
+      int radius=Balance.LUMBER.get();
+      return Math.abs(p.getX()-b.anchor.getX())<=radius && Math.abs(p.getZ()-b.anchor.getZ())<=radius;
+    }
+    if (b.purpose==WorksitePurpose.FARM) {
+      FarmPlan f=WorldData.get(level).farms.get(b.totem);
+      if(f!=null && f.contains(p))return true;
+    }
+    return p.getX()>=box.minX&&p.getX()<box.maxX&&p.getZ()>=box.minZ&&p.getZ()<box.maxZ;
+  }
+  public boolean allowedArea(BlockPos p, UUID corridorBeingPlanned) {
+    for(BuildingProject b:buildings) if(area(b,p)) {
+      if(!b.ready||!Objects.equals(owner,b.owner)||!Objects.equals(home,b.home)) {reason="Reserved area: "+b.purpose.label;return false;}
+      SiteLayout layout=new SiteLayout(b,level);
+      if(b.purpose==WorksitePurpose.QUARRY && xz(layout.quarry(),p)
+          || b.purpose==WorksitePurpose.RANCH && xz(layout.pen(),p)
+          || b.purpose==WorksitePurpose.LUMINA && layout.beds().stream().anyMatch(box->xz(box,p))) {
+        reason="Reserved working area: "+b.purpose.label; return false;
+      }
+      if(b.purpose==WorksitePurpose.FARM && WorldData.get(level).farmProtected(p)) {reason="Reserved crop beds";return false;}
+      var corridor=TownPaths.get(level).corridors.get(b.id);
+      if(!b.id.equals(corridorBeingPlanned) && (corridor==null||!corridor.footprint.contains(TownPaths.column(p)))) {
+        reason="Outside designated entrance corridor: "+b.purpose.label;return false;
+      }
+    }
+    return true;
+  }
+  static boolean xz(AABB box, BlockPos p) {return p.getX()>=box.minX&&p.getX()<box.maxX&&p.getZ()>=box.minZ&&p.getZ()<box.maxZ;}
+  public boolean outsideAreas(BlockPos p) {return buildings.stream().noneMatch(b->area(b,p));}
+  public static boolean soil(BlockState s) {return s.is(Blocks.GRASS_BLOCK)||s.is(Blocks.DIRT)||s.is(Blocks.COARSE_DIRT)||s.is(Blocks.ROOTED_DIRT)||s.is(Blocks.PODZOL)||s.is(Blocks.MYCELIUM);}
+  public static boolean replacement(BlockState s) {return soil(s)||s.is(Blocks.STONE)||s.is(Blocks.ANDESITE)||s.is(Blocks.DIORITE)||s.is(Blocks.GRANITE)||s.is(Blocks.DEEPSLATE)||s.is(Blocks.SAND)||s.is(Blocks.RED_SAND)||s.is(Blocks.GRAVEL);}
+  public static boolean small(BlockState s) {return s.is(Blocks.GRASS)||s.is(Blocks.TALL_GRASS)||s.is(Blocks.FERN)||s.is(Blocks.LARGE_FERN)||s.is(BlockTags.FLOWERS)||s.is(BlockTags.REPLACEABLE_BY_TREES)&&!s.is(BlockTags.LOGS)&&!s.is(BlockTags.LEAVES)&&s.getFluidState().isEmpty();}
+  public boolean permit(BlockPos p) {
+    if(!level.hasChunkAt(p)) {reason="Area unloaded";return false;}
+    if(WorldData.get(level).protectedAt(p)||WorldData.get(level).mineProtected(p,null)) {reason="Protected area";return false;}
+    return true;
+  }
+  public boolean tree(BlockPos p) {
+    var s=level.getBlockState(p);var d=WorldData.get(level);
+    return (s.is(BlockTags.LOGS)||s.is(BlockTags.LEAVES))&&!d.placedLogs.contains(p.asLong())&&!d.placedPlants.contains(p.asLong())
+        && !(s.hasProperty(LeavesBlock.PERSISTENT)&&s.getValue(LeavesBlock.PERSISTENT));
+  }
+  /** No digging headroom or tunnels. Only small plants and identifiable natural trees may obstruct. */
+  public boolean step(TownPaths.Step step, UUID corridor) {
+    for(BlockPos floor:step.floors()) {
+      if(!permit(floor)||!allowedArea(floor.above(),corridor))return false;
+      var state=level.getBlockState(floor);
+      if(step.bridge) {
+        if(!(state.isAir()||state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)||state.is(Blocks.OAK_PLANKS))) {reason="Bridge deck obstructed";return false;}
+      } else if(dangerous(state)||state.getCollisionShape(level,floor).isEmpty()||!state.getFluidState().isEmpty()
+          || state.is(BlockTags.LEAVES)||state.getBlock() instanceof FenceBlock||state.getBlock() instanceof WallBlock) return false;
+      if(!step.bridge && replacement(state) && !WorldData.get(level).buildingProtected(level,floor)
+          && !WorldData.get(level).placedBlocks.contains(floor.asLong())
+          && !Permissions.allowed(level,floor,owner,Permissions.Action.CUT)) {reason="Protected area";return false;}
+      for(int y=1;y<=3;y++) {
+        BlockPos air=floor.above(y);
+        if(!permit(air))return false;
+        var obstruction=level.getBlockState(air);
+        boolean railing=step.bridge&&(floor.equals(step.feet.relative(step.side,-1).below())||floor.equals(step.feet.relative(step.side,2).below()));
+        if(railing&&y==1&&obstruction.is(Blocks.OAK_FENCE))continue;
+        if(obstruction.isAir())continue;
+        if(!obstruction.getFluidState().isEmpty()||WorldData.get(level).buildingProtected(level,air)
+            || WorldData.get(level).placedBlocks.contains(air.asLong())||(!small(obstruction)&&!tree(air))) {
+          reason="Inaccessible ground at "+air.toShortString();return false;
+        }
+        if(!Permissions.allowed(level,air,owner,Permissions.Action.CUT)) {reason="Protected area";return false;}
+      }
+    }
+    return true;
+  }
+  public static boolean dangerous(BlockState s) { return s.is(Blocks.MAGMA_BLOCK)||s.is(Blocks.CACTUS)||s.is(Blocks.CAMPFIRE)||s.is(Blocks.SOUL_CAMPFIRE)||s.is(TownContent.CAMPFIRE.get())||s.is(Blocks.SWEET_BERRY_BUSH); }
+  public static boolean usable(ServerLevel level,TownPaths.Step s) {
+    for(BlockPos p:s.walking()) {
+      if(!level.hasChunkAt(p)||dangerous(level.getBlockState(p.below()))||!level.getFluidState(p).isEmpty()||level.getBlockState(p.below()).getCollisionShape(level,p.below()).isEmpty())return false;
+      // A 1.4-wide, 2.5-high Guard must fit, centered between the two walking columns.
+      Vec3 center=Vec3.atBottomCenterOf(p).add(s.side.getStepX()*.5,0,s.side.getStepZ()*.5);
+      if(p.equals(s.feet)&&level.getBlockCollisions(null,new AABB(center.x-.7,center.y,center.z-.7,center.x+.7,center.y+2.5,center.z+.7)).iterator().hasNext())return false;
+    }
+    if(s.bridge) {
+      for(BlockPos floor:s.floors())if(!level.getBlockState(floor).is(Blocks.OAK_PLANKS))return false;
+      if(!level.getBlockState(s.feet.relative(s.side,-1)).is(Blocks.OAK_FENCE)||!level.getBlockState(s.feet.relative(s.side,2)).is(Blocks.OAK_FENCE))return false;
+    }
+    return true;
+  }
+}

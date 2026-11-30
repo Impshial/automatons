@@ -16,13 +16,16 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 import org.jetbrains.annotations.Nullable;
 
-/** Each bottle keeps its fill volume and reward, including across config changes. */
+/** Sealed servings: new bottles are empty glass or a full serving, never divisible. */
 public final class LuminallBottle extends Item {
   public LuminallBottle() {
     super(new Properties().stacksTo(1));
   }
 
   public static ItemStack create(int amount) {
+    if (amount == 0) return new ItemStack(Items.GLASS_BOTTLE);
+    if (amount != Balance.BOTTLE_VOLUME.get())
+      throw new IllegalArgumentException("A bottle must be filled completely");
     ItemStack stack = new ItemStack(Luminall.BOTTLE.get());
     stack.getOrCreateTag().putInt("Volume", Balance.BOTTLE_VOLUME.get());
     stack.getOrCreateTag().putInt("Lumina", Balance.BOTTLE_LUMINA.get());
@@ -47,11 +50,27 @@ public final class LuminallBottle extends Item {
     return volume(stack) / 2;
   }
 
-  public static void setAmount(ItemStack stack, int amount) {
+  private static void setAmount(ItemStack stack, int amount) {
     int volume = volume(stack), reward = reward(stack);
     stack.getOrCreateTag().putInt("Volume", volume);
     stack.getOrCreateTag().putInt("Lumina", reward);
     stack.getOrCreateTag().putInt("Amount", Math.max(0, Math.min(volume, amount)));
+  }
+
+  /** Old partial servings retain their paid contents, but can only be emptied in one action. */
+  public static void sealLegacy(ItemStack stack) {
+    if (!stack.is(Luminall.BOTTLE.get())) return;
+    int stored = amount(stack);
+    if (stored > 0 && stored < volume(stack)) {
+      stack.getOrCreateTag().putInt("Volume", stored);
+      stack.getOrCreateTag().putInt("Lumina", stored / 2);
+    }
+  }
+
+  @Override
+  public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity,
+      int slot, boolean selected) {
+    if (!level.isClientSide) sealLegacy(stack);
   }
 
   @Override
@@ -101,9 +120,9 @@ public final class LuminallBottle extends Item {
   @Override
   public void appendHoverText(
       ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-    lines.add(
-        Component.translatable("tooltip.automatons.fluid_amount", amount(stack), volume(stack)));
-    lines.add(Component.translatable("tooltip.automatons.luminall_bottle", reward(stack)));
+    lines.add(Component.translatable(amount(stack) > 0
+        ? "tooltip.automatons.bottle_full" : "tooltip.automatons.bottle_empty"));
+    lines.add(Component.translatable("tooltip.automatons.luminall_bottle", amount(stack) / 2.0));
   }
 
   @Override
@@ -131,9 +150,9 @@ public final class LuminallBottle extends Item {
           }
 
           public int fill(FluidStack fluid, FluidAction action) {
-            if (!isFluidValid(0, fluid)) return 0;
-            int moved = Math.min(volume(stack) - amount(stack), fluid.getAmount());
-            if (action.execute() && moved > 0) setAmount(stack, amount(stack) + moved);
+            if (!isFluidValid(0, fluid) || amount(stack) > 0 || fluid.getAmount() < volume(stack)) return 0;
+            int moved = volume(stack);
+            if (action.execute()) setAmount(stack, moved);
             return moved;
           }
 
@@ -142,8 +161,9 @@ public final class LuminallBottle extends Item {
           }
 
           public FluidStack drain(int maximum, FluidAction action) {
-            int moved = Math.max(0, Math.min(amount(stack), maximum));
-            if (action.execute() && moved > 0) setAmount(stack, amount(stack) - moved);
+            int moved = amount(stack);
+            if (moved == 0 || maximum < moved) return FluidStack.EMPTY;
+            if (action.execute()) setAmount(stack, 0);
             return new FluidStack(Luminall.SOURCE.get(), moved);
           }
         };

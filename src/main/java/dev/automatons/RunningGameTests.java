@@ -14,6 +14,124 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder(Automatons.ID)
 @PrefixGameTestTemplate(false)
 public final class RunningGameTests {
+  @GameTest(template = "mine_test", timeoutTicks = 60)
+  public static void builder_shed_reserves_master_materials_but_supplies_requested_other_items(GameTestHelper h) {
+    Rig r = rig(h);
+    var level = h.getLevel();
+    built(h, r);
+    r.runner.setNoAi(true);
+    BlockPos at = h.absolutePos(new BlockPos(5, 2, 12));
+    level.setBlock(at, Automatons.TOTEM.get().defaultBlockState(), 3);
+    Station shed = (Station) level.getBlockEntity(at);
+    shed.owner = r.home.owner; shed.purpose = WorksitePurpose.BUILDER;
+    Lumberton builder = worker(level, r.home, shed, at.south(2));
+    builder.setJob(WorkerJob.BUILDINGTON); builder.setNoAi(true);
+    WorkerIdentity.update(builder, "Deployed");
+    BlockPos chest = at.north(2);
+    level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+    shed.chests.add(chest); shed.storageComplete = true;
+    var stock = Storage.handler(level, chest, shed);
+    stock.insertItem(0, new ItemStack(Items.OAK_PLANKS, 64), false);
+    stock.insertItem(1, new ItemStack(Items.IRON_AXE), false);
+    var network = LogisticsNetwork.get(r.runner);
+    network.changed(level); network.refresh(level);
+    h.assertTrue(network.claim(r.runner) == null, "Runner claimed idle Builder's Workshop stock");
+
+    // A second station sharing the physical chest must not make it collectible.
+    var aliased = new LogisticsNetwork.Endpoint(r.anchor.identity, chest, null);
+    h.assertTrue(network.builderStorage(level, aliased), "Shared chest alias bypasses Shed protection");
+    // Old saved reservations must also be cancelled before withdrawing anything.
+    var old = new LogisticsNetwork.Parcel();
+    old.runner = r.runner.getUUID(); old.request = "collect:old-shed";
+    old.source = aliased; old.destination = aliased;
+    old.item = new ItemStack(Items.OAK_PLANKS); old.quantity = 64;
+    network.parcels.put(r.runner.getUUID(), old);
+    r.runner.moveTo(Vec3.atBottomCenterOf(chest.north()));
+    r.runner.running.tick(r.anchor);
+    h.assertTrue(!network.parcels.containsKey(r.runner.getUUID())
+        && stock.getStackInSlot(0).getCount() == 64 && r.runner.cargoEmpty(),
+        "Saved reservation removed Shed materials");
+    BlockPos otherAt = at.east(6);
+    level.setBlock(otherAt, Automatons.TOTEM.get().defaultBlockState(), 3);
+    Station other = (Station) level.getBlockEntity(otherAt); other.owner = r.home.owner;
+    Lumberton recipient = worker(level, r.home, other, otherAt.south());
+    recipient.setJob(WorkerJob.LUMBERTON); recipient.setNoAi(true);
+    recipient.tools.setStackInSlot(0, ItemStack.EMPTY); WorkerIdentity.update(recipient, "Deployed");
+    network.changed(level); network.refresh(level);
+    var requested = network.claim(r.runner);
+    h.assertTrue(requested != null && requested.item.is(Items.IRON_AXE)
+        && !requested.request.startsWith("collect:") && requested.source.pos().equals(chest),
+        "Explicit request could not use non-construction stock in the Shed");
+    r.runner.running.tick(r.anchor);
+    h.assertTrue(r.runner.mining.carried(Items.IRON_AXE) == 1 && stock.getStackInSlot(0).getCount() == 64,
+        "Requested pickup removed construction materials or failed to take the requested item");
+    recipient.discard(); builder.discard(); r.runner.discard(); h.succeed();
+  }
+
+  @GameTest(template = "mine_test", timeoutTicks = 60)
+  public static void collection_waits_for_batch_and_takes_mixed_chest_contents(GameTestHelper h) {
+    Rig r = rig(h);
+    var level = h.getLevel();
+    var warehouse = built(h, r);
+    r.runner.setNoAi(true);
+    BlockPos at = h.absolutePos(new BlockPos(5, 2, 12));
+    level.setBlock(at, Automatons.TOTEM.get().defaultBlockState(), 3);
+    Station site = (Station) level.getBlockEntity(at);
+    site.owner = r.home.owner;
+    Lumberton member = worker(level, r.home, site, at.south(2));
+    member.setJob(WorkerJob.LUMBERTON);
+    member.tools.setStackInSlot(0, new ItemStack(Items.IRON_AXE));
+    member.setNoAi(true);
+    WorkerIdentity.update(member, "Deployed");
+    BlockPos chest = at.north(2);
+    level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+    site.chests.add(chest);
+    site.storageComplete = true;
+    var stock = Storage.handler(level, chest, site);
+    stock.insertItem(0, new ItemStack(Items.IRON_ORE), false);
+    var network = LogisticsNetwork.get(r.runner);
+    network.changed(level);
+    network.refresh(level);
+    h.assertTrue(network.claim(r.runner) == null, "Routine single item caused a trip");
+    stock.insertItem(1, new ItemStack(Items.GOLD_ORE, 64), false);
+    network.changed(level); network.refresh(level);
+    h.assertTrue(network.claim(r.runner) == null, "Routine stack dispatched before the larger batch accumulated");
+    stock.insertItem(2, new ItemStack(Items.IRON_ORE, 64), false);
+    stock.insertItem(3, new ItemStack(Items.DIAMOND, 32), false);
+    stock.insertItem(4, new ItemStack(Items.OAK_SAPLING, 8), false);
+    network.changed(level);
+    network.refresh(level);
+    r.runner.moveTo(Vec3.atBottomCenterOf(chest.north()));
+    r.runner.setOnGround(true);
+    r.runner.running.tick(r.anchor);
+    h.assertTrue(
+        r.runner.mining.carried(Items.IRON_ORE) == 65
+            && r.runner.mining.carried(Items.GOLD_ORE) == 64
+            && r.runner.mining.carried(Items.DIAMOND) == 32,
+        "Visit did not take mixed eligible output: " + r.runner.status());
+    h.assertTrue(stock.getStackInSlot(4).getCount() == 8, "Reserved saplings were collected");
+    var saved = LogisticsNetwork.load(network.save());
+    var parcel = saved.parcels.get(r.runner.getUUID());
+    h.assertTrue(parcel != null && !parcel.freight.isEmpty(), "Additional freight lost on reload");
+    h.assertTrue(
+        parcel.outstanding() + parcel.freight.stream().mapToInt(ItemStack::getCount).sum() == 161,
+        "Pickup accounting differs from physical cargo");
+    network.release(r.runner);
+    for (int i = 0; i < r.runner.cargo.getSlots(); i++)
+      r.runner.cargo.setStackInSlot(i, ItemStack.EMPTY);
+    member.tools.setStackInSlot(0, ItemStack.EMPTY);
+    warehouse
+        .handler(level, warehouse.chests(level).get(0))
+        .insertItem(5, new ItemStack(Items.IRON_AXE), false);
+    network.changed(level);
+    network.refresh(level);
+    var request = network.claim(r.runner);
+    h.assertTrue(
+        request != null && !request.request.startsWith("collect:") && request.quantity == 1,
+        "Explicit one-item tool request was delayed by batching");
+    h.succeed();
+  }
+
   @GameTest(template = "mine_test", timeoutTicks = 1800)
   public static void runnerton_physically_collects_machine_cargo(GameTestHelper h) {
     Rig r = rig(h);
@@ -327,8 +445,7 @@ public final class RunningGameTests {
   }
 
   @GameTest(template = "mine_test", timeoutTicks = 6500)
-  public static void runnerton_collects_depot_via_ladder_and_recall_keeps_parcel(
-      GameTestHelper h) {
+  public static void runnerton_collects_depot_via_ladder_and_recall_keeps_parcel(GameTestHelper h) {
     depotCollection(h, false);
   }
 
@@ -825,6 +942,8 @@ public final class RunningGameTests {
                 .count()
             == 8,
         "Shared warehouse reports lost classification or local supply aliases");
+    // This is a mature two-item collection batch; new small batches wait ten seconds.
+    network.demands.values().forEach(d -> d.born = l.getGameTime() - 200);
     var one = network.claim(r.runner);
     var two = network.claim(other);
     h.assertTrue(

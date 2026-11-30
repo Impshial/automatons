@@ -1,21 +1,27 @@
 ---
 navigation:
-  title: "The Network"
+  title: "Your Network"
   parent: "index.md"
   position: 3
   icon: "automatons:pedestal"
 ---
 
-# The Network
+# Your Network
 
-The **Pedestal** owns worker identities, names, membership and recall. Each **Totem** manages one local worksite, its building, stock and shared work board. Workers perform the physical actions.
+Your **Automaton Pedestal** is home. It keeps your workers together and lets you call everyone back when needed. Its **Town** button shows buildings, workers, guards and reported problems in one place.
+
+A **Totem** marks a workplace. Choose its profession, have a Buildington construct the site, then assign workers to it.
+
+[Runnertons](../professions/runnerton.md) carry supplies between workplaces belonging to the same owner and home Pedestal. Keep the routes open and the chunks loaded so workers can travel and do their jobs.
 
 <GameScene zoom="1.6" interactive={true}>
   <ImportStructure src="../assets/structures/network.nbt" />
   <IsometricCamera yaw="135" pitch="30" />
 </GameScene>
 
-This small diagram shows a home, a Totem and local storage; it is not a building blueprint or the full work range.
-Stock reports and reservations coordinate work, but items move only through real worker inventories. No part of the Network force-loads chunks.
-
 <SubPages icons={true} />
+## Shared paths
+
+[Settlement paths](paths.md) explain Landscaper routes, protected workspaces, bridges and ordinary worker travel.
+
+If JourneyMap is installed, [JourneyMap integration](journeymap.md) adds settlement markers, work-area outlines and the **Automaton On / Automaton Off** label button.

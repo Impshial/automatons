@@ -197,9 +197,9 @@ public final class ExpansionVisualReview {
     site(p, WorksitePurpose.LUMINA);
     Station s = (Station) p.serverLevel().getBlockEntity(SITE),
         home = (Station) p.serverLevel().getBlockEntity(HOME);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 8; i++) {
       Lumberton w =
-          (i < 4 ? Automatons.LUMBERTON : Automatons.GUARDINGTON).get().create(p.serverLevel());
+          (i < 6 ? Automatons.LUMBERTON : Automatons.GUARDINGTON).get().create(p.serverLevel());
       w.owner = p.getUUID();
       w.homeId = home.identity;
       w.home = HOME;
@@ -208,7 +208,7 @@ public final class ExpansionVisualReview {
       p.serverLevel().addFreshEntity(w);
       w.assign(s);
       w.operating(120000 + i * 7000);
-      w.state(i < 4 ? "Ready for service" : "Protecting Eastfield");
+      w.state(i < 6 ? "Ready for service" : "Protecting Eastfield");
       WorkerIdentity.update(w, "Deployed");
     }
   }
@@ -256,7 +256,9 @@ public final class ExpansionVisualReview {
                 "%02d-%s-overview",
                 i,
                 WorksitePurpose.of(i).name().toLowerCase(Locale.ROOT)));
-      if (tick == start + 35) press("Settings");
+      if (tick == start + 28) server(p -> { var station = (Station)p.serverLevel().getBlockEntity(SITE); station.project().ready = true; station.project().reason = "Worksite ready"; });
+      if (tick == start + 40) shot(String.format(Locale.ROOT, "%02d-operational-overview", index));
+      if (tick == start + 45) press("Settings");
       if (tick == start + 55)
         shot(
             String.format(
@@ -281,9 +283,10 @@ public final class ExpansionVisualReview {
     if (tick == start + 210) server(ExpansionVisualReview::openSite);
     if (tick == start + 230) press("Workers");
     if (tick == start + 250) shot("roster-production-and-guards");
-    if (tick == start + 260) press(">");
-    if (tick == start + 280) shot("roster-second-page");
-    if (tick == start + 290) press("Name");
+    if (tick == start + 260) press("Assign…");
+    if (tick == start + 280) shot("assignment-candidates");
+    if (tick == start + 285) press("Cancel");
+    if (tick == start + 290) press("Rename…");
     if (tick == start + 310)
       mc.screen.children().stream()
           .filter(c -> c instanceof EditBox)
@@ -307,10 +310,10 @@ public final class ExpansionVisualReview {
     if (tick == start + 410) shot("change-profession-chooser");
     if (tick == start + 420) press(WorksitePurpose.FARM.label);
     if (tick == start + 440) shot("change-profession-confirmation");
-    if (tick == start + 450) press("Keep current profession");
+    if (tick == start + 450) press("Cancel");
     if (tick == start + 470) shot("change-profession-cancelled");
     if (tick == start + 480) press(WorksitePurpose.FARM.label);
-    if (tick == start + 500) press("Confirm profession change");
+    if (tick == start + 500) press("Change to " + WorksitePurpose.FARM.label);
     if (tick == start + 520) shot("changed-profession-paused");
     if (tick == start + 540) {
       mc.player.closeContainer();
@@ -385,6 +388,11 @@ public final class ExpansionVisualReview {
     if (tick == start + 735) shot("builder-assigned-building");
     if (tick == start + 745) press("Build List");
     if (tick == start + 765) shot("builder-assigned-build-list");
+    if (tick == start + 768) {
+      var screen = mc.screen;
+      screen.mouseClicked((screen.width - 320) / 2.0 + 230, (screen.height - 216) / 2.0 + 35, 0);
+    }
+    if (tick == start + 772) shot("builder-missing-only");
     if (tick == start + 775) mc.screen.keyPressed(256, 0, 0);
     if (tick == start + 785) press("Details");
     if (tick == start + 805) shot("builder-full-chest-details");
@@ -401,7 +409,7 @@ public final class ExpansionVisualReview {
       if (!(mc.screen instanceof ProfessionScreen screen) || !screen.buildPopup)
         throw new IllegalStateException("Inventory key closed build dialog");
       mc.screen.keyPressed(256, 0, 0);
-      press("Name");
+      press("Rename…");
     }
     if (tick == start + 885) {
       var field =
@@ -487,8 +495,25 @@ public final class ExpansionVisualReview {
           "automatons-perimeter-turn-right.png",
           mc.getMainRenderTarget(),
           c -> {});
-      System.out.println("AUTOMATONS_WORKSITE_VISUAL_COMPLETE");
-      mc.stop();
     }
+    if (tick == start + 1140) server(p -> {
+      site(p, WorksitePurpose.CRAFT); worker(p, WorkerJob.CRAFTERTON);
+      var w=(Lumberton)p.serverLevel().getEntity(shownWorker);
+      var goal=new net.minecraft.nbt.CompoundTag(); goal.put("Goal",new ItemStack(Items.IRON_PICKAXE).save(new net.minecraft.nbt.CompoundTag()));
+      w.crafting.load(goal); w.crafting.requested.put(Items.IRON_INGOT,3); w.crafting.requested.put(Items.STICK,2);
+      w.cargo.setStackInSlot(2,new ItemStack(Items.IRON_INGOT)); w.tools.setStackInSlot(0,new ItemStack(Automatons.WRENCH.get()));
+      w.state("Needs ingredients: Iron Pickaxe");
+    });
+    if (tick == start + 1150) server(ExpansionVisualReview::openWorker);
+    if (tick == start + 1170) shot("crafter-order-status");
+    if (tick == start + 1180) press("Ingredients");
+    if (tick == start + 1200) shot("crafter-ingredients");
+    if (tick == start + 1210) mc.screen.keyPressed(256,0,0);
+    if (tick == start + 1220) server(p -> ((Lumberton)p.serverLevel().getEntity(shownWorker)).blocked(SITE,
+        "Unsupported recipe: Bedrock", "Requested output: Bedrock. No ordinary crafting-table, smelting or blasting recipe produces this item."));
+    if (tick == start + 1240) press("Details");
+    if (tick == start + 1260) shot("crafter-unsupported-details");
+    if (tick == start + 1280) mc.screen.keyPressed(256,0,0);
+    if (tick > start + 1320) CourtyardVisualReview.tick(tick - start - 1320);
   }
 }

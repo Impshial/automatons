@@ -22,6 +22,7 @@ public final class StripMine {
 
   public static final class Branch {
     public int cell;
+    public boolean excavated;
     public String stopped = "";
     public UUID worker;
     public long until;
@@ -263,6 +264,7 @@ public final class StripMine {
       for (Branch b : floor.branches) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Cell", b.cell);
+        tag.putBoolean("Excavated", b.excavated);
         tag.putString("Stopped", b.stopped);
         if (b.worker != null) tag.putUUID("Worker", b.worker);
         branches.add(tag);
@@ -292,6 +294,7 @@ public final class StripMine {
         Branch branch = floor.branches.get(i);
         branch.cell = Math.max(0, Math.min(50, b.getInt("Cell")));
         branch.stopped = b.getString("Stopped");
+        branch.excavated = b.getBoolean("Excavated");
         branch.worker = b.hasUUID("Worker") ? b.getUUID("Worker") : null;
         // Keep the worker's preference, but leave the expired lease reclaimable.
       }

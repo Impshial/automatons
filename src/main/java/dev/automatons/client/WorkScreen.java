@@ -4,12 +4,11 @@ import dev.automatons.*;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
+public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   private final List<Button> memberButtons = new ArrayList<>(), editButtons = new ArrayList<>();
   private Button previous, next, back, unbind, ranges, find;
   private Button nameLabels;
@@ -22,9 +21,12 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
   public boolean buildPopup;
   public boolean warehousePopup;
   private int buildScroll;
+  private boolean missingOnly;
   private Button networkBuildLists;
-  private int projectScroll;
+  private int projectScroll, projectFocus = -1;
   private String selectedBuild = "";
+  public boolean townPopup;
+  public final TownDialog townDialog = new TownDialog();
 
   public WorkScreen(WorkMenu menu, Inventory inv, Component title) {
     super(menu, inv, title);
@@ -34,7 +36,7 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
   }
 
   public boolean hasPopup() {
-    return professionPopup || buildPopup || jobList || jobConfirmation;
+    return townPopup || professionPopup || buildPopup || jobList || jobConfirmation;
   }
 
   private void applySelectedJob() {
@@ -97,6 +99,8 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
       editButtons.add(applyJob);
       editButtons.add(button(186, 208, 106, "Start Work", 6));
     } else if (!menu.isTotem) {
+      addRenderableWidget(Button.builder(Component.literal("Town"), b -> townPopup = true)
+          .bounds(leftPos + 186, topPos + 98, 106, 18).build());
       networkBuildLists =
           addRenderableWidget(
               Button.builder(
@@ -214,10 +218,7 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
 
   @Override
   protected void renderBg(GuiGraphics g, float partial, int mouseX, int mouseY) {
-    g.fill(leftPos, topPos, leftPos + imageWidth, topPos + imageHeight, 0xff101010);
-    g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 1, topPos + imageHeight - 1, 0xff555555);
-    g.fill(leftPos + 1, topPos + 1, leftPos + imageWidth - 3, topPos + imageHeight - 3, 0xffffffff);
-    g.fill(leftPos + 3, topPos + 3, leftPos + imageWidth - 3, topPos + imageHeight - 3, 0xffc6c6c6);
+    VanillaGui.panel(g, leftPos, topPos, imageWidth, imageHeight);
     g.fill(leftPos + 178, topPos + 7, leftPos + 179, topPos + 227, 0xff8b8b8b);
     for (var slot : menu.slots) {
       g.fill(
@@ -253,7 +254,7 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
       LuminaHud.bar(
           g,
           leftPos + 187,
-          topPos + 116,
+          topPos + 137,
           104,
           menu.snapshot.getInt("Lumina"),
           4,
@@ -299,7 +300,7 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
   @Override
   protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
     g.drawString(font, font.plainSubstrByWidth(title.getString(), 164), 8, 9, 0xff404040, false);
-    g.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0xff423d34, false);
+    g.drawString(font, Component.literal("Your Inventory"), 8, inventoryLabelY, 0xff423d34, false);
     if (menu.isWorker) {
       g.drawString(
           font,
@@ -348,20 +349,22 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
         lines(g, menu.snapshot.getList("Lines", 8), 151, 224);
       }
     } else {
-      g.drawString(font, "Lumina", 187, 105, 0xff633b8b, false);
+      g.drawString(font, "Result", 238 - font.width("Result") / 2, 32, 0xff404040, false);
+      g.drawString(font, "Lumina", 187, 125, 0xff633b8b, false);
       g.drawString(
           font,
           Integer.toString(menu.snapshot.getInt("Lumina")) + " points",
           187,
-          123,
+          145,
           0xff404040,
           false);
-      lines(g, menu.snapshot.getList("Lines", 8), 145, 224);
+      lines(g, menu.snapshot.getList("Lines", 8), 166, 224);
     }
   }
 
   @Override
-  public boolean mouseScrolled(double x, double y, double delta) {
+  protected boolean scrollFitted(double x, double y, double delta) {
+    if (townPopup) { townDialog.scroll(delta); return true; }
     if (jobConfirmation || jobList) return true;
     if (professionPopup && !buildPopup) {
       professionScroll = Math.max(0, professionScroll - (int) Math.signum(delta));
@@ -378,20 +381,21 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
       }
       buildScroll =
           net.minecraft.util.Mth.clamp(
-              buildScroll - (int) Math.signum(delta), 0, Math.max(0, buildRows().size() - 6));
+              buildScroll - (int) Math.signum(delta), 0, Math.max(0, BuildListDialog.visible(buildRows(), missingOnly).size() - 6));
       return true;
     }
     if (x >= leftPos + 180 && x < leftPos + 300) {
       scroll = Math.max(0, scroll - (int) Math.signum(delta));
       return true;
     }
-    return super.mouseScrolled(x, y, delta);
+    return super.scrollFitted(x, y, delta);
   }
 
   @Override
-  public void render(GuiGraphics g, int x, int y, float partial) {
+  protected void renderFitted(GuiGraphics g, int x, int y, float partial) {
     renderBackground(g);
-    super.render(g, x, y, partial);
+    super.renderFitted(g, x, y, partial);
+    if (townPopup) { townDialog.render(g, font, width, height, menu.snapshot.getCompound("Town"), x, y); return; }
     if (professionPopup) renderProfessionPopup(g);
     if (jobList) renderJobList(g);
     if (jobConfirmation) renderJobConfirmation(g);
@@ -409,7 +413,7 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
       String[] names = {
         "Head", "Left arm", "Automaton Torso", "Right arm", "Left leg", "Right leg"
       };
-      g.renderTooltip(font, Component.literal(names[hoveredSlot.index]), x, y);
+      setTooltipForNextRenderPass(Component.literal(names[hoveredSlot.index]));
     }
   }
 
@@ -431,34 +435,35 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
   }
 
   private void renderActiveBuilds(GuiGraphics g, int x, int y) {
-    g.drawString(font, "Active Build Lists", x + 9, y + 9, 0xffffe89a, false);
+    g.drawString(font, "Active Build Lists", x + 9, y + 9, 0xff404040, false);
     g.drawString(
-        font, "Choose a project in this Pedestal's network", x + 9, y + 31, 0xff443c35, false);
+        font, "Choose a project in this Pedestal's network", x + 9, y + 31, 0xff404040, false);
     ListTag projects = activeBuilds();
     projectScroll = Math.min(projectScroll, Math.max(0, projects.size() - 5));
     if (projects.isEmpty())
-      g.drawString(font, "No active construction projects", x + 12, y + 66, 0xff443c35, false);
+      g.drawString(font, "No active construction projects", x + 12, y + 66, 0xff404040, false);
     for (int row = 0; row < 5 && row + projectScroll < projects.size(); row++) {
       var project = projects.getCompound(row + projectScroll);
       int ry = y + 49 + row * 29;
-      g.fill(x + 7, ry, x + 309, ry + 27, 0xffd8cdb8);
+      VanillaGui.button(
+          g, x + 7, ry, 302, 27, "", true, projectFocus == row + projectScroll, -1, -1);
       g.drawString(
           font,
           font.plainSubstrByWidth(
               project.getString("Title") + "  (" + project.getString("Location") + ")", 287),
           x + 12,
           ry + 3,
-          0xff302b28,
+          0xffffffff,
           false);
       g.drawString(
           font,
           font.plainSubstrByWidth(project.getString("Status"), 287),
           x + 12,
           ry + 15,
-          0xff665441,
+          0xffffffff,
           false);
     }
-    g.drawString(font, "Scroll for more  |  ESC to close", x + 9, y + 202, 0xff574d40, false);
+    g.drawString(font, "Scroll for more  |  ESC to close", x + 9, y + 202, 0xff404040, false);
   }
 
   private void addTab(String label, int value, int x, int y, int w) {
@@ -476,32 +481,8 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
             message -> message.get()) {
           @Override
           public void renderWidget(GuiGraphics g, int mx, int my, float partial) {
-            boolean selected = panel == value;
-            g.fill(
-                getX(),
-                getY(),
-                getX() + getWidth(),
-                getY() + getHeight(),
-                selected ? 0xffe2d9c9 : 0xff99909f);
-            g.fill(
-                getX(),
-                getY(),
-                getX() + getWidth(),
-                getY() + 2,
-                selected ? 0xff8661a6 : 0xff63556c);
-            if (!selected)
-              g.fill(
-                  getX(),
-                  getY() + getHeight() - 1,
-                  getX() + getWidth(),
-                  getY() + getHeight(),
-                  0xff706676);
-            g.drawCenteredString(
-                font,
-                getMessage(),
-                getX() + getWidth() / 2,
-                getY() + 6,
-                selected ? 0xff302738 : 0xff403647);
+            active = panel != value;
+            super.renderWidget(g, mx, my, partial);
           }
         });
   }
@@ -518,8 +499,7 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
   }
 
   private void popupButton(GuiGraphics g, String text, int x, int y, int w, boolean active) {
-    g.fill(x, y, x + w, y + 20, active ? 0xff675076 : 0xffb7afa5);
-    g.drawCenteredString(font, text, x + w / 2, y + 6, active ? 0xfff7efff : 0xff635d57);
+    VanillaGui.button(g, x, y, w, 20, text, active, false, -1, -1);
   }
 
   private void renderJobConfirmation(GuiGraphics g) {
@@ -527,7 +507,7 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
     g.pose().pushPose();
     g.pose().translate(0, 0, 380);
     g.fill(0, 0, width, height, 0xa0000000);
-    g.fill(x, y, x + 300, y + 146, 0xffeee3ce);
+    VanillaGui.panel(g, x, y, 300, 146);
     g.drawString(
         font,
         "Change profession to " + WorkerJob.name(selectedJob) + "?",
@@ -560,9 +540,8 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
     g.pose().pushPose();
     g.pose().translate(0, 0, 300);
     g.fill(0, 0, width, height, 0xa0000000);
-    g.fill(x, y, x + w, y + h, 0xffe5ddcf);
-    g.fill(x, y, x + w, y + 26, 0xff3e3545);
-    g.drawString(font, "Worksite Settings", x + 12, y + 9, 0xffffe89a, false);
+    VanillaGui.panel(g, x, y, w, h);
+    g.drawString(font, "Worksite Settings", x + 12, y + 9, 0xff404040, false);
     g.drawString(font, "X", x + w - 17, y + 9, 0xffffffff, false);
     String[] names = {"Forestry", "Mine", "Network", "Worksite", "Farm"};
     int tabWidth = (w - 24) / 5;
@@ -702,36 +681,30 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
     g.pose().pushPose();
     g.pose().translate(0, 0, 400);
     g.fill(0, 0, width, height, 0xa0000000);
-    g.fill(x, y, x + 320, y + 216, 0xffeadfc8);
-    g.fill(x + 1, y + 1, x + 319, y + 25, 0xff3e3545);
-    g.drawString(font, "X", x + 305, y + 9, 0xffffffff, false);
+    VanillaGui.panel(g, x, y, 320, 216);
+    VanillaGui.button(g, x + 294, y + 4, 20, 20, "X", true, projectFocus == -1, mouseX, mouseY);
     if (networkBuildLists != null && (selectedBuild.isEmpty() || selectedBuild().isEmpty())) {
       selectedBuild = "";
       renderActiveBuilds(g, x, y);
       g.pose().popPose();
       return;
     }
-    g.drawString(
-        font,
+    String buildTitle =
         networkBuildLists != null
             ? selectedBuild().getString("Title") + " — Build List"
             : warehousePopup
                 ? menu.snapshot.getString("BuildTitle")
-                : "Mine Infrastructure — Build List",
-        x + 9,
-        y + 9,
-        0xffffe89a,
-        false);
-    g.drawString(font, "X", x + 305, y + 9, 0xffffffff, false);
+                : "Mine Infrastructure — Build List";
+    g.drawString(font, font.plainSubstrByWidth(buildTitle, 278), x + 9, y + 9, 0xff404040, false);
     if (networkBuildLists != null && !selectedBuild().getBoolean("Loaded")) {
-      g.drawString(font, "Worksite unloaded", x + 12, y + 52, 0xff443c35, false);
+      g.drawString(font, "Worksite unloaded", x + 12, y + 52, 0xff404040, false);
       g.drawString(
-          font, "Material counts update when its chunks load.", x + 12, y + 69, 0xff443c35, false);
-      g.drawString(font, "< Back", x + 9, y + 202, 0xff574d40, false);
+          font, "Material counts update when its chunks load.", x + 12, y + 69, 0xff404040, false);
+      g.drawString(font, "< Back", x + 9, y + 202, 0xff404040, false);
       g.pose().popPose();
       return;
     }
-    buildScroll = BuildListDialog.rows(g, font, x, y, buildRows(), buildScroll, mouseX, mouseY);
+    buildScroll = BuildListDialog.rows(g, font, x, y, buildRows(), buildScroll, missingOnly, mouseX, mouseY);
     g.drawString(
         font,
         networkBuildLists != null
@@ -739,13 +712,14 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
             : "Scroll for more  |  ESC to close",
         x + 9,
         y + 202,
-        0xff574d40,
+        0xff404040,
         false);
     g.pose().popPose();
   }
 
   @Override
-  public boolean mouseClicked(double x, double y, int button) {
+  protected boolean clickFitted(double x, double y, int button) {
+    if (townPopup) { if (townDialog.click(x, y, width, height)) townPopup = false; return true; }
     if (!buildPopup) {
       if (jobConfirmation) {
         int px = (width - 300) / 2, py = (height - 146) / 2;
@@ -767,10 +741,13 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
         clickProfessionPopup(x, y);
         return true;
       }
-      return super.mouseClicked(x, y, button);
+      return super.clickFitted(x, y, button);
     }
     int px = (width - 320) / 2, py = (height - 216) / 2;
-    if (x >= px + 299 && x < px + 320 && y >= py && y < py + 25) buildPopup = false;
+    if ((networkBuildLists == null || !selectedBuild.isEmpty()) && BuildListDialog.filterHit(x, y, px, py)) {
+      missingOnly = !missingOnly; buildScroll = 0; return true;
+    }
+    if (x >= px + 294 && x < px + 320 && y >= py && y < py + 25) buildPopup = false;
     if (networkBuildLists != null) {
       if (selectedBuild.isEmpty() && x >= px + 7 && x < px + 309 && y >= py + 49 && y < py + 194) {
         int row = (int) (y - py - 49) / 29 + projectScroll;
@@ -790,25 +767,27 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
   }
 
   @Override
-  public boolean mouseReleased(double x, double y, int button) {
+  protected boolean releaseFitted(double x, double y, int button) {
+    if (townPopup) return true;
     return buildPopup
         || professionPopup
         || jobList
         || jobConfirmation
-        || super.mouseReleased(x, y, button);
+        || super.releaseFitted(x, y, button);
   }
 
   @Override
-  public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+  protected boolean dragFitted(double x, double y, int button, double dx, double dy) {
     return buildPopup
         || professionPopup
         || jobList
         || jobConfirmation
-        || super.mouseDragged(x, y, button, dx, dy);
+        || super.dragFitted(x, y, button, dx, dy);
   }
 
   @Override
   public boolean keyPressed(int key, int scan, int modifiers) {
+    if (townPopup) { if (key == 256) townPopup = false; else townDialog.key(key); return true; }
     if (!buildPopup) {
       if (jobConfirmation || jobList || professionPopup) {
         if (key == 256 || minecraft.options.keyInventory.matches(key, scan)) {
@@ -823,6 +802,24 @@ public class WorkScreen extends AbstractContainerScreen<WorkMenu> {
     if (key == 256 || minecraft.options.keyInventory.matches(key, scan)) {
       if (networkBuildLists != null && !selectedBuild.isEmpty()) selectedBuild = "";
       else buildPopup = false;
+    }
+    if (networkBuildLists != null && selectedBuild.isEmpty()) {
+      int count = activeBuilds().size();
+      if (key == 258 || key == 264 || key == 265) {
+        int step = key == 265 || key == 258 && hasShiftDown() ? -1 : 1;
+        projectFocus = Math.floorMod(projectFocus + 1 + step, count + 1) - 1;
+        if (projectFocus >= 0)
+          projectScroll =
+              Math.max(0, Math.min(Math.max(projectScroll, projectFocus - 4), projectFocus));
+      }
+      if (key == 257 || key == 335 || key == 32) {
+        if (projectFocus < 0) buildPopup = false;
+        else if (projectFocus < count) {
+          selectedBuild = activeBuilds().getCompound(projectFocus).getString("Key");
+          buildScroll = 0;
+        }
+      }
+      return true;
     }
     if (key == 264 || key == 267) mouseScrolled(0, 0, -1);
     if (key == 265 || key == 266) mouseScrolled(0, 0, 1);

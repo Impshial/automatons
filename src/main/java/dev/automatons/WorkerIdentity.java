@@ -23,11 +23,13 @@ public final class WorkerIdentity {
     if (w.totem != null) n.putLong("Totem", w.totem.asLong());
     n.putString("TotemDimension", w.totemDimension);
     n.putInt("Job", w.job());
+    n.put("Outfits", w.outfits.save());
     n.putBoolean("Armored", w.isGuard());
     n.put("Energy", w.energy.save());
     n.put("Guarding", w.guarding.save());
     n.put("LuminaService", w.luminaService.save());
     n.putFloat("Health", w.getHealth());
+    n.putFloat("MaxHealth", w.getMaxHealth());
     if (w.hasCustomName()) WorkerNames.writeName(n, w.getCustomName().getString());
     n.putBoolean("ShowNames", w.showNames());
     n.put("ForestryAccess", w.forestryAccess.save());
@@ -43,6 +45,7 @@ public final class WorkerIdentity {
     w.totemId = n.hasUUID("TotemId") ? n.getUUID("TotemId") : null;
     w.totem = n.contains("Totem") ? BlockPos.of(n.getLong("Totem")) : null;
     w.totemDimension = n.getString("TotemDimension");
+    w.outfits.load(n.getCompound("Outfits"));
     w.setJob(n.getInt("Job"));
     w.energy.load(n.getCompound("Energy"));
     w.guarding.load(n.getCompound("Guarding"));

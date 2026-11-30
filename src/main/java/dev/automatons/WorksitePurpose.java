@@ -7,13 +7,14 @@ public enum WorksitePurpose {
   LUMBER("Lumber Yard", "lumber"),
   FARM("Farm", "farm"),
   WAREHOUSE("Warehouse", "warehouse"),
-  BUILDER("Building", "builder"),
-  HUNT("Hunting", "hunterton_shed"),
-  CRAFT("Crafting", "crafterton_workshop"),
-  FISH("Fishing", "fisherton_hut_dock"),
-  RANCH("Ranching", "rancherton_ranch"),
-  QUARRY("Quarrying", "quarryton_surface"),
-  LUMINA("Lumina service", "luminariton_tower_courtyard");
+  BUILDER("Builder's Workshop", "builder"),
+  HUNT("Hunting Shed", "hunterton_shed"),
+  CRAFT("Crafting Workshop", "crafterton_workshop"),
+  FISH("Fishing Dock", "fisherton_hut_dock"),
+  RANCH("Ranch", "rancherton_ranch"),
+  QUARRY("Quarry", "quarryton_surface"),
+  LUMINA("Wizard's Tower", "luminariton_tower_courtyard"),
+  LANDSCAPE("Landscaper's Shack", "landscaper_shack");
   public final String label, blueprint;
 
   WorksitePurpose(String label, String blueprint) {
@@ -54,6 +55,7 @@ public enum WorksitePurpose {
       case RANCH -> WorkerJob.RANCHERTON;
       case QUARRY -> WorkerJob.QUARRYTON;
       case LUMINA -> WorkerJob.LUMINARITON;
+      case LANDSCAPE -> WorkerJob.LANDSCAPER;
       default -> WorkerJob.UNASSIGNED;
     };
   }

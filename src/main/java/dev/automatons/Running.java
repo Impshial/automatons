@@ -13,52 +13,32 @@ public final class Running {
   private long blockedSince;
   private Vec3 progressPosition;
   private long nextDoorPath;
+  private long nextClaim, nextIdlePath, idleProgressAt;
+  private BlockPos idleHome, idleTarget;
+  private Vec3 idleProgress;
+  private Vec3 footPosition;
+  private boolean footMoving;
+  private int idleCandidate;
 
   public Running(Lumberton w) {
     this.w = w;
   }
 
-  public void doorTick() {
-    if (!(w.level() instanceof ServerLevel l) || w.homeId == null) return;
-    for (BuildingProject p : WorldData.get(l).buildings.values()) {
-      if (!p.ready || !w.homeId.equals(p.home) || !w.owner.equals(p.owner)) continue;
-      BlockPos door =
-          p.template(l).cells.stream()
-              .filter(
-                  c ->
-                      c.state().getBlock() instanceof DoorBlock
-                          && c.state().getValue(DoorBlock.HALF)
-                              == net.minecraft.world.level.block.state.properties.DoubleBlockHalf
-                                  .LOWER)
-              .map(c -> p.template(l).world(p.anchor, p.front, c.local()))
-              .findFirst()
-              .orElse(null);
-      if (door == null) continue;
-      if (!l.hasChunkAt(door) || w.distanceToSqr(Vec3.atCenterOf(door)) > 100) continue;
-      var state = l.getBlockState(door);
-      var path = w.getNavigation().getPath();
-      if (state.getBlock() instanceof DoorBlock block
-          && DoorBlock.isWoodenDoor(l, door)
-          && !state.getValue(DoorBlock.OPEN)
-          && w.distanceToSqr(Vec3.atCenterOf(door)) < 6.25
-          && path != null
-          && !path.isDone()) {
-        for (int i = Math.max(0, path.getNextNodeIndex() - 1);
-            i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 2);
-            i++) {
-          if (path.getNode(i).asBlockPos().equals(door)) {
-            block.setOpen(null, l, state, door, true);
-            break;
-          }
-        }
-      }
-      if (state.getBlock() instanceof DoorBlock block
-          && state.getValue(DoorBlock.OPEN)
-          && l.getEntitiesOfClass(
-                  net.minecraft.world.entity.LivingEntity.class, new AABB(door).inflate(2, 1, 2))
-              .isEmpty()) block.setOpen(null, l, state, door, false);
-    }
+  /** Use vanilla's non-stacking 30% sprint modifier; keep the configured walking base. */
+  public void updatePace() {
+    boolean sprint = w.job() == WorkerJob.RUNNERTON && w.authorized && !w.packing
+        && !w.isNoAi() && w.operating() > 0;
+    if (w.isSprinting() != sprint) w.setSprinting(sprint);
   }
+
+  public void updateFootMotion() {
+    Vec3 now = w.position();
+    double distance = footPosition == null ? 0 : now.subtract(footPosition).horizontalDistanceSqr();
+    footMoving = distance > .0001 && distance < 4; // Ignore idle jitter and teleports.
+    footPosition = now;
+  }
+
+  public boolean footMoving() { return footMoving; }
 
   public BuildingProject warehouse() {
     if (!(w.level() instanceof ServerLevel l) || w.totemId == null) return null;
@@ -82,17 +62,27 @@ public final class Running {
       depositUnreserved(network);
       return;
     }
-    if (parcel == null) parcel = network.claim(w);
+    if (parcel == null && l.getGameTime() >= nextClaim) {
+      // An empty queue does not warrant rescanning every source/recipe on every movement tick.
+      nextClaim = l.getGameTime() + 40 + Math.floorMod(w.getUUID().hashCode(), 10);
+      parcel = network.claim(w);
+    }
     if (parcel == null) {
       idle(s.worksiteReady() ? "Waiting for deliveries" : "Waiting for worksite construction");
       return;
     }
+    idleTarget = null;
     parcel.touched = l.getGameTime();
     if (parcel.outstanding() == 0 && parcel.picked > 0) {
-      network.release(w);
+      network.complete(w);
       return;
     }
     LogisticsNetwork.Demand demand = network.demands.get(parcel.request);
+    if (LogisticsNetwork.siteEnergy(demand) && !parcel.returning
+        && network.siteBottleCount(l, demand.totem, false) < 0) {
+      w.state("Waiting for recharge storage");
+      return;
+    }
     if (!parcel.request.startsWith("collect:")
         && (demand == null || !network.matches(l, demand, parcel.item))) {
       if (parcel.outstanding() == 0) {
@@ -108,9 +98,23 @@ public final class Running {
 
   private void pickup(
       LogisticsNetwork network, LogisticsNetwork.Parcel p, LogisticsNetwork.Demand demand) {
+    if (!network.pickupSourceAllowed((ServerLevel) w.level(), p.source, p.item)) {
+      network.release(w);
+      w.resetWorkPath();
+      w.state(p.item.is(Luminall.BOTTLE.get())
+          ? "Luminall supplies come from the Wizard" : "Source is not worksite storage");
+      return;
+    }
+    if (network.builderStorage((ServerLevel) w.level(), p.source)
+        && (p.request.startsWith("collect:") || demand == null || ConstructionMaterials.contains(p.item))) {
+      network.release(w);
+      w.resetWorkPath();
+      w.state("Construction materials stay in Builder's Workshop");
+      return;
+    }
     // Recheck persisted reservations too, so updating the mod cannot revive an old tool pickup.
     if (p.request.startsWith("collect:")
-        && p.source.worker() == null
+        && (p.source.worker() == null || p.item.is(Luminall.BOTTLE.get()))
         && LogisticsNetwork.leaveInChest(p.item)) {
       network.release(w);
       return;
@@ -130,7 +134,13 @@ public final class Running {
     int limit =
         p.request.startsWith("collect:") || demand == null
             ? p.quantity
-            : Math.min(p.quantity, network.neededNow(l, demand));
+            : Math.min(p.quantity, network.neededForParcel(l, p, demand, false));
+    if (LogisticsNetwork.siteEnergy(demand))
+      limit = Math.min(limit, network.rechargeAllowance(l, demand));
+    if (limit <= 0) {
+      network.release(w);
+      return;
+    }
     limit = Math.min(limit, network.capacity(l, p.destination, p.item, w.getUUID()));
     limit = Math.min(limit, network.pickupAllowance(l, p));
     if (limit == 0) {
@@ -146,6 +156,7 @@ public final class Running {
     if (p.picked == 0) network.release(w);
     else {
       p.phase = LogisticsNetwork.Phase.CARRYING;
+      network.collectMore(w, p);
       blockedSince = 0;
       progressPosition = null;
       w.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -156,28 +167,62 @@ public final class Running {
   private void deliver(
       LogisticsNetwork network, LogisticsNetwork.Parcel p, LogisticsNetwork.Demand demand) {
     ServerLevel l = (ServerLevel) w.level();
+    // Older versions collected these as warehouse output. Keep real cargo, but return it
+    // to the Wizard so it can supply workers instead of becoming stranded in a warehouse.
+    if (p.item.is(Luminall.BOTTLE.get()) && p.request.startsWith("collect:")) p.returning = true;
     int actual = 0;
     for (int i = 0; i < w.cargo.getSlots(); i++)
       if (ItemStack.isSameItemSameTags(w.cargo.getStackInSlot(i), p.item))
         actual += w.cargo.getStackInSlot(i).getCount();
     p.picked = Math.min(p.picked, p.delivered + actual);
     if (p.outstanding() == 0) {
-      network.release(w);
+      network.complete(w);
       return;
     }
-    if (!p.returning && !p.request.startsWith("collect:") && network.neededNow(l, demand) == 0)
-      p.returning = true;
+    if (!p.returning
+        && !p.request.startsWith("collect:")
+        && network.neededForParcel(l, p, demand, true) == 0) p.returning = true;
     if (p.returning) {
       var to = network.warehouseDestination(l, p.item, w.getUUID());
       if (to == null) {
         p.phase = LogisticsNetwork.Phase.BLOCKED;
-        w.state("Warehouse full");
+        w.state(p.item.is(Luminall.BOTTLE.get()) ? "Waiting for Wizard storage" : "Warehouse full");
         return;
       }
       p.destination = to;
     }
     var handler = network.handler(l, p.destination, p.item);
     if (handler == null || network.capacity(l, p.destination, p.item, w.getUUID()) == 0) {
+      if (LogisticsNetwork.siteEnergy(demand) && !p.returning) {
+        var alternate = network.rechargeDestination(l, demand.totem, p.item, w.getUUID());
+        if (alternate != null) p.destination = alternate;
+        else {
+          p.phase = LogisticsNetwork.Phase.BLOCKED;
+          w.state("Waiting for recharge storage space");
+        }
+        return;
+      }
+      var construction = WorldData.get(l).buildings.get(p.destination.totem());
+      if (!p.returning
+          && construction != null
+          && !construction.ready
+          && Objects.equals(p.destination.pos(), construction.supplies.chest)
+          && l.hasChunkAt(p.destination.pos())
+          && l.getBlockEntity(p.destination.pos())
+              instanceof net.minecraft.world.level.block.entity.ChestBlockEntity) {
+        p.phase = LogisticsNetwork.Phase.BLOCKED;
+        w.blocked(
+            p.destination.pos(),
+            handler == null
+                ? "Construction materials chest cannot open"
+                : "Construction materials chest full",
+            "The Runnerton is keeping "
+                + p.outstanding()
+                + " × "
+                + p.item.getHoverName().getString()
+                + ". Clear the lid or free storage space; delivery will retry automatically.");
+        return;
+      }
       if (p.destination.worker() != null) {
         var fallback = fallback(network, p);
         if (fallback != null) p.destination = fallback;
@@ -209,13 +254,27 @@ public final class Running {
     blockedSince = 0;
     p.phase = LogisticsNetwork.Phase.DELIVERING;
     int limit = p.outstanding();
-    if (p.destination.worker() != null && demand != null)
-      limit = Math.min(limit, network.neededNow(l, demand));
+    if (!p.returning
+        && demand != null
+        && (p.destination.worker() != null || "material".equals(demand.kind)
+            || LogisticsNetwork.siteEnergy(demand)))
+      limit = Math.min(limit, network.neededForParcel(l, p, demand, true));
+    if (!p.returning && LogisticsNetwork.siteEnergy(demand)) {
+      limit = Math.min(limit, network.rechargeAllowance(l, demand));
+      if (limit == 0) {
+        if (network.siteBottleCount(l, demand.totem, true) >= 0) p.returning = true;
+        w.state("Recharge storage changed — keeping delivery");
+        return;
+      }
+    }
     int delivered = 0;
     for (int slot = 0; slot < w.cargo.getSlots() && delivered < limit; slot++)
       if (ItemStack.isSameItemSameTags(w.cargo.getStackInSlot(slot), p.item))
         delivered += BuildingProject.move(w.cargo, slot, handler, limit - delivered);
     p.delivered += delivered;
+    if (delivered > 0 && w.job() == WorkerJob.RUNNERTON
+        && !java.util.Objects.equals(p.source.totem(), p.destination.totem())
+        && (!p.returning || p.request.startsWith("collect:"))) TownAdvancements.award(w, "runner");
     if (p.destination.worker() != null
         && l.getEntity(p.destination.worker()) instanceof Lumberton recipient) {
       recipient.selectTool();
@@ -224,7 +283,7 @@ public final class Running {
     w.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
     if (p.outstanding() == 0) {
       p.phase = LogisticsNetwork.Phase.COMPLETED;
-      network.release(w);
+      network.complete(w);
     } else if (delivered == 0) {
       p.phase = LogisticsNetwork.Phase.BLOCKED;
       p.returning = true;
@@ -279,6 +338,8 @@ public final class Running {
         && target.getY() < s.mine.entrance.getY() - 2)
       return w.mining.courierTravel(s.mine, target, moving);
     if (w.mining.returnToSurface()) return false;
+    // A raised workshop must be exited by its ladder before planning the ground-level door.
+    if (w.worksiteAccess.travel(target)) return false;
     // Plan the known warehouse exit first. A distant destination behind a long
     // detour can exhaust the bounded path search while the runner is indoors.
     for (BuildingProject building : WorldData.get(l).buildings.values()) {
@@ -290,17 +351,12 @@ public final class Running {
           || building.contains(l, target)) continue;
       // Navigation may finish before its final node. Leave the whole body outside
       // the building, then allow ordinary paths across the reserved approach.
-      BlockPos outside = building.entrance(l).relative(building.front, 3);
+      BlockPos outside = BuildingEntrances.exitWaypoint(building, l);
       if (!l.hasChunkAt(outside)) {
         w.state("Waiting for route");
         return false;
       }
-      if (l.getGameTime() >= nextDoorPath && WorldEvents.pathBudget()) {
-        nextDoorPath = l.getGameTime() + 20;
-        var path = w.getNavigation().createPath(outside, 0);
-        if (path != null && path.canReach()) w.getNavigation().moveTo(path, 1);
-      }
-      w.state(moving);
+      WorkerMovement.walkGround(w, outside, moving);
       return false;
     }
     return w.travelTo(target, moving, moving);
@@ -314,7 +370,7 @@ public final class Running {
       if (stack.isEmpty() || excess <= 0) continue;
       var target = network.warehouseDestination(l, stack, w.getUUID());
       if (target == null) {
-        w.state("Warehouse full");
+        w.state(stack.is(Luminall.BOTTLE.get()) ? "Waiting for Wizard storage" : "Warehouse full");
         return;
       }
       if (travel(network, target, stack, "Unloading backpack")) {
@@ -334,8 +390,16 @@ public final class Running {
     return false;
   }
 
+  BlockPos idleDestination(String message) {
+    return !message.equals("Recalled") && w.totem != null ? w.totem : w.home;
+  }
+
   public void idle(String message) {
     if (w.mining.returnToSurface()) return;
+    if (message.equals("Waiting for worksite construction") && w.station() != null) {
+      WorkerMovement.waitOutside(w, w.station(), message);
+      return;
+    }
     if (message.equals("Recalled") && looseCargo() && w.homeId != null) {
       var network = LogisticsNetwork.get(w);
       network.refresh((ServerLevel) w.level());
@@ -351,22 +415,48 @@ public final class Running {
           }
       }
     }
-    if (w.home == null || !w.level().hasChunkAt(w.home)) {
-      w.state("Home unavailable");
+    BlockPos destination = idleDestination(message);
+    boolean atWorksite = destination != null && destination.equals(w.totem) && !message.equals("Recalled");
+    String returning = atWorksite ? "Returning to worksite" : "Returning to Pedestal";
+    if (destination == null || !w.level().hasChunkAt(destination)) {
+      w.state(atWorksite ? "Worksite unverified — chunk unloaded" : "Home unavailable");
       return;
     }
+    long now = w.level().getGameTime();
+    if (!destination.equals(idleHome)) {
+      idleHome = destination; idleTarget = null; nextIdlePath = 0; idleCandidate = 0;
+    }
+    // A courier upstairs must use the workshop ladder before searching ground routes home.
+    if (!w.isGuard() && w.worksiteAccess.travel(destination)) return;
+    if (idleTarget != null) {
+      Vec3 point = WorkerMovement.standingPoint(w, idleTarget);
+      if (point != null && w.position().distanceToSqr(point) < .49) {
+        w.getNavigation().stop();
+        ((WorkerMoveControl) w.getMoveControl()).stop();
+        w.state(message);
+        return;
+      }
+      if (idleProgress == null || idleProgress.distanceToSqr(w.position()) > .25) {
+        idleProgress = w.position(); idleProgressAt = now;
+      }
+      if (point != null && !w.getNavigation().isDone() && now - idleProgressAt < 40) {
+        w.state(returning);
+        return;
+      }
+      if (point != null && point.distanceToSqr(w.position()) < 2.25) {
+        WorkerMovement.walk(w, idleTarget, returning);
+        return;
+      }
+    }
+    if (now < nextIdlePath) { w.state("Waiting for safe home position"); return; }
     int offset = Math.floorMod(w.getUUID().hashCode(), 8);
     int[][] ring = {{3, 0}, {3, 3}, {0, 3}, {-3, 3}, {-3, 0}, {-3, -3}, {0, -3}, {3, -3}};
     for (int i = 0; i < 8; i++) {
-      int[] d = ring[(offset + i) % 8];
-      BlockPos feet = w.home.offset(d[0], 0, d[1]);
-      Vec3 center = Vec3.atBottomCenterOf(feet);
-      if (!MiningRules.supported((ServerLevel) w.level(), feet)
-          || !w.level()
-              .noCollision(
-                  w,
-                  w.getDimensions(net.minecraft.world.entity.Pose.STANDING)
-                      .makeBoundingBox(center))) continue;
+      int candidate = (idleCandidate + i) % 8;
+      int[] d = ring[(offset + candidate) % 8];
+      BlockPos feet = destination.offset(d[0], 0, d[1]);
+      Vec3 center = WorkerMovement.standingPoint(w, feet);
+      if (center == null) continue;
       if (w.position().distanceToSqr(center) < .3) {
         w.getNavigation().stop();
         ((WorkerMoveControl) w.getMoveControl()).stop();
@@ -374,14 +464,21 @@ public final class Running {
         return;
       }
       if (WorldEvents.pathBudget()) {
+        // At most one expensive search per second; rotate failed candidates on the next retry.
+        nextIdlePath = now + 20;
+        idleCandidate = (candidate + 1) % 8;
         var path = w.getNavigation().createPath(feet, 0);
-        if (path != null && path.canReach()) {
+        if (WorkerMovement.advances(w, path, feet)) {
+          idleTarget = feet; idleProgress = w.position(); idleProgressAt = now;
           w.getNavigation().moveTo(path, 1);
-          w.state("Returning home");
+          w.state(returning);
           return;
         }
       }
+      w.state("Waiting for safe home position");
+      return;
     }
+    nextIdlePath = now + 20;
     w.state("Waiting for safe home position");
   }
 }

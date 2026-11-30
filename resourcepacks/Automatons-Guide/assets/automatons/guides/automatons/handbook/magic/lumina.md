@@ -8,14 +8,14 @@ navigation:
 
 # Gathering Lumina
 
-Harvest eligible natural logs, crops, fruit, berries, flowers, stems, leaves and grass to release Lumina orbs.
-Collect the orbs to increase your separate Lumina balance. Your ordinary experience levels and Mending continue to work normally.
+Harvest trees, grass, flowers, ripe crops and berries to release Lumina orbs. Collect the orbs to fill your Lumina bar. Lumina is separate from experience, so spending it does not use your levels or affect Mending.
 
-Natural provenance matters: repeatedly placing and breaking resources is not a source of free energy. Immature crops and already-paid resources do not create repeated rewards.
-Worker harvesting does not give the worker a personal energy balance. Mining stone or Lumite gives no Lumina.
+Placed logs, immature crops and repeatedly breaking the same resources do not provide a fresh supply. Mining stone or Lumite Ore gives no Lumina.
 
-The Lumina bar displays your balance. Infusion spends only the donor's energy, including exact thirds, without draining nearby bystanders.
-If infusion stops, stand within four blocks of your shard and check that your balance is positive.
-World settings can change harvest yields and whether Lumina is retained on death.
+Spend your Lumina at an [Infusing Pedestal](infusing-pedestal.md). Stay within four blocks of a shard you placed to charge it. The pedestal uses your energy for your shards, not another nearby player's.
 
-For a passive garden supply, use a [Lumina Collector](luminall.md). It leaves plants intact and produces Luminall, which can be bottled and drunk to restore Lumina.
+You can also turn personal Lumina into liquid using a [Lumina Drain](luminall.md#drain), or drink bottled Luminall to regain energy.
+
+For a steady supply of Luminall, place [Collectors](luminall.md) among living plants. Drained plants eventually die and need replacing. Collectors do not kill trees.
+
+Harvest yields and whether you keep Lumina after death depend on the world's settings.

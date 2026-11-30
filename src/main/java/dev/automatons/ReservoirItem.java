@@ -20,10 +20,12 @@ public final class ReservoirItem extends BlockItem {
 
   @Override
   public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-    if (getBlock() != Luminall.TANK.get()) return super.initCapabilities(stack, nbt);
+    boolean creative = getBlock() == Luminall.CREATIVE_TANK.get();
+    if (!creative && getBlock() != Luminall.TANK.get()) return super.initCapabilities(stack, nbt);
     IFluidHandlerItem handler =
         new IFluidHandlerItem() {
           private FluidStack stored() {
+            if (creative) return new FluidStack(Luminall.SOURCE.get(), Balance.TANK_CAPACITY.get());
             CompoundTag data = getBlockEntityData(stack);
             return data == null
                 ? FluidStack.EMPTY
@@ -31,6 +33,7 @@ public final class ReservoirItem extends BlockItem {
           }
 
           private void store(FluidStack fluid) {
+            if (creative) return;
             CompoundTag data = getBlockEntityData(stack);
             data = data == null ? new CompoundTag() : data.copy();
             data.put("Tank", fluid.writeToNBT(new CompoundTag()));
@@ -54,10 +57,11 @@ public final class ReservoirItem extends BlockItem {
           }
 
           public boolean isFluidValid(int index, FluidStack fluid) {
-            return index == 0 && !fluid.isEmpty();
+            return !creative && index == 0 && !fluid.isEmpty();
           }
 
           public int fill(FluidStack fluid, FluidAction action) {
+            if (creative) return 0;
             FluidStack current = stored();
             if (fluid.isEmpty() || !current.isEmpty() && !current.isFluidEqual(fluid)) return 0;
             int moved =
@@ -99,6 +103,10 @@ public final class ReservoirItem extends BlockItem {
   @Override
   public void appendHoverText(
       ItemStack stack, @Nullable Level level, List<Component> text, TooltipFlag flag) {
+    if (getBlock() == Luminall.CREATIVE_TANK.get()) {
+      text.add(Component.translatable("tooltip.automatons.creative_luminall_tank"));
+      return;
+    }
     text.add(
         Component.translatable(
             getBlock() == Luminall.COLLECTOR.get()
@@ -117,7 +125,8 @@ public final class ReservoirItem extends BlockItem {
       if (!bottle.isEmpty())
         text.add(
             Component.translatable(
-                "tooltip.automatons.stored_bottle", LuminallBottle.amount(bottle)));
+                "tooltip.automatons.stored_bottle", Component.translatable(LuminallBottle.amount(bottle) > 0
+                    ? "tooltip.automatons.bottle_full" : "tooltip.automatons.bottle_empty")));
     }
   }
 }

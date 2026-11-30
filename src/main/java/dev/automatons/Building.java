@@ -137,6 +137,15 @@ public final class Building {
       return;
     }
     w.alerts = 0;
+    if (!p.supplies.packDeparture(w, destination)) {
+      p.reason = w.status();
+      return;
+    }
+    // Stage the arriving kit outside the footprint first, leaving cargo room for clearing drops.
+    if (!p.supplies.stageDeparture(w, destination)) {
+      p.reason = w.status();
+      return;
+    }
     if (!p.clearSite(w, destination)) {
       p.reason = w.status();
       return;
@@ -202,12 +211,12 @@ public final class Building {
         return;
       }
       if (w.getNavigation().isInProgress() && level.getGameTime() < nextIdlePath) {
-        w.state("Returning to Builder shed");
+        w.state("Returning to Builder's Workshop");
         return;
       }
     } else idleSpot = null;
     if (level.getGameTime() < nextIdlePath) {
-      if (w.workIssue.isEmpty()) w.state("Planning return to Builder shed");
+      if (w.workIssue.isEmpty()) w.state("Planning return to Builder's Workshop");
       return;
     }
     nextIdlePath = level.getGameTime() + 20;
@@ -226,16 +235,27 @@ public final class Building {
                 (BlockPos p) ->
                     p.equals(idleSpot) ? -1 : p.distToCenterSqr(center.x, p.getY() + .5, center.z))
             .thenComparingLong(BlockPos::asLong));
-    for (BlockPos pos : candidates) {
+    if (!candidates.isEmpty()) {
       if (!WorldEvents.pathBudget()) {
-        w.state("Planning return to Builder shed");
+        w.state("Planning return to Builder's Workshop");
         return;
       }
-      var path = w.getNavigation().createPath(pos, 0);
-      if (path != null && path.canReach()) {
-        idleSpot = pos;
+      // Search all free interior positions together. A distant shed can require several
+      // bounded path segments; rejecting every partial route strands workers at home.
+      var path = w.getNavigation().createPath(new LinkedHashSet<>(candidates), 0);
+      boolean progress = false;
+      if (path != null && path.getNodeCount() > 1 && path.getEndNode() != null) {
+        Vec3 end = Vec3.atBottomCenterOf(path.getEndNode().asBlockPos());
+        double before =
+            candidates.stream().mapToDouble(p -> p.distToCenterSqr(w.position())).min().orElse(0);
+        double after =
+            candidates.stream().mapToDouble(p -> p.distToCenterSqr(end)).min().orElse(before);
+        progress = after + 4 < before && w.position().distanceToSqr(end) > 1;
+      }
+      if (path != null && (path.canReach() || progress)) {
+        idleSpot = path.getTarget();
         w.getNavigation().moveTo(path, 1);
-        w.state("Returning to Builder shed");
+        w.state("Returning to Builder's Workshop");
         return;
       }
     }
@@ -244,10 +264,18 @@ public final class Building {
     BlockPos destination = candidates.isEmpty() ? shed.entrance(level) : candidates.get(0);
     w.blocked(
         destination,
-        "Cannot reach a free waiting spot inside Builder shed",
+        candidates.isEmpty()
+            ? "No usable floor space inside Builder's Workshop"
+            : "Cannot reach Builder's Workshop",
         "No construction is assigned. Worker is at "
             + w.blockPosition().toShortString()
-            + ". Clear the shed entrance and an interior floor space with two blocks of headroom."
+            + ". Shed entrance: "
+            + shed.entrance(level).toShortString()
+            + (candidates.isEmpty()
+                ? ". Provide an interior floor space with two blocks of headroom."
+                : ". The shed has free floor space, but no route from the worker to it was found."
+                    + " Check the route and doorway, including the exit from the worker's current"
+                    + " building.")
             + " The location shown is the attempted destination; no specific obstructing block was"
             + " identified.");
   }

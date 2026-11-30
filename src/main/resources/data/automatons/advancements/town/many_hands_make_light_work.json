@@ -1,0 +1,130 @@
+{
+  "display": {
+    "icon": {
+      "item": "automatons:pedestal"
+    },
+    "title": {
+      "translate": "advancements.automatons.many_hands_make_light_work.title"
+    },
+    "description": {
+      "translate": "advancements.automatons.many_hands_make_light_work.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "automatons:town/there_goes_the_neighborhood",
+  "criteria": {
+    "builder": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "builder"
+      }
+    },
+    "lumber": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "lumber"
+      }
+    },
+    "mine": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "mine"
+      }
+    },
+    "farm": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "farm"
+      }
+    },
+    "runner": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "runner"
+      }
+    },
+    "hunter": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "hunter"
+      }
+    },
+    "crafter": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "crafter"
+      }
+    },
+    "fisher": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "fisher"
+      }
+    },
+    "rancher": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "rancher"
+      }
+    },
+    "quarry": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "quarry"
+      }
+    },
+    "healer": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "healer"
+      }
+    },
+    "guard": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "guard"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "builder"
+    ],
+    [
+      "lumber"
+    ],
+    [
+      "mine"
+    ],
+    [
+      "farm"
+    ],
+    [
+      "runner"
+    ],
+    [
+      "hunter"
+    ],
+    [
+      "crafter"
+    ],
+    [
+      "fisher"
+    ],
+    [
+      "rancher"
+    ],
+    [
+      "quarry"
+    ],
+    [
+      "healer"
+    ],
+    [
+      "guard"
+    ]
+  ]
+}

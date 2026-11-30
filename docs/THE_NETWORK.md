@@ -24,4 +24,4 @@ Farm sites adopt suitable irregular farmland or prepare a shared 9×9 plot with 
 
 Mine sites build fixed access and four double chests at each landing; Quarry sites use a separate 15×15 plan. See [mining](MININGTON.md). All thirteen jobs have in-game profession pages.
 
-Loaded time consumes operating energy. Low charge triggers bottle service; zero charge stops movement and work. Bottles do not heal. Threat retreat uses owned shelter and preserves work for resumption. Night alone does not stop work.
+Loaded time consumes operating energy. Low charge triggers bottle service; zero charge stops movement and work. Bottles do not heal. Threat retreat seeks nearby buildings with reachable wooden doors, including other worksites and player-built houses, and preserves project progress for resumption. Huntertons roam six chunks (96 blocks) from their home pedestal; their shed supplies equipment and storage. Camouflage reduces initial hostile spotting distance by 25%. Night alone does not stop work.

@@ -14,7 +14,10 @@ if '--isolated' in sys.argv:
     INSTANCE.mkdir(parents=True,exist_ok=False)
     for folder in ['mods','config','defaultconfigs','resourcepacks']:
         source=SOURCE_INSTANCE/folder
-        if source.exists():shutil.copytree(source,INSTANCE/folder)
+        if source.exists():
+            # Review the release pack exactly, without obsolete pages from the installed copy.
+            ignore=(lambda directory,names: {'Automatons-Guide'} if Path(directory)==source else set()) if folder=='resourcepacks' else None
+            shutil.copytree(source,INSTANCE/folder,ignore=ignore)
     if (SOURCE_INSTANCE/'options.txt').exists():shutil.copy2(SOURCE_INSTANCE/'options.txt',INSTANCE/'options.txt')
     # Test the external release pack in the disposable instance without touching
     # the user's editable guide or enabling development-source overrides.
@@ -29,11 +32,12 @@ if '--isolated' in sys.argv:
         for p in (INSTANCE/'mods').glob('*.jar'):
             if 'justenoughresources' in p.name.lower(): p.unlink()
 INSTALL=Path(r'C:\Users\impsh\curseforge\minecraft\Install')
-JAVA=Path(r'C:\Program Files\Eclipse Adoptium\jdk-17.0.12.7-hotspot\bin\java.exe')
+JAVA=Path(r'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot\bin\java.exe')
 BASE=json.loads((INSTALL/'versions/1.20.1/1.20.1.json').read_text(encoding='utf-8'))
 FORGE=json.loads((INSTALL/'versions/forge-47.4.10/forge-47.4.10.json').read_text(encoding='utf-8'))
 assert FORGE['mainClass']=='cpw.mods.bootstraplauncher.BootstrapLauncher'
-NATIVES=PROJECT/'build/smoke-natives';NATIVES.mkdir(parents=True,exist_ok=True)
+NATIVES=INSTANCE/'smoke-natives' if '--isolated' in sys.argv else PROJECT/'build/smoke-natives'
+NATIVES.mkdir(parents=True,exist_ok=True)
 def allowed(entry):
     if not entry.get('rules'):return True
     result=False
@@ -59,10 +63,16 @@ for lib in libs.values():
     if 'natives-windows' in path.name:
         with zipfile.ZipFile(path) as archive:
             for name in archive.namelist():
-                if name.lower().endswith('.dll'):(NATIVES/Path(name).name).write_bytes(archive.read(name))
+                if name.lower().endswith('.dll'):
+                    native=NATIVES/Path(name).name; payload=archive.read(name)
+                    if not native.exists() or native.read_bytes()!=payload:native.write_bytes(payload)
 if missing:raise SystemExit('Missing installed libraries:\n'+'\n'.join(missing))
 classpath.append((INSTALL/'versions/1.20.1/1.20.1.jar').as_posix())
 variables={'natives_directory':NATIVES.as_posix(),'launcher_name':'AutomatonsSmoke','launcher_version':'1','classpath':';'.join(classpath),'library_directory':(INSTALL/'libraries').as_posix(),'classpath_separator':';','version_name':'forge-47.4.10','auth_player_name':'AutomatonsTest','game_directory':INSTANCE.as_posix(),'assets_root':(INSTALL/'assets').as_posix(),'assets_index_name':BASE['assetIndex']['id'],'auth_uuid':'f37d81b70e384c42bbebfeac507a9124','auth_access_token':'0','clientid':'0','auth_xuid':'0','user_type':'legacy','version_type':'release'}
+if '--outfit-observer' in sys.argv:
+    variables['auth_player_name']='OutfitObserver'
+    variables['auth_uuid']='a8d6d17c60fc44648f3f12acdf35471a'
+
 def expand(value):return re.sub(r'\$\{([^}]+)\}',lambda m:variables[m[1]],value)
 def args(entries):
     result=[]
@@ -71,6 +81,10 @@ def args(entries):
         elif allowed(entry):result.extend(expand(v) for v in (entry['value'] if isinstance(entry['value'],list) else [entry['value']]))
     return result
 jvm=['-Xmx4G','-Dautomatons.visualSmoke=true']+args(BASE['arguments']['jvm'])+args(FORGE['arguments']['jvm'])
+if '--outfit-host' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitHost=true'])
+if '--outfit-observer' in sys.argv:jvm.append('-Dautomatons.outfitObserver='+str(Path(sys.argv[sys.argv.index('--outfit-observer')+1]).resolve()))
+if '--outfit-review' in sys.argv:jvm.append('-Dautomatons.outfitReview=true')
+if '--outfit-reload' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitReload=true'])
 if '--quick' in sys.argv:jvm.append('-Dautomatons.smokeTicks='+('640' if '--jei-review' in sys.argv else '570'))
 if '--jei-review' in sys.argv:jvm.append('-Dautomatons.jeiReview=true')
 if '--fall-review' in sys.argv:jvm.append('-Dautomatons.fallReview=true')
@@ -82,9 +96,21 @@ if '--lumina-review' in sys.argv:jvm.append('-Dautomatons.luminaReview=true')
 if '--current-review' in sys.argv:jvm.append('-Dautomatons.currentReview=true')
 if '--luminall-review' in sys.argv:jvm.append('-Dautomatons.luminallReview=true')
 if '--machine-review' in sys.argv:jvm.append('-Dautomatons.machineReview=true')
+if '--ghost-review' in sys.argv:jvm.append('-Dautomatons.ghostReview=true')
+if '--infusion-update-review' in sys.argv:jvm.append('-Dautomatons.infusionUpdateReview=true')
+if '--range-settings-review' in sys.argv:jvm.append('-Dautomatons.rangeSettingsReview=true')
+if '--handbook-catalog-review' in sys.argv:jvm.append('-Dautomatons.handbookCatalogReview=true')
+if '--quarry-burst-review' in sys.argv:jvm.append('-Dautomatons.quarryBurstReview=true')
+if '--town-visual-review' in sys.argv:jvm.append('-Dautomatons.townVisualReview=true')
+if '--ore-glow-review' in sys.argv:jvm.append('-Dautomatons.oreGlowReview=true')
+if '--journeymap-review' in sys.argv:jvm.append('-Dautomatons.journeyMapReview=true')
+if '--without-journeymap' in sys.argv:
+    assert '--isolated' in sys.argv, 'Remove optional JourneyMap only from an isolated test instance'
+    for p in (INSTANCE/'mods').glob('journeymap*.jar'): p.unlink()
 jvm=[a+',1.20.1.jar' if a.startswith('-DignoreList=') else a for a in jvm]
 game=args(BASE['arguments']['game'])+args(FORGE['arguments']['game'])+['--width','1280','--height','960']
-argfile=PROJECT/'build/instance-smoke.args'
+argfile=INSTANCE/'instance-smoke.args'
+LOG=INSTANCE/'instance-smoke.log' if '--isolated' in sys.argv else PROJECT/'instance-smoke.log'
 argfile.write_text('\n'.join('"'+a.replace('\\','/').replace('"','\\"')+'"' for a in jvm+[FORGE['mainClass']]+game),encoding='utf-8')
 if '--inspect' in sys.argv:
     print('Ready: '+str(len(classpath))+' installed libraries, Forge 47.4.10, offline smoke identity.');sys.exit(0)
@@ -107,42 +133,74 @@ try:
             'jar_sha256':hashlib.sha256(target.read_bytes()).hexdigest().upper(),
             'options':sys.argv[1:]},indent=2),encoding='utf-8')
     lab=INSTANCE/'saves/Automatons Lab'
-    if not lab.exists():shutil.copytree(PROJECT/'run/saves/Automatons Lab',lab)
+    if '--outfit-reload' in sys.argv:
+        assert '--isolated' in sys.argv
+        previous=Path(sys.argv[sys.argv.index('--outfit-reload')+1])
+        shutil.copytree(previous/'saves/Automatons Lab',lab)
+        shutil.copy2(previous/'outfit-expectations.json',INSTANCE/'outfit-expectations.json')
+    elif not lab.exists():shutil.copytree(PROJECT/'run/saves/Automatons Lab',lab)
     # Review the new default without inheriting the old lab world's display setting.
     lab_config=lab/'serverconfig/automatons-server.toml'
     if lab_config.exists():
         text=lab_config.read_text(encoding='utf-8')
         lab_config.write_text(re.sub(r'(?m)^(\s*displayHeight\s*=\s*)1\.75\s*$',r'\g<1>1.4',text),encoding='utf-8')
-    with (PROJECT/'instance-smoke.log').open('w',encoding='utf-8') as log:
+    with LOG.open('w',encoding='utf-8') as log:
         process=subprocess.Popen([str(JAVA),'@'+str(argfile)],cwd=INSTANCE,stdout=log,stderr=subprocess.STDOUT)
         print('Instance client PID',process.pid,flush=True)
         try:
-            result=process.wait(timeout=360)
+            result=process.wait(timeout=600 if '--worksite-review' in sys.argv else 360)
         except subprocess.TimeoutExpired:
             # Only terminate the test process started above, never another Minecraft session.
             process.terminate()
             process.wait(timeout=15)
             result=124
-            print('Smoke client exceeded its six-minute limit; see instance-smoke.log.',flush=True)
+            print('Smoke client exceeded its review time limit; see instance-smoke.log.',flush=True)
         if '--current-review' in sys.argv and result == 0:
             if not (INSTANCE/'current-review-passed.json').exists() or (INSTANCE/'current-review-failed.txt').exists():
                 result=1
                 print('Handbook/JER review did not pass; inspect the review marker and runtime log.',flush=True)
         if '--luminall-review' in sys.argv and result == 0:
             log.flush()
-            if 'LUMINALL_VISUAL_COMPLETE' not in (PROJECT/'instance-smoke.log').read_text(encoding='utf-8'):
+            if 'LUMINALL_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
                 result=1
                 print('Luminall visual review did not complete; inspect the runtime log.',flush=True)
+        if any(a in sys.argv for a in ['--outfit-review','--outfit-reload','--outfit-host','--outfit-observer']) and 'OUTFIT_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Outfit review did not complete.',flush=True)
         print('Instance client exit',result,flush=True)
-        if '--machine-review' in sys.argv and 'MACHINE_VISUAL_COMPLETE' not in (PROJECT/'instance-smoke.log').read_text(encoding='utf-8'):
+        if '--journeymap-review' in sys.argv:
+            expected='JOURNEYMAP_ABSENT_REVIEW_COMPLETE' if '--without-journeymap' in sys.argv else 'JOURNEYMAP_REVIEW_COMPLETE'
+            if expected not in LOG.read_text(encoding='utf-8'):
+                result=1
+                print('JourneyMap review did not complete.',flush=True)
+        if '--infusion-update-review' in sys.argv and 'INFUSION_UPDATE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Infusion update review did not complete.',flush=True)
+        if '--range-settings-review' in sys.argv and 'RANGE_SETTINGS_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Range and Farm settings review did not complete.',flush=True)
+        if '--quarry-burst-review' in sys.argv and 'QUARRY_BURST_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Quarry and burst review did not complete.',flush=True)
+        if '--town-visual-review' in sys.argv and 'TOWN_VISUAL_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Town visual review did not complete.',flush=True)
+        if '--handbook-catalog-review' in sys.argv and 'HANDBOOK_CATALOG_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Handbook catalog review did not complete.',flush=True)
+        if '--ore-glow-review' in sys.argv and 'ORE_GLOW_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Ore glow review did not complete.',flush=True)
+        if '--machine-review' in sys.argv and 'MACHINE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
             result=1
             print('Machine review did not complete.',flush=True)
-        if '--worksite-review' in sys.argv and 'AUTOMATONS_WORKSITE_VISUAL_COMPLETE' not in (PROJECT/'instance-smoke.log').read_text(encoding='utf-8'):
+        if '--worksite-review' in sys.argv and 'AUTOMATONS_WORKSITE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
             result=1
             print('Worksite review did not complete.',flush=True)
+        if '--ghost-review' in sys.argv and 'AUTOMATONS_GHOST_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            result=1
+            print('Ghost placement review did not complete.',flush=True)
 finally:
-    if '--isolated' in sys.argv and (PROJECT/'instance-smoke.log').exists():
-        shutil.copy2(PROJECT/'instance-smoke.log',INSTANCE/'instance-smoke.log')
     if '--isolated' not in sys.argv:
         if original is not None:options.write_bytes(original)
         elif options.exists():options.unlink()

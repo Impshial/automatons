@@ -6,6 +6,7 @@ PALETTES = {
     'straw': ['997534', 'c7a34e', 'e4c87b'],
     'green': ['284635', '416547', '658158'],
     'helmet': ['805b22', 'ba8b33', 'dfb75b'],
+    'quarry_helmet': ['7d3026', 'c65f3a', 'ee9360'],
     'lamp': ['9d7538', 'f4da92', 'fff1c6'],
     'leather': ['503325', '765038', '986b47'],
     'strap': ['35271f', '523a2a', '78513a'],
@@ -37,9 +38,9 @@ def clothing(part):
         p(prefix+'_glove_r', [-3.5, 9, -2.5], [4, 4, 5], 'glove', 'right_arm', job)
         p(prefix+'_glove_l', [-.5, 9, -2.5], [4, 4, 5], 'glove', 'left_arm', job)
 
-    def goggles(prefix, job, high=False):
+    def goggles(prefix, job, high=False, eyes=False):
         # Keep the lenses above the expressive eyes, including the black powered-down face.
-        y = -9 if high else -8
+        y = -5 if eyes else -9 if high else -8
         p(prefix+'_band', [-5, y, -4.5], [10, 1, 9], 'strap', 'head', job)
         for suffix, x in [('r', -4), ('l', 1)]:
             p(prefix+'_rim_'+suffix, [x-.5, y-1, -5], [4, 3, 1], 'iron', 'head', job)
@@ -51,7 +52,13 @@ def clothing(part):
     shirt('lumber', 'red', 1)
     p('lumber_belt', [-5, 7, -4], [10, 2, 1], 'strap', 'body', 1)
     p('axe_belt', [2, 6, -4.5], [2, 2, 1], 'iron', 'body', 1)
+    p('lumber_cap', [-5, -9, -4.5], [10, 3, 9], 'green', 'head', 1)
+    p('lumber_peak', [-4, -7, -6.5], [8, 1, 3], 'green', 'head', 1)
+    for suffix, x in [('r', -3.5), ('l', 2.5)]:
+        p('lumber_suspend_'+suffix, [x, 0, -4], [1, 7, 1], 'strap', 'body', 1)
+        p('lumber_clasp_'+suffix, [x, 5, -4.5], [1, 1, 1], 'iron', 'body', 1)
 
+    shirt('miner', 'patch', 2)
     for prefix, job in [('miner', 2), ('quarry', 11)]:
         p(prefix+'_apron', [-4, 1, -4], [8, 8, 1], 'leather', 'body', job)
         p(prefix+'_knee_r', [-2.5, 2, -3], [4, 3, 1], 'iron', 'right_leg', job)
@@ -59,7 +66,13 @@ def clothing(part):
     p('miner_helmet', [-5, -9, -4.5], [10, 3, 9], 'helmet', 'head', 2)
     p('miner_brim', [-5.5, -7, -5.5], [11, 1, 11], 'helmet', 'head', 2)
     p('miner_lamp', [-1.5, -8.5, -5.5], [3, 2, 1], 'lamp', 'head', 2)
-    goggles('quarry', 11)
+    p('miner_trouser_r', [-2.5, 0, -2.5], [4, 4, 5], 'denim', 'right_leg', 2)
+    p('miner_trouser_l', [-1.5, 0, -2.5], [4, 4, 5], 'denim', 'left_leg', 2)
+    for suffix, x in [('r', -3), ('l', 2)]:
+        p('miner_strap_'+suffix, [x, 0, -4.5], [1, 4, 1], 'denim', 'body', 2)
+    p('quarry_helmet', [-5, -9, -4.5], [10, 3, 9], 'quarry_helmet', 'head', 11)
+    p('quarry_brim', [-5.5, -7, -5.5], [11, 1, 11], 'quarry_helmet', 'head', 11)
+    goggles('quarry', 11, eyes=True)
 
     p('backpack', [-4, 0, 3], [8, 10, 4], 'leather', 'body', 3)
     for suffix, x in [('right', -3.5), ('left', 2.5)]:
@@ -74,6 +87,7 @@ def clothing(part):
     p('builder_belt', [-4.5, 6, -4.5], [9, 2, 1], 'strap', 'body', 4)
     p('builder_buckle', [-1, 6, -5], [2, 2, 1], 'iron', 'body', 4)
     p('builder_pouch', [2, 6, -5], [3, 3, 2], 'leather', 'body', 4)
+    shirt('farmer', 'patch', 5)
     p('farmer_brim', [-6, -8.5, -5.5], [12, 1, 11], 'straw', 'head', 5)
     p('farmer_crown', [-4, -10.5, -3.5], [8, 2, 7], 'straw', 'head', 5)
     p('farmer_overalls', [-3.5, 1, -4], [7, 8, 1], 'denim', 'body', 5)
@@ -82,6 +96,7 @@ def clothing(part):
     p('farmer_trouser_l', [-1.5, 0, -2.5], [4, 4, 5], 'denim', 'left_leg', 5)
     for suffix, x in [('r', -3), ('l', 2)]:
         p('farmer_strap_'+suffix, [x, 0, -4], [1, 4, 1], 'denim', 'body', 5)
+        p('farmer_clasp_'+suffix, [x, 3, -4.5], [1, 1, 1], 'iron', 'body', 5)
     goggles('operator', 6)
     gloves('operator', 6)
 
@@ -112,11 +127,23 @@ def clothing(part):
 
     p('mage_robe', [-5, 0, -4], [10, 9, 8], 'purple', 'body', 12)
     p('mage_trim', [-1, 0, -4.5], [2, 9, 1], 'trim', 'body', 12)
+    # The floor-length hem follows the legs, so walking never clips through a rigid skirt.
+    p('mage_skirt_r', [-3, 0, -4], [5, 8, 8], 'purple', 'right_leg', 12)
+    p('mage_skirt_l', [-2, 0, -4], [5, 8, 8], 'purple', 'left_leg', 12)
+    p('mage_hem_r', [-3, 7, -4.5], [5, 1, 1], 'trim', 'right_leg', 12)
+    p('mage_hem_l', [-2, 7, -4.5], [5, 1, 1], 'trim', 'left_leg', 12)
     p('mage_sleeve_r', [-4, 0, -3], [5, 12, 6], 'purple', 'right_arm', 12)
     p('mage_sleeve_l', [-1, 0, -3], [5, 12, 6], 'purple', 'left_arm', 12)
     p('mage_brim', [-6, -8.5, -5.5], [12, 1, 11], 'purple', 'head', 12)
     for i, size in enumerate([8, 6, 4, 2]):
         p('mage_hat_'+str(i), [-size/2, -10.5-i*2, -size/2], [size, 2, size], 'purple', 'head', 12)
+
+    shirt('gardener', 'green', 14)
+    p('gardener_apron', [-4, 1, -4.5], [8, 8, 1], 'patch', 'body', 14)
+    p('gardener_pocket', [-2, 5, -5], [4, 2, 1], 'leather', 'body', 14)
+    p('gardener_hat', [-5, -10, -4.5], [10, 2, 9], 'straw', 'head', 14)
+    p('gardener_brim', [-6, -8, -5.5], [12, 1, 11], 'green', 'head', 14)
+    gloves('gardener', 14)
 
     # A 40-unit armored body, wider stance and distinct heavy limbs; no scaling of wood.
     part('guard_head', [0, -5, 0], [-5.5, -11, -5], [11, 11, 10], 'plank')
@@ -132,6 +159,8 @@ def clothing(part):
     p('guard_helmet_l', [4.5, -9, -5.5], [2, 9, 10], 'armor', 'guard_head', 0)
     p('guard_chestplate', [-6.5, 1, -5], [13, 12, 2], 'armor', 'guard_body', 0)
     p('guard_core', [-1.5, 3, -5.5], [3, 4, 1], 'purple', 'guard_body', 0)
+    p('guard_tabard_front', [-4, 13, -4.5], [8, 3, 1], 'patch', 'guard_body', 0)
+    p('guard_tabard_back', [-4, 5, 3.5], [8, 11, 1], 'patch', 'guard_body', 0)
     for suffix, x in [('right', -5), ('left', 0)]:
         p('guard_shoulder_'+suffix, [x-.5, -1, -4], [6, 6, 8], 'armor', 'guard_'+suffix+'_arm', 0)
         p('guard_hand_'+suffix, [x-.5, 16, -3.5], [6, 5, 7], 'armor', 'guard_'+suffix+'_arm', 0)

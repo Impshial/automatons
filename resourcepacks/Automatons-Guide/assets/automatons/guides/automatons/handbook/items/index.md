@@ -1,13 +1,13 @@
 ---
 navigation:
-  title: "Items and materials"
+  title: "Items and Materials"
   parent: "index.md"
   position: 6
   icon: "automatons:hammer"
 ---
 
-# Items and materials
+# Items and Materials
 
-Recipes below are read from the current world. Ordinary tools keep their real durability and enchantments.
+Craft body parts to assemble an Automaton, then equip them for their job. These pages contain the recipes and tool requirements.
 
 <SubPages icons={true} />

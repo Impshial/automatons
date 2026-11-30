@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Programs and attachments"
+  title: "Attachments and Programs"
   parent: "machine/index.md"
   position: 1
   icon: "automatons:program"
@@ -10,33 +10,62 @@ item_ids:
   - "automatons:bore_attachment"
 ---
 
-# Programs and attachments
+# Attachments and Programs
 
-Install the Blade for soft terrain, vegetation and natural trees. It refuses pickaxe blocks and earns normal eligible vegetation Lumina directly into the engine. The Bore cuts a three-wide, three-high pickaxe tunnel, leaves the floor and earns no Lumina. It requires three undamaged Diamond Pickaxes to craft.
+## Choose an attachment
+
+The **Blade** clears soft terrain, plants and natural trees. It cannot mine blocks that require a pickaxe. Harvested vegetation can add Lumina to the engine.
+
+The **Bore** cuts a tunnel **three blocks wide and three blocks high**, leaving the floor in place. It mines any breakable material, including logs, plants, dirt, grass, sand, gravel and stone. **Bedrock and other unbreakable blocks** stop it. Its recipe needs **three undamaged Diamond Pickaxes**. Drops follow the appropriate diamond-tier tool rules. Boring does not generate Lumina.
+
+After each cut batch, the Bore pauses for **at least one second** to let sand and gravel fall. It waits longer while blocks are falling overhead, then mines material that refilled the same cutting area before advancing. This wait survives pausing and reloading. Container contents drop normally; the container block or packed Shulker Box goes into cargo. Protection, fluids, fuel, cargo capacity and safe ground still limit operation.
 
 <Recipe id="automatons:blade_attachment" />
 <Recipe id="automatons:bore_attachment" />
+
+## Clear a chunk
+
+Install the Blade and select **Chunk** mode. Select the current chunk, check its yellow outline, then choose **Start Work**.
+
+The Machine clears the surface within that **16×16 chunk**. It does not dig a quarry or continue into another chunk. Leave turning space around the edges. A tree crossing the boundary can stop the job until you clear the obstruction.
+
+An [Operatorton](../professions/operatorton.md) can return to unload and continue work. An unattended Machine requests Runnerton collection when its cargo is full.
+
+## Write a Program
+
 <Recipe id="automatons:program" />
 
-## Program language
+Insert a Program in **Controls**, then open **Program**. Name it and enter instructions. Put each instruction on its own line to make the route easier to read.
 
-Insert a Program in Controls, open Program, name it and edit numbered lines. Buttons insert instructions at your cursor. Check validates all instructions; Save stores them on the card. Save & Start Work records the current position and begins.
-
-| Instruction | Meaning |
+| Instruction | Action |
 | --- | --- |
-| N, S, E, W | Face north, south, east or west without moving |
-| N10, E3 | Face the direction and move that many blocks |
-| . | Wait one second; three dots wait three seconds |
+| N, S, E, W | Face that compass direction |
+| N10, E3 | Face that direction and move the given number of blocks |
+| . | Wait one second |
+| ... | Wait three seconds |
 | DROPOFF | Retrace the route to the saved start and unload |
 
-Lowercase and compact text are accepted. Distances must be positive integers, at most 4,096. Errors identify a line and character. There are no loops. The route sketch includes the three-block width, but terrain can still block it.
+For example:
 
-After DROPOFF, the next move begins at the start. Place receiving chests beside the start and outside the movement footprint. Nearby chests within four blocks and recognized network docks within six are considered. Full chests cause a wait, not item loss.
+```text
+N10
+E3
+...
+DROPOFF
+```
 
-Pause retains remaining distance and the instruction cursor. Resume continues; Start Work begins anew and Cancel clears continuation. The physical Program must remain unchanged and installed. Reloading parks with saved progress. After manually moving away, return to the saved work pose before resuming.
+This travels ten blocks north, then three east, waits three seconds and returns to unload.
 
-## Chunk mode
+Use **Check** to find errors and **Save** to store the instructions. **Save & Start Work** saves the Machine's current position as the starting point and begins the route.
 
-Select Chunk with the Blade installed, select the current chunk, and inspect its yellow outline. Start Work clears surface passes within that 16×16 boundary. It never harvests neighboring chunks, excavates a quarry, or selects another chunk automatically. Clear room around the edges may be needed for turns. A tree crossing the boundary remains blocked until resolved.
+Distances must be whole numbers from **1 to 4,096**. Instructions do not loop. The route preview shows the Machine's width, but you still need to check the terrain.
 
-For automatic unloading and returning to work, assign an [Operatorton](../professions/operatorton.md). Unattended Machines request Runnerton collection when full.
+## Unloading and resuming
+
+Place receiving chests within **four blocks of the start**, outside the Machine's route. Network unloading points within six blocks can also be used. If storage is full, make room before work can continue.
+
+After **DROPOFF**, the next movement begins at the saved start.
+
+**Pause** keeps progress; **Resume** continues it. **Start Work** begins again, and **Cancel** discards the remaining job. Keep the same Program installed and unchanged while a job is paused.
+
+After a world reload, the Machine is parked with its progress saved. If you drove it away from a paused job, return it to the position and facing where it paused before resuming.

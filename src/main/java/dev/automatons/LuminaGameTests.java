@@ -481,7 +481,10 @@ public final class LuminaGameTests {
     history.putBoolean("Completed", true);
     h.assertTrue(LumiteRetrogen.load(history).save(new CompoundTag()).equals(history), "Completed history was altered");
     var root = h.getLevel().getServer().getCommands().getDispatcher().getRoot();
-    h.assertTrue(root.getChild("automaton") == null && root.getChild("automatons") == null, "Retired command is still registered");
+    h.assertTrue(root.getChild("automaton") == null && root.getChild("automatons").getChild("regen") == null,
+        "Retired one-pass Lumite command is still registered");
+    h.assertTrue(root.getChild("automatons").getChild("kit") != null
+        && root.getChild("automatons").getChild("oreregen") != null, "Testing commands missing");
     h.assertTrue(root.getChild("give") != null && root.getChild("reload") != null, "Unrelated vanilla commands removed");
     h.succeed();
   }

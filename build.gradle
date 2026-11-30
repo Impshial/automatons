@@ -106,8 +106,14 @@ minecraft {
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
-            workingDirectory project.file("build/gametest-redesign")
-            property 'forge.enabledGameTestNamespaces', project.hasProperty('expansionTests') ? 'automatons_expansion' : project.hasProperty('miningTests') && project.hasProperty('machineTests') ? 'automatons_machine,automatons_mining' : project.hasProperty('miningTests') ? 'automatons_mining' : project.hasProperty('machineTests') ? 'automatons_machine' : project.hasProperty('forestryTests') ? 'automatons_focus' : project.hasProperty('worksiteTests') ? 'automatons_worksites' : 'automatons,automatons_worksites,automatons_machine,automatons_mining,automatons_expansion'
+            property 'automatons.plantingTests', 'true'
+            workingDirectory project.file(project.findProperty('gameTestDirectory') ?: 'build/gametest-redesign')
+            property 'forge.enabledGameTestNamespaces', project.hasProperty('outfitTests') ? 'automatons_outfits,automatons_machine,automatons_bottles' : project.hasProperty('creativeTankTests') ? 'automatons_machine,automatons_bottles' : project.hasProperty('quarryFloorTests') ? 'automatons_quarry_floor,automatons_quarry_access,automatons_movement,automatons_recovery' : project.hasProperty('quarryAccessTests') ? 'automatons_quarry_access,automatons_movement,automatons_recovery' : project.hasProperty('journeyMapTests') ? 'automatons_map' : project.hasProperty('runnerSupplyTests') ? 'automatons_couriers,automatons_maintenance' : project.hasProperty('maintenanceTests') ? 'automatons_fishing,automatons_maintenance,automatons_infusion' : project.hasProperty('townExpansionTests') ? 'automatons_landscape' : project.hasProperty('bottlePickupTests') ? 'automatons_bottles' : project.hasProperty('pedestalSlotTests') ? 'automatons_pedestal' : project.hasProperty('fishingTests') ? 'automatons_fishing' : project.hasProperty('timberRecoveryTests') ? 'automatons_timber_recovery' : project.hasProperty('infusionTests') ? 'automatons_infusion' : project.hasProperty('recoveryTests') ? 'automatons_recovery,automatons_movement' : project.hasProperty('movementTests') ? 'automatons_movement' : project.hasProperty('placementTests') ? 'automatons_placement,automatons_cleanup,automatons_movement' : project.hasProperty('cleanupTests') ? 'automatons_cleanup' : project.hasProperty('townTests') ? 'automatons_town' : project.hasProperty('shelterTests') ? 'automatons_shelter,automatons_courtyard' : project.hasProperty('courtyardTests') ? 'automatons_courtyard' : project.hasProperty('expansionTests') ? 'automatons_expansion' : project.hasProperty('miningTests') && project.hasProperty('machineTests') ? 'automatons_machine,automatons_mining' : project.hasProperty('miningTests') ? 'automatons_mining' : project.hasProperty('machineTests') ? 'automatons_machine' : project.hasProperty('forestryTests') ? 'automatons_focus' : project.hasProperty('worksiteTests') ? 'automatons_worksites' : 'automatons,automatons_worksites,automatons_machine,automatons_mining,automatons_expansion,automatons_courtyard,automatons_shelter'
+        }
+
+        gameTestServer {
+            if (project.hasProperty('workerFixTests')) property 'forge.enabledGameTestNamespaces', 'automatons_worker_fixes,automatons_quarry_floor,automatons_quarry_access,automatons_recovery,automatons_fishing,automatons_focus'
+            if (project.hasProperty('testingCommandsTests')) property 'forge.enabledGameTestNamespaces', project.hasProperty('journeyMapTests') ? 'automatons_testing,automatons_map' : 'automatons_testing'
         }
 
         data {
@@ -139,7 +145,7 @@ repositories {
     maven {
         name = 'JEI'
         url = 'https://maven.blamejared.com/'
-        content { includeGroup 'mezz.jei' }
+        content { includeGroup 'mezz.jei'; includeGroup 'info.journeymap' }
     }
     // Put repositories for dependencies here
     // ForgeGradle automatically adds the Forge maven and Maven Central for you
@@ -158,6 +164,10 @@ dependencies {
     // If the group id is "net.minecraft" and the artifact id is one of ["client", "server", "joined"],
     // then special handling is done to allow a setup of a vanilla dependency without the use of an external repository.
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Public, deobfuscated API only. JourneyMap discovers the plugin when present;
+    // neither its API nor its implementation is included in the Automatons JAR.
+    compileOnly('info.journeymap:journeymap-api-forge:1.20.1-2.0.0') { transitive = false }
 
     compileOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}:api")
     runtimeOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
@@ -246,11 +256,13 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }
 
+apply from: 'gradle/construction-materials.gradle'
+
 // GameTest fixtures run near minimum height. Normal terrain leaves an overhead cave roof
 // whose falling gravel can overwrite otherwise isolated tests after their setup.
 tasks.matching { it.name == 'runGameTestServer' }.configureEach {
     doFirst {
-        def directory = file('build/gametest-redesign')
+        def directory = file(project.findProperty('gameTestDirectory') ?: 'build/gametest-redesign')
         directory.mkdirs()
         new File(directory, 'server.properties').text = '''level-type=minecraft:flat
 level-seed=4217

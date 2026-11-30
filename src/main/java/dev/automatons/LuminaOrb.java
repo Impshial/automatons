@@ -23,6 +23,7 @@ public final class LuminaOrb extends Entity {
       SynchedEntityData.defineId(LuminaOrb.class, EntityDataSerializers.BOOLEAN);
   public int age, count = 1;
   private int health = 5;
+  private boolean harvested;
   private Player following;
 
   public LuminaOrb(EntityType<? extends LuminaOrb> type, Level level) {
@@ -66,6 +67,7 @@ public final class LuminaOrb extends Entity {
   public static void drop(ServerLevel level, Vec3 position, int largeValue, boolean small) {
     if (largeValue <= 0) return;
     LuminaOrb orb = Automatons.LUMINA_ORB.get().create(level);
+    orb.harvested = true;
     orb.setValue(largeValue);
     orb.setSmall(small);
     orb.setPos(position);
@@ -88,7 +90,7 @@ public final class LuminaOrb extends Entity {
               AABB.ofSize(position, 1, 1, 1),
               e ->
                   !e.isRemoved()
-                      && !e.small()
+                      && !e.small() && !e.harvested
                       && e.count < Integer.MAX_VALUE
                       && (e.getId() - group) % 40 == 0
                       && e.value() == value);
@@ -114,7 +116,7 @@ public final class LuminaOrb extends Entity {
     if (other == this
         || other.isRemoved()
         || value() != other.value()
-        || small() != other.small()
+        || small() != other.small() || harvested != other.harvested
         || (other.getId() - getId()) % 40 != 0
         || (long) count + other.count > Integer.MAX_VALUE) return false;
     count += other.count;
@@ -190,6 +192,7 @@ public final class LuminaOrb extends Entity {
     if (Lumina.thirds(p) > Integer.MAX_VALUE * 3L + 2 - valueThirds()) return;
     p.getPersistentData().putLong("LuminaPickupAt", now + 2);
     Lumina.addThirds(p, valueThirds());
+    if (harvested) TownAdvancements.award(p, "harvest_lumina");
     Network.pickup(this, p);
     level()
         .playSound(
@@ -215,6 +218,7 @@ public final class LuminaOrb extends Entity {
 
   @Override
   protected void addAdditionalSaveData(CompoundTag n) {
+    n.putBoolean("Harvested", harvested);
     n.putInt("Value", value());
     n.putBoolean("Small", small());
     n.putInt("Count", count);
@@ -224,6 +228,7 @@ public final class LuminaOrb extends Entity {
 
   @Override
   protected void readAdditionalSaveData(CompoundTag n) {
+    harvested = n.getBoolean("Harvested");
     setValue(n.getInt("Value"));
     setSmall(n.getBoolean("Small"));
     count = Math.max(1, n.getInt("Count"));

@@ -70,6 +70,16 @@ public final class Mining {
     servicing = false;
   }
 
+  /** A recovered worker must not resume an old controlled shaft descent. Keep its work journal. */
+  public void cancelTravel() {
+    climb = 0;
+    exiting = false;
+    holdingLadder = false;
+    ladderExit = null;
+    if (access != null && w.getUUID().equals(access.traveller)) access.traveller = null;
+    w.setNoGravity(false);
+  }
+
   public String diagnostic() {
     return w.status()
         + " mine="
@@ -417,6 +427,10 @@ public final class Mining {
   }
 
   private void serviceTick(Station s) {
+    if (!needsTool() && serviceReason.startsWith("Needs")) {
+      String missing = missingSupplies();
+      if (!missing.isEmpty()) { serviceReason = "Needs " + missing; serviceFlags = 0; }
+    }
     if (access != null && w.getUUID().equals(access.builder))
       access.builderUntil = level().getGameTime() + 60;
     // End a completed supply trip before selecting another chest or returning to the totem.
@@ -494,6 +508,7 @@ public final class Mining {
         || serviceFlags == 64 && carried(Items.TORCH) == 0) {
       boolean available = false;
       for (BlockPos p : s.chests) {
+        if (!localQuarryStock(s, p)) continue;
         if ((s.flags(p) & 2) == 0) continue;
         var handler = Storage.handler(level(), p, s);
         if (handler != null)
@@ -527,8 +542,8 @@ public final class Mining {
       w.alerts = 0;
       if (w.travelTo(
           chest,
-          hasOutput() ? "Unloading" : "Restocking",
-          hasOutput() ? "Unloading" : "Restocking")) Storage.transfer(w, s, chest);
+          hasOutput() ? "Unloading" : "Restocking " + missingSupplies(),
+          hasOutput() ? "Unloading" : "Restocking " + missingSupplies())) Storage.transfer(w, s, chest);
       return;
     }
     // Storage and route shortages are waiting states. Keep the unload trip active
@@ -542,7 +557,15 @@ public final class Mining {
 
   private void serviceWait(String suffix) {
     if (serviceFlags != 1 || !needsTool()) {
-      w.state(serviceReason + suffix);
+      String missing = missingSupplies();
+      if (serviceReason.startsWith("Needs") && !missing.isEmpty()) {
+        boolean courier = w.crafting.courierExists();
+        w.state((courier ? "Awaiting Runnerton: " : "Needs ") + missing);
+        w.workIssue = WorkIssue.at(level(), w.blockPosition(), w.status(),
+            "Missing excavation supplies: " + missing + ". "
+            + (courier ? "A supply request is active. Runnertons can deliver to this worker or the quarry's own storage. " : "Place these supplies in cargo or worksite storage. ")
+            + "Equipped pickaxes are checked separately from these materials.");
+      } else w.state(serviceReason + suffix);
       return;
     }
     String reason = "Needs " + requiredTool();
@@ -590,6 +613,24 @@ public final class Mining {
     }
   }
 
+  String missingSupplies() {
+    List<String> missing = new ArrayList<>();
+    if (needsTool()) missing.add(requiredTool());
+    requiredStock().forEach((item, count) -> {
+      int deficit = count - carried(item);
+      if (deficit > 0 && item != Luminall.BOTTLE.get())
+        missing.add(deficit + " × " + new ItemStack(item).getHoverName().getString());
+    });
+    return String.join(", ", missing);
+  }
+
+  /** Nearby Totem scan ranges can overlap. Couriers supply the quarry, not a remote shed trip. */
+  boolean localQuarryStock(Station s, BlockPos pos) {
+    if (w.job() != WorkerJob.QUARRYTON || !w.crafting.courierExists()) return true;
+    return WorldData.get(level()).buildings.values().stream()
+        .noneMatch(p -> !p.totem.equals(s.identity) && p.ready && p.contains(level(), pos));
+  }
+
   public void tick(Station s) {
     if (s.purpose == WorksitePurpose.QUARRY
         && s.project() != null
@@ -602,12 +643,12 @@ public final class Mining {
             Math.max(level().getMinBuildHeight(), Math.min(s.mine.quarry.topY, s.quarryBottom));
       s.mine.entrance = new SiteLayout(s.project(), level()).shaft();
       s.mine.forward = s.project().front;
-      s.mine.shaftDepth = 1;
+      s.mine.shaftDepth = 0;
       s.mine.rustic = false;
       s.mine.depotRequired = false;
       s.mine.depotBuilt = false;
       s.mine.entranceComplete = true;
-      s.mine.stage = MinePlan.Stage.SHAFT;
+      s.mine.stage = MinePlan.Stage.READY;
       s.mine.edgeQuarry = false;
       s.changed();
     }
@@ -637,7 +678,17 @@ public final class Mining {
     }
     MinePlan m = s.mine;
     if (access != null && !access.id.equals(m.id) && returnToSurface()) return;
+    WorksiteCleanup.bindMine(s);
     access = m;
+    if (m.quarry != null && !m.quarry.recovered) {
+      releaseWork();
+      w.getNavigation().stop();
+      if (!m.quarry.recover(level(), m)) {
+        w.state("Surveying existing quarry and ladder");
+        return;
+      }
+      changed(s);
+    }
     if (m.stage.ordinal() > MinePlan.Stage.ARCH.ordinal()) m.entranceComplete = true;
     if (m.entrance != null) WorldData.get(level()).mines.put(m.id, m);
     if (revision != m.revision) {
@@ -656,6 +707,12 @@ public final class Mining {
       }
       w.alerts = 0;
       w.state("Mine paused — holding position");
+      return;
+    }
+    // Finish the physical dismount before any work or supply task can issue another path.
+    // The working-layer height test becomes true before the worker is clear of the ladder.
+    if (climb != 0 || exiting) {
+      w.state(exiting ? "Leaving ladder" : climb > 0 ? "Climbing up" : "Climbing down");
       return;
     }
     if (servicing) {
@@ -839,6 +896,7 @@ public final class Mining {
   private void fixedQuarry(Station s) {
     MinePlan mine = s.mine;
     QuarryPlan quarry = mine.quarry;
+    if (mine.stage == MinePlan.Stage.READY && repairQuarryFoot(s)) return;
     if (quarry.complete) {
       if (hasOutput()) {
         service(s, "Cargo full", Lumberton.CARGO);
@@ -850,6 +908,8 @@ public final class Mining {
     if (quarry.y() < Math.max(level().getMinBuildHeight(), quarry.bottomY)) {
       quarry.complete = true;
       quarry.completionReason = "Quarry stopped at bottom Y " + quarry.bottomY;
+      if (quarry.excavatedAny && quarry.bottomY <= level().getMinBuildHeight())
+        TownAdvancements.award(w, "rock_bottom");
       changed(s);
       return;
     }
@@ -859,7 +919,6 @@ public final class Mining {
     }
     if (carried(Items.TORCH) == 0) {
       service(s, "Needs torches", 64);
-      returnToSurface();
       return;
     }
     if (mine.stage == MinePlan.Stage.SHAFT) {
@@ -876,6 +935,9 @@ public final class Mining {
           quarry.complete = true;
           quarry.completionReason =
               "Lowest reachable quarry level: shaft blocked by unbreakable terrain";
+          if (quarry.excavatedAny && quarry.bottomY <= level().getMinBuildHeight()
+              && state.is(Blocks.BEDROCK) && shaft.getY() <= level().getMinBuildHeight() + 4)
+            TownAdvancements.award(w, "rock_bottom");
           changed(s);
           return;
         }
@@ -909,7 +971,9 @@ public final class Mining {
         }
       } else {
         mine.construction = 0;
-        mine.stage = MinePlan.Stage.READY;
+        // Recovered pits may need several missing ladder sections rebuilt from the top.
+        if (mine.shaftDepth < quarry.ladderDepth(mine)) mine.shaftDepth++;
+        else mine.stage = MinePlan.Stage.READY;
         mine.release(w.getUUID());
         changed(s);
       }
@@ -922,8 +986,9 @@ public final class Mining {
         reason(s, "Waiting for workers to clear the completed quarry layer", 0);
         return;
       }
+      if (quarry.excavatedLayer) TownAdvancements.award(w, "quarry");
       quarry.next();
-      mine.shaftDepth++;
+      mine.shaftDepth = quarry.ladderDepth(mine);
       mine.stage = MinePlan.Stage.SHAFT;
       mine.construction = 0;
       mine.revision++;
@@ -955,10 +1020,52 @@ public final class Mining {
       return;
     }
     if (execute(s, new MinePlan.Task(target, null, "Quarrying"))) {
+      quarry.excavatedLayer |= !state.isAir();
+      quarry.excavatedAny |= !state.isAir();
       quarry.finish(cell, false);
+      if (quarry.done.cardinality() == 225 && quarry.excavatedLayer) TownAdvancements.award(w, "quarry");
       mine.exposed(target);
       changed(s);
     }
+  }
+
+  /** Replace an exposed legacy extra rung using real filler; preserve buried rungs. */
+  boolean repairQuarryFoot(Station s) {
+    MinePlan mine = s.mine;
+    QuarryPlan quarry = mine.quarry;
+    int depth = quarry.ladderDepth(mine) + 1;
+    BlockPos foot = mine.ladder(depth);
+    if (!level().hasChunkAt(foot)) { reason(s, "Area unloaded", 0); return true; }
+    if (quarry.footFillDepth == 0 && level().getBlockState(foot).is(Blocks.LADDER)) {
+      quarry.footFillDepth = depth;
+      changed(s);
+    }
+    if (quarry.footFillDepth == 0) return false;
+    foot = mine.ladder(quarry.footFillDepth);
+    if (level().getBlockState(foot).isFaceSturdy(level(), foot, Direction.UP)) {
+      quarry.footFillDepth = 0;
+      changed(s);
+      return false;
+    }
+    if (!mine.claim(w)) { reason(s, "Waiting for quarry floor repair", 0); return true; }
+    if (w.getY() < foot.getY() + 1 - .2 && atShaft()) {
+      reason(s, "Climbing to quarry floor", 0);
+      return true;
+    }
+    Item filler = QuarryPlan.FILLERS.stream().filter(item -> carried(item) > 0).findFirst().orElse(null);
+    if (filler == null) { service(s, "Needs safe filler blocks", 16); return true; }
+    if (level().getBlockState(foot).is(Blocks.LADDER)) {
+      execute(s, new MinePlan.Task(foot, null, "Repairing quarry floor"));
+    } else if (level().getBlockState(foot).isAir()) {
+      if (execute(s, new MinePlan.Task(foot, ((BlockItem) filler).getBlock().defaultBlockState(),
+          "Repairing quarry floor"))) {
+        quarry.plugs.add(foot.asLong());
+        quarry.footFillDepth = 0;
+        mine.release(w.getUUID());
+        changed(s);
+      }
+    } else reason(s, "Quarry ladder floor obstructed", 16);
+    return true;
   }
 
   private void pauseStrip(Station s, String message) {
@@ -1147,9 +1254,17 @@ public final class Mining {
       reason(s, "Passage floor needs support", 16);
       return;
     }
+    boolean hadBlock = !level().getBlockState(pos).isAir();
     if (execute(s, new MinePlan.Task(pos, null, "Mining fixed passage"))) {
       if (branch < 0) plan.current().corridor++;
-      else plan.current().branches.get(branch).cell++;
+      else {
+        var passage = plan.current().branches.get(branch);
+        passage.cell++;
+        passage.excavated |= hadBlock;
+        if (passage.excavated && passage.stopped.isEmpty()
+            && passage.cell >= plan.shapes(level()).get(branch).length() * 2)
+          TownAdvancements.award(w, "mine");
+      }
       m.passage.add(pos.asLong());
       if (pos.equals(feet)) m.retain(feet);
       changed(s);
@@ -1892,6 +2007,16 @@ public final class Mining {
         continue;
       }
       if (!torch.equals(excavation) && !torchSupport(torch, state).equals(excavation)) continue;
+      if (m.quarry != null) {
+        // Recover old floor lights without creating another light on tomorrow's excavation.
+        m.relocatingTorch = torch;
+        m.relocationFloor = null;
+        m.excavationConflict = excavation;
+        m.replacementPlaced = true;
+        changed(s);
+        recoverTorch(s);
+        return true;
+      }
       // Keep a replacement near the original light; never excavate a new cave to reach it.
       for (int d = 0; d <= 3; d++)
         for (int y = 0; y >= -2; y--)
@@ -1980,8 +2105,60 @@ public final class Mining {
     return true;
   }
 
+  /** Open quarries use spaced, permanent wall lights. Temporary floors are never light supports. */
+  private boolean quarryLighting(Station s) {
+    MinePlan m = s.mine;
+    if (m.relocatingTorch != null) {
+      m.replacementPlaced = true;
+      m.relocationFloor = null;
+      return recoverTorch(s);
+    }
+    m.pendingLight = null;
+    if (level().getGameTime() < m.lightWait) return false;
+    QuarryPlan q = m.quarry;
+    List<MinePlan.Task> options = new ArrayList<>();
+    // One ring per six layers, with three lights along each permanent outside wall.
+    int y = q.topY - (q.layer / 6) * 6 + 1;
+    for (int step : new int[] {1, 7, 13}) {
+      BlockPos[] positions = {new BlockPos(q.minimum.getX(), y, q.minimum.getZ() + step),
+          new BlockPos(q.maximum.getX(), y, q.minimum.getZ() + step),
+          new BlockPos(q.minimum.getX() + step, y, q.minimum.getZ()),
+          new BlockPos(q.minimum.getX() + step, y, q.maximum.getZ())};
+      Direction[] facing = {Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH};
+      for (int side = 0; side < positions.length; side++) {
+        BlockPos p = positions[side];
+        var state = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, facing[side]);
+        if (!level().hasChunkAt(p) || !level().getBlockState(p).isAir()
+            || !state.canSurvive(level(), p) || !w.inReach(p)) continue;
+        boolean near = m.torches.stream().map(BlockPos::of).anyMatch(other ->
+            level().hasChunkAt(other) && (level().getBlockState(other).is(Blocks.TORCH)
+                || level().getBlockState(other).is(Blocks.WALL_TORCH)) && other.distSqr(p) < 25);
+        if (!near) options.add(new MinePlan.Task(p, state, "Lighting quarry wall"));
+      }
+    }
+    options.sort(Comparator.comparingDouble(t -> w.distanceToSqr(Vec3.atCenterOf(t.pos()))));
+    for (MinePlan.Task task : options) {
+      if (MiningRules.hazard(w, s, task) != null) continue;
+      if (carried(Items.TORCH) == 0) { service(s, "Needs torches", 64); return true; }
+      if (!WorldData.get(level()).reserve(List.of(task.pos()), w.getUUID())) continue;
+      try {
+        if (!MiningRules.place(w, task.pos(), task.place())) continue;
+        BuildingProject.consume(w, Items.TORCH, 1);
+        m.torches.add(task.pos().asLong());
+        m.torchSupports.add(torchSupport(task.pos(), task.place()).asLong());
+        m.lightWait = level().getGameTime() + 10;
+        changed(s);
+        reason(s, "Lighting quarry wall", 0);
+        return true;
+      } finally { WorldData.get(level()).release(w.getUUID()); }
+    }
+    // A distant or unavailable wall is not an excavation blocker.
+    return false;
+  }
+
   private boolean lighting(Station s) {
     MinePlan m = s.mine;
+    if (m.quarry != null) return quarryLighting(s);
     if (level().getGameTime() < m.lightWait) {
       reason(s, "Updating lighting", 0);
       return true;
@@ -2121,10 +2298,31 @@ public final class Mining {
     level().addFreshEntity(e);
   }
 
+  private void waitBesideLadder() {
+    // Keep the shaft and dismount square clear for the current traveller.
+    if (!atShaft()) {
+      w.getNavigation().stop(); ((WorkerMoveControl)w.getMoveControl()).stop(); return;
+    }
+    boolean surface = w.getY() >= access.entrance.getY() - .2;
+    BlockPos exit = surface ? access.surfaceExit()
+        : access.entrance.atY((int)Math.round(w.getY())).relative(access.forward);
+    for (int side : new int[] {1, -1, 2, -2}) {
+      BlockPos wait = exit.relative(access.forward.getClockWise(), side);
+      if (MiningRules.supported(level(), wait)
+          && level().noCollision(w, w.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(wait)))) {
+        walkTo(wait); w.state("Waiting beside quarry ladder"); return;
+      }
+    }
+  }
+
   private boolean passageClaim() {
     if (access.traveller != null
         && !access.traveller.equals(w.getUUID())
         && access.travelUntil > level().getGameTime()) {
+      if (climb != 0 || exiting) {
+        w.getNavigation().stop(); ((WorkerMoveControl)w.getMoveControl()).stop();
+        w.setDeltaMovement(Vec3.ZERO);
+      }
       w.state("Waiting for passage");
       return false;
     }
@@ -2133,8 +2331,9 @@ public final class Mining {
     return true;
   }
 
-  private boolean goUnderground(BlockPos destination) {
+  boolean goUnderground(BlockPos destination) {
     if (access == null || access.entrance == null) return false;
+    if (access.quarry != null && access.shaftDepth == 0) return false;
     if (climb != 0 || exiting) {
       w.state("Using ladder");
       return true;
@@ -2155,6 +2354,7 @@ public final class Mining {
       return false;
     }
     BlockPos top = access.entrance;
+    if (access.quarry != null && !passageClaim()) { waitBesideLadder(); return true; }
     if ((access.strip != null || access.quarry != null)
         && w.getY() < top.getY() - 2
         && !atShaft()) {
@@ -2203,6 +2403,12 @@ public final class Mining {
   public boolean returnToSurface() {
     refreshAccess();
     if (access == null || access.entrance == null) return false;
+    if (access.quarry != null && access.shaftDepth == 0) {
+      if (climb != 0 || exiting) return true;
+      if (w.getY() >= access.entrance.getY() - .2) { stopLadderHold(); return false; }
+      walkTo(access.surfaceExit());
+      return true;
+    }
     if (climb < 0) {
       climb = 0;
       exiting = false;
@@ -2233,6 +2439,7 @@ public final class Mining {
     }
     // An unfinished foundation is only a one-block step, not an installed mine shaft.
     if (access.stage == MinePlan.Stage.ARCH) return false;
+    if (access.quarry != null && !passageClaim()) { waitBesideLadder(); return true; }
     if (routeBack()) return true;
     int depth =
         Math.max(
@@ -2381,7 +2588,7 @@ public final class Mining {
       w.getMoveControl().setWantedPosition(center.x, center.y, center.z, 1);
       return;
     }
-    if (level().getGameTime() < nextPath && !w.getNavigation().isDone()) return;
+    if (level().getGameTime() < nextPath) return;
     nextPath = level().getGameTime() + 20;
     if (!WorldEvents.pathBudget()) return;
     Path path = w.getNavigation().createPath(feet, 0);
@@ -2391,7 +2598,9 @@ public final class Mining {
                 && path.getNodeCount() > 1
                 && Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).distanceToSqr(center) + 4
                     < w.position().distanceToSqr(center))) w.getNavigation().moveTo(path, 1);
-    else w.state("Waiting for access path");
+    else w.blocked(feet, "Cannot reach quarry/mine access at " + feet.toShortString(),
+        "No walking route reaches this access point. Check the floor leading to the ladder, "
+            + "its backing, and missing rungs. Worker position: " + w.blockPosition().toShortString() + ".");
   }
 
   private boolean atShaft() {
@@ -2497,6 +2706,15 @@ public final class Mining {
   public void motionTick() {
     refreshAccess();
     if (access == null || access.entrance == null || w.packing || w.isRemoved()) return;
+    // Old saves can strand workers on the extra rung below the usable exit.
+    if (access.quarry != null && access.quarry.recovered && access.stage == MinePlan.Stage.READY
+        && !exiting && atShaft() && w.onClimbable()
+        && w.getY() < access.quarry.y() + 1 - .2 && climb <= 0) {
+      climb = 1;
+      climbY = access.quarry.y() + 1;
+      holdingLadder = false;
+      w.getNavigation().stop();
+    }
     if (climb == 0 && !exiting) {
       if (holdingLadder) {
         if (!atShaft() || !w.onClimbable()) stopLadderHold();
@@ -2524,6 +2742,8 @@ public final class Mining {
       Vec3 delta = Vec3.atBottomCenterOf(exit).subtract(w.position());
       if (delta.horizontalDistanceSqr() < .04) {
         exiting = false;
+        holdingLadder = false;
+        ladderExit = null;
         access.traveller = null;
         w.setNoGravity(false);
         w.setDeltaMovement(0, -.08, 0);
@@ -2566,7 +2786,7 @@ public final class Mining {
       climb = 0;
       w.setDeltaMovement(Vec3.ZERO);
       ladderExit =
-          up
+          up && climbY >= access.entrance.getY() - .1
               ? access.surfaceExit()
               : new BlockPos(
                       access.entrance.getX(), (int) Math.round(climbY), access.entrance.getZ())

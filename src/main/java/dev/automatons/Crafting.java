@@ -18,6 +18,21 @@ public final class Crafting {
   public final Map<Item, Integer> requested = new LinkedHashMap<>();
   public final Map<Item, Integer> held = new LinkedHashMap<>();
   private Item activeGoal = Items.AIR;
+  public String goalLabel() { return activeGoal == Items.AIR ? "No active order" : new ItemStack(activeGoal).getHoverName().getString(); }
+
+  public ListTag ingredientRows() {
+    ListTag rows = new ListTag();
+    requested.forEach((item, count) -> {
+      CompoundTag row = new CompoundTag();
+      row.put("Item", new ItemStack(item).save(new CompoundTag()));
+      row.putInt("Total", count); row.putInt("Left", count);
+      int have = worker.mining.carried(item);
+      row.putInt("Have", have); row.putInt("Missing", Math.max(0, count - have));
+      row.putString("Note", "Ingredients for " + goalLabel() + ". Carried means this Crafterton's cargo.");
+      rows.add(row);
+    });
+    return rows;
+  }
   private long nextTick;
 
   private record Stock(
@@ -150,6 +165,7 @@ public final class Crafting {
               case WorkerJob.MININGTON, WorkerJob.QUARRYTON -> Items.IRON_PICKAXE;
               case WorkerJob.FARMINGTON -> Items.IRON_HOE;
               case WorkerJob.BUILDINGTON -> Automatons.HAMMER.get();
+              case WorkerJob.CRAFTERTON -> Automatons.WRENCH.get();
               case WorkerJob.HUNTERTON, WorkerJob.GUARDINGTON -> Items.IRON_SWORD;
               case WorkerJob.FISHERTON -> Items.FISHING_ROD;
               case WorkerJob.RANCHERTON -> Items.SHEARS;
@@ -250,6 +266,13 @@ public final class Crafting {
       worker.state("Workshop not built");
       return;
     }
+    worker.selectTool();
+    if (!Inventories.tool(WorkerJob.CRAFTERTON, worker.activeTool())) {
+      if (!WorkSupplies.tool(worker, site))
+        worker.blocked(site.getBlockPos(), "Needs a Wrench",
+            "Equip a Wrench or put one in workshop storage. A Runnerton supply request is active.");
+      return;
+    }
     if (courier && !site.project().bounds(level).contains(worker.position())) {
       worker.travelTo(site.getBlockPos(), "Returning to workshop", "Returning to workshop");
       return;
@@ -274,11 +297,12 @@ public final class Crafting {
     List<Order> orders = orders(site, network, completedStock);
     requested.clear();
     CraftingPlan.Result pending = null;
+    Item pendingGoal = Items.AIR;
     for (Order order : orders) {
       if (!network.claimCrafting(worker, order.item)) continue;
       if (order.item == Luminall.BOTTLE.get() || order.item == Automatons.INFUSED_LUMITE.get()) {
         if (pending == null)
-          pending = new CraftingPlan.Result(null, Map.of(), "Luminariton service required");
+          pending = new CraftingPlan.Result(null, Map.of(), "Wizard service required");
         continue;
       }
       if (order.display != null && count(inventory, order.item) > 0) {
@@ -302,7 +326,7 @@ public final class Crafting {
       }
       CraftingPlan.Result plan = CraftingPlan.next(level, order.item, inventory);
       if (plan.step() == null) {
-        if (pending == null) pending = plan;
+        if (pending == null) { pending = plan; pendingGoal = order.item; }
         continue;
       }
       CraftingPlan.Step step = plan.step();
@@ -352,6 +376,8 @@ public final class Crafting {
         if (!CraftingPlan.craft(level, worker.cargo, step))
           worker.state("Crafting inputs changed or output storage full");
         else {
+          TownAdvancements.award(worker, "crafter");
+          worker.wear(1);
           requested.clear();
           worker.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
           network.changed(level);
@@ -360,6 +386,7 @@ public final class Crafting {
       return;
     }
     if (pending != null) {
+      activeGoal = pendingGoal;
       pending
           .missing()
           .forEach((item, count) -> requested.merge(item, Math.min(64, count), Math::max));
@@ -367,7 +394,13 @@ public final class Crafting {
       for (var need : requested.entrySet())
         if (worker.mining.carried(need.getKey()) < need.getValue()
             && fetch(stock, courier, need.getKey(), need.getValue())) return;
-      worker.state(pending.reason());
+      if (pending.reason().contains("Unsupported") || pending.reason().contains("cycle")) {
+        worker.blocked(new SiteLayout(site.project(), level).feature("crafting_table"),
+            pending.reason() + ": " + goalLabel(),
+            "Requested output: " + goalLabel() + " (" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(activeGoal)
+            + "). Craftertons support ordinary crafting-table, smelting and blasting recipes. "
+            + "Special machine recipes and dependency cycles require manual production or a different order.");
+      } else worker.state(pending.reason() + ": " + goalLabel());
     } else {
       network.releaseCrafting(worker);
       held.clear();

@@ -63,27 +63,29 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
       double bob = Math.sin(time / 24) * .025;
       Vec3 end = Infuser.offset(corner).add(0, bob, 0);
       int charge = LumiteShardItem.paid(s.shards[corner]);
-      float pulse = (float) Math.max(0, 1 - (time - s.lastTransfer[corner]) / 10) * .06f;
       pose.pushPose();
       pose.translate(end.x, end.y, end.z);
       pose.mulPose(Axis.YP.rotationDegrees((float) (time * 2 % 360)));
-      pose.scale(.45f + pulse, .45f + pulse, .45f + pulse);
+      pose.scale(.45f, .45f, .45f);
       int glow =
           LightTexture.pack(Math.max((light >> 4) & 15, 5 + charge * 10 / 75), (light >> 20) & 15);
-      Minecraft.getInstance()
-          .getItemRenderer()
-          .renderStatic(
-              s.shards[corner],
-              ItemDisplayContext.FIXED,
-              glow,
-              OverlayTexture.NO_OVERLAY,
-              pose,
-              buffers,
-              s.getLevel(),
-              0);
+      InfusionFill.render(s.shards[corner], pose, buffers, glow);
       pose.popPose();
       if (!effects(s)) continue;
       spray(s, corner, partial, time, end, pose, buffers);
+      // Two original tiny geometric runes at most, each fading over ten ticks.
+      long epoch = (long) time / 12;
+      double age = time - epoch * 12;
+      if (age < TownBalance.RUNE_LIFETIME && corner == Math.floorMod(epoch, 4)
+          && time - s.lastTransfer[corner] < 12) {
+        float alpha = (float)(.55 * (1 - age / TownBalance.RUNE_LIFETIME));
+        int color = ((int)(alpha * 255) << 24) | 0xc592ff;
+        for (int glyph=0;glyph<TownBalance.RUNE_LIMIT;glyph++)
+          for (int i=0;i<8;i++) {
+            double a=i*Math.PI/4;
+            dot(pose,buffers,end.add((glyph==0?-.23:.23)+Math.cos(a)*.045,.16+Math.sin(a)*.065,0),.008f,color);
+          }
+      }
       if (charge == 75)
         for (int i = 0; i < 4; i++) {
           double a = time / 18 + i * Math.PI / 2;
@@ -115,7 +117,8 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
       spray.lastBurst = Long.MIN_VALUE;
     }
     spray.motes.removeIf(mote -> time - mote.born >= mote.lifetime || time < mote.born);
-    var donor = s.donors[corner] == null ? null : s.getLevel().getPlayerByUUID(s.donors[corner]);
+    net.minecraft.world.entity.LivingEntity donor = s.donors[corner] == null ? null : s.getLevel().getPlayerByUUID(s.donors[corner]);
+    if (donor == null && s.donors[corner] != null) donor = s.getLevel().getEntitiesOfClass(Lumberton.class, new net.minecraft.world.phys.AABB(s.getBlockPos()).inflate(8), w -> w.getUUID().equals(s.donors[corner])).stream().findFirst().orElse(null);
     long burst = (long) Math.floor(time / 3);
     if (s.transferring[corner]
         && donor != null

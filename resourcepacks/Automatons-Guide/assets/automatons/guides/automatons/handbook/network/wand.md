@@ -10,15 +10,29 @@ item_ids:
 
 # Automaton Wand
 
-Hold the Wand and **sneak-scroll** to switch between **Assign**, **Protect**, **Revoke** and **Wrench**.
+Hold the Wand and **sneak-scroll** to change modes.
 
 <Recipe id="automatons:wand" />
 
-In **Assign**, right-click your worker, then right-click its Totem. Sneak-click cancels selection. A selection expires after a minute; select the worker again if needed.
-Use a Totem in the same dimension and home Network.
+## Assign
 
-**Protect** and **Revoke** open a confirmation for the targeted chunk, covering all heights. Protected cells stop worker changes and unsafe felling.
-These local protections do not grant permission over another player's claims.
+1. Right-click your Automaton to select them.
+2. Right-click a configured Totem on the same home network and in the same dimension.
 
-In **Wrench**, sneak-right-click an owned worker to pack it. Its cargo and tools drop separately, once. Normal right-click reminds you of the packing gesture.
-Packing is a physical recovery action; it does not remotely transfer a worker or empty distant inventories.
+The worker takes the Totem's profession. Sneak-click to cancel the selection. If more than a minute passes, select the worker again.
+
+To assign an [Operatorton](../professions/operatorton.md), select a worker and right-click a parked Machine with an empty seat instead.
+
+## Protect and Revoke
+
+Right-click a chunk and confirm to protect it, or revoke its protection. Protection covers the whole chunk from bottom to top and prevents worker changes, including tree felling through that space.
+
+This does not override another player's claims.
+
+## Wrench
+
+**Sneak-right-click** an owned Automaton to pack them into an item. Their tools and cargo drop beside them, so collect those too.
+
+You can also sneak-right-click a filled [Tank](../magic/luminall.md) to move it without spilling its contents, or an unoccupied [Machine](../machine/index.md) to pack it. Packing a Machine works in any Wand mode.
+
+**Right-click a floating Collector bottle to pick it up**; no Wand or sneaking is needed. Use **Shift-right-click with the Wand** to move a Tank, including one on a Collector, while keeping its fluid. The Collector stays in place.

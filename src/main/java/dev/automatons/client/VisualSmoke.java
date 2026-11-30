@@ -78,16 +78,50 @@ public final class VisualSmoke {
   }
 
   @SubscribeEvent
+  public static void soundStarted(net.minecraftforge.client.event.sound.PlaySoundSourceEvent e) {
+    // Volume/pitch are available only after the sound engine resolves the resource.
+    if (Boolean.getBoolean("automatons.quarryBurstReview")
+        && e.getSound().getLocation().toString().equals("automatons:guard_burst"))
+      System.out.println("GUARD_BURST_SOUND volume=" + e.getSound().getVolume()
+          + " pitch=" + e.getSound().getPitch());
+  }
+
+  @SubscribeEvent
   public static void tick(TickEvent.ClientTickEvent e) {
     if (!Boolean.getBoolean("automatons.visualSmoke") || e.phase != TickEvent.Phase.END) return;
     var mc = Minecraft.getInstance();
     mc.options.pauseOnLostFocus = false;
+    if (System.getProperty("automatons.outfitObserver") != null) { OutfitReview.observerTick(); return; }
     if (!opened && mc.screen instanceof TitleScreen) {
       opened = true;
       mc.createWorldOpenFlows().loadLevel(mc.screen, "Automatons Lab");
       return;
     }
     if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
+    if (Boolean.getBoolean("automatons.outfitReview")) { OutfitReview.tick(); return; }
+    if (Boolean.getBoolean("automatons.quarryBurstReview")) { QuarryBurstReview.tick(); return; }
+    if (Boolean.getBoolean("automatons.journeyMapReview")) { JourneyMapReview.tick(); return; }
+    if (Boolean.getBoolean("automatons.townVisualReview")) { TownVisualReview.tick(); return; }
+    if (Boolean.getBoolean("automatons.oreGlowReview")) {
+      OreGlowReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.handbookCatalogReview")) {
+      HandbookCatalogReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.rangeSettingsReview")) {
+      RangeSettingsReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.infusionUpdateReview")) {
+      InfusionUpdateReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.ghostReview")) {
+      GhostVisualReview.tick();
+      return;
+    }
     if (!setup) {
       setup = true;
       mc.options.guiScale().set(3);

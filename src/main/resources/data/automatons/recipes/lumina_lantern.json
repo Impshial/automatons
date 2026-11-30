@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "NNN",
+    "NIN",
+    "NNN"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "I": {
+      "item": "automatons:infused_lumite_shard"
+    }
+  },
+  "result": {
+    "item": "automatons:lumina_lantern",
+    "count": 1
+  }
+}

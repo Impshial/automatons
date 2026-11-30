@@ -1,0 +1,31 @@
+{
+  "display": {
+    "icon": {
+      "item": "automatons:infused_lumite_shard"
+    },
+    "title": {
+      "translate": "advancements.automatons.a_little_spark.title"
+    },
+    "description": {
+      "translate": "advancements.automatons.a_little_spark.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "parent": "automatons:town/signs_of_life",
+  "criteria": {
+    "completed": {
+      "trigger": "automatons:town_milestone",
+      "conditions": {
+        "milestone": "spark"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "completed"
+    ]
+  ]
+}

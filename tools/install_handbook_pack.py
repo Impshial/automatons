@@ -88,6 +88,21 @@ def install(source, instance, backup):
         else:
             # Keep custom text, assets and deliberate deletions across releases.
             preserved.append(relative)
+    # Retire only unchanged files from a previous managed release. A stale chapter
+    # otherwise survives an upgrade and is still discovered by GuideME.
+    for relative, old_hash in list(hashes.items()):
+        if (source / relative).is_file():
+            continue
+        destination = (target / relative).resolve()
+        if not destination.is_relative_to(target):
+            raise ValueError('Retired pack file is outside its folder')
+        if not destination.exists():
+            del hashes[relative]
+        elif digest(destination.read_bytes()) == old_hash:
+            writes[destination] = None
+            del hashes[relative]
+        else:
+            preserved.append(relative)
     options = instance / 'options.txt'
     writes[options] = enable_pack(options.read_bytes() if options.exists() else b'')
     writes[state_path] = (json.dumps({'format': 1, 'files': hashes}, indent=2) + '\n').encode('utf-8')
@@ -108,7 +123,10 @@ def install(source, instance, backup):
     applied = []
     try:
         for path in originals:
-            write_atomic(path, writes[path])
+            if writes[path] is None:
+                path.unlink()
+            else:
+                write_atomic(path, writes[path])
             applied.append(path)
     except Exception:
         for path in reversed(applied):

@@ -42,7 +42,7 @@ public final class BuilderAccess {
       if (built.structure(level, pos)) {
         for (var cell : built.template(level).cells)
           if (built.template(level).world(built.anchor, built.front, cell.local()).equals(pos)
-              && Construction.matches(
+              && built.matchesExisting(
                   state, cell.state().rotate(built.template(level).rotationFor(built.front))))
             return false;
       }
@@ -58,6 +58,7 @@ public final class BuilderAccess {
   }
 
   private int cost(BuildingProject project, BlockPos feet) {
+    if (QuarryAccess.forbiddenFeet(worker, feet)) return -1;
     ServerLevel level = (ServerLevel) worker.level();
     if (!level.hasChunkAt(feet)
         || !level.hasChunkAt(feet.above())
@@ -105,6 +106,7 @@ public final class BuilderAccess {
       route.remove();
     if (route.isEmpty()) return false;
     BlockPos next = route.peek();
+    if (QuarryAccess.forbiddenFeet(worker, next)) { reset(); QuarryAccess.stop(worker); return true; }
     if (progress == null || worker.position().distanceToSqr(progress) > .25) {
       progress = worker.position();
       progressAt = level.getGameTime();

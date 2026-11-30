@@ -52,7 +52,40 @@ for name in ['lumite_ore_stone_texture','lumite_ore_deepslate_texture']:
     assert source.read_bytes()==target.read_bytes(),('Ore differs from authoritative artwork',name)
     assert hashlib.sha256(target.read_bytes()).hexdigest()==entry['sha256'],name
 manifest=json.loads((book/'assets/structures/source-manifest.json').read_text())
-for entry in manifest.values():assert hashlib.sha256((root/entry['source']).read_bytes()).hexdigest()==entry['sha256']
+for name,entry in manifest.items():
+    source=root/entry['source']
+    if name=='lumber' and hashlib.sha256(source.read_bytes()).hexdigest()!=entry['sha256']:
+        # The supplied handoff deliberately retains, but no longer embeds, the old open yard.
+        # Verify its exact versioned source instead of pretending it describes the new enclosure.
+        source=source.with_name('lumber_v1.json')
+        assert (book/'assets/structures/lumber.nbt').resolve() not in structures, 'Outdated Lumber Yard preview is embedded'
+    assert hashlib.sha256(source.read_bytes()).hexdigest()==entry['sha256'],(name,source)
+    blueprint=json.loads(source.read_text(encoding='utf-8'))
+    scene=read_nbt(gzip.decompress((book/f'assets/structures/{name}.nbt').read_bytes()))
+    def state_key(state):
+        name,_,props=state.partition('[')
+        return name, tuple(sorted(p.split('=',1) for p in props.rstrip(']').split(','))) if props else ()
+    expected={tuple(b[k] for k in ('x','y','z')):state_key(b['state']) for b in blueprint['blocks']}
+    expected[tuple(blueprint['anchor'])]=('automatons:totem',())
+    actual={tuple(b['pos']):(scene['palette'][b['state']]['Name'],tuple(sorted([k,v] for k,v in scene['palette'][b['state']].get('Properties',{}).items()))) for b in scene['blocks']}
+    assert expected==actual,(name,'Preview differs from current schematic')
+    assert entry['framesRenderedByPage']==blueprint.get('frames',[])
+    assert entry['armorStandsRenderedByPage']==blueprint.get('armor_stands',[])
+catalog=json.loads((book/'assets/building-materials.json').read_text())
+assert set(catalog)==set(manifest) and len(catalog)==12
+for name,entry in catalog.items():
+    text=pages[entry['page']].read_text(encoding='utf-8')
+    rows=dict((item,int(amount.replace(',',''))) for item,amount in re.findall(r'\| <ItemLink id="([^"]+)" /> \| ([\d,]+) \|',text))
+    assert rows==entry['materials'],(name,'Material table mismatch')
+    assert entry['sha256']==manifest[name]['sha256']
+    assert text.count(f'<ImportStructure src="../assets/structures/{name}.nbt"')==1
+    assert text.count('<Entity id="minecraft:item_frame"')==len(manifest[name]['framesRenderedByPage'])
+    assert text.count('<Entity id="minecraft:armor_stand"')==len(manifest[name]['armorStandsRenderedByPage'])
+jobs=['lumberton','minington','runnerton','buildington','farmington','operatorton','hunterton','crafterton','fisherton','rancherton','quarryton','luminariton','guardington','landscaper']
+for job_id,job in enumerate(jobs,1):
+    text=pages[f'professions/{job}.md'].read_text(encoding='utf-8')
+    assert f'Job:{job_id},' in text and text.count('<a name="generated-automaton-model-start" />')==1,job
+    assert f'<Entity id="automatons:{"guardington" if job_id==13 else "lumberton"}"' in text,job
 if args.baseline:
     assert len(pages)==30 and len(recipes)==19 and len(indexed)==24 and len(structures)==7,(len(pages),len(recipes),len(indexed),len(structures))
 else:
