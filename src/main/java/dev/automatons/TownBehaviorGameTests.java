@@ -132,9 +132,20 @@ public final class TownBehaviorGameTests {
     for(var cell:project.template(level).cells) {
       BlockPos pos=project.template(level).world(anchor,project.front,cell.local());
       if(!pos.equals(anchor)) level.setBlock(pos,cell.state(),2);
+      if(!cell.state().isAir()) project.completed.add(pos.asLong());
     }
     tower.chests.addAll(project.chests(level));
-    BlockPos destination=warehousePos.east(2); level.setBlock(destination,Blocks.CHEST.defaultBlockState(),3); warehouse.chests.add(destination);
+    var warehouseProject=warehouse.project();
+    var warehouseTemplate=warehouseProject.template(level);
+    for(var cell:warehouseTemplate.cells) if(cell.state().is(Blocks.CHEST)) {
+      BlockPos pos=warehouseTemplate.world(warehousePos,warehouseProject.front,cell.local());
+      level.setBlock(pos,cell.state().rotate(warehouseTemplate.rotationFor(warehouseProject.front)),2);
+      warehouseProject.completed.add(pos.asLong());
+    }
+    warehouse.chests.clear(); warehouse.chests.addAll(warehouseProject.chests(level));
+    for(var chest:warehouse.chests) warehouse.chestFlags.put(chest.asLong(),3);
+    warehouse.storageComplete=true;
+    BlockPos destination=warehouse.chests.get(0);
     SiteLayout layout=new SiteLayout(project,level); List<Lumberton> runners=new ArrayList<>();
     for(int i=0;i<2;i++) {
       Lumberton worker=Automatons.LUMBERTON.get().create(level); worker.owner=home.owner; worker.homeId=home.identity; worker.home=homePos;

@@ -114,6 +114,15 @@ public final class TownUpdateGameTests {
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void healer_requires_other_worker_and_positive_health(GameTestHelper h) {
     Lumberton healer = worker(h, WorkerJob.LUMINARITON); healer.setHealth(20); healer.serviceReserve(10000);
+    var level=h.getLevel();
+    BlockPos homePos=h.absolutePos(new BlockPos(8,2,8)), sitePos=h.absolutePos(new BlockPos(10,2,8));
+    level.setBlock(homePos,Automatons.PEDESTAL.get().defaultBlockState(),3);
+    level.setBlock(sitePos,Automatons.TOTEM.get().defaultBlockState(),3);
+    Station home=(Station)level.getBlockEntity(homePos), site=(Station)level.getBlockEntity(sitePos);
+    home.owner=site.owner=healer.owner; home.registerHome(); site.logisticsHome=home.identity;
+    WorksiteGameTests.readyFixture(site,WorksitePurpose.LUMINA);
+    healer.homeId=home.identity; healer.home=homePos; healer.assign(site); healer.authorized=true;
+    h.assertTrue(healer.luminaService.available(),"Healing fixture lacks an available Wizard worksite");
     healer.luminaService.healNearby();
     h.assertTrue(!earned(h, healer.owner, "healer"), "Self healing counted");
     Lumberton recipient = worker(h, WorkerJob.BUILDINGTON); recipient.owner = healer.owner; recipient.homeId = healer.homeId; recipient.setHealth(15);

@@ -232,7 +232,7 @@
   },
   "luminariton_tower_courtyard": {
     "source": "src/main/resources/data/automatons/buildings/luminariton_tower_courtyard.json",
-    "sha256": "275eae3338bf0b1277ffa463f7a09751cc4352892d9592a32191008f51bc8293",
+    "sha256": "fc996e3514e1b619238590ee0b6841bcf4ff353e6bf503777d593f2025757374",
     "size": [
       25,
       14,
@@ -270,6 +270,22 @@
         "facing": 2
       }
     ],
+    "armorStandsRenderedByPage": []
+  },
+  "guard_tower": {
+    "source": "src/main/resources/data/automatons/buildings/guard_tower.json",
+    "sha256": "dd06f285ffeef35a2dd82acb8a19c1ba0cdb9b4ba89a86c8b4b48cf5d3cde051",
+    "size": [
+      8,
+      7,
+      8
+    ],
+    "anchor": [
+      5,
+      0,
+      7
+    ],
+    "framesRenderedByPage": [],
     "armorStandsRenderedByPage": []
   }
 }

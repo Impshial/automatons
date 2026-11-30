@@ -60,3 +60,7 @@ To move a worker safely, use the Wand's **Wrench** mode to [pack them](wand.md).
 Workers collect nearby dropped items when they have room. They also gather flowers within two blocks of their route, except flowers in protected Collector gardens. They leave flowers alone while fighting, fleeing or climbing.
 
 Automatons share door access. A used door stays open for at least two seconds after the most recent worker passes, and closes only when the doorway and approaching route are clear.
+
+## Appearance
+
+Use [Character Designer](character-designer.md) for pending body and eye choices at the Pedestal, or uniform colors and accessories on an assigned ordinary worker.

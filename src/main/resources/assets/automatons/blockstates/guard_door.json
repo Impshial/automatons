@@ -1,0 +1,196 @@
+{
+  "variants": {
+    "facing=north,open=false,part=0": {
+      "model": "automatons:block/guard_door_0_0",
+      "y": 0
+    },
+    "facing=north,open=false,part=1": {
+      "model": "automatons:block/guard_door_1_0",
+      "y": 0
+    },
+    "facing=north,open=false,part=2": {
+      "model": "automatons:block/guard_door_2_0",
+      "y": 0
+    },
+    "facing=north,open=false,part=3": {
+      "model": "automatons:block/guard_door_3_0",
+      "y": 0
+    },
+    "facing=north,open=false,part=4": {
+      "model": "automatons:block/guard_door_4_0",
+      "y": 0
+    },
+    "facing=north,open=false,part=5": {
+      "model": "automatons:block/guard_door_5_0",
+      "y": 0
+    },
+    "facing=north,open=true,part=0": {
+      "model": "automatons:block/guard_door_0_1",
+      "y": 0
+    },
+    "facing=north,open=true,part=1": {
+      "model": "automatons:block/guard_door_1_1",
+      "y": 0
+    },
+    "facing=north,open=true,part=2": {
+      "model": "automatons:block/guard_door_2_1",
+      "y": 0
+    },
+    "facing=north,open=true,part=3": {
+      "model": "automatons:block/guard_door_3_1",
+      "y": 0
+    },
+    "facing=north,open=true,part=4": {
+      "model": "automatons:block/guard_door_4_1",
+      "y": 0
+    },
+    "facing=north,open=true,part=5": {
+      "model": "automatons:block/guard_door_5_1",
+      "y": 0
+    },
+    "facing=east,open=false,part=0": {
+      "model": "automatons:block/guard_door_0_0",
+      "y": 90
+    },
+    "facing=east,open=false,part=1": {
+      "model": "automatons:block/guard_door_1_0",
+      "y": 90
+    },
+    "facing=east,open=false,part=2": {
+      "model": "automatons:block/guard_door_2_0",
+      "y": 90
+    },
+    "facing=east,open=false,part=3": {
+      "model": "automatons:block/guard_door_3_0",
+      "y": 90
+    },
+    "facing=east,open=false,part=4": {
+      "model": "automatons:block/guard_door_4_0",
+      "y": 90
+    },
+    "facing=east,open=false,part=5": {
+      "model": "automatons:block/guard_door_5_0",
+      "y": 90
+    },
+    "facing=east,open=true,part=0": {
+      "model": "automatons:block/guard_door_0_1",
+      "y": 90
+    },
+    "facing=east,open=true,part=1": {
+      "model": "automatons:block/guard_door_1_1",
+      "y": 90
+    },
+    "facing=east,open=true,part=2": {
+      "model": "automatons:block/guard_door_2_1",
+      "y": 90
+    },
+    "facing=east,open=true,part=3": {
+      "model": "automatons:block/guard_door_3_1",
+      "y": 90
+    },
+    "facing=east,open=true,part=4": {
+      "model": "automatons:block/guard_door_4_1",
+      "y": 90
+    },
+    "facing=east,open=true,part=5": {
+      "model": "automatons:block/guard_door_5_1",
+      "y": 90
+    },
+    "facing=south,open=false,part=0": {
+      "model": "automatons:block/guard_door_0_0",
+      "y": 180
+    },
+    "facing=south,open=false,part=1": {
+      "model": "automatons:block/guard_door_1_0",
+      "y": 180
+    },
+    "facing=south,open=false,part=2": {
+      "model": "automatons:block/guard_door_2_0",
+      "y": 180
+    },
+    "facing=south,open=false,part=3": {
+      "model": "automatons:block/guard_door_3_0",
+      "y": 180
+    },
+    "facing=south,open=false,part=4": {
+      "model": "automatons:block/guard_door_4_0",
+      "y": 180
+    },
+    "facing=south,open=false,part=5": {
+      "model": "automatons:block/guard_door_5_0",
+      "y": 180
+    },
+    "facing=south,open=true,part=0": {
+      "model": "automatons:block/guard_door_0_1",
+      "y": 180
+    },
+    "facing=south,open=true,part=1": {
+      "model": "automatons:block/guard_door_1_1",
+      "y": 180
+    },
+    "facing=south,open=true,part=2": {
+      "model": "automatons:block/guard_door_2_1",
+      "y": 180
+    },
+    "facing=south,open=true,part=3": {
+      "model": "automatons:block/guard_door_3_1",
+      "y": 180
+    },
+    "facing=south,open=true,part=4": {
+      "model": "automatons:block/guard_door_4_1",
+      "y": 180
+    },
+    "facing=south,open=true,part=5": {
+      "model": "automatons:block/guard_door_5_1",
+      "y": 180
+    },
+    "facing=west,open=false,part=0": {
+      "model": "automatons:block/guard_door_0_0",
+      "y": 270
+    },
+    "facing=west,open=false,part=1": {
+      "model": "automatons:block/guard_door_1_0",
+      "y": 270
+    },
+    "facing=west,open=false,part=2": {
+      "model": "automatons:block/guard_door_2_0",
+      "y": 270
+    },
+    "facing=west,open=false,part=3": {
+      "model": "automatons:block/guard_door_3_0",
+      "y": 270
+    },
+    "facing=west,open=false,part=4": {
+      "model": "automatons:block/guard_door_4_0",
+      "y": 270
+    },
+    "facing=west,open=false,part=5": {
+      "model": "automatons:block/guard_door_5_0",
+      "y": 270
+    },
+    "facing=west,open=true,part=0": {
+      "model": "automatons:block/guard_door_0_1",
+      "y": 270
+    },
+    "facing=west,open=true,part=1": {
+      "model": "automatons:block/guard_door_1_1",
+      "y": 270
+    },
+    "facing=west,open=true,part=2": {
+      "model": "automatons:block/guard_door_2_1",
+      "y": 270
+    },
+    "facing=west,open=true,part=3": {
+      "model": "automatons:block/guard_door_3_1",
+      "y": 270
+    },
+    "facing=west,open=true,part=4": {
+      "model": "automatons:block/guard_door_4_1",
+      "y": 270
+    },
+    "facing=west,open=true,part=5": {
+      "model": "automatons:block/guard_door_5_1",
+      "y": 270
+    }
+  }
+}

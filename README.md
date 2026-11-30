@@ -1,5 +1,5 @@
 # Automatons — Minecraft 1.20.1 / Forge
-Current version **0.14.13** fixes shared quarry ladder travel, bonemeal-grown tree detection, floating-log discovery, duplicate equipment, dock fish pickup, normal guard pursuit and shared door timing. New fishing huts have an extra lower foundation. Personal outfits and emergency Guard recovery are preserved.
+Current version **0.16.0** adds the Character Designer: a stable pending assembly preview, body and eye choices at the Pedestal, and saved profession colors and personal accessories on ordinary workers. Guardington recipes now show their armored Result before pickup. All 0.15.0 Guard Tower, crafting and Lumberton fixes are retained.
 
 Version **0.10.0** expands the existing six professions to thirteen. It adds Hunterton, Crafterton, Fisherton, Rancherton, Quarryton, Luminariton and the armored Guardington, using the supplied building schematics. Runnerton is the courier's current name.
 
@@ -40,6 +40,6 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.14.12.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.16.0.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.

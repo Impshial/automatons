@@ -118,7 +118,7 @@ public final class ModGameTests {
     int balance = Lumina.balance(p);
     WorkMenu menu = new WorkMenu(1, p.getInventory(), s, null);
     h.assertTrue(menu.slots.get(6).getItem().is(Automatons.AUTOMATON_ITEM.get()), "No preview");
-    h.assertTrue(!menu.slots.get(6).getItem().hasTag(), "Preview allocated identity");
+    h.assertTrue(!menu.slots.get(6).getItem().getOrCreateTag().getCompound("Automaton").hasUUID("Id"), "Preview allocated identity");
     menu.clicked(6, 0, net.minecraft.world.inventory.ClickType.PICKUP, p);
     ItemStack made = menu.getCarried();
     h.assertTrue(made.is(Automatons.AUTOMATON_ITEM.get()), "Creation failed");

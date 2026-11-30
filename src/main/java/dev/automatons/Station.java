@@ -17,6 +17,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraftforge.items.ItemStackHandler;
 
 public class Station extends BlockEntity implements MenuProvider {
+  public final PendingAppearance pendingAppearance = new PendingAppearance();
+  private boolean loadingAppearance;
   public UUID identity = UUID.randomUUID(), owner, worker;
   public UUID workerHome;
   public UUID logisticsHome;
@@ -202,6 +204,7 @@ public class Station extends BlockEntity implements MenuProvider {
           if (level != null && !level.isClientSide) {
             invalidateTrees();
             refreshStorage();
+            if (!loadingAppearance) pendingAppearance.refresh(Station.this);
           }
           changed();
         }
@@ -339,8 +342,11 @@ public class Station extends BlockEntity implements MenuProvider {
 
   public ItemStack assemble(ServerPlayer player) {
     if (!owns(player) || !ready() || isRemoved()) return ItemStack.EMPTY;
+    pendingAppearance.refresh(this);
     ItemStack output = WorkerIdentity.assemble(player, this);
+    pendingAppearance.clear();
     for (int i = 0; i < 6; i++) inventory.extractItem(i, 1, false);
+    pendingAppearance.refresh(this);
     changed();
     return output;
   }
@@ -714,6 +720,7 @@ public class Station extends BlockEntity implements MenuProvider {
     n.putBoolean("ShowNames", showNames);
     n.putInt("Alerts", alerts);
     n.put("Inventory", inventory.serializeNBT());
+    n.put("PendingAppearance", pendingAppearance.save());
     if (mine != null) n.put("Mine", mine.save());
     n.put("Ranch", ranch.save());
     ListTag orders = new ListTag();
@@ -776,7 +783,9 @@ public class Station extends BlockEntity implements MenuProvider {
     }
     CompoundTag slots = n.getCompound("Inventory").copy();
     if (!isTotem() && slots.getInt("Size") < 6) slots.putInt("Size", 6);
-    inventory.deserializeNBT(slots);
+    loadingAppearance = true;
+    try { inventory.deserializeNBT(slots); } finally { loadingAppearance = false; }
+    pendingAppearance.load(n.getCompound("PendingAppearance"));
     workers.clear();
     guards.clear();
     for (Tag t : n.getList("Guards", 10)) guards.add(((CompoundTag) t).getUUID("Id"));

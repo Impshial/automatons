@@ -40,8 +40,9 @@ public record CreationRecipe(ResourceLocation id, List<Ingredient> components)
   public ItemStack getResultItem(RegistryAccess a) {
     ItemStack result = new ItemStack(Automatons.AUTOMATON_ITEM.get());
     if (components.get(2).test(new ItemStack(Automatons.ARMORED_BODY.get()))) {
-      result.getOrCreateTag().putBoolean("Armored", true);
-      result.getOrCreateTag().putInt("Job", WorkerJob.GUARDINGTON);
+      var n=new net.minecraft.nbt.CompoundTag();
+      n.putBoolean("Armored",true); n.putInt("Job",WorkerJob.GUARDINGTON);
+      result.getOrCreateTag().put("Automaton",n);
     }
     return result;
   }

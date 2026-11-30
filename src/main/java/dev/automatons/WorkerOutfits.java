@@ -48,6 +48,8 @@ public final class WorkerOutfits {
   public static Collection<Profession> professions() { return Collections.unmodifiableCollection(PROFESSIONS.values()); }
   public static Profession profession(int job) { return PROFESSIONS.get(job); }
 
+  public static int color(String id) { return COLORS.getOrDefault(id,0xffffff); }
+
   private CompoundTag memory = new CompoundTag();
   public CompoundTag save() { return memory.copy(); }
   public void load(CompoundTag tag) { memory = tag.copy(); }

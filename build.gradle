@@ -112,6 +112,13 @@ minecraft {
         }
 
         gameTestServer {
+            if (project.hasProperty('guardNetworkRegression')) property 'forge.enabledGameTestNamespaces', 'automatons_town,automatons_worker_fixes,automatons_quarry_floor,automatons_quarry_access,automatons_recovery,automatons_fishing,automatons_focus,automatons_couriers,automatons_maintenance,automatons_placement,automatons_cleanup,automatons_movement'
+            if (project.hasProperty('guardNetworkReleaseTests')) property 'forge.enabledGameTestNamespaces', 'automatons_guard_tower,automatons_network_orders,automatons_town,automatons_worker_fixes,automatons_quarry_floor,automatons_quarry_access,automatons_recovery,automatons_fishing,automatons_focus,automatons_couriers,automatons_maintenance,automatons_placement,automatons_cleanup,automatons_movement'
+            if (project.hasProperty('guardNetworkTests')) property 'forge.enabledGameTestNamespaces', 'automatons_guard_tower,automatons_network_orders'
+            if (project.hasProperty('guardNetworkFollowupTests')) property 'forge.enabledGameTestNamespaces', 'automatons_guard_tower,automatons_network_orders,automatons_town'
+            if (project.hasProperty('networkOrderTests')) property 'forge.enabledGameTestNamespaces', 'automatons_network_orders'
+            if (project.hasProperty('designerTests')) property 'forge.enabledGameTestNamespaces', 'automatons_designer,automatons_outfits,automatons_pedestal'
+            if (project.hasProperty('guardTowerTests')) property 'forge.enabledGameTestNamespaces', 'automatons_guard_tower'
             if (project.hasProperty('workerFixTests')) property 'forge.enabledGameTestNamespaces', 'automatons_worker_fixes,automatons_quarry_floor,automatons_quarry_access,automatons_recovery,automatons_fishing,automatons_focus'
             if (project.hasProperty('testingCommandsTests')) property 'forge.enabledGameTestNamespaces', project.hasProperty('journeyMapTests') ? 'automatons_testing,automatons_map' : 'automatons_testing'
         }

@@ -51,3 +51,7 @@ Keep the route home open so workers can walk back.
 Open **Build Lists** and select a project to see its materials. The list includes unfinished buildings and mine infrastructure, including paused projects. Completed projects disappear from the list.
 
 See [Building Worksites](../worksites/index.md) for an explanation of the material columns.
+
+## Appearance
+
+Use [Character Designer](character-designer.md) for pending body and eye choices at the Pedestal, or uniform colors and accessories on an assigned ordinary worker.

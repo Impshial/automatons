@@ -40,6 +40,10 @@ for name,p in pages.items():
         structure=read_nbt(gzip.decompress(asset.read_bytes()))
         assert structure['DataVersion']==3465 and structure['blocks'] and not structure['entities'],source
         structures.add(asset)
+# GuideME ItemLink needs an associated page, not just a registered model.
+for name,p in pages.items():
+    for item in re.findall(r'<ItemLink\s+id="(automatons:[^"]+)"',p.read_text(encoding='utf-8')):
+        assert item in indexed,(name,'ItemLink has no associated handbook page',item)
 for name in parents:
     seen=set();at=name
     while at in parents:
@@ -72,7 +76,7 @@ for name,entry in manifest.items():
     assert entry['framesRenderedByPage']==blueprint.get('frames',[])
     assert entry['armorStandsRenderedByPage']==blueprint.get('armor_stands',[])
 catalog=json.loads((book/'assets/building-materials.json').read_text())
-assert set(catalog)==set(manifest) and len(catalog)==12
+assert set(catalog)==set(manifest) and len(catalog)==13
 for name,entry in catalog.items():
     text=pages[entry['page']].read_text(encoding='utf-8')
     rows=dict((item,int(amount.replace(',',''))) for item,amount in re.findall(r'\| <ItemLink id="([^"]+)" /> \| ([\d,]+) \|',text))

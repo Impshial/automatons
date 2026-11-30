@@ -12,13 +12,17 @@ public final class WorkerEnergy {
   public static final int CAPACITY = 200_000, SERVICE_CAPACITY = 400_000, LOW = 2_000;
   private final Lumberton worker;
   private int elapsed, drinkTicks, retry;
-  public WorkerEnergy(Lumberton worker) { this.worker = worker; }
+
+  public WorkerEnergy(Lumberton worker) {
+    this.worker = worker;
+  }
 
   public CompoundTag save() {
     var n = new CompoundTag();
     n.putInt("Operating", worker.operating());
     n.putInt("Service", worker.serviceReserve());
     n.putInt("Elapsed", elapsed);
+    n.putInt("DrinkTicks", drinkTicks);
     return n;
   }
 
@@ -26,17 +30,20 @@ public final class WorkerEnergy {
     worker.operating(n.contains("Operating") ? n.getInt("Operating") : CAPACITY);
     worker.serviceReserve(n.getInt("Service"));
     elapsed = Math.floorMod(n.getInt("Elapsed"), 1200);
-    drinkTicks = retry = 0;
+    drinkTicks = Math.max(0, Math.min(31, n.getInt("DrinkTicks")));
+    retry = 0;
   }
 
   public static boolean fullBottle(ItemStack stack) {
-    return stack.is(Luminall.BOTTLE.get()) && LuminallBottle.amount(stack) == 250
+    return stack.is(Luminall.BOTTLE.get())
+        && LuminallBottle.amount(stack) == 250
         && LuminallBottle.volume(stack) == 250;
   }
 
   public boolean feed(Player player, InteractionHand hand) {
-    if (!worker.owns(player) || worker.operating() >= CAPACITY || !fullBottle(player.getItemInHand(hand)))
-      return false;
+    if (!worker.owns(player)
+        || worker.operating() >= CAPACITY
+        || !fullBottle(player.getItemInHand(hand))) return false;
     if (!worker.level().isClientSide) {
       player.setItemInHand(hand, new ItemStack(Items.GLASS_BOTTLE));
       worker.operating(worker.operating() + 125_000);
@@ -78,7 +85,9 @@ public final class WorkerEnergy {
     }
   }
 
-  /** Returns true while work must remain suspended. Passive accounting is separate from decisions. */
+  /**
+   * Returns true while work must remain suspended. Passive accounting is separate from decisions.
+   */
   public boolean tick() {
     if (worker.operating() > LOW) return false;
     worker.clearChop();
@@ -106,7 +115,9 @@ public final class WorkerEnergy {
     }
     if (worker.mining.returnToSurface()) return true;
     Station site = worker.isGuard() ? worker.guarding.rechargePoint() : worker.station();
-    if (site == null && worker.home != null && worker.level().hasChunkAt(worker.home)
+    if (site == null
+        && worker.home != null
+        && worker.level().hasChunkAt(worker.home)
         && worker.level().getBlockEntity(worker.home) instanceof Station home
         && java.util.Objects.equals(home.owner, worker.owner)) site = home;
     if (site == null) {
@@ -116,7 +127,9 @@ public final class WorkerEnergy {
     }
     for (int slot = 0; slot < worker.cargo.getSlots(); slot++) {
       if (!fullBottle(worker.cargo.getStackInSlot(slot))) continue;
-      if (worker.isGuard() || worker.travelTo(site.getBlockPos(), "Returning for recharge", "Recharging")) drink(false);
+      if (worker.isGuard()
+          || worker.travelTo(site.getBlockPos(), "Returning for recharge", "Recharging"))
+        drink(false);
       return true;
     }
     if (retry > worker.tickCount) {
@@ -129,7 +142,8 @@ public final class WorkerEnergy {
       var stock = Storage.handler((ServerLevel) worker.level(), pos, site);
       if (stock == null || (site.flags(pos) & 2) == 0) continue;
       for (int slot = 0; slot < stock.getSlots(); slot++) {
-        if (!fullBottle(stock.getStackInSlot(slot)) || !Storage.accepts(worker.cargo, stock.getStackInSlot(slot))) continue;
+        if (!fullBottle(stock.getStackInSlot(slot))
+            || !Storage.accepts(worker.cargo, stock.getStackInSlot(slot))) continue;
         if (!worker.canReach(pos)) continue;
         if (worker.travelTo(pos, "Returning for Luminall", "Collecting Luminall"))
           BuildingProject.move(stock, slot, worker.cargo, 1);
@@ -144,7 +158,8 @@ public final class WorkerEnergy {
       for (var report : network.reports.values()) {
         if (!report.loaded || !report.supply) continue;
         for (ItemStack item : report.contents) {
-          if (!fullBottle(item) || network.availableForCrafting(level, report, item) <= 0
+          if (!fullBottle(item)
+              || network.availableForCrafting(level, report, item) <= 0
               || !Storage.accepts(worker.cargo, item)) continue;
           var pos = network.position(level, report.endpoint);
           if (pos == null || !worker.canReach(pos)) continue;
@@ -165,7 +180,8 @@ public final class WorkerEnergy {
       worker.state("Low charge — waiting for Wizard Luminall");
       return true;
     }
-    if (worker.travelTo(site.getBlockPos(), "Returning for recharge", "Waiting for Luminall")) retry = worker.tickCount + 40;
+    if (worker.travelTo(site.getBlockPos(), "Returning for recharge", "Waiting for Luminall"))
+      retry = worker.tickCount + 40;
     return true;
   }
 }

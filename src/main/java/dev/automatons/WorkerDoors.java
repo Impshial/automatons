@@ -12,11 +12,13 @@ public final class WorkerDoors {
   private final Lumberton worker;
   private final Map<BlockPos, Long> used = new HashMap<>();
   static final int CLOSE_DELAY = 40;
-  private static final Map<net.minecraft.world.level.Level, Map<BlockPos, Long>> leases = new WeakHashMap<>();
+  private static final Map<net.minecraft.world.level.Level, Map<BlockPos, Long>> leases =
+      new WeakHashMap<>();
 
   private Map<BlockPos, Long> leases() {
     return leases.computeIfAbsent(worker.level(), level -> new HashMap<>());
   }
+
   private void hold(BlockPos door) {
     long now = worker.level().getGameTime();
     used.put(door, now);
@@ -25,12 +27,17 @@ public final class WorkerDoors {
     shared.put(door, now + CLOSE_DELAY);
   }
 
-  public WorkerDoors(Lumberton worker) { this.worker = worker; }
+  public WorkerDoors(Lumberton worker) {
+    this.worker = worker;
+  }
 
   private BlockPos lower(BlockPos pos) {
     var state = worker.level().getBlockState(pos);
-    return state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER
-        ? pos.below() : pos.immutable();
+    if (state.getBlock() instanceof GuardDoor) return GuardDoor.root(pos, state);
+    return state.getBlock() instanceof DoorBlock
+            && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER
+        ? pos.below()
+        : pos.immutable();
   }
 
   public void open(BlockPos pos) {
@@ -38,18 +45,41 @@ public final class WorkerDoors {
     pos = lower(pos);
     var level = worker.level();
     var state = level.getBlockState(pos);
+    if (state.getBlock() instanceof GuardDoor) {
+      hold(pos);
+      GuardDoor.setOpen(level, pos, true, worker);
+      return;
+    }
     if (!DoorBlock.isWoodenDoor(level, pos)) return;
     hold(pos);
-    if (!state.getValue(DoorBlock.OPEN)) ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, true);
+    if (!state.getValue(DoorBlock.OPEN))
+      ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, true);
   }
 
   private static boolean approaching(Lumberton other, BlockPos door) {
+    if (other.level().getBlockState(door).getBlock() instanceof GuardDoor && other.isGuard())
+      return other.towerVisit.crossingDoor(door) && other.distanceToSqr(Vec3.atCenterOf(door)) < 25;
     if (other.isGuard() || other.distanceToSqr(Vec3.atCenterOf(door)) > 9) return false;
+    if (other.level().getBlockState(door).getBlock() instanceof GuardDoor) {
+      var state = other.level().getBlockState(door);
+      var destination = other.getNavigation().getTargetPos();
+      if (destination != null) {
+        Vec3 center = GuardDoor.seam(door, state),
+            normal = Vec3.atLowerCornerOf(state.getValue(GuardDoor.FACING).getNormal());
+        // Vanilla may advance past the thin doorway node before the body clears its closed leaf.
+        if (other.position().subtract(center).dot(normal)
+                * Vec3.atBottomCenterOf(destination).subtract(center).dot(normal)
+            < 0) return true;
+      }
+    }
     var path = other.getNavigation().getPath();
     if (path == null || path.isDone()) return false;
-    for (int i = path.getNextNodeIndex(); i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 3); i++) {
+    for (int i = path.getNextNodeIndex();
+        i < Math.min(path.getNodeCount(), path.getNextNodeIndex() + 3);
+        i++) {
       BlockPos node = path.getNode(i).asBlockPos();
-      if (node.getX() == door.getX() && node.getZ() == door.getZ()
+      if (node.getX() == door.getX()
+          && node.getZ() == door.getZ()
           && Math.abs(node.getY() - door.getY()) <= 1) return true;
     }
     return false;
@@ -59,15 +89,34 @@ public final class WorkerDoors {
     var level = worker.level();
     pos = lower(pos);
     var state = level.getBlockState(pos);
+    if (state.getBlock() instanceof GuardDoor) {
+      if (!state.getValue(GuardDoor.OPEN)) return true;
+      if (leases().getOrDefault(pos, 0L) > level.getGameTime()) return false;
+      final BlockPos master = pos;
+      if (!level
+          .getEntitiesOfClass(
+              Lumberton.class,
+              GuardDoor.passage(pos, state).inflate(3),
+              other -> other.isAlive() && approaching(other, master))
+          .isEmpty()) return false;
+      if (!GuardDoor.setOpen(level, pos, false, worker)) return false;
+      leases().remove(pos);
+      return true;
+    }
     if (!DoorBlock.isWoodenDoor(level, pos) || !state.getValue(DoorBlock.OPEN)) return true;
-    if (state.getValue(DoorBlock.POWERED)
-        || leases().getOrDefault(pos, 0L) > level.getGameTime()) return false;
+    if (state.getValue(DoorBlock.POWERED) || leases().getOrDefault(pos, 0L) > level.getGameTime())
+      return false;
     // Test both halves and the swinging doorway, not a broad radius that includes idle occupants.
     AABB passage = new AABB(pos).expandTowards(0, 1, 0).inflate(.35, 0, .35);
-    if (!level.getEntitiesOfClass(LivingEntity.class, passage, LivingEntity::isAlive).isEmpty()) return false;
+    if (!level.getEntitiesOfClass(LivingEntity.class, passage, LivingEntity::isAlive).isEmpty())
+      return false;
     final BlockPos door = pos;
-    if (!level.getEntitiesOfClass(Lumberton.class, new AABB(pos).inflate(3),
-        other -> other.isAlive() && approaching(other, door)).isEmpty()) return false;
+    if (!level
+        .getEntitiesOfClass(
+            Lumberton.class,
+            new AABB(pos).inflate(3),
+            other -> other.isAlive() && approaching(other, door))
+        .isEmpty()) return false;
     ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, false);
     leases().remove(pos);
     return true;
@@ -78,16 +127,28 @@ public final class WorkerDoors {
     if (level.isClientSide || worker.tickCount % 5 != 0) return;
     long now = level.getGameTime();
     // Remember already-open doors too, and open approaching doors without requiring a collision.
-    if (!worker.isGuard()) for (BlockPos at : BlockPos.betweenClosed(
-        worker.blockPosition().offset(-2, -1, -2), worker.blockPosition().offset(2, 1, 2))) {
-      if (!level.hasChunkAt(at) || !DoorBlock.isWoodenDoor(level, at)) continue;
+    for (BlockPos at :
+        BlockPos.betweenClosed(
+            worker.blockPosition().offset(-2, -1, -2), worker.blockPosition().offset(2, 1, 2))) {
+      if (!level.hasChunkAt(at)) continue;
+      boolean wide = level.getBlockState(at).getBlock() instanceof GuardDoor;
+      if (!wide && (worker.isGuard() || !DoorBlock.isWoodenDoor(level, at))) continue;
       BlockPos door = lower(at);
       var state = level.getBlockState(door);
       if (approaching(worker, door)) open(door);
-      if (state.getValue(DoorBlock.OPEN) && worker.getBoundingBox().intersects(
-          new AABB(door).expandTowards(0, 1, 0).inflate(.4, 0, .4))) hold(door);
+      if ((wide ? state.getValue(GuardDoor.OPEN) : state.getValue(DoorBlock.OPEN))
+          && worker
+              .getBoundingBox()
+              .intersects(
+                  wide
+                      ? GuardDoor.passage(door, state)
+                      : new AABB(door).expandTowards(0, 1, 0).inflate(.4, 0, .4))) hold(door);
     }
-    used.entrySet().removeIf(entry -> level.hasChunkAt(entry.getKey())
-        && now - entry.getValue() >= CLOSE_DELAY && closeWhenClear(entry.getKey()));
+    used.entrySet()
+        .removeIf(
+            entry ->
+                level.hasChunkAt(entry.getKey())
+                    && now - entry.getValue() >= CLOSE_DELAY
+                    && closeWhenClear(entry.getKey()));
   }
 }

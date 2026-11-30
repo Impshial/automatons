@@ -19,7 +19,7 @@ Guardingtons protect your workers. Assemble one at the home Pedestal using a com
 
 <a name="generated-automaton-model-end" />
 
-They have **30 hearts**, **six armor shields** and a body **2.5 blocks tall and 1.4 blocks wide**. Allow room for them to patrol; they cannot use ordinary doorways like smaller workers.
+They have **40 hearts (80 HP)**, **six armor shields** and a body **2.5 blocks tall and 1.4 blocks wide**. Allow room for them to patrol; they cannot use ordinary doorways like smaller workers.
 
 ## Equipment
 
@@ -35,7 +35,7 @@ When a Guardington is attacked, it calls every available, loaded guard in the sa
 
 Their eyes turn **red during combat** and return to normal afterward. Black eyes mean they have run out of charge.
 
-**Guardingtons stay outdoors at all times**, including at dusk. Patrols avoid indoor spaces, underground mines, quarry pits and the Wizard's raised workshop.
+**Guardingtons normally stay outdoors**, including at dusk. A completed [Guard Tower](../worksites/guard-tower.md) on their own Pedestal Network is the exception during recovery. Patrols avoid indoor spaces, underground mines, quarry pits and the Wizard's raised workshop.
 
 When you **Call All Home**, guards patrol outside around the Pedestal and defend the area within **ten blocks**. **Resume Work** returns them to their previous patrol. Multiple guards spread out along their route.
 
@@ -48,7 +48,7 @@ The guard spends operating charge above a **5% reserve**: with a 200-point capac
 
 A spherical cloud of 384 glowing white-purple motes and twelve runes reaches full size in six ticks, starts fading after eight ticks (0.4 seconds), and disappears at 24 ticks (1.2 seconds). A luminous white ring expands three chunks (48 blocks) outward in 0.9 seconds and fades away by 1.3 seconds. This ring is visual; damage still reaches 16 blocks. Twelve glowing runes drift outward and fade by 36 ticks; short-lived purple sparks follow the expanding wave. The nearby scene flash lasts two seconds and respects Minecraft's lightning-flash setting. A deep magical rush with low irregular crackle plays once at volume 4 with normal distance attenuation; the Hostile Creatures and Master volume controls apply. Particle settings are respected, with a shared cap of 24 new sparks per tick and eight simultaneous bursts.
 
-The guard immediately retreats to outdoor safety and seeks bottles and Wizard healing. Retreat overrides retaliation, pursuit, patrol and recall, including while enemies remain nearby. If it has no charge above the reserve it retreats without a burst. A fatal hit remains fatal.
+The guard immediately retreats toward an available Guard Tower, or uses outdoor safety, bottles and Wizard healing when no tower is available. Retreat overrides retaliation, pursuit, patrol and recall, including while enemies remain nearby. If it has no charge above the reserve it retreats without a burst. A fatal hit remains fatal.
 
 Recovery survives reloads. Both health and operating charge must reach **50%** before the ability rearms. Rearming does not fire another burst: another downward crossing caused by damage is required.
 
@@ -57,3 +57,17 @@ Recovery survives reloads. Both health and operating charge must reach **50%** b
 Cloth panels, shoulder markings and helmet trim vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
 
 During normal combat, Guards keep their target and take a direct safe route toward it. Aiming or striking cancels leftover movement from patrols or supply trips. Emergency burst and recovery still take priority; Guards continue to stay out of quarry pits and ordinary buildings.
+
+<a name="generated-building-link-start" />
+
+[Building preview and material costs: Guard Tower](../worksites/guard-tower.md#building-materials)
+
+<a name="generated-building-link-end" />
+
+## Guard Tower recovery
+
+At **20 HP or below**, a guard stops fighting and seeks a reachable completed Guard Tower on its own Network. A surviving hit crossing **6 HP** can still trigger its emergency burst while retreating. The ability rearms at **40 HP and 100 Lumina**; the tower visit continues until **60 HP and 100 Lumina** are both reached.
+
+Routine visits also cover low operating charge and out-of-combat health at half maximum or below. Guards enter through the two-wide, three-high Guard Door, withdraw real supplies from the double chest and drink them. Healing restores four HP; Strong Healing restores eight. A full Luminall bottle restores up to 125 Lumina. Each drink takes 32 ticks and returns one glass bottle. Interrupted visits and drinking progress survive reloads.
+
+Multiple towers and guards can share the Network. Keep healing potions and full Luminall bottles in tower storage. Runnertons request **ten healing potions and one full Luminall bottle per deployed Network guard**, with a minimum of one guard’s stock. A tower grants no free healing. Guard assignments, patrol circuits and recall orders remain unchanged.

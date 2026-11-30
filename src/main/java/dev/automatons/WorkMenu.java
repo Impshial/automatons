@@ -28,6 +28,34 @@ public class WorkMenu extends AbstractContainerMenu {
   public int pendingProfession;
   public long professionConfirmationUntil;
   public String feedback = "";
+  public UUID designSession, designAssembly;
+  public int designJob;
+  public boolean designValid() {
+    if (designSession == null || player.containerMenu != this || !canEdit() || !stillValid(player)) return false;
+    if (worker != null) return !worker.isGuard() && worker.job() > 0 && worker.job() == designJob && worker.designerMenu == this;
+    if (station == null) return false;
+    station.pendingAppearance.refresh(station);
+    return station.pendingAppearance.ordinary() && Objects.equals(designAssembly, station.pendingAppearance.token());
+  }
+  public void beginDesign() {
+    feedback="";
+    if (!canEdit() || !stillValid(player)) return;
+    if (worker != null) {
+      if(worker.isGuard() || worker.job()==0 || worker.designerMenu!=null && worker.designerMenu!=this) return;
+      worker.refreshOutfit(); worker.designerMenu=this; worker.getNavigation().stop(); designJob=worker.job();
+    } else {
+      if(station==null || isTotem) return;
+      station.pendingAppearance.refresh(station);
+      if(!station.pendingAppearance.ordinary()) return;
+      designAssembly=station.pendingAppearance.token();
+    }
+    designSession=UUID.randomUUID();
+  }
+  public void endDesign() {
+    if(worker!=null && worker.designerMenu==this) worker.designerMenu=null;
+    designSession=null; designAssembly=null;
+  }
+  @Override public void removed(Player p) { endDesign(); super.removed(p); }
 
   public boolean showInventory() {
     return !player.level().isClientSide || (!isWorker && !isTotem) || view == (isWorker ? 1 : 2);
@@ -96,7 +124,11 @@ public class WorkMenu extends AbstractContainerMenu {
     for (int row = 0; row < 3; row++)
       for (int col = 0; col < 9; col++)
         addSlot(
-            playerSlot(inv, col + row * 9 + 9, 8 + col * 18, 152 + inventoryOffset + cargoLayoutExtra + row * 18));
+            playerSlot(
+                inv,
+                col + row * 9 + 9,
+                8 + col * 18,
+                152 + inventoryOffset + cargoLayoutExtra + row * 18));
     for (int col = 0; col < 9; col++)
       addSlot(playerSlot(inv, col, 8 + col * 18, 210 + inventoryOffset + cargoLayoutExtra));
     refreshPreview();
@@ -138,12 +170,14 @@ public class WorkMenu extends AbstractContainerMenu {
   }
 
   private void refreshPreview() {
-    if (resultSlot >= 0 && !player.level().isClientSide)
+    if (resultSlot >= 0 && !player.level().isClientSide) {
+      if (station!=null) station.pendingAppearance.refresh(station);
       preview.setItem(
           0,
           station != null && station.ready()
-              ? new ItemStack(Automatons.AUTOMATON_ITEM.get())
+              ? station.pendingAppearance.preview(station)
               : ItemStack.EMPTY);
+    }
   }
 
   /** No preview stack ever enters a cursor/inventory. Commit only after checking destination. */
@@ -152,7 +186,7 @@ public class WorkMenu extends AbstractContainerMenu {
         || !canEdit()
         || !stillValid(p)
         || station == null
-        || !station.ready()) return ItemStack.EMPTY;
+        || !station.ready() || designSession != null) return ItemStack.EMPTY;
     int destination = quick ? p.getInventory().getFreeSlot() : -1;
     if (quick && destination < 0 || !quick && !getCarried().isEmpty()) return ItemStack.EMPTY;
     ItemStack result = station.assemble(server);
@@ -173,12 +207,14 @@ public class WorkMenu extends AbstractContainerMenu {
       else if (type == ClickType.QUICK_MOVE) takeResult(p, true);
       return;
     }
+    if (designSession != null) return;
     super.clicked(slot, button, type, p);
     refreshPreview();
   }
 
   @Override
   public ItemStack quickMoveStack(Player p, int index) {
+    if (designSession != null) return ItemStack.EMPTY;
     if (index == resultSlot && resultSlot >= 0) return takeResult(p, true);
     if (!canEdit() || !stillValid(p) || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
     Slot slot = slots.get(index);
@@ -196,7 +232,8 @@ public class WorkMenu extends AbstractContainerMenu {
     else {
       moved = false;
       // Vanilla stops after the first empty slot; fill both matching arm/leg positions.
-      if (!isTotem) while (!current.isEmpty() && moveItemStackTo(current, 0, 6, false)) moved = true;
+      if (!isTotem)
+        while (!current.isEmpty() && moveItemStackTo(current, 0, 6, false)) moved = true;
     }
     if (!moved) return ItemStack.EMPTY;
     if (current.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
@@ -240,7 +277,7 @@ public class WorkMenu extends AbstractContainerMenu {
       }
     }
     if (isTotem) {
-      if (action >= 161 && action <= 171) {
+      if (action >= 161 && action < 160 + WorksitePurpose.values().length) {
         station.configure(WorksitePurpose.of(action - 160));
         Network.buildConflicts((ServerPlayer) p, station);
       }
@@ -248,14 +285,7 @@ public class WorkMenu extends AbstractContainerMenu {
         station.recalled = !station.recalled;
         station.changed();
       }
-      if (station.purpose == WorksitePurpose.CRAFT && action == 230 && !getCarried().isEmpty()) {
-        station.craftOrders.put(getCarried().getItem(), Math.min(64, getCarried().getCount()));
-        station.changed();
-      }
-      if (station.purpose == WorksitePurpose.CRAFT && action == 231 && !getCarried().isEmpty()) {
-        station.craftOrders.remove(getCarried().getItem());
-        station.changed();
-      }
+      // Legacy order create/edit/remove actions are disabled; use stable-ID deletion.
       if (station.purpose == WorksitePurpose.RANCH) {
         if (action >= 200 && action <= 203) {
           int species = action - 200;
@@ -358,6 +388,7 @@ public class WorkMenu extends AbstractContainerMenu {
   @Override
   public void broadcastChanges() {
     refreshPreview();
+    if (designSession != null && !designValid()) endDesign();
     super.broadcastChanges();
     if (player instanceof ServerPlayer p && ticks++ % 5 == 0)
       Network.snapshot(p, containerId, describe());
@@ -365,6 +396,13 @@ public class WorkMenu extends AbstractContainerMenu {
 
   public CompoundTag describe() {
     CompoundTag n = new CompoundTag();
+    n.putString("Feedback",feedback);
+    if (designSession != null) {
+      n.putUUID("DesignSession",designSession);
+      n.put("DesignAppearance",worker == null ? station.pendingAppearance.appearance() : worker.appearance());
+      n.put("DesignOutfits",worker == null ? new CompoundTag() : worker.outfits.save());
+      n.putInt("DesignJob", worker == null ? 0 : worker.job());
+    }
     Station buildStation = isTotem ? station : worker == null ? null : worker.station();
     if (worker != null && worker.job() == WorkerJob.BUILDINGTON) {
       // A builder's list is its accepted project, never its shed or the entire network.
@@ -373,7 +411,9 @@ public class WorkMenu extends AbstractContainerMenu {
       if (active != null) {
         n.putString(
             "BuildingName",
-            active.purpose == WorksitePurpose.BUILDER ? "Builder's Workshop" : active.purpose.label);
+            active.purpose == WorksitePurpose.BUILDER
+                ? "Builder's Workshop"
+                : active.purpose.label);
         n.putString("BuildingLocation", active.anchor.toShortString());
       }
       if (active != null
@@ -395,6 +435,15 @@ public class WorkMenu extends AbstractContainerMenu {
       n.put("WarehouseBuild", worker.crafting.ingredientRows());
       n.putString("BuildTitle", "Ingredients — " + worker.crafting.goalLabel());
       n.putString("CraftGoal", worker.crafting.goalLabel());
+    }
+    if (worker != null
+        && (worker.job() == WorkerJob.RUNNERTON || worker.job() == WorkerJob.CRAFTERTON)
+        && java.util.Objects.equals(worker.owner, player.getUUID())
+        && player.level() instanceof ServerLevel level) {
+      var network = LogisticsNetwork.get(worker);
+      network.refresh(level);
+      if (java.util.Objects.equals(network.owner, player.getUUID()))
+        n.put("Requests", network.orders.describe(level, worker.getUUID()));
     }
     ListTag issues = new ListTag();
     if (isTotem && !station.setupConflicts.isEmpty()) {
@@ -826,7 +875,9 @@ public class WorkMenu extends AbstractContainerMenu {
           String name = record == null ? "Automaton" : WorkerNames.recordName(record);
           if (LogisticsNetwork.siteEnergy(d)) {
             Station destination = network.station(d.totem);
-            name = (destination == null ? "Building" : destination.purpose.label) + " recharge reserve";
+            name =
+                (destination == null ? "Building" : destination.purpose.label)
+                    + " recharge reserve";
           }
           translated(
               logistics,

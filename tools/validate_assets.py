@@ -8,7 +8,7 @@ for path in resources.rglob('*.json'):json.loads(path.read_text(encoding='utf-8-
 textures=list((resources/'assets/automatons/textures').rglob('*.png'))
 for path in textures:
     data=path.read_bytes();assert data[:8]==b'\x89PNG\r\n\x1a\n',path
-    size=struct.unpack('>II',data[16:24]);expected=(16,128) if path.name=='lumina_campfire_fire.png' else (1,1) if path.name=='lumina_light.png' and path.parent.name=='misc' else (256,256) if path.parent.name=='outfits' else (256,256) if path.stem.startswith('lumberton_') and path.parent.name=='entity' else (64,64) if path.parent.name=='entity' else (16,16)
+    size=struct.unpack('>II',data[16:24]);expected=(16,16) if path.name=='appearance_pixel.png' else (16,128) if path.name=='lumina_campfire_fire.png' else (1,1) if path.name=='lumina_light.png' and path.parent.name=='misc' else (256,256) if path.parent.name=='outfits' else (256,256) if path.stem.startswith('lumberton_') and path.parent.name=='entity' else (64,64) if path.parent.name=='entity' else (16,16)
     assert size==expected,(path,size,expected)
 model=json.loads((root/'art/lumberton-model.json').read_text())
 ys=[];origins={};regions=[]

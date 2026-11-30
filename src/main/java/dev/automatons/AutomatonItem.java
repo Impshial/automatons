@@ -115,7 +115,9 @@ public final class AutomatonItem extends Item {
   public Component getName(ItemStack stack) {
     String name =
         stack.hasTag() ? WorkerNames.recordName(stack.getTag().getCompound("Automaton")) : "";
-    return name.isEmpty() ? super.getName(stack) : Component.literal(name);
+    if (!name.isEmpty()) return Component.literal(name);
+    return stack.hasTag() && stack.getTag().getCompound("Automaton").getBoolean("Armored")
+        ? Component.literal("Guardington") : super.getName(stack);
   }
 
   @Override

@@ -24,9 +24,16 @@ public final class WorkerIdentity {
     n.putString("TotemDimension", w.totemDimension);
     n.putInt("Job", w.job());
     n.put("Outfits", w.outfits.save());
+    n.put("Appearance", w.appearance());
     n.putBoolean("Armored", w.isGuard());
     n.put("Energy", w.energy.save());
     n.put("Guarding", w.guarding.save());
+    n.put("GuardEmergency", w.emergency.save());
+    n.put("GuardTowerVisit", w.towerVisit.save());
+    if (w.isGuard()) {
+      n.putInt("GuardHealthVersion", 1);
+      n.put("Attributes", w.getAttributes().save());
+    }
     n.put("LuminaService", w.luminaService.save());
     n.putFloat("Health", w.getHealth());
     n.putFloat("MaxHealth", w.getMaxHealth());
@@ -45,12 +52,18 @@ public final class WorkerIdentity {
     w.totemId = n.hasUUID("TotemId") ? n.getUUID("TotemId") : null;
     w.totem = n.contains("Totem") ? BlockPos.of(n.getLong("Totem")) : null;
     w.totemDimension = n.getString("TotemDimension");
+    w.appearance(n.getCompound("Appearance"));
     w.outfits.load(n.getCompound("Outfits"));
     w.setJob(n.getInt("Job"));
     w.energy.load(n.getCompound("Energy"));
     w.guarding.load(n.getCompound("Guarding"));
     w.luminaService.load(n.getCompound("LuminaService"));
+    if (w.isGuard() && n.contains("Attributes"))
+      w.getAttributes().load(n.getList("Attributes", 10));
     w.setHealth(Math.max(.1f, Math.min(w.getMaxHealth(), n.getFloat("Health"))));
+    GuardHealth.migrate(w, n);
+    w.emergency.load(n.getCompound("GuardEmergency"));
+    w.towerVisit.load(n.getCompound("GuardTowerVisit"));
     if (n.contains("Name")) w.setCustomName(Component.Serializer.fromJson(n.getString("Name")));
     w.showNames(!n.contains("ShowNames") || n.getBoolean("ShowNames"));
     w.forestryAccess.load(n.getCompound("ForestryAccess"));
@@ -87,8 +100,10 @@ public final class WorkerIdentity {
   }
 
   public static ItemStack assemble(Player p, Station home) {
-    boolean armored = home.components().getItem(2).is(Automatons.ARMORED_BODY.get());
+    home.pendingAppearance.refresh(home);
+    boolean armored = PendingAppearance.kind(home) == 2;
     Lumberton w = (armored ? Automatons.GUARDINGTON : Automatons.LUMBERTON).get().create(p.level());
+    if (!armored) w.appearance(home.pendingAppearance.appearance());
     w.owner = p.getUUID();
     w.homeId = home.identity;
     w.home = home.getBlockPos();

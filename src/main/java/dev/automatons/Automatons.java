@@ -61,6 +61,8 @@ public final class Automatons {
       DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
   public static final RegistryObject<Block> PEDESTAL =
       BLOCKS.register("pedestal", () -> new StationBlock(false));
+  public static final RegistryObject<Block> GUARD_DOOR =
+      BLOCKS.register("guard_door", GuardDoor::new);
   public static final RegistryObject<Block> TOTEM =
       BLOCKS.register("totem", () -> new StationBlock(true));
   public static final RegistryObject<Block> INFUSER =
@@ -115,7 +117,8 @@ public final class Automatons {
                   .build(LegacyMagic.ORB_ID));
   public static final RegistryObject<Item> WAND = ITEMS.register("wand", WandItem::new);
   public static final RegistryObject<Item> HAMMER = ITEMS.register("hammer", HammerItem::new);
-  public static final RegistryObject<Item> WRENCH = ITEMS.register("wrench", () -> new Item(new Item.Properties().durability(512)));
+  public static final RegistryObject<Item> WRENCH =
+      ITEMS.register("wrench", () -> new Item(new Item.Properties().durability(512)));
   public static final RegistryObject<Item> HANDBOOK =
       ITEMS.register("automaton_handbook", HandbookItem::new);
   public static final RegistryObject<Item> COAL_PIECE =
@@ -187,6 +190,7 @@ public final class Automatons {
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
     ITEMS.register("pedestal", () -> new BlockItem(PEDESTAL.get(), new Item.Properties()));
+    ITEMS.register("guard_door", () -> new BlockItem(GUARD_DOOR.get(), new Item.Properties()));
     ITEMS.register("totem", () -> new TotemPlacementItem(TOTEM.get(), new Item.Properties()));
     for (String family : List.of("storage", "lumber", "speed", "efficiency", "mining"))
       for (int level = 1; level <= 2; level++) {
@@ -239,8 +243,9 @@ public final class Automatons {
     MinecraftForge.EVENT_BUS.register(WorkerNames.class);
     MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);
     MinecraftForge.EVENT_BUS.register(PlayerFelling.class);
-    bus.addListener((net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
-        event.enqueueWork(TownAdvancements::register));
+    bus.addListener(
+        (net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
+            event.enqueueWork(TownAdvancements::register));
     MinecraftForge.EVENT_BUS.register(TownAdvancements.class);
     MinecraftForge.EVENT_BUS.register(TownCombatMilestones.class);
     Network.init();
@@ -251,7 +256,9 @@ public final class Automatons {
     e.put(
         GUARDINGTON.get(),
         Lumberton.attributes()
-            .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 60)
+            .add(
+                net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH,
+                GuardTowerVisit.MAX_HEALTH)
             .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 12)
             .build());
   }

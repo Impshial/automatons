@@ -28,6 +28,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public final WorkerDoors doors = new WorkerDoors(this);
   public final Threats threats = new Threats(this);
   public final WorkerCombat combat = new WorkerCombat(this);
+  public final GuardTowerVisit towerVisit = new GuardTowerVisit(this);
   public final GuardEmergency emergency = new GuardEmergency(this);
   public final Guarding guarding = new Guarding(this);
   public final Hunting hunting = new Hunting(this);
@@ -143,11 +144,18 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   private static final EntityDataAccessor<CompoundTag> OUTFIT =
       SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.COMPOUND_TAG);
   public final WorkerOutfits outfits = new WorkerOutfits();
+  private static final EntityDataAccessor<CompoundTag> APPEARANCE = SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.COMPOUND_TAG);
+  public WorkMenu designerMenu;
+  public CompoundTag appearance() { return entityData.get(APPEARANCE).copy(); }
+  public void appearance(CompoundTag n) { entityData.set(APPEARANCE, n.copy()); }
+  @Override public boolean isNoAi() { return designerMenu != null || super.isNoAi(); }
   private CompoundTag cachedOutfit;
   private int cachedOutfitJob = -1;
   private Map<String, Integer> cachedOutfitColors = Map.of();
 
-  public CompoundTag activeOutfit() { return entityData.get(OUTFIT).copy(); }
+  public CompoundTag activeOutfit() {
+    return entityData.get(OUTFIT).copy();
+  }
 
   public Map<String, Integer> outfitColors() {
     var active = entityData.get(OUTFIT);
@@ -161,9 +169,15 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   // Cosmetic rolls must not consume the RNG used by work selection or navigation.
   public void refreshOutfit() {
-    if (!level().isClientSide) entityData.set(OUTFIT, outfits.activate(job(), net.minecraft.util.RandomSource.create(
-        getUUID().getMostSignificantBits() ^ Long.rotateLeft(getUUID().getLeastSignificantBits(), 17)
-            ^ (long) job() * 0x9E3779B97F4A7C15L)));
+    if (!level().isClientSide)
+      entityData.set(
+          OUTFIT,
+          outfits.activate(
+              job(),
+              net.minecraft.util.RandomSource.create(
+                  (appearance().contains("Seed") ? appearance().getLong("Seed") :
+                    getUUID().getMostSignificantBits() ^ Long.rotateLeft(getUUID().getLeastSignificantBits(), 17))
+                      ^ (long) job() * 0x9E3779B97F4A7C15L)));
   }
 
   public void previewOutfits(CompoundTag memory) {
@@ -373,6 +387,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     entityData.define(SHOW_NAMES, true);
     entityData.define(JOB, 1);
     entityData.define(OUTFIT, new CompoundTag());
+    entityData.define(APPEARANCE, new CompoundTag());
     entityData.define(FACE, 0);
     entityData.define(ACTIVE, 0);
     entityData.define(STATUS, "Unassigned");
@@ -506,11 +521,31 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     if (t != null && t.pendingLoot != null && !t.pendingLoot.isEmpty())
       return t.pendingLoot.get(0).copyWithCount(1);
     if (t != null && t.next() >= 0) return new ItemStack(t.wood.get(t.next()).getBlock());
-    if (pending != null) return new ItemStack(level().getBlockState(pending.root()).getBlock());
+    // A surveyed root may already be felled, or have its lower logs removed by the player.
+    // Air's item is empty, which every insertion probe rejects even in an empty chest.
+    if (pending != null) {
+      ItemStack sample = timberOutput(pending);
+      if (!sample.isEmpty()) return sample;
+    }
     Station s = station();
-    if (s != null && !s.trees.isEmpty())
-      return new ItemStack(level().getBlockState(s.orderedTrees().get(0).root()).getBlock());
+    if (s != null)
+      for (TreeFinder.Tree tree : s.trees.values().stream().limit(8).toList()) {
+        ItemStack sample = timberOutput(tree);
+        if (!sample.isEmpty()) return sample;
+      }
     return new ItemStack(Items.OAK_LOG);
+  }
+
+  private ItemStack timberOutput(TreeFinder.Tree tree) {
+    for (BlockPos pos : tree.logs().stream().limit(32).toList()) {
+      if (!level().hasChunkAt(pos)) continue;
+      var block = level().getBlockState(pos);
+      if (block.is(net.minecraft.tags.BlockTags.LOGS)) {
+        ItemStack sample = new ItemStack(block.getBlock());
+        if (!sample.isEmpty()) return sample;
+      }
+    }
+    return ItemStack.EMPTY;
   }
 
   public boolean cargoEmpty() {
@@ -740,10 +775,20 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   @Override
   public void tick() {
+    if (!level().isClientSide && designerMenu != null) {
+      if (designerMenu.designValid()) {
+        getNavigation().stop(); setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        super.tick(); setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); return;
+      }
+      designerMenu.endDesign();
+    }
     running.updateFootMotion();
     boolean quarryRecovery = QuarryAccess.recover(this);
     super.tick();
-    if (quarryRecovery) { combat.endTick(); return; }
+    if (quarryRecovery) {
+      combat.endTick();
+      return;
+    }
     if (!level().isClientSide) {
       running.updatePace();
       mining.motionTick();
@@ -753,7 +798,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     if (!level().isClientSide && isAlive() && !packing) {
       if (tickCount % 20 == 0) Assignments.validate(this);
       energy.passiveTick();
-      if ((isGuard() && !isNoAi() && emergency.tick()) || energy.tick()) {
+      emergency.rearm();
+      if ((isGuard() && !isNoAi() && (towerVisit.tick() || emergency.tick())) || energy.tick()) {
         combat.endTick();
         if (tickCount % 20 == 0) WorkerIdentity.update(this, "Deployed");
         return;
@@ -798,7 +844,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         || !isAlive()
         || packing
         || !canCollectDrop(item)
-        || !(hasLineOfSight(item) || job() == WorkerJob.FISHERTON && Fishing.reachesDockDrop(this, item))) return false;
+        || !(hasLineOfSight(item)
+            || job() == WorkerJob.FISHERTON && Fishing.reachesDockDrop(this, item))) return false;
     ItemStack stack = item.getItem();
     ItemStack rest = stack.copy();
     if (Inventories.tool(job(), rest)) rest = Inventories.insert(tools, rest, false);
@@ -889,7 +936,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         ? getEyePosition().distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
         : distanceToSqr(Vec3.atCenterOf(p)) > 7) return false;
-    return visibleWorkTarget(getEyePosition(),p);
+    return visibleWorkTarget(getEyePosition(), p);
   }
 
   private boolean reachesFrom(Vec3 feet, BlockPos p) {
@@ -897,17 +944,24 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         ? feet.add(0, getEyeHeight(), 0).distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
         : feet.distanceToSqr(Vec3.atCenterOf(p)) > 4) return false;
-    return visibleWorkTarget(feet.add(0,getEyeHeight(),0),p);
+    return visibleWorkTarget(feet.add(0, getEyeHeight(), 0), p);
   }
 
-  private boolean visibleWorkTarget(Vec3 eye,BlockPos p) {
-    int points=level().getBlockEntity(p) instanceof Reservoir?2:1;
-    for(int i=0;i<points;i++) {
-      Vec3 aim=Vec3.atCenterOf(p).add(0,i==0?0:.45,0);
-      if(eye.distanceToSqr(aim)>Math.pow(Balance.MINING_REACH.get(),2))continue;
-      var hit=level().clip(new net.minecraft.world.level.ClipContext(eye,aim,
-          net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,this));
-      if(hit.getType()==HitResult.Type.MISS||hit.getBlockPos().equals(p))return true;
+  private boolean visibleWorkTarget(Vec3 eye, BlockPos p) {
+    int points = level().getBlockEntity(p) instanceof Reservoir ? 2 : 1;
+    for (int i = 0; i < points; i++) {
+      Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : .45, 0);
+      if (eye.distanceToSqr(aim) > Math.pow(Balance.MINING_REACH.get(), 2)) continue;
+      var hit =
+          level()
+              .clip(
+                  new net.minecraft.world.level.ClipContext(
+                      eye,
+                      aim,
+                      net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                      net.minecraft.world.level.ClipContext.Fluid.NONE,
+                      this));
+      if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(p)) return true;
     }
     return false;
   }
@@ -1168,13 +1222,14 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       state("Replanning");
       return;
     }
-    if (target == null && spareTool()) target = Storage.choose(this, s, true);
+    boolean collectingTool = target == null && spareTool();
+    if (collectingTool) target = Storage.choose(this, s, true);
     if (target == null && pathDeferred) {
       state("Replanning");
       return;
     }
     if (target != null) {
-      String activity = cargoEmpty() ? "Restocking" : "Unloading";
+      String activity = collectingTool ? "Restocking" : "Unloading";
       if (travelTo(target, activity, activity)) Storage.transfer(this, s, target);
       return;
     }
@@ -1416,7 +1471,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       if (!TreeFinder.loose(tree)) {
         if (!WorldEvents.budget(256) || !WorldEvents.planBudget()) return;
         planned = TreeFinder.landing(l, TreeFinder.fallingSection(tree, action), s, owner, this);
-        if (planned == null) planned = TreeFinder.landingWithClearing(l, TreeFinder.fallingSection(tree, action), s, owner, this);
+        if (planned == null)
+          planned =
+              TreeFinder.landingWithClearing(
+                  l, TreeFinder.fallingSection(tree, action), s, owner, this);
         if (planned == null) {
           failedTrees.put(tree.root().asLong(), l.getGameTime() + 400);
           s.deferredFalls.put(tree.root().asLong(), l.getGameTime() + 400);
@@ -1723,7 +1781,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       ranching.tick(s);
       return;
     }
-    if (job() == WorkerJob.LANDSCAPER) { landscaping.tick(s); return; }
+    if (job() == WorkerJob.LANDSCAPER) {
+      landscaping.tick(s);
+      return;
+    }
     if (job() == WorkerJob.LUMBERTON) PathTreeHelp.claim(this);
     if (job() == WorkerJob.LUMINARITON) {
       luminaService.tick(s);
@@ -1958,16 +2019,20 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       }
       if (!WorldEvents.budget(256) || !WorldEvents.planBudget()) return;
       nextLanding = tickCount + 20;
-      pendingLanding = TreeFinder.landing(l, TreeFinder.fallingSection(pending, pendingAction), s, owner, this);
+      pendingLanding =
+          TreeFinder.landing(l, TreeFinder.fallingSection(pending, pendingAction), s, owner, this);
       if (pendingLanding == null)
-        pendingLanding = TreeFinder.landingWithClearing(l, TreeFinder.fallingSection(pending, pendingAction), s, owner, this);
+        pendingLanding =
+            TreeFinder.landingWithClearing(
+                l, TreeFinder.fallingSection(pending, pendingAction), s, owner, this);
     }
     if (pendingLanding == null) {
       waitForLanding(s);
       return;
     }
     if (clearFallArea(s)) return;
-    if (!TreeFinder.landingStillSafe(l, TreeFinder.fallingSection(pending, pendingAction), pendingLanding, s, owner, this)) {
+    if (!TreeFinder.landingStillSafe(
+        l, TreeFinder.fallingSection(pending, pendingAction), pendingLanding, s, owner, this)) {
       pendingLanding = null;
       waitForLanding(s);
       return;
@@ -2169,7 +2234,9 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   private boolean clearFallArea(Station station) {
     ServerLevel l = (ServerLevel) level();
     List<BlockPos> obstacles =
-        new ArrayList<>(TreeFinder.fallObstructions(l, TreeFinder.fallingSection(pending, pendingAction), pendingLanding));
+        new ArrayList<>(
+            TreeFinder.fallObstructions(
+                l, TreeFinder.fallingSection(pending, pendingAction), pendingLanding));
     if (obstacles.isEmpty()) {
       fallObstruction = null;
       fallClearTicks = 0;
@@ -2291,9 +2358,13 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   @Override
   public void addAdditionalSaveData(CompoundTag n) {
     super.addAdditionalSaveData(n);
+    // A transient editor lease must never become persisted NoAI on save/unload.
+    n.putBoolean("NoAI",super.isNoAi());
     n.put("Energy", energy.save());
     n.put("Guarding", guarding.save());
     n.put("GuardEmergency", emergency.save());
+    n.put("GuardTowerVisit", towerVisit.save());
+    if (isGuard()) n.putInt("GuardHealthVersion", 1);
     n.put("Hunting", hunting.save());
     n.put("Ranching", ranching.save());
     n.put("Fishing", fishing.save());
@@ -2312,6 +2383,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     n.putString("TotemDimension", totemDimension);
     n.putInt("Job", job());
     n.put("Outfits", outfits.save());
+    n.put("Appearance", appearance());
     n.putBoolean("Authorized", authorized);
     if (machineId != null) n.putUUID("Machine", machineId);
     n.putBoolean("ShowNames", showNames());
@@ -2334,6 +2406,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     energy.load(n.getCompound("Energy"));
     guarding.load(n.getCompound("Guarding"));
     emergency.load(n.getCompound("GuardEmergency"));
+    towerVisit.load(n.getCompound("GuardTowerVisit"));
+    GuardHealth.migrate(this, n);
     hunting.load(n.getCompound("Hunting"));
     ranching.load(n.getCompound("Ranching"));
     fishing.load(n.getCompound("Fishing"));
@@ -2355,6 +2429,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
             ? n.getString("TotemDimension")
             : level().dimension().location().toString();
     entityData.set(JOB, n.contains("Job") ? WorkerJob.valid(n.getInt("Job")) : 1);
+    appearance(n.getCompound("Appearance"));
     outfits.load(n.getCompound("Outfits"));
     if (level().isClientSide) entityData.set(OUTFIT, outfits.preview(job()));
     else refreshOutfit();

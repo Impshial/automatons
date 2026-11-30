@@ -37,9 +37,22 @@ public final class WorkActions {
     menu.feedback = "";
     try {
       switch (action.kind) {
+        case "design_begin" -> { menu.beginDesign(); Network.snapshot(player,menu.containerId,menu.describe()); }
+        case "design_cancel" -> { menu.endDesign(); Network.snapshot(player,menu.containerId,menu.describe()); }
+        case "delete_request" -> {
+          if (menu.worker == null
+              || (menu.worker.job() != WorkerJob.RUNNERTON
+                  && menu.worker.job() != WorkerJob.CRAFTERTON)
+              || !Objects.equals(menu.worker.owner, player.getUUID())) return;
+          var network = LogisticsNetwork.get(menu.worker);
+          network.orders.delete(
+              player.serverLevel(), player.getUUID(), UUID.fromString(action.value));
+          Network.snapshot(player, menu.containerId, menu.describe());
+        }
         case "flowers", "shrubs" -> {
           if (!menu.isTotem || menu.station.purpose != WorksitePurpose.LANDSCAPE) return;
-          if (action.kind.equals("flowers")) menu.station.landscapeFlowers = !menu.station.landscapeFlowers;
+          if (action.kind.equals("flowers"))
+            menu.station.landscapeFlowers = !menu.station.landscapeFlowers;
           else menu.station.landscapeShrubs = !menu.station.landscapeShrubs;
           menu.station.changed();
         }

@@ -75,11 +75,14 @@ public final class BuildingProject {
     // Keep old buildings intact. Only missing parts of pre-oak projects require new oak stock.
     var registry = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
     String oldId = registry.getKey(actual.getBlock()).toString();
-    String oakId = oldId.replace("minecraft:spruce_", "minecraft:oak_")
-        .replace("minecraft:dark_oak_", "minecraft:oak_")
-        .replace("minecraft:stripped_spruce_", "minecraft:stripped_oak_")
-        .replace("minecraft:stripped_dark_oak_", "minecraft:stripped_oak_");
-    return !oldId.equals(oakId) && registry.getKey(target.getBlock()).toString().equals(oakId)
+    String oakId =
+        oldId
+            .replace("minecraft:spruce_", "minecraft:oak_")
+            .replace("minecraft:dark_oak_", "minecraft:oak_")
+            .replace("minecraft:stripped_spruce_", "minecraft:stripped_oak_")
+            .replace("minecraft:stripped_dark_oak_", "minecraft:stripped_oak_");
+    return !oldId.equals(oakId)
+        && registry.getKey(target.getBlock()).toString().equals(oakId)
         && Construction.matches(target.getBlock().withPropertiesOf(actual), target);
   }
 
@@ -164,12 +167,17 @@ public final class BuildingProject {
               l,
               purpose == WorksitePurpose.LUMINA && blueprintVersion < 4
                   ? "luminariton_tower_courtyard_v1"
-                  : purpose == WorksitePurpose.LUMBER && blueprintVersion < 5 ? "lumber_v1"
-                  : purpose == WorksitePurpose.QUARRY && blueprintVersion < 6 ? "quarryton_surface_v1"
-                  : purpose == WorksitePurpose.QUARRY && blueprintVersion < 8 ? "quarryton_surface_v2"
-                  : purpose == WorksitePurpose.FISH && blueprintVersion < 9 ? "fisherton_hut_dock_v1"
-                  : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6 ? "crafterton_workshop_v1"
-                  : purpose.blueprint);
+                  : purpose == WorksitePurpose.LUMBER && blueprintVersion < 5
+                      ? "lumber_v1"
+                      : purpose == WorksitePurpose.QUARRY && blueprintVersion < 6
+                          ? "quarryton_surface_v1"
+                          : purpose == WorksitePurpose.QUARRY && blueprintVersion < 8
+                              ? "quarryton_surface_v2"
+                              : purpose == WorksitePurpose.FISH && blueprintVersion < 9
+                                  ? "fisherton_hut_dock_v1"
+                                  : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
+                                      ? "crafterton_workshop_v1"
+                                      : purpose.blueprint);
     return template;
   }
 
@@ -203,7 +211,8 @@ public final class BuildingProject {
 
   public boolean contains(ServerLevel l, BlockPos p) {
     return bounds(l).intersects(new AABB(p))
-        || BuildingEntrances.of(this,l).stream().anyMatch(e -> p.equals(e.outside()) || p.equals(e.outside().above()));
+        || BuildingEntrances.of(this, l).stream()
+            .anyMatch(e -> p.equals(e.outside()) || p.equals(e.outside().above()));
   }
 
   public boolean structure(ServerLevel l, BlockPos p) {
@@ -217,7 +226,8 @@ public final class BuildingProject {
       for (var cell : template(l).cells)
         // Quarry rungs are runtime access, including old schematic starter rungs.
         // Their own MinePlan protects/repairs them as the working floor descends.
-        if (!cell.state().isAir() && !(purpose == WorksitePurpose.QUARRY && cell.state().is(Blocks.LADDER)))
+        if (!cell.state().isAir()
+            && !(purpose == WorksitePurpose.QUARRY && cell.state().is(Blocks.LADDER)))
           structuralCells.add(template.world(anchor, front, cell.local()).asLong());
     }
     return structuralCells.contains(p.asLong());
@@ -231,8 +241,8 @@ public final class BuildingProject {
     for (BuildingProject other : WorldData.get(l).buildings.values()) {
       if (other == this) continue;
       if (bounds(l).intersects(other.bounds(l))
-          || BuildingEntrances.of(other,l).stream().anyMatch(e -> contains(l,e.outside()))
-          || BuildingEntrances.of(this,l).stream().anyMatch(e -> other.contains(l,e.outside())))
+          || BuildingEntrances.of(other, l).stream().anyMatch(e -> contains(l, e.outside()))
+          || BuildingEntrances.of(this, l).stream().anyMatch(e -> other.contains(l, e.outside())))
         return fail("Overlaps another worksite");
     }
     for (var cell : template(l).cells) {
@@ -257,7 +267,8 @@ public final class BuildingProject {
       for (var cell : t.cells)
         if (cell.state().is(Blocks.CHEST)) positions.add(t.world(anchor, front, cell.local()));
       chestLocations = List.copyOf(positions);
-      chestAnchor = anchor; chestFront = front;
+      chestAnchor = anchor;
+      chestFront = front;
     }
     return chestLocations;
   }
@@ -287,8 +298,8 @@ public final class BuildingProject {
           && l.hasChunkAt(p)
           && BuildingTerrain.soil(l.getBlockState(p))) continue;
       if (l.hasChunkAt(p)
-          && matchesExisting(
-              l.getBlockState(p), c.state().rotate(template.rotationFor(front)))) continue;
+          && matchesExisting(l.getBlockState(p), c.state().rotate(template.rotationFor(front))))
+        continue;
       ItemStack cost = BuildingTemplate.cost(c.state());
       if (!cost.isEmpty()) result.merge(cost.getItem(), cost.getCount(), Integer::sum);
     }
@@ -321,21 +332,29 @@ public final class BuildingProject {
     BlockPos pos = template.world(anchor, front, display.local());
     Direction facing = template.rotationFor(front).rotate(display.facing());
     return level.hasChunkAt(pos)
-        && !level.getEntitiesOfClass(
-            net.minecraft.world.entity.decoration.ItemFrame.class,
-            new AABB(pos).inflate(.5),
-            frame -> frame.getPos().equals(pos) && frame.getDirection() == facing
-                && frame.getItem().is(display.item())).isEmpty();
+        && !level
+            .getEntitiesOfClass(
+                net.minecraft.world.entity.decoration.ItemFrame.class,
+                new AABB(pos).inflate(.5),
+                frame ->
+                    frame.getPos().equals(pos)
+                        && frame.getDirection() == facing
+                        && frame.getItem().is(display.item()))
+            .isEmpty();
   }
 
   private boolean existingStand(ServerLevel level, int index) {
     BlockPos pos = template(level).world(anchor, front, template.stands.get(index));
     return level.hasChunkAt(pos)
-        && !level.getEntitiesOfClass(
-            net.minecraft.world.entity.decoration.ArmorStand.class,
-            new AABB(pos).inflate(.25),
-            stand -> !stand.isMarker() && !stand.isBaby()
-                && stand.position().distanceToSqr(Vec3.atBottomCenterOf(pos)) < .0625).isEmpty();
+        && !level
+            .getEntitiesOfClass(
+                net.minecraft.world.entity.decoration.ArmorStand.class,
+                new AABB(pos).inflate(.25),
+                stand ->
+                    !stand.isMarker()
+                        && !stand.isBaby()
+                        && stand.position().distanceToSqr(Vec3.atBottomCenterOf(pos)) < .0625)
+            .isEmpty();
   }
 
   /** Smallest payable placement still needing this item (double slabs require two). */
@@ -666,6 +685,12 @@ public final class BuildingProject {
           continue;
         }
       }
+      if (target.getBlock() instanceof GuardDoor
+          && target.getValue(GuardDoor.PART) != 0
+          && !(l.getBlockState(GuardDoor.root(p, target)).getBlock() instanceof GuardDoor)) {
+        cursor++;
+        continue;
+      }
       if (!target.canSurvive(l, p)) {
         cursor++;
         continue;
@@ -705,9 +730,7 @@ public final class BuildingProject {
         }
         BlockState above = l.getBlockState(upperPos);
         BlockState upper = target.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
-        if (!above.isAir()
-            && above.getFluidState().isEmpty()
-            && !matchesExisting(above, upper)) {
+        if (!above.isAir() && above.getFluidState().isEmpty() && !matchesExisting(above, upper)) {
           clearObstacle(w, upperPos, above);
           return;
         }
@@ -743,7 +766,11 @@ public final class BuildingProject {
           return;
         }
       }
-      if (!MiningRules.place(w, p, target)) {
+      boolean placed =
+          target.getBlock() instanceof GuardDoor
+              ? GuardDoor.build(w, GuardDoor.root(p, target), target.setValue(GuardDoor.PART, 0))
+              : MiningRules.place(w, p, target);
+      if (!placed) {
         w.state("Waiting for safe placement");
         return;
       }
@@ -842,7 +869,8 @@ public final class BuildingProject {
   }
 
   boolean removableChest(ServerLevel level, BlockPos pos) {
-    return level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
+    return level.getBlockEntity(pos)
+            instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
         && clearingArea(level).intersects(new AABB(pos))
         && !Objects.equals(supplies.chest, pos)
         && !ConstructionSupply.reserved(level, pos)
@@ -875,7 +903,8 @@ public final class BuildingProject {
       return;
     }
     var drops =
-        !chestCleanup && (!now.requiresCorrectToolForDrops() || w.activeTool().isCorrectToolForDrops(now))
+        !chestCleanup
+                && (!now.requiresCorrectToolForDrops() || w.activeTool().isCorrectToolForDrops(now))
             ? Block.getDrops(now, l, p, l.getBlockEntity(p), w, w.activeTool())
             : List.<ItemStack>of();
     if (!chestCleanup && !Inventories.fits(w.cargo, drops)) {
@@ -892,8 +921,10 @@ public final class BuildingProject {
     }
     // Vanilla destruction runs the chest's removal hook and spills its own inventory, including
     // only the broken half of a double chest. Never extract, erase or duplicate its contents.
-    boolean removed = chestCleanup ? l.destroyBlock(p, true, w)
-        : l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+    boolean removed =
+        chestCleanup
+            ? l.destroyBlock(p, true, w)
+            : l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
     if (!removed) {
       w.state("Worksite protected");
       return;
@@ -924,8 +955,7 @@ public final class BuildingProject {
     if (!level.hasChunkAt(p)) return false;
     var role = template.terrain.get(cell.local());
     return role == null
-        ? matchesExisting(
-            level.getBlockState(p), cell.state().rotate(template.rotationFor(front)))
+        ? matchesExisting(level.getBlockState(p), cell.state().rotate(template.rotationFor(front)))
         : BuildingTerrain.finished(level.getBlockState(p), role);
   }
 
@@ -951,7 +981,9 @@ public final class BuildingProject {
 
   BlockPos workCenter(ServerLevel level) {
     // A fully reused building can finish without buying a temporary chest.
-    return supplies.chest != null ? supplies.chest : BuildingEntrances.settlement(this, level).outside();
+    return supplies.chest != null
+        ? supplies.chest
+        : BuildingEntrances.settlement(this, level).outside();
   }
 
   boolean withinWorkRadius(Vec3 position, ServerLevel level) {
@@ -960,14 +992,22 @@ public final class BuildingProject {
 
   private boolean safeStance(Lumberton w, BlockPos feet) {
     ServerLevel l = (ServerLevel) w.level();
-    AABB box = w.getDimensions(net.minecraft.world.entity.Pose.STANDING)
-        .makeBoundingBox(Vec3.atBottomCenterOf(feet));
+    AABB box =
+        w.getDimensions(net.minecraft.world.entity.Pose.STANDING)
+            .makeBoundingBox(Vec3.atBottomCenterOf(feet));
     AABB site = bounds(l);
-    boolean outside = box.maxX <= site.minX || box.minX >= site.maxX
-        || box.maxZ <= site.minZ || box.minZ >= site.maxZ;
-    return outside && !QuarryAccess.forbidden(w, box) && withinWorkRadius(Vec3.atBottomCenterOf(feet), l)
-        && l.hasChunkAt(feet) && l.hasChunkAt(feet.above())
-        && MiningRules.supported(l, feet) && l.noCollision(w, box);
+    boolean outside =
+        box.maxX <= site.minX
+            || box.minX >= site.maxX
+            || box.maxZ <= site.minZ
+            || box.minZ >= site.maxZ;
+    return outside
+        && !QuarryAccess.forbidden(w, box)
+        && withinWorkRadius(Vec3.atBottomCenterOf(feet), l)
+        && l.hasChunkAt(feet)
+        && l.hasChunkAt(feet.above())
+        && MiningRules.supported(l, feet)
+        && l.noCollision(w, box);
   }
 
   /** Keep one safe spot within four blocks of the supply chest, regardless of target cell. */
@@ -979,7 +1019,9 @@ public final class BuildingProject {
       w.state("Waiting for construction chest");
       return false;
     }
-    if (safeStance(w, w.blockPosition()) && withinWorkRadius(w.position(), l) && w.onGround()
+    if (safeStance(w, w.blockPosition())
+        && withinWorkRadius(w.position(), l)
+        && w.onGround()
         && !w.getBoundingBox().intersects(site)) {
       w.building.access.reset();
       w.getNavigation().stop();
@@ -1006,7 +1048,8 @@ public final class BuildingProject {
         stanceProgress = null;
         w.resetWorkPath();
       }
-      if (buildingStance != null && w.getNavigation().isDone()
+      if (buildingStance != null
+          && w.getNavigation().isDone()
           && w.position().distanceToSqr(center) < 2.25) {
         w.getMoveControl().setWantedPosition(center.x, center.y, center.z, 1);
         w.state("Approaching construction chest");
@@ -1045,7 +1088,10 @@ public final class BuildingProject {
       w.travelTo(center, "Travelling to construction chest", "Approaching construction chest");
     else {
       w.getNavigation().stop();
-      blocked(w, center, "No safe working spot near construction chest",
+      blocked(
+          w,
+          center,
+          "No safe working spot near construction chest",
           "Provide solid ground and two blocks of headroom within four blocks of the construction"
               + " chest, outside the building footprint.");
     }

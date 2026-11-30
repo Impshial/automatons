@@ -34,7 +34,8 @@ public final class WorkerMoveControl extends MoveControl {
   public void tick() {
     var path = worker.getNavigation().getPath();
     if (approach != null) {
-      if (worker.tickCount > approachUntil || !worker.getNavigation().isDone()
+      if (worker.tickCount > approachUntil
+          || !worker.getNavigation().isDone()
           || worker.position().distanceToSqr(approach) < .04) approach = null;
       else setWantedPosition(approach.x, approach.y, approach.z, 1);
     }
@@ -44,6 +45,22 @@ public final class WorkerMoveControl extends MoveControl {
           i++) {
         var pos = path.getNode(i).asBlockPos();
         var state = worker.level().getBlockState(pos);
+        if (state.getBlock() instanceof GuardDoor && state.getValue(GuardDoor.OPEN)) {
+          var root = GuardDoor.root(pos, state);
+          var seam = GuardDoor.seam(root, state);
+          // Keep ordinary workers inside either doorway lane until the whole body clears
+          // the open leaves. Remain close enough to the original node for navigation to advance.
+          if (state.getValue(GuardDoor.FACING).getAxis() == Direction.Axis.Z) {
+            if (Math.abs(worker.getZ() - seam.z) > 1.4) continue;
+            wantedX = Math.max(seam.x - .25, Math.min(seam.x + .25, wantedX));
+            if (Math.abs(worker.getX() - wantedX) > .2) wantedZ = worker.getZ();
+          } else {
+            if (Math.abs(worker.getX() - seam.x) > 1.4) continue;
+            wantedZ = Math.max(seam.z - .25, Math.min(seam.z + .25, wantedZ));
+            if (Math.abs(worker.getZ() - wantedZ) > .2) wantedX = worker.getX();
+          }
+          break;
+        }
         if (!(state.getBlock() instanceof DoorBlock) || !state.getValue(DoorBlock.OPEN)) continue;
         var shape = state.getCollisionShape(worker.level(), pos);
         if (shape.isEmpty()) continue;

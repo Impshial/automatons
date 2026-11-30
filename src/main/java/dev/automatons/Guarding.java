@@ -25,56 +25,87 @@ public final class Guarding {
   private long helpUntil;
 
   private boolean availableForHelp() {
-    return worker.isGuard() && worker.isAlive() && worker.authorized && !worker.packing
-        && !worker.isNoAi() && !worker.emergency.recovering && worker.operating() > WorkerEnergy.LOW;
+    return worker.isGuard()
+        && worker.isAlive()
+        && worker.authorized
+        && !worker.packing
+        && !worker.isNoAi()
+        && !worker.towerVisit.active
+        && !worker.emergency.recovering
+        && worker.operating() > WorkerEnergy.LOW;
   }
 
   private static boolean safeHelpTarget(Lumberton guard, Mob attacker) {
-    return attacker.isAlive() && !attacker.isRemoved() && !(attacker instanceof Lumberton)
+    return attacker.isAlive()
+        && !attacker.isRemoved()
+        && !(attacker instanceof Lumberton)
         && !guard.isAlliedTo(attacker)
-        && !(attacker instanceof net.minecraft.world.entity.animal.Animal animal && AnimalTasks.managed(animal))
+        && !(attacker instanceof net.minecraft.world.entity.animal.Animal animal
+            && AnimalTasks.managed(animal))
         && !(attacker instanceof TamableAnimal tame && tame.isTame());
   }
 
   /** Damage-driven Network call: loaded guards only, no chunk loading or settlement scans. */
   public void attacked(Mob attacker) {
-    if (!worker.isGuard() || worker.owner == null || worker.homeId == null
-        || !(worker.level() instanceof ServerLevel level) || !safeHelpTarget(worker, attacker)) return;
+    if (!worker.isGuard()
+        || worker.owner == null
+        || worker.homeId == null
+        || !(worker.level() instanceof ServerLevel level)
+        || !safeHelpTarget(worker, attacker)) return;
     for (UUID id : Ledger.get(level.getServer()).workers.keySet()) {
-      if (!(level.getEntity(id) instanceof Lumberton guard) || guard == worker
-          || !Objects.equals(guard.owner, worker.owner) || !Objects.equals(guard.homeId, worker.homeId)
+      if (!(level.getEntity(id) instanceof Lumberton guard)
+          || guard == worker
+          || !Objects.equals(guard.owner, worker.owner)
+          || !Objects.equals(guard.homeId, worker.homeId)
           || !guard.guarding.availableForHelp()) continue;
       Guarding help = guard.guarding;
-      if (Objects.equals(help.helpTarget, attacker.getUUID())) { help.helpUntil = level.getGameTime() + 1200; continue; }
-      if (guard.combat.busy() || guard.getTarget() != null && guard.getTarget().isAlive()
+      if (Objects.equals(help.helpTarget, attacker.getUUID())) {
+        help.helpUntil = level.getGameTime() + 1200;
+        continue;
+      }
+      if (guard.combat.busy()
+          || guard.getTarget() != null && guard.getTarget().isAlive()
           || help.helpTarget != null && help.helpUntil > level.getGameTime()) continue;
-      help.helpTarget = attacker.getUUID(); help.helpCaller = worker.getUUID();
-      help.helpOwner = worker.owner; help.helpHome = worker.homeId;
+      help.helpTarget = attacker.getUUID();
+      help.helpCaller = worker.getUUID();
+      help.helpOwner = worker.owner;
+      help.helpHome = worker.homeId;
       help.helpUntil = level.getGameTime() + 1200;
       guard.resetWorkPath();
       guard.state("Responding to Guardington call for help");
     }
   }
 
-  public boolean responding() { return helpTarget != null; }
+  public boolean responding() {
+    return helpTarget != null;
+  }
 
-  private void clearHelp() { helpTarget = helpCaller = helpOwner = helpHome = null; helpUntil = 0; }
+  private void clearHelp() {
+    helpTarget = helpCaller = helpOwner = helpHome = null;
+    helpUntil = 0;
+  }
 
   public boolean respond() {
     if (helpTarget == null) return false;
-    ServerLevel level = (ServerLevel)worker.level();
+    ServerLevel level = (ServerLevel) worker.level();
     var target = level.getEntity(helpTarget);
     var caller = level.getEntity(helpCaller);
-    if (!availableForHelp() || level.getGameTime() >= helpUntil
-        || !Objects.equals(helpOwner, worker.owner) || !Objects.equals(helpHome, worker.homeId)
-        || !(target instanceof Mob attacker) || !safeHelpTarget(worker, attacker)
+    if (!availableForHelp()
+        || level.getGameTime() >= helpUntil
+        || !Objects.equals(helpOwner, worker.owner)
+        || !Objects.equals(helpHome, worker.homeId)
+        || !(target instanceof Mob attacker)
+        || !safeHelpTarget(worker, attacker)
         || !(Threats.guardTarget(worker, attacker)
             || caller instanceof Lumberton guard && Threats.guardTarget(guard, attacker))) {
-      clearHelp(); return false;
+      clearHelp();
+      return false;
     }
-    worker.combat.fight((Mob)target, "Helping Guardington - defending against " + target.getName().getString());
+    worker.combat.fight(
+        (Mob) target, "Helping Guardington - defending against " + target.getName().getString());
     return true;
   }
+
   private long nextRoute;
   private List<BlockPos> route = List.of();
   private List<UUID> peers = List.of();
@@ -82,114 +113,186 @@ public final class Guarding {
   private long restrictionsAt = -1;
   private final Map<BlockPos, Boolean> indoors = new HashMap<>();
   private final List<AABB> exclusions = new ArrayList<>();
-  public Guarding(Lumberton worker) { this.worker = worker; recovery = new GuardRecovery(worker); }
+
+  public Guarding(Lumberton worker) {
+    this.worker = worker;
+    recovery = new GuardRecovery(worker);
+  }
 
   public Station assigned() {
     if (site == null || sitePos == null || !worker.level().hasChunkAt(sitePos)) return null;
-    return worker.level().getBlockEntity(sitePos) instanceof Station station && station.identity.equals(site)
-        && Objects.equals(worker.owner, station.owner) && Objects.equals(worker.homeId, station.logisticsHome) ? station : null;
+    return worker.level().getBlockEntity(sitePos) instanceof Station station
+            && station.identity.equals(site)
+            && Objects.equals(worker.owner, station.owner)
+            && Objects.equals(worker.homeId, station.logisticsHome)
+        ? station
+        : null;
   }
+
   public String protect(Station station) {
     if (!worker.isGuard()) return "Only a Guardington can take a protection assignment";
-    if (!station.isTotem() || worker.owner == null || !worker.owner.equals(station.owner)
-        || station.logisticsHome != null && !station.logisticsHome.equals(worker.homeId)) return "Choose a totem in your own network";
+    if (!station.isTotem()
+        || worker.owner == null
+        || !worker.owner.equals(station.owner)
+        || station.logisticsHome != null && !station.logisticsHome.equals(worker.homeId))
+      return "Choose a totem in your own network";
     clear();
-    site = station.identity; sitePos = station.getBlockPos(); circuit = false;
-    station.guards.add(worker.getUUID()); station.logisticsHome = worker.homeId; station.changed();
-    worker.authorized = true; WorkerIdentity.update(worker, "Deployed");
+    site = station.identity;
+    sitePos = station.getBlockPos();
+    circuit = false;
+    station.guards.add(worker.getUUID());
+    station.logisticsHome = worker.homeId;
+    station.changed();
+    worker.authorized = true;
+    WorkerIdentity.update(worker, "Deployed");
     return "Protection assigned";
   }
+
   public void clear() {
     Station previous = assigned();
-    if (previous != null) { previous.guards.remove(worker.getUUID()); previous.changed(); }
+    if (previous != null) {
+      previous.guards.remove(worker.getUUID());
+      previous.changed();
+    }
     clearHelp();
-    site = null; sitePos = null; circuit = true; nextRoute = 0; initialized = false; route = List.of();
+    site = null;
+    sitePos = null;
+    circuit = true;
+    nextRoute = 0;
+    initialized = false;
+    route = List.of();
   }
+
   public void mode(boolean circuit) {
-    this.circuit = circuit; nextRoute = 0; initialized = false;
+    this.circuit = circuit;
+    nextRoute = 0;
+    initialized = false;
     WorkerIdentity.update(worker, "Deployed");
   }
+
   public CompoundTag save() {
     CompoundTag n = new CompoundTag();
     if (site != null) n.putUUID("Site", site);
     if (sitePos != null) n.putLong("Position", sitePos.asLong());
     if (helpTarget != null) {
-      n.putUUID("HelpTarget", helpTarget); n.putUUID("HelpCaller", helpCaller);
-      n.putUUID("HelpOwner", helpOwner); n.putUUID("HelpHome", helpHome); n.putLong("HelpUntil", helpUntil);
+      n.putUUID("HelpTarget", helpTarget);
+      n.putUUID("HelpCaller", helpCaller);
+      n.putUUID("HelpOwner", helpOwner);
+      n.putUUID("HelpHome", helpHome);
+      n.putLong("HelpUntil", helpUntil);
     }
-    n.putBoolean("Circuit", circuit); n.putInt("Progress", progress); n.putBoolean("Initialized", initialized);
+    n.putBoolean("Circuit", circuit);
+    n.putInt("Progress", progress);
+    n.putBoolean("Initialized", initialized);
     return n;
   }
+
   public void load(CompoundTag n) {
     clearHelp();
-    if (n.hasUUID("HelpTarget") && n.hasUUID("HelpCaller") && n.hasUUID("HelpOwner") && n.hasUUID("HelpHome")) {
-      helpTarget = n.getUUID("HelpTarget"); helpCaller = n.getUUID("HelpCaller");
-      helpOwner = n.getUUID("HelpOwner"); helpHome = n.getUUID("HelpHome"); helpUntil = n.getLong("HelpUntil");
+    if (n.hasUUID("HelpTarget")
+        && n.hasUUID("HelpCaller")
+        && n.hasUUID("HelpOwner")
+        && n.hasUUID("HelpHome")) {
+      helpTarget = n.getUUID("HelpTarget");
+      helpCaller = n.getUUID("HelpCaller");
+      helpOwner = n.getUUID("HelpOwner");
+      helpHome = n.getUUID("HelpHome");
+      helpUntil = n.getLong("HelpUntil");
     }
     site = n.hasUUID("Site") ? n.getUUID("Site") : null;
     sitePos = n.contains("Position") ? BlockPos.of(n.getLong("Position")) : null;
     circuit = !n.contains("Circuit") || n.getBoolean("Circuit");
-    progress = Math.max(0, n.getInt("Progress")); initialized = n.getBoolean("Initialized");
-    nextRoute = 0; route = List.of(); peers = List.of();
+    progress = Math.max(0, n.getInt("Progress"));
+    initialized = n.getBoolean("Initialized");
+    nextRoute = 0;
+    route = List.of();
+    peers = List.of();
   }
 
   private List<BuildingProject> sites() {
-    return WorldData.get((ServerLevel)worker.level()).buildings.values().stream()
+    return WorldData.get((ServerLevel) worker.level()).buildings.values().stream()
         .filter(p -> Objects.equals(p.owner, worker.owner) && Objects.equals(p.home, worker.homeId))
-        .sorted(Comparator.comparing(p -> p.totem)).toList();
+        .sorted(Comparator.comparing(p -> p.totem))
+        .toList();
   }
+
   public Station rechargePoint() {
     Station assigned = assigned();
     if (!circuit && assigned != null) return assigned;
-    for (BuildingProject project : sites().stream()
-        .sorted(Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p.anchor)))).toList())
-      if (worker.level().hasChunkAt(project.anchor) && worker.level().getBlockEntity(project.anchor) instanceof Station station
-          && worker.canReach(project.entrance((ServerLevel)worker.level()))) return station;
+    for (BuildingProject project :
+        sites().stream()
+            .sorted(
+                Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p.anchor))))
+            .toList())
+      if (worker.level().hasChunkAt(project.anchor)
+          && worker.level().getBlockEntity(project.anchor) instanceof Station station
+          && worker.canReach(project.entrance((ServerLevel) worker.level()))) return station;
     return null;
   }
 
   public boolean surfaceSafe(BlockPos pos) {
-    ServerLevel level = (ServerLevel)worker.level();
-    if (!level.hasChunkAt(pos) || !MiningRules.supported(level, pos)
-        || forbidden(pos) || level.getBlockCollisions(worker,
-            worker.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(pos))).iterator().hasNext()) return false;
+    ServerLevel level = (ServerLevel) worker.level();
+    if (!level.hasChunkAt(pos)
+        || !MiningRules.supported(level, pos)
+        || forbidden(pos)
+        || level
+            .getBlockCollisions(
+                worker,
+                worker.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(pos)))
+            .iterator()
+            .hasNext()) return false;
     return true;
   }
+
   public boolean forbidden(BlockPos pos) {
     if (QuarryAccess.forbiddenFeet(worker, pos)) return true;
     if (!(worker.level() instanceof ServerLevel level) || !level.hasChunkAt(pos)) return true;
     if (level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.DoorBlock
-        || level.getBlockState(pos.above()).getBlock() instanceof net.minecraft.world.level.block.DoorBlock) return true;
+        || level.getBlockState(pos.above()).getBlock()
+            instanceof net.minecraft.world.level.block.DoorBlock) return true;
     if (WorldData.get(level).farmProtected(pos)) return true;
     if (level.getGameTime() >= restrictionsAt) {
-      restrictionsAt = level.getGameTime() + 100; exclusions.clear(); indoors.clear();
+      restrictionsAt = level.getGameTime() + 100;
+      exclusions.clear();
+      indoors.clear();
       for (BuildingProject project : WorldData.get(level).buildings.values()) {
         SiteLayout layout = new SiteLayout(project, level);
         if (project.purpose == WorksitePurpose.RANCH) exclusions.add(layout.pen());
       }
     }
     return exclusions.stream().anyMatch(b -> b.contains(Vec3.atCenterOf(pos)))
-        || indoors.computeIfAbsent(pos.immutable(), p -> ShelterFinder.enclosed(worker, p));
+        || !worker.towerVisit.permits(pos)
+            && indoors.computeIfAbsent(pos.immutable(), p -> ShelterFinder.enclosed(worker, p));
   }
+
   private void addSurface(List<BlockPos> points, int x, int z, int baseline) {
-    ServerLevel level = (ServerLevel)worker.level();
+    ServerLevel level = (ServerLevel) worker.level();
     if (!level.hasChunkAt(new BlockPos(x, baseline, z))) return;
     int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
     BlockPos feet = new BlockPos(x, y, z);
-    if (Math.abs(y - baseline) <= 4 && surfaceSafe(feet) && !points.contains(feet)) points.add(feet);
+    if (Math.abs(y - baseline) <= 4 && surfaceSafe(feet) && !points.contains(feet))
+      points.add(feet);
   }
+
   private void ring(List<BlockPos> points, BlockPos center, int radius) {
     for (int i = 0; i < 8; i++) {
       double a = i * Math.PI / 4;
-      addSurface(points, center.getX() + (int)Math.round(Math.cos(a) * radius),
-          center.getZ() + (int)Math.round(Math.sin(a) * radius), center.getY());
+      addSurface(
+          points,
+          center.getX() + (int) Math.round(Math.cos(a) * radius),
+          center.getZ() + (int) Math.round(Math.sin(a) * radius),
+          center.getY());
     }
   }
+
   /** Self-defense precedes shelter, healing, equipment collection, recall and work assignment. */
   public boolean retaliate() {
-    if (worker.owner == null || worker.operating() <= WorkerEnergy.LOW
+    if (worker.towerVisit.active
+        || worker.owner == null
+        || worker.operating() <= WorkerEnergy.LOW
         || !(worker.getLastHurtByMob() instanceof Mob attacker)
-        || attacker instanceof Lumberton || !attacker.isAlive()
+        || attacker instanceof Lumberton
+        || !attacker.isAlive()
         || worker.tickCount - worker.getLastHurtByMobTimestamp() > 200
         || worker.distanceToSqr(attacker) > 24 * 24) return false;
     worker.combat.fight(attacker, "Fighting back against " + attacker.getName().getString());
@@ -201,18 +304,25 @@ public final class Guarding {
     Station assigned = assigned();
     Mob threat = worker.combat.guardTarget();
     if (threat == null) threat = worker.threats.nearest(24);
-    if (threat == null || recalled && (worker.home == null || threat.blockPosition().distSqr(worker.home) > 100)
-        || !recalled && !circuit && assigned != null
-            && threat.blockPosition().distSqr(assigned.getBlockPos()) > Math.pow(assigned.workRange() + 4, 2)) return false;
+    if (threat == null
+        || recalled && (worker.home == null || threat.blockPosition().distSqr(worker.home) > 100)
+        || !recalled
+            && !circuit
+            && assigned != null
+            && threat.blockPosition().distSqr(assigned.getBlockPos())
+                > Math.pow(assigned.workRange() + 4, 2)) return false;
     worker.combat.fight(threat, "Defending against " + threat.getName().getString());
     return true;
   }
 
   public void tick(boolean recalled) {
-    ServerLevel level = (ServerLevel)worker.level();
+    ServerLevel level = (ServerLevel) worker.level();
     Station assigned = assigned();
     if (site != null && sitePos != null && level.hasChunkAt(sitePos) && assigned == null) clear();
-    if (recalled && worker.home == null) { worker.state("Home missing"); return; }
+    if (recalled && worker.home == null) {
+      worker.state("Home missing");
+      return;
+    }
     if (engage(recalled)) return;
     // Optional equipment never monopolizes a patrol indefinitely.
     if (!recalled && level.getGameTime() >= nextService) {
@@ -222,67 +332,99 @@ public final class Guarding {
         serviceUntil = 0;
         worker.resetWorkPath();
       } else {
-      Station supplies = rechargePoint();
-      if (supplies != null) {
-        if (!has(SwordItem.class) && WorkSupplies.equipment(worker, supplies, s -> s.getItem() instanceof SwordItem)) return;
-        if (!has(BowItem.class) && WorkSupplies.equipment(worker, supplies, s -> s.getItem() instanceof BowItem)) return;
-        if (has(BowItem.class) && worker.combat.arrowSlot() < 0 && WorkSupplies.take(worker, supplies, Items.ARROW, 32)) return;
-        if (WorkSupplies.deposit(worker, supplies, Map.of(Items.ARROW, 32, Luminall.BOTTLE.get(), 1))) return;
-      }
+        Station supplies = rechargePoint();
+        if (supplies != null) {
+          if (!has(SwordItem.class)
+              && WorkSupplies.equipment(worker, supplies, s -> s.getItem() instanceof SwordItem))
+            return;
+          if (!has(BowItem.class)
+              && WorkSupplies.equipment(worker, supplies, s -> s.getItem() instanceof BowItem))
+            return;
+          if (has(BowItem.class)
+              && worker.combat.arrowSlot() < 0
+              && WorkSupplies.take(worker, supplies, Items.ARROW, 32)) return;
+          if (WorkSupplies.deposit(
+              worker, supplies, Map.of(Items.ARROW, 32, Luminall.BOTTLE.get(), 1))) return;
+        }
         serviceUntil = 0;
         nextService = level.getGameTime() + 200;
       }
     }
     if (level.getGameTime() >= nextRoute || recalledRoute != recalled) {
-      nextRoute = level.getGameTime() + 200; recalledRoute = recalled;
+      nextRoute = level.getGameTime() + 200;
+      recalledRoute = recalled;
       List<BlockPos> updated = new ArrayList<>();
       if (recalled) ring(updated, worker.home, 8);
-      else if (!circuit && assigned != null) ring(updated, assigned.getBlockPos(), assigned.workRange());
-      else for (BuildingProject project : sites()) {
-        AABB bounds = project.bounds(level);
-        for (int[] corner : new int[][] {{(int)bounds.minX - 2, (int)bounds.minZ - 2}, {(int)bounds.maxX + 1, (int)bounds.minZ - 2},
-            {(int)bounds.maxX + 1, (int)bounds.maxZ + 1}, {(int)bounds.minX - 2, (int)bounds.maxZ + 1}})
-          addSurface(updated, corner[0], corner[1], project.anchor.getY());
-      }
+      else if (!circuit && assigned != null)
+        ring(updated, assigned.getBlockPos(), assigned.workRange());
+      else
+        for (BuildingProject project : sites()) {
+          AABB bounds = project.bounds(level);
+          for (int[] corner :
+              new int[][] {
+                {(int) bounds.minX - 2, (int) bounds.minZ - 2},
+                {(int) bounds.maxX + 1, (int) bounds.minZ - 2},
+                {(int) bounds.maxX + 1, (int) bounds.maxZ + 1},
+                {(int) bounds.minX - 2, (int) bounds.maxZ + 1}
+              }) addSurface(updated, corner[0], corner[1], project.anchor.getY());
+        }
       if (updated.isEmpty() && worker.home != null)
         for (int radius : new int[] {8, 14, 20, 28}) {
           ring(updated, worker.home, radius);
           if (!updated.isEmpty()) break;
         }
-      List<UUID> roster = Ledger.get(level.getServer()).workers.keySet().stream()
-          .filter(id -> level.getEntity(id) instanceof Lumberton guard && guard.isAlive() && guard.isGuard()
-              && Objects.equals(guard.owner, worker.owner) && Objects.equals(guard.homeId, worker.homeId)
-              && (recalled || guard.guarding.circuit == circuit && (circuit || Objects.equals(guard.guarding.site, site))))
-          .sorted().toList();
+      List<UUID> roster =
+          Ledger.get(level.getServer()).workers.keySet().stream()
+              .filter(
+                  id ->
+                      level.getEntity(id) instanceof Lumberton guard
+                          && guard.isAlive()
+                          && guard.isGuard()
+                          && Objects.equals(guard.owner, worker.owner)
+                          && Objects.equals(guard.homeId, worker.homeId)
+                          && (recalled
+                              || guard.guarding.circuit == circuit
+                                  && (circuit || Objects.equals(guard.guarding.site, site))))
+              .sorted()
+              .toList();
       if (!initialized || !peers.isEmpty() && !roster.equals(peers)) {
         int index = Math.max(0, roster.indexOf(worker.getUUID()));
-        progress = updated.isEmpty() ? 0 : index * updated.size() / Math.max(1, roster.size()); initialized = true;
+        progress = updated.isEmpty() ? 0 : index * updated.size() / Math.max(1, roster.size());
+        initialized = true;
       }
-      peers = roster; route = List.copyOf(updated);
+      peers = roster;
+      route = List.copyOf(updated);
     }
     if (route.isEmpty()) {
       BlockPos fallback = assigned != null ? assigned.getBlockPos() : worker.home;
       if (fallback != null) {
         worker.getNavigation().stop();
         worker.state("Standing guard outside - no clear patrol route");
-      }
-      else worker.state("No patrol destination â€” bind a home pedestal");
+      } else worker.state("No patrol destination â€” bind a home pedestal");
       return;
     }
     progress = Math.floorMod(progress, route.size());
     if (patrolProgress == null || patrolProgress.distSqr(worker.blockPosition()) > 1) {
-      patrolProgress = worker.blockPosition(); patrolMovedAt = level.getGameTime();
+      patrolProgress = worker.blockPosition();
+      patrolMovedAt = level.getGameTime();
     } else if (level.getGameTime() - patrolMovedAt >= 200) {
       // A protected wall or unreachable waypoint must not freeze the entire circuit.
       progress = (progress + 1) % route.size();
       patrolMovedAt = level.getGameTime();
       worker.resetWorkPath();
     }
-    if (WorkerMovement.walk(worker, route.get(progress), recalled ? "Guarding recalled workers" : circuit ? "Patrolling network" : "Patrolling assigned totem"))
+    if (WorkerMovement.walk(
+        worker,
+        route.get(progress),
+        recalled
+            ? "Guarding recalled workers"
+            : circuit ? "Patrolling network" : "Patrolling assigned totem"))
       progress = (progress + 1) % route.size();
   }
+
   private boolean has(Class<?> type) {
-    for (int i = 0; i < worker.tools.getSlots(); i++) if (type.isInstance(worker.tools.getStackInSlot(i).getItem())) return true;
+    for (int i = 0; i < worker.tools.getSlots(); i++)
+      if (type.isInstance(worker.tools.getStackInSlot(i).getItem())) return true;
     return false;
   }
 }

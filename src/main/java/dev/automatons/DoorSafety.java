@@ -9,16 +9,20 @@ import net.minecraft.world.phys.*;
 /** A closed door remains a barrier while a hostile mob is waiting on its outdoor side. */
 public final class DoorSafety {
   public static boolean safeToOpen(Lumberton worker, BlockPos door) {
-    if (worker.isGuard()) return false;
-    if (worker.threats.stayingInside() && Threats.afterDusk((net.minecraft.server.level.ServerLevel) worker.level())) return false;
+    boolean wide = worker.level().getBlockState(door).getBlock() instanceof GuardDoor;
+    if (wide) door = GuardDoor.root(door, worker.level().getBlockState(door));
+    if (worker.isGuard() && (!wide || !worker.towerVisit.permitsDoor(door))) return false;
+    if (worker.threats.stayingInside()
+        && Threats.afterDusk((net.minecraft.server.level.ServerLevel) worker.level())) return false;
     var level = worker.level();
-    if (!level.hasChunkAt(door) || !(level.getBlockState(door).getBlock() instanceof DoorBlock))
-      return false;
+    if (!level.hasChunkAt(door)
+        || !wide && !(level.getBlockState(door).getBlock() instanceof DoorBlock)) return false;
     var state = level.getBlockState(door);
-    if (state.getValue(DoorBlock.HALF)
-        == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER)
+    if (!wide
+        && state.getValue(DoorBlock.HALF)
+            == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER)
       door = door.below();
-    Direction facing = state.getValue(DoorBlock.FACING);
+    Direction facing = state.getValue(wide ? GuardDoor.FACING : DoorBlock.FACING);
     Vec3 middle = Vec3.atCenterOf(door);
     double side =
         facing.getAxis() == Direction.Axis.X ? worker.getX() - middle.x : worker.getZ() - middle.z;

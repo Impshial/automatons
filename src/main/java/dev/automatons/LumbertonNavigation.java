@@ -29,8 +29,11 @@ public final class LumbertonNavigation extends GroundPathNavigation {
           public int getNeighbors(Node[] nodes, Node from) {
             int count = super.getNeighbors(nodes, from);
             if (mob instanceof Lumberton w && !PathTravel.emergency(w))
-              for (int i=0;i<count;i++) if (!level.getBlockState(nodes[i].asBlockPos().below()).is(net.minecraft.world.level.block.Blocks.DIRT_PATH))
-                nodes[i].costMalus = Math.max(nodes[i].costMalus, 1.5f);
+              for (int i = 0; i < count; i++)
+                if (!level
+                    .getBlockState(nodes[i].asBlockPos().below())
+                    .is(net.minecraft.world.level.block.Blocks.DIRT_PATH))
+                  nodes[i].costMalus = Math.max(nodes[i].costMalus, 1.5f);
             if (mob.getBbWidth() <= 1) return count;
             // A Guardington's wide body cannot cut diagonally across a solid corner.
             int accepted = 0;
@@ -40,9 +43,24 @@ public final class LumbertonNavigation extends GroundPathNavigation {
           }
 
           @Override
+          public BlockPathTypes getBlockPathType(BlockGetter world, int x, int y, int z) {
+            BlockPos pos = new BlockPos(x, y, z);
+            var state = world.getBlockState(pos);
+            if (state.getBlock() instanceof GuardDoor) {
+              if (mob instanceof Lumberton worker && !DoorSafety.safeToOpen(worker, pos))
+                return BlockPathTypes.BLOCKED;
+              return state.getValue(GuardDoor.OPEN)
+                  ? BlockPathTypes.DOOR_OPEN
+                  : BlockPathTypes.DOOR_WOOD_CLOSED;
+            }
+            return super.getBlockPathType(world, x, y, z);
+          }
+
+          @Override
           public BlockPathTypes getBlockPathType(BlockGetter world, int x, int y, int z, Mob mob) {
-            if (mob instanceof Lumberton worker && (worker.navigationBlocked(new BlockPos(x, y, z)) || !transit.test(new BlockPos(x,y,z))))
-              return BlockPathTypes.BLOCKED;
+            if (mob instanceof Lumberton worker
+                && (worker.navigationBlocked(new BlockPos(x, y, z))
+                    || !transit.test(new BlockPos(x, y, z)))) return BlockPathTypes.BLOCKED;
             return super.getBlockPathType(world, x, y, z, mob);
           }
         };
@@ -66,18 +84,22 @@ public final class LumbertonNavigation extends GroundPathNavigation {
 
   /** Reachability checks must not replace the active goal or reset its stuck timer. */
   @Override
-  protected Path createPath(java.util.Set<BlockPos> targets, int padding, boolean above,
-      int accuracy, float range) {
-    if (targets.isEmpty() || mob.getY() < level.getMinBuildHeight() || !canUpdatePath()) return null;
-    if (path != null && !path.isDone() && targets.contains(path.getTarget()) && quarrySafe(path)) return path;
+  protected Path createPath(
+      java.util.Set<BlockPos> targets, int padding, boolean above, int accuracy, float range) {
+    if (targets.isEmpty() || mob.getY() < level.getMinBuildHeight() || !canUpdatePath())
+      return null;
+    if (path != null && !path.isDone() && targets.contains(path.getTarget()) && quarrySafe(path))
+      return path;
     BlockPos origin = above ? mob.blockPosition().above() : mob.blockPosition();
     int radius = (int) (range + padding);
-    var region = new net.minecraft.world.level.PathNavigationRegion(level,
-        origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius));
+    var region =
+        new net.minecraft.world.level.PathNavigationRegion(
+            level, origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius));
     transit = mob instanceof Lumberton w ? PathTravel.transit(w, targets) : p -> true;
     level.getProfiler().push("pathfind");
     try {
-      Path result = planningFinder.findPath(region, mob, targets, range, accuracy, planningMultiplier);
+      Path result =
+          planningFinder.findPath(region, mob, targets, range, accuracy, planningMultiplier);
       if (result != null) accuracies.put(result, accuracy);
       return result;
     } finally {
@@ -88,7 +110,10 @@ public final class LumbertonNavigation extends GroundPathNavigation {
 
   @Override
   public boolean moveTo(Path route, double speed) {
-    if (!quarrySafe(route)) { QuarryAccess.stop((Lumberton) mob); return false; }
+    if (!quarrySafe(route)) {
+      QuarryAccess.stop((Lumberton) mob);
+      return false;
+    }
     boolean different = route != path;
     boolean moving = super.moveTo(route, speed);
     if (moving) {
@@ -104,7 +129,9 @@ public final class LumbertonNavigation extends GroundPathNavigation {
   }
 
   @Override
-  public BlockPos getTargetPos() { return committedTarget; }
+  public BlockPos getTargetPos() {
+    return committedTarget;
+  }
 
   private boolean quarrySafe(Path route) {
     if (route == null) return true;
@@ -116,7 +143,8 @@ public final class LumbertonNavigation extends GroundPathNavigation {
   @Override
   public void tick() {
     // Recheck an already committed route when a new quarry is registered or a job changes.
-    if (path != null && !path.isDone()
+    if (path != null
+        && !path.isDone()
         && (QuarryAccess.forbiddenNode((Lumberton) mob, path.getNextNodePos())
             || mob.tickCount % 5 == 0 && !quarrySafe(path))) {
       QuarryAccess.stop((Lumberton) mob);
@@ -127,7 +155,10 @@ public final class LumbertonNavigation extends GroundPathNavigation {
 
   @Override
   public void recomputePath() {
-    if (committedTarget == null) { hasDelayedRecomputation = false; return; }
+    if (committedTarget == null) {
+      hasDelayedRecomputation = false;
+      return;
+    }
     if (level.getGameTime() - timeLastRecompute <= 20) {
       hasDelayedRecomputation = true;
       return;

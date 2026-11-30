@@ -12,7 +12,12 @@ import net.minecraft.world.phys.Vec3;
 /** Physical, exclusive ladder passage between the mage courtyard and its raised workshop. */
 public final class WorksiteAccess {
   private record Route(
-      BuildingProject project, BlockPos bottom, BlockPos ground, BlockPos exit, Direction face) {}
+      BuildingProject project,
+      BlockPos bottom,
+      BlockPos ground,
+      BlockPos entrance,
+      BlockPos exit,
+      Direction face) {}
 
   private record Lease(UUID worker, long until) {}
 
@@ -52,14 +57,25 @@ public final class WorksiteAccess {
         BlockPos p = bottom.relative(side);
         if (level.hasChunkAt(p)
             && MiningRules.supported(level, p)
-            && !level.getBlockCollisions(worker,
-                worker.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(p))).iterator().hasNext()) {
+            && !level
+                .getBlockCollisions(
+                    worker,
+                    worker.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(p)))
+                .iterator()
+                .hasNext()) {
           ground = p;
           break;
         }
       }
       if (ground == null) continue;
-      Route route = new Route(project, bottom, ground, exit, state.getValue(LadderBlock.FACING));
+      Route route =
+          new Route(
+              project,
+              bottom,
+              ground,
+              layout.feature("ground_entrance"),
+              exit,
+              state.getValue(LadderBlock.FACING));
       if (valid(route)) return route;
     }
     return null;
@@ -94,6 +110,25 @@ public final class WorksiteAccess {
         destination.getY() >= route.exit.getY()
             && route.project.contains((ServerLevel) worker.level(), destination);
     BlockPos approach = up ? route.ground : route.exit;
+    // The ladder is inside a concave stone wall. Route to the open ground entrance first
+    // when the direct approach crosses that wall, rather than exhausting a bounded search
+    // against its nearest exterior face on every retry.
+    if (up
+        && WorkerMovement.standingPoint(worker, route.entrance) != null
+        && worker
+            .level()
+            .getBlockCollisions(
+                worker,
+                worker
+                    .getBoundingBox()
+                    // A dirt path is 1/16 lower than ordinary ground; its floor step is not a wall.
+                    .deflate(0, .1, 0)
+                    .expandTowards(Vec3.atBottomCenterOf(route.ground).subtract(worker.position())))
+            .iterator()
+            .hasNext()) {
+      if (!WorkerMovement.walkGround(worker, route.entrance, "Approaching workshop entrance"))
+        return true;
+    }
     if (worker.level().getGameTime() < retryAfter || !claim(route)) {
       waitClear(approach);
       return true;
@@ -106,17 +141,23 @@ public final class WorksiteAccess {
             && worker.getY() <= route.exit.getY();
     if (!onLadder && !WorkerMovement.walkGround(worker, approach, "Approaching workshop ladder")) {
       if (lastProgress == null || lastProgress.distanceToSqr(worker.position()) > .0625) {
-        lastProgress = worker.position(); progressAt = worker.level().getGameTime();
+        lastProgress = worker.position();
+        progressAt = worker.level().getGameTime();
       } else if (worker.level().getGameTime() - progressAt > 100) {
-        release(); retryAfter = worker.level().getGameTime() + 40;
-        worker.blocked(approach, "Workshop ladder approach blocked",
-            "Clear the ladder landing and the path to it. The worker will retry after yielding to other traffic.");
+        release();
+        retryAfter = worker.level().getGameTime() + 40;
+        worker.blocked(
+            approach,
+            "Workshop ladder approach blocked",
+            "Clear the ladder landing and the path to it. The worker will retry after yielding to"
+                + " other traffic.");
       }
       return true;
     }
     active = route;
     approaching = null;
-    lastProgress = worker.position(); progressAt = worker.level().getGameTime();
+    lastProgress = worker.position();
+    progressAt = worker.level().getGameTime();
     ascending = up;
     dismount = false;
     worker.getNavigation().stop();
@@ -129,7 +170,8 @@ public final class WorksiteAccess {
       for (Direction direction : Direction.Plane.HORIZONTAL) {
         BlockPos waiting = landing.relative(direction, 2);
         if (WorkerMovement.standingPoint(worker, waiting) != null) {
-          WorkerMovement.walkGround(worker, waiting, "Waiting clear of workshop ladder"); return;
+          WorkerMovement.walkGround(worker, waiting, "Waiting clear of workshop ladder");
+          return;
         }
       }
     }
@@ -148,7 +190,8 @@ public final class WorksiteAccess {
         && level.getEntity(prior.worker) instanceof Lumberton other
         && other.isAlive()
         && other.operating() > 0
-        && (other.worksiteAccess.active != null || other.worksiteAccess.approaching != null)) return false;
+        && (other.worksiteAccess.active != null || other.worksiteAccess.approaching != null))
+      return false;
     map.put(route.project.id, new Lease(worker.getUUID(), level.getGameTime() + 100));
     return true;
   }
@@ -170,7 +213,8 @@ public final class WorksiteAccess {
   }
 
   public void motionTick() {
-    if (approaching != null && (!worker.isAlive() || worker.packing || worker.operating() == 0)) release();
+    if (approaching != null && (!worker.isAlive() || worker.packing || worker.operating() == 0))
+      release();
     if (active == null) return;
     if (!worker.isAlive() || worker.packing || worker.operating() == 0 || !valid(active)) {
       release();
@@ -180,11 +224,16 @@ public final class WorksiteAccess {
     worker.getNavigation().stop();
     ((WorkerMoveControl) worker.getMoveControl()).stop();
     if (lastProgress == null || lastProgress.distanceToSqr(worker.position()) > .01) {
-      lastProgress = worker.position(); progressAt = worker.level().getGameTime();
+      lastProgress = worker.position();
+      progressAt = worker.level().getGameTime();
     } else if (worker.level().getGameTime() - progressAt > 100) {
       BlockPos blocked = ascending ? active.exit : active.ground;
-      release(); retryAfter = worker.level().getGameTime() + 40;
-      worker.blocked(blocked, "Workshop ladder passage blocked", "Clear the ladder and its landings. Traffic will retry automatically.");
+      release();
+      retryAfter = worker.level().getGameTime() + 40;
+      worker.blocked(
+          blocked,
+          "Workshop ladder passage blocked",
+          "Clear the ladder and its landings. Traffic will retry automatically.");
       return;
     }
     if (!claim(active)) {

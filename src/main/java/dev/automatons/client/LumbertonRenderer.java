@@ -13,7 +13,13 @@ public class LumbertonRenderer extends MobRenderer<Lumberton, LumbertonModel> {
   public LumbertonRenderer(EntityRendererProvider.Context c, boolean armored) {
     super(c, new LumbertonModel(c.bakeLayer(LumbertonModel.LAYER), armored), armored ? .7f : .4f);
     addLayer(new WorkerOutfitLayer(this));
+    addLayer(new WorkerAppearanceLayer(this));
     addLayer(new ItemInHandLayer<>(this, c.getItemInHandRenderer()));
+  }
+
+  @Override
+  protected void scale(Lumberton w,com.mojang.blaze3d.vertex.PoseStack pose,float partial) {
+    if(!w.isGuard()) pose.scale(1,WorkerAppearance.height(w.appearance()),1);
   }
 
   @Override

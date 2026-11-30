@@ -54,7 +54,7 @@ public final class AutomatonsJeiPlugin implements IModPlugin {
       new IGuiContainerHandler<>() {
         @Override
         public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(WorkScreen screen) {
-          return screen.hasPopup()
+          return screen.characterDesigner!=null || screen.hasPopup()
               ? List.of(new net.minecraft.client.renderer.Rect2i(0, 0, screen.width, screen.height))
               : List.of();
         }
@@ -69,6 +69,11 @@ public final class AutomatonsJeiPlugin implements IModPlugin {
   @Override
   public void registerGuiHandlers(IGuiHandlerRegistration registration) {
     registration.addGuiContainerHandler(WorkScreen.class, SCREENS);
+    registration.addGuiContainerHandler(dev.automatons.client.ProfessionScreen.class,new IGuiContainerHandler<dev.automatons.client.ProfessionScreen>() {
+      @Override public List<net.minecraft.client.renderer.Rect2i> getGuiExtraAreas(dev.automatons.client.ProfessionScreen screen) {
+        return screen.characterDesigner!=null?List.of(new net.minecraft.client.renderer.Rect2i(0,0,screen.width,screen.height)):List.of();
+      }
+    });
   }
 
   @Override

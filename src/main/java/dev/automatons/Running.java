@@ -26,8 +26,12 @@ public final class Running {
 
   /** Use vanilla's non-stacking 30% sprint modifier; keep the configured walking base. */
   public void updatePace() {
-    boolean sprint = w.job() == WorkerJob.RUNNERTON && w.authorized && !w.packing
-        && !w.isNoAi() && w.operating() > 0;
+    boolean sprint =
+        w.job() == WorkerJob.RUNNERTON
+            && w.authorized
+            && !w.packing
+            && !w.isNoAi()
+            && w.operating() > 0;
     if (w.isSprinting() != sprint) w.setSprinting(sprint);
   }
 
@@ -38,7 +42,9 @@ public final class Running {
     footPosition = now;
   }
 
-  public boolean footMoving() { return footMoving; }
+  public boolean footMoving() {
+    return footMoving;
+  }
 
   public BuildingProject warehouse() {
     if (!(w.level() instanceof ServerLevel l) || w.totemId == null) return null;
@@ -78,7 +84,8 @@ public final class Running {
       return;
     }
     LogisticsNetwork.Demand demand = network.demands.get(parcel.request);
-    if (LogisticsNetwork.siteEnergy(demand) && !parcel.returning
+    if (LogisticsNetwork.siteEnergy(demand)
+        && !parcel.returning
         && network.siteBottleCount(l, demand.totem, false) < 0) {
       w.state("Waiting for recharge storage");
       return;
@@ -101,12 +108,16 @@ public final class Running {
     if (!network.pickupSourceAllowed((ServerLevel) w.level(), p.source, p.item)) {
       network.release(w);
       w.resetWorkPath();
-      w.state(p.item.is(Luminall.BOTTLE.get())
-          ? "Luminall supplies come from the Wizard" : "Source is not worksite storage");
+      w.state(
+          p.item.is(Luminall.BOTTLE.get())
+              ? "Luminall supplies come from the Wizard"
+              : "Source is not worksite storage");
       return;
     }
     if (network.builderStorage((ServerLevel) w.level(), p.source)
-        && (p.request.startsWith("collect:") || demand == null || ConstructionMaterials.contains(p.item))) {
+        && (p.request.startsWith("collect:")
+            || demand == null
+            || ConstructionMaterials.contains(p.item))) {
       network.release(w);
       w.resetWorkPath();
       w.state("Construction materials stay in Builder's Workshop");
@@ -256,7 +267,8 @@ public final class Running {
     int limit = p.outstanding();
     if (!p.returning
         && demand != null
-        && (p.destination.worker() != null || "material".equals(demand.kind)
+        && (p.destination.worker() != null
+            || "material".equals(demand.kind)
             || LogisticsNetwork.siteEnergy(demand)))
       limit = Math.min(limit, network.neededForParcel(l, p, demand, true));
     if (!p.returning && LogisticsNetwork.siteEnergy(demand)) {
@@ -272,7 +284,9 @@ public final class Running {
       if (ItemStack.isSameItemSameTags(w.cargo.getStackInSlot(slot), p.item))
         delivered += BuildingProject.move(w.cargo, slot, handler, limit - delivered);
     p.delivered += delivered;
-    if (delivered > 0 && w.job() == WorkerJob.RUNNERTON
+    if (delivered > 0 && !p.returning) network.orders.received(p, delivered);
+    if (delivered > 0
+        && w.job() == WorkerJob.RUNNERTON
         && !java.util.Objects.equals(p.source.totem(), p.destination.totem())
         && (!p.returning || p.request.startsWith("collect:"))) TownAdvancements.award(w, "runner");
     if (p.destination.worker() != null
@@ -330,6 +344,13 @@ public final class Running {
     if (target == null || !l.hasChunkAt(target)) {
       w.state("Waiting for route");
       return false;
+    }
+    // A visible worker within normal interaction reach needs a handoff, not another building-exit
+    // lap.
+    if (endpoint.worker() != null && !QuarryAccess.forbiddenFeet(w, target) && w.inReach(target)) {
+      w.resetWorkPath();
+      w.state(moving);
+      return true;
     }
     Station s = network.station(endpoint.totem());
     if (s != null
@@ -416,7 +437,8 @@ public final class Running {
       }
     }
     BlockPos destination = idleDestination(message);
-    boolean atWorksite = destination != null && destination.equals(w.totem) && !message.equals("Recalled");
+    boolean atWorksite =
+        destination != null && destination.equals(w.totem) && !message.equals("Recalled");
     String returning = atWorksite ? "Returning to worksite" : "Returning to Pedestal";
     if (destination == null || !w.level().hasChunkAt(destination)) {
       w.state(atWorksite ? "Worksite unverified — chunk unloaded" : "Home unavailable");
@@ -424,7 +446,10 @@ public final class Running {
     }
     long now = w.level().getGameTime();
     if (!destination.equals(idleHome)) {
-      idleHome = destination; idleTarget = null; nextIdlePath = 0; idleCandidate = 0;
+      idleHome = destination;
+      idleTarget = null;
+      nextIdlePath = 0;
+      idleCandidate = 0;
     }
     // A courier upstairs must use the workshop ladder before searching ground routes home.
     if (!w.isGuard() && w.worksiteAccess.travel(destination)) return;
@@ -437,7 +462,8 @@ public final class Running {
         return;
       }
       if (idleProgress == null || idleProgress.distanceToSqr(w.position()) > .25) {
-        idleProgress = w.position(); idleProgressAt = now;
+        idleProgress = w.position();
+        idleProgressAt = now;
       }
       if (point != null && !w.getNavigation().isDone() && now - idleProgressAt < 40) {
         w.state(returning);
@@ -448,7 +474,10 @@ public final class Running {
         return;
       }
     }
-    if (now < nextIdlePath) { w.state("Waiting for safe home position"); return; }
+    if (now < nextIdlePath) {
+      w.state("Waiting for safe home position");
+      return;
+    }
     int offset = Math.floorMod(w.getUUID().hashCode(), 8);
     int[][] ring = {{3, 0}, {3, 3}, {0, 3}, {-3, 3}, {-3, 0}, {-3, -3}, {0, -3}, {3, -3}};
     for (int i = 0; i < 8; i++) {
@@ -469,7 +498,9 @@ public final class Running {
         idleCandidate = (candidate + 1) % 8;
         var path = w.getNavigation().createPath(feet, 0);
         if (WorkerMovement.advances(w, path, feet)) {
-          idleTarget = feet; idleProgress = w.position(); idleProgressAt = now;
+          idleTarget = feet;
+          idleProgress = w.position();
+          idleProgressAt = now;
           w.getNavigation().moveTo(path, 1);
           w.state(returning);
           return;

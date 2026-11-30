@@ -7,6 +7,7 @@
         "farmington_field",
         "fisherton_hut_dock",
         "fisherton_hut_dock_v1",
+        "guard_tower",
         "hunterton_shed",
         "landscaper_shack",
         "lumber",
@@ -25,6 +26,7 @@
         "warehouse_legacy"
     ],
     "items": [
+        "automatons:guard_door",
         "automatons:hammer",
         "automatons:infusing_pedestal",
         "automatons:lumina_collector",
@@ -47,6 +49,7 @@
         "minecraft:item_frame",
         "minecraft:ladder",
         "minecraft:lantern",
+        "minecraft:light_blue_stained_glass_pane",
         "minecraft:oak_door",
         "minecraft:oak_fence",
         "minecraft:oak_fence_gate",
@@ -57,6 +60,7 @@
         "minecraft:purple_banner",
         "minecraft:shears",
         "minecraft:stone_axe",
+        "minecraft:stone_brick_slab",
         "minecraft:stone_bricks",
         "minecraft:stone_hoe",
         "minecraft:stone_pickaxe",

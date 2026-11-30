@@ -59,3 +59,8 @@ A same-Network Landscaper can request removal of one specific tree obstructing a
 Plaid shirt, cap, suspenders and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
 
 Lumbertons scan up to **25 blocks above and below the Totem**. They also harvest loose and floating logs within that range. Standing trees with missing lower logs can still fall as a whole tree. Player-placed building logs and registered building structures remain protected. Trees grown with bonemeal use the same felling system as naturally grown trees.
+
+
+## Storage and equipment
+
+Lumbertons take one axe at a time. Existing spare equipment remains in its slot until you remove it. Restocking skips tools that cannot fit, so an extra axe in storage does not block unloading or sapling collection. Missing tree roots are rechecked against the remaining logs before storage capacity is tested.

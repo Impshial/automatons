@@ -20,8 +20,11 @@ import net.minecraftforge.items.wrapper.PlayerMainInvWrapper;
 /** Explicit operator-only testing tools; no changes to projects or ordinary survival supplies. */
 public final class TestingCommands {
   private static final Map<String, WorksitePurpose> NAMES = names();
-  private static final DynamicCommandExceptionType UNKNOWN = new DynamicCommandExceptionType(
-      name -> Component.literal("Unknown building '" + name + "'. Use /automatons kit for the list."));
+  private static final DynamicCommandExceptionType UNKNOWN =
+      new DynamicCommandExceptionType(
+          name ->
+              Component.literal(
+                  "Unknown building '" + name + "'. Use /automatons kit for the list."));
 
   public static String key(WorksitePurpose purpose) {
     return switch (purpose) {
@@ -37,13 +40,20 @@ public final class TestingCommands {
       case QUARRY -> "quarry";
       case CRAFT -> "crafter";
       case HUNT -> "hunter";
+      case GUARD_TOWER -> "guard";
       default -> throw new IllegalArgumentException("No building");
     };
   }
 
   private static String normalize(String name) {
-    return name.toLowerCase(Locale.ROOT).replace("'", "").replace("’", "")
-        .replace("\"", "").replace('_', ' ').replace('-', ' ').trim().replaceAll("\\s+", " ");
+    return name.toLowerCase(Locale.ROOT)
+        .replace("'", "")
+        .replace("’", "")
+        .replace("\"", "")
+        .replace('_', ' ')
+        .replace('-', ' ')
+        .trim()
+        .replaceAll("\\s+", " ");
   }
 
   private static Map<String, WorksitePurpose> names() {
@@ -65,44 +75,78 @@ public final class TestingCommands {
 
   public static List<String> keys() {
     return Arrays.stream(WorksitePurpose.values())
-        .filter(p -> p != WorksitePurpose.UNCONFIGURED).map(TestingCommands::key).toList();
+        .filter(p -> p != WorksitePurpose.UNCONFIGURED)
+        .map(TestingCommands::key)
+        .toList();
   }
 
   @SubscribeEvent
   public static void register(RegisterCommandsEvent event) {
-    event.getDispatcher().register(Commands.literal("automatons")
-        .then(Commands.literal("kit").requires(source -> source.hasPermission(2))
-            .executes(context -> {
-              context.getSource().sendSuccess(() -> Component.literal(
-                  "Usage: /automatons kit <building>. Buildings: " + String.join(", ", keys())), false);
-              return 0;
-            })
-            .then(Commands.argument("building", StringArgumentType.greedyString())
-                .suggests((context, builder) -> SharedSuggestionProvider.suggest(
-                    keys(), builder))
-                .executes(context -> give(context.getSource(),
-                    StringArgumentType.getString(context, "building")))))
-        .then(Commands.literal("oreregen").requires(source -> source.hasPermission(2))
-            .executes(context -> ore(context.getSource(), "start"))
-            .then(Commands.literal("status").executes(c -> ore(c.getSource(), "status")))
-            .then(Commands.literal("cancel").executes(c -> ore(c.getSource(), "cancel")))
-            .then(Commands.literal("resume").executes(c -> ore(c.getSource(), "resume")))));
+    event
+        .getDispatcher()
+        .register(
+            Commands.literal("automatons")
+                .then(
+                    Commands.literal("kit")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(
+                            context -> {
+                              context
+                                  .getSource()
+                                  .sendSuccess(
+                                      () ->
+                                          Component.literal(
+                                              "Usage: /automatons kit <building>. Buildings: "
+                                                  + String.join(", ", keys())),
+                                      false);
+                              return 0;
+                            })
+                        .then(
+                            Commands.argument("building", StringArgumentType.greedyString())
+                                .suggests(
+                                    (context, builder) ->
+                                        SharedSuggestionProvider.suggest(keys(), builder))
+                                .executes(
+                                    context ->
+                                        give(
+                                            context.getSource(),
+                                            StringArgumentType.getString(context, "building")))))
+                .then(
+                    Commands.literal("oreregen")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(context -> ore(context.getSource(), "start"))
+                        .then(
+                            Commands.literal("status").executes(c -> ore(c.getSource(), "status")))
+                        .then(
+                            Commands.literal("cancel").executes(c -> ore(c.getSource(), "cancel")))
+                        .then(
+                            Commands.literal("resume")
+                                .executes(c -> ore(c.getSource(), "resume")))));
   }
 
   private static int ore(CommandSourceStack source, String action) {
-    var level=source.getServer().overworld(); var job=OreRegen.get(level);
-    if(action.equals("start")) {
-      UUID owner=source.getEntity() instanceof ServerPlayer player ? player.getUUID() : new UUID(0,0);
-      if(!job.start(level,owner)) {
-        source.sendFailure(Component.literal(job.status()+" Use status, resume, or cancel; no duplicate sweep started."));
+    var level = source.getServer().overworld();
+    var job = OreRegen.get(level);
+    if (action.equals("start")) {
+      UUID owner =
+          source.getEntity() instanceof ServerPlayer player ? player.getUUID() : new UUID(0, 0);
+      if (!job.start(level, owner)) {
+        source.sendFailure(
+            Component.literal(
+                job.status() + " Use status, resume, or cancel; no duplicate sweep started."));
         return 0;
       }
-      source.sendSuccess(() -> Component.literal("Started an ore-generation sweep of all already-generated Overworld chunks. "
-          +"It runs in the background. /automatons oreregen status shows progress; /automatons oreregen cancel stops it."),true);
+      source.sendSuccess(
+          () ->
+              Component.literal(
+                  "Started an ore-generation sweep of all already-generated Overworld chunks. It"
+                      + " runs in the background. /automatons oreregen status shows progress;"
+                      + " /automatons oreregen cancel stops it."),
+          true);
     } else {
-      if(action.equals("cancel"))job.cancel(level);
-      if(action.equals("resume"))job.resume();
-      source.sendSuccess(() -> Component.literal(job.status()),false);
+      if (action.equals("cancel")) job.cancel(level);
+      if (action.equals("resume")) job.resume();
+      source.sendSuccess(() -> Component.literal(job.status()), false);
     }
     return 1;
   }
@@ -110,7 +154,8 @@ public final class TestingCommands {
   /** The full current blueprint bill, not a particular project's already-reduced shortage. */
   public static Map<Item, Integer> materials(ServerLevel level, WorksitePurpose purpose) {
     if (purpose == WorksitePurpose.UNCONFIGURED) throw new IllegalArgumentException("No building");
-    Map<Item, Integer> bill = new LinkedHashMap<>(BuildingTemplate.load(level, purpose.blueprint).materials);
+    Map<Item, Integer> bill =
+        new LinkedHashMap<>(BuildingTemplate.load(level, purpose.blueprint).materials);
     bill.merge(Items.CHEST, 1, Integer::sum);
     bill.merge(Automatons.TOTEM.get().asItem(), 1, Integer::sum);
     return bill;
@@ -127,13 +172,16 @@ public final class TestingCommands {
     for (var entry : bill.entrySet()) {
       int remaining = entry.getValue();
       while (remaining > 0) {
-        ItemStack stack = new ItemStack(entry.getKey(), Math.min(remaining, entry.getKey().getMaxStackSize()));
+        ItemStack stack =
+            new ItemStack(entry.getKey(), Math.min(remaining, entry.getKey().getMaxStackSize()));
         remaining -= stack.getCount();
         total += stack.getCount();
         ItemStack overflow = ItemHandlerHelper.insertItemStacked(inventory, stack, false);
         if (!overflow.isEmpty()) {
           dropped += overflow.getCount();
-          var entity = new ItemEntity(player.serverLevel(), player.getX(), player.getY() + .5, player.getZ(), overflow);
+          var entity =
+              new ItemEntity(
+                  player.serverLevel(), player.getX(), player.getY() + .5, player.getZ(), overflow);
           entity.setNoPickUpDelay();
           entity.setTarget(player.getUUID());
           player.serverLevel().addFreshEntity(entity);
@@ -143,10 +191,19 @@ public final class TestingCommands {
     player.getInventory().setChanged();
     player.containerMenu.broadcastChanges();
     int count = total, overflow = dropped;
-    source.sendSuccess(() -> Component.literal("Gave " + purpose.label + " kit: " + count
-        + " items, including a Totem and construction chest."
-        + (overflow > 0 ? " Inventory full: " + overflow + " items dropped at your feet." : "")
-        + " Put building materials in the Builder's Workshop supply chests."), false);
+    source.sendSuccess(
+        () ->
+            Component.literal(
+                "Gave "
+                    + purpose.label
+                    + " kit: "
+                    + count
+                    + " items, including a Totem and construction chest."
+                    + (overflow > 0
+                        ? " Inventory full: " + overflow + " items dropped at your feet."
+                        : "")
+                    + " Put building materials in the Builder's Workshop supply chests."),
+        false);
     return total;
   }
 

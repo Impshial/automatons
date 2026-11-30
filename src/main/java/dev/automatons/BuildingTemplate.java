@@ -7,7 +7,6 @@ import java.util.*;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -154,7 +153,9 @@ public final class BuildingTemplate {
   }
 
   public int placementLift() {
-    return metadata.has("placement_anchor_lift") ? metadata.get("placement_anchor_lift").getAsInt() : 0;
+    return metadata.has("placement_anchor_lift")
+        ? metadata.get("placement_anchor_lift").getAsInt()
+        : 0;
   }
 
   public JsonObject worksite() {
@@ -208,6 +209,8 @@ public final class BuildingTemplate {
   }
 
   public static ItemStack cost(BlockState state) {
+    if (state.getBlock() instanceof GuardDoor && state.getValue(GuardDoor.PART) != 0)
+      return ItemStack.EMPTY;
     if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH))
       return new ItemStack(Items.DIRT);
     if (state.is(Blocks.WATER))
@@ -231,7 +234,8 @@ public final class BuildingTemplate {
             Comparator.comparingInt(
                     (Cell c) -> {
                       if (c.state.is(Blocks.WATER)) return 200;
-                      if (c.state.getBlock() instanceof DoorBlock) return 100 + c.local.getY();
+                      if (c.state.getBlock() instanceof GuardDoor
+                          || c.state.getBlock() instanceof DoorBlock) return 100 + c.local.getY();
                       if (c.state.getBlock() instanceof LanternBlock
                           || c.state.getBlock() instanceof TorchBlock) return 90;
                       return c.local.getY();

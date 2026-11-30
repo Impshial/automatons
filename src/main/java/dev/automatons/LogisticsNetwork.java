@@ -121,15 +121,12 @@ public final class LogisticsNetwork {
   }
 
   public UUID home, owner;
+  public final NetworkOrders orders = new NetworkOrders(this);
   public final Map<String, Demand> demands = new LinkedHashMap<>();
   public final Map<UUID, Parcel> parcels = new HashMap<>();
   public final Map<String, Report> reports = new LinkedHashMap<>();
   public final Map<Long, ForestryHelp.Request> obstacles = new LinkedHashMap<>();
   private final Map<UUID, Station> stations = new HashMap<>();
-
-  private record CraftLease(UUID worker, long until) {}
-
-  private final Map<Item, CraftLease> crafting = new HashMap<>();
 
   public List<Lumberton> crafters(ServerLevel level) {
     return stations.values().stream()
@@ -137,34 +134,6 @@ public final class LogisticsNetwork {
         .filter(w -> w.isAlive() && member(w) && w.job() == WorkerJob.CRAFTERTON)
         .distinct()
         .toList();
-  }
-
-  public boolean claimCrafting(Lumberton worker, Item output) {
-    if (!member(worker)) return false;
-    ServerLevel level = (ServerLevel) worker.level();
-    long now = level.getGameTime();
-    crafting
-        .entrySet()
-        .removeIf(
-            e ->
-                e.getValue().until <= now
-                    || !(level.getEntity(e.getValue().worker) instanceof Lumberton live)
-                    || !live.isAlive()
-                    || !live.authorized
-                    || !member(live)
-                    || live.job() != WorkerJob.CRAFTERTON
-                    || live.station() == null);
-    CraftLease lease = crafting.get(output);
-    if (lease != null && !lease.worker.equals(worker.getUUID())) return false;
-    crafting
-        .entrySet()
-        .removeIf(e -> e.getKey() != output && e.getValue().worker.equals(worker.getUUID()));
-    crafting.put(output, new CraftLease(worker.getUUID(), now + 200));
-    return true;
-  }
-
-  public void releaseCrafting(Lumberton worker) {
-    crafting.values().removeIf(c -> c.worker.equals(worker.getUUID()));
   }
 
   private long nextRefresh;
@@ -176,7 +145,8 @@ public final class LogisticsNetwork {
 
   /** Keep equipment and fixtures out of bulk collection; explicit supply requests may move them. */
   public static boolean leaveInChest(ItemStack stack) {
-    return stack.is(Luminall.BOTTLE.get())
+    return GuardTowerVisit.healingPotion(stack)
+        || stack.is(Luminall.BOTTLE.get())
         || stack.is(Automatons.HAMMER.get())
         || stack.is(Automatons.WRENCH.get())
         || stack.is(net.minecraft.tags.ItemTags.TOOLS)
@@ -289,6 +259,7 @@ public final class LogisticsNetwork {
       if (!w.authorized || supplySite == null) continue;
       if (WorkerStock.needsTool(w)) demand(next, w, "tool", null, 1, 0, l);
       for (var need : WorkerStock.required(w).entrySet()) {
+        if (w.job() == WorkerJob.CRAFTERTON && need.getKey() != Luminall.BOTTLE.get()) continue;
         int missing = need.getValue() - WorkerStock.carried(w, need.getKey());
         if (missing > 0)
           demand(
@@ -338,8 +309,9 @@ public final class LogisticsNetwork {
       BuildingProject warehouse = WorldData.get(l).buildings.get(s.identity);
       if (warehouse != null && warehouse.ready && home.equals(warehouse.home)) {
         for (BlockPos p : warehouse.chests(l))
-          targets.add(new ReportTarget(s, p, warehouse.purpose == WorksitePurpose.WAREHOUSE,
-              Storage.handler(l, p, s)));
+          targets.add(
+              new ReportTarget(
+                  s, p, warehouse.purpose == WorksitePurpose.WAREHOUSE, Storage.handler(l, p, s)));
       } else {
         for (BlockPos p : s.chests)
           targets.add(new ReportTarget(s, p, false, Storage.handler(l, p, s)));
@@ -389,11 +361,30 @@ public final class LogisticsNetwork {
       // Unknown reports retain a stable request but cannot authorize a pickup.
       if (siteBottleCount(l, site.identity, false) >= target) continue;
       Demand d = previous.getOrDefault(id, new Demand());
-      d.id = id; d.kind = "site_energy"; d.totem = site.identity;
-      d.item = Luminall.BOTTLE.get(); d.quantity = target; d.priority = 1;
+      d.id = id;
+      d.kind = "site_energy";
+      d.totem = site.identity;
+      d.item = Luminall.BOTTLE.get();
+      d.quantity = target;
+      d.priority = 1;
       if (d.born == 0) d.born = l.getGameTime();
       demands.put(id, d);
     }
+    for (Station site : stations.values())
+      if (site.purpose == WorksitePurpose.GUARD_TOWER && rechargeSite(l, site)) {
+        String id = "site:" + site.identity + ":healing";
+        int target = siteBottleTarget(l, site.identity) * GuardTowerVisit.POTION_STOCK_PER_GUARD;
+        if (siteStockCount(l, site.identity, false, true) >= target) continue;
+        Demand d = previous.getOrDefault(id, new Demand());
+        d.id = id;
+        d.kind = "site_healing";
+        d.totem = site.identity;
+        d.item = Items.POTION;
+        d.quantity = target;
+        d.priority = 1;
+        if (d.born == 0) d.born = l.getGameTime();
+        demands.put(id, d);
+      }
     // Output requests use the same stable queue and aging as shortages, but never
     // masquerade as a worker equipment request or as a second item inventory.
     for (Report r : reports.values())
@@ -438,6 +429,8 @@ public final class LogisticsNetwork {
                   || !home.equals(record.getUUID("HomeId"))) return true;
               return p.outstanding() == 0 && l.getGameTime() - p.touched > 200;
             });
+    orders.reconcile(l, stations.values());
+    orders.publishInputs(l);
     dirty(l);
   }
 
@@ -646,22 +639,27 @@ public final class LogisticsNetwork {
 
   public boolean matches(ServerLevel l, Demand d, ItemStack stack) {
     if (stack.isEmpty()) return false;
+    if (d.kind.equals("site_healing")) return GuardTowerVisit.healingPotion(stack);
     if (d.kind.equals("flowers")) return LuminaService.plantingStock(stack);
     if (d.item == Luminall.BOTTLE.get()) return WorkerEnergy.fullBottle(stack);
     if (d.item != null) return stack.is(d.item);
     return l.getEntity(d.worker) instanceof Lumberton w
         && member(w)
         && (w.job() == WorkerJob.LANDSCAPER
-            ? w.landscaping.needsShovel() && Inventories.shovel(stack) || w.landscaping.needsPick() && Inventories.pick(stack)
+            ? w.landscaping.needsShovel() && Inventories.shovel(stack)
+                || w.landscaping.needsPick() && Inventories.pick(stack)
             : w.excavator()
-            ? w.mining.acceptsNeededTool(stack)
-            : w.job() == 3 ? Inventories.pick(stack) : Inventories.tool(w.job(), stack));
+                ? w.mining.acceptsNeededTool(stack)
+                : w.job() == 3 ? Inventories.pick(stack) : Inventories.tool(w.job(), stack));
   }
 
   public int neededNow(ServerLevel l, Demand d) {
+    if (d != null && d.kind.equals("stock"))
+      return Math.max(0, d.quantity - orders.localStock(l, d.totem, d.item));
+    if (d != null && d.kind.equals("craft_input")) return orders.inputNeed(l, d);
     if (siteEnergy(d)) {
-      int stock = siteBottleCount(l, d.totem, false);
-      return stock < 0 ? 0 : Math.max(0, siteBottleTarget(l, d.totem) - stock);
+      int stock = siteStockCount(l, d.totem, false, d.kind.equals("site_healing"));
+      return stock < 0 ? 0 : Math.max(0, siteStockTarget(l, d) - stock);
     }
     if (d == null
         || !(l.getEntity(d.worker) instanceof Lumberton w)
@@ -671,8 +669,10 @@ public final class LogisticsNetwork {
         || !Objects.equals(WorkerStock.siteId(w), d.totem)) return 0;
     if (d.kind.equals("material")) return constructionNeed(l, d, null, true);
     if (d.kind.equals("energy"))
-      return Math.max(0, WorkerStock.required(w).getOrDefault(Luminall.BOTTLE.get(), 1)
-          - WorkerStock.carried(w, Luminall.BOTTLE.get()));
+      return Math.max(
+          0,
+          WorkerStock.required(w).getOrDefault(Luminall.BOTTLE.get(), 1)
+              - WorkerStock.carried(w, Luminall.BOTTLE.get()));
     if (d.kind.equals("flowers")) return Math.max(0, 16 - WorkerStock.plants(w) - localStock(l, d));
     if (d.item != null && WorkerStock.required(w).containsKey(d.item))
       return Math.max(
@@ -713,34 +713,61 @@ public final class LogisticsNetwork {
   }
 
   public static boolean siteEnergy(Demand demand) {
-    return demand != null && "site_energy".equals(demand.kind);
+    return demand != null
+        && ("site_energy".equals(demand.kind) || "site_healing".equals(demand.kind));
   }
 
   private boolean rechargeSite(ServerLevel level, Station site) {
-    if (site == null || site.isRemoved() || !level.hasChunkAt(site.getBlockPos())
-        || level.getBlockEntity(site.getBlockPos()) != site || !owner.equals(site.owner)
+    if (site == null
+        || site.isRemoved()
+        || !level.hasChunkAt(site.getBlockPos())
+        || level.getBlockEntity(site.getBlockPos()) != site
+        || !owner.equals(site.owner)
         || site.purpose == WorksitePurpose.LUMINA) return false;
     BuildingProject project = site.project();
-    return project != null && project.ready && owner.equals(project.owner) && home.equals(project.home);
+    return project != null
+        && project.ready
+        && owner.equals(project.owner)
+        && home.equals(project.home);
   }
 
   int siteBottleTarget(ServerLevel level, UUID totem) {
     Station site = stations.get(totem);
     if (!rechargeSite(level, site)) return 0;
+    if (site.purpose == WorksitePurpose.GUARD_TOWER)
+      return Math.max(
+          1,
+          (int)
+              Ledger.get(level.getServer()).workers.values().stream()
+                  .filter(
+                      n ->
+                          n.getInt("Job") == WorkerJob.GUARDINGTON
+                              && n.getString("State").equals("Deployed")
+                              && n.hasUUID("Owner")
+                              && owner.equals(n.getUUID("Owner"))
+                              && n.hasUUID("HomeId")
+                              && home.equals(n.getUUID("HomeId")))
+                  .count());
     Set<UUID> assigned = new HashSet<>(site.workers);
     assigned.addAll(site.guards);
     int count = 0;
     var ledger = Ledger.get(level.getServer());
     for (UUID id : assigned) {
       if (level.getEntity(id) instanceof Lumberton worker) {
-        if (member(worker) && worker.isAlive() && !worker.packing
-            && (totem.equals(worker.totemId) || worker.isGuard() && site == worker.guarding.assigned())) count++;
+        if (member(worker)
+            && worker.isAlive()
+            && !worker.packing
+            && (totem.equals(worker.totemId)
+                || worker.isGuard() && site == worker.guarding.assigned())) count++;
       } else {
         // An unloaded assigned worker still needs a reserve; dead/packed/reassigned ones do not.
         CompoundTag record = ledger.workers.get(id);
-        if (record == null || !record.getString("State").equals("Deployed")
-            || !record.hasUUID("Owner") || !owner.equals(record.getUUID("Owner"))
-            || !record.hasUUID("HomeId") || !home.equals(record.getUUID("HomeId"))) continue;
+        if (record == null
+            || !record.getString("State").equals("Deployed")
+            || !record.hasUUID("Owner")
+            || !owner.equals(record.getUUID("Owner"))
+            || !record.hasUUID("HomeId")
+            || !home.equals(record.getUUID("HomeId"))) continue;
         CompoundTag guarding = record.getCompound("Guarding");
         if (record.hasUUID("TotemId") && totem.equals(record.getUUID("TotemId"))
             || guarding.hasUUID("Site") && totem.equals(guarding.getUUID("Site"))) count++;
@@ -750,7 +777,16 @@ public final class LogisticsNetwork {
   }
 
   /** -1 is unavailable information, not proof that a building is empty. */
+  int siteStockTarget(ServerLevel level, Demand d) {
+    return siteBottleTarget(level, d.totem)
+        * (d.kind.equals("site_healing") ? GuardTowerVisit.POTION_STOCK_PER_GUARD : 1);
+  }
+
   int siteBottleCount(ServerLevel level, UUID totem, boolean fresh) {
+    return siteStockCount(level, totem, fresh, false);
+  }
+
+  int siteStockCount(ServerLevel level, UUID totem, boolean fresh, boolean healing) {
     Station site = stations.get(totem);
     if (!rechargeSite(level, site)) return -1;
     int count = 0, containers = 0;
@@ -763,12 +799,16 @@ public final class LogisticsNetwork {
         IItemHandler stock = handler(level, endpoint, ItemStack.EMPTY);
         if (stock == null) return -1;
         for (int slot = 0; slot < stock.getSlots(); slot++)
-          if (WorkerEnergy.fullBottle(stock.getStackInSlot(slot))) count += stock.getStackInSlot(slot).getCount();
+          if (healing
+              ? GuardTowerVisit.healingPotion(stock.getStackInSlot(slot))
+              : WorkerEnergy.fullBottle(stock.getStackInSlot(slot)))
+            count += stock.getStackInSlot(slot).getCount();
       } else {
         Report report = reports.get(key(endpoint));
         if (report == null || !report.loaded || !report.supplySites.contains(totem)) return -1;
         for (ItemStack stack : report.contents)
-          if (WorkerEnergy.fullBottle(stack)) count += stack.getCount();
+          if (healing ? GuardTowerVisit.healingPotion(stack) : WorkerEnergy.fullBottle(stack))
+            count += stack.getCount();
       }
       containers++;
     }
@@ -788,8 +828,8 @@ public final class LogisticsNetwork {
 
   /** Fresh inventory check at the transfer, not during every movement tick. */
   public int rechargeAllowance(ServerLevel level, Demand demand) {
-    int stock = siteBottleCount(level, demand.totem, true);
-    return stock < 0 ? 0 : Math.max(0, siteBottleTarget(level, demand.totem) - stock);
+    int stock = siteStockCount(level, demand.totem, true, demand.kind.equals("site_healing"));
+    return stock < 0 ? 0 : Math.max(0, siteStockTarget(level, demand) - stock);
   }
 
   /** Reservations survive reload and remain owned while cargo is in transit or suspended. */
@@ -889,9 +929,11 @@ public final class LogisticsNetwork {
 
   public Endpoint warehouseDestination(ServerLevel l, ItemStack item, UUID except) {
     return reports.values().stream()
-        .filter(r -> r.loaded
-            && (item.is(Luminall.BOTTLE.get()) ? bottleSource(l, r.endpoint) : r.warehouse)
-            && capacity(l, r.endpoint, item, except) > 0)
+        .filter(
+            r ->
+                r.loaded
+                    && (item.is(Luminall.BOTTLE.get()) ? bottleSource(l, r.endpoint) : r.warehouse)
+                    && capacity(l, r.endpoint, item, except) > 0)
         .sorted(Comparator.comparing(r -> key(r.endpoint)))
         .map(r -> r.endpoint)
         .findFirst()
@@ -909,7 +951,10 @@ public final class LogisticsNetwork {
     }
     List<Demand> ordered =
         demands.values().stream()
-            .filter(d -> d.source == null && (d.worker != null || siteEnergy(d)))
+            .filter(
+                d ->
+                    d.source == null
+                        && (d.worker != null || siteEnergy(d) || d.kind.equals("stock")))
             .filter(
                 d ->
                     parcels.values().stream()
@@ -928,15 +973,18 @@ public final class LogisticsNetwork {
       if (needed <= 0) continue;
       BuildingProject construction = construction(l, d);
       for (Report r : reports.values()) {
-        if (!r.loaded || !r.supply || construction == null && r.supplySites.contains(d.totem))
-          continue;
+        if (!r.loaded
+            || !r.supply
+            || d.kind.equals("craft_input") && !r.warehouse
+            || construction == null && r.supplySites.contains(d.totem)) continue;
         for (ItemStack stack : r.contents)
           if (matches(l, d, stack)) {
             Endpoint to =
-                siteEnergy(d) ? rechargeDestination(l, d.totem, stack, runner.getUUID())
-                : construction != null && construction.supplies.handler(l) != null
-                    ? new Endpoint(construction.totem, construction.supplies.chest, null)
-                    : new Endpoint(d.totem, null, d.worker);
+                (siteEnergy(d) || d.kind.equals("craft_input") || d.kind.equals("stock"))
+                    ? rechargeDestination(l, d.totem, stack, runner.getUUID())
+                    : construction != null && construction.supplies.handler(l) != null
+                        ? new Endpoint(construction.totem, construction.supplies.chest, null)
+                        : new Endpoint(d.totem, null, d.worker);
             if (to == null) continue;
             int available = available(l, r, stack, null, true, construction);
             int space = capacity(l, to, stack, runner.getUUID());
@@ -950,10 +998,11 @@ public final class LogisticsNetwork {
                     break;
                   }
                 }
-            ItemStack load = siteEnergy(d) ? stack.copyWithCount(Math.min(needed, available)) : stack;
-            int carriedSpace = load.getCount() - Inventories.insert(runner.cargo, load, true).getCount();
-            int quantity =
-                Math.min(Math.min(needed, available), Math.min(space, carriedSpace));
+            ItemStack load =
+                siteEnergy(d) ? stack.copyWithCount(Math.min(needed, available)) : stack;
+            int carriedSpace =
+                load.getCount() - Inventories.insert(runner.cargo, load, true).getCount();
+            int quantity = Math.min(Math.min(needed, available), Math.min(space, carriedSpace));
             if (quantity > 0) return reserve(runner, d.id, r.endpoint, to, stack, quantity);
           }
       }
@@ -1032,7 +1081,8 @@ public final class LogisticsNetwork {
         if (d.source != null && sameInventory(d.source, r.endpoint))
           oldest = Math.min(oldest, d.born);
       // Do not dispatch routine one-item errands. Small loads get fifteen seconds to accumulate;
-      // a stack and a half or a backed-up source is useful immediately. Explicit demands bypass this gate.
+      // a stack and a half or a backed-up source is useful immediately. Explicit demands bypass
+      // this gate.
       if (queued < 2
           || (queued < routineCollectionBatch()
               && r.usableSlots > 0
@@ -1071,7 +1121,10 @@ public final class LogisticsNetwork {
   public void collectMore(Lumberton runner, Parcel parcel) {
     ServerLevel level = (ServerLevel) runner.level();
     Report report = reports.get(key(parcel.source));
-    if (report == null || !report.loaded || !report.output || report.warehouse
+    if (report == null
+        || !report.loaded
+        || !report.output
+        || report.warehouse
         || builderStorage(level, parcel.source)) return;
     IItemHandler source = handler(level, parcel.source, ItemStack.EMPTY);
     if (source == null) return;
@@ -1121,7 +1174,8 @@ public final class LogisticsNetwork {
   /** Identify Builder storage through aliases as well as its physical building footprint. */
   public boolean builderStorage(ServerLevel level, Endpoint endpoint) {
     if (endpoint.worker != null)
-      return level.getEntity(endpoint.worker) instanceof Lumberton w && w.job() == WorkerJob.BUILDINGTON;
+      return level.getEntity(endpoint.worker) instanceof Lumberton w
+          && w.job() == WorkerJob.BUILDINGTON;
     Station station = stations.get(endpoint.totem);
     if (station != null && station.purpose == WorksitePurpose.BUILDER) return true;
     BuildingProject own = WorldData.get(level).buildings.get(endpoint.totem);
@@ -1134,7 +1188,8 @@ public final class LogisticsNetwork {
           if (Storage.canonical(level, chest).equals(pos)) return true;
     for (BuildingProject project : WorldData.get(level).buildings.values())
       if (project.purpose == WorksitePurpose.BUILDER
-          && project.bounds(level).contains(net.minecraft.world.phys.Vec3.atCenterOf(pos))) return true;
+          && project.bounds(level).contains(net.minecraft.world.phys.Vec3.atCenterOf(pos)))
+        return true;
     return false;
   }
 
@@ -1183,8 +1238,13 @@ public final class LogisticsNetwork {
       if (state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
           && state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE)
               != net.minecraft.world.level.block.state.properties.ChestType.SINGLE
-          && !project.bounds(level).contains(net.minecraft.world.phys.Vec3.atCenterOf(
-              pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state))))) continue;
+          && !project
+              .bounds(level)
+              .contains(
+                  net.minecraft.world.phys.Vec3.atCenterOf(
+                      pos.relative(
+                          net.minecraft.world.level.block.ChestBlock.getConnectedDirection(
+                              state))))) continue;
       return true;
     }
     return false;
@@ -1198,8 +1258,7 @@ public final class LogisticsNetwork {
       boolean committing,
       BuildingProject construction) {
     if (!pickupSourceAllowed(l, r.endpoint, item)) return 0;
-    if (construction != null && r.endpoint.worker == null
-        && !constructionSource(l, r)) return 0;
+    if (construction != null && r.endpoint.worker == null && !constructionSource(l, r)) return 0;
     if (ConstructionSupply.reserved(l, r.endpoint.pos)
         || builderStorage(l, r.endpoint) && ConstructionMaterials.contains(item)) return 0;
     if (construction != null
@@ -1232,25 +1291,35 @@ public final class LogisticsNetwork {
   /** Rechecked when reserving and withdrawing, including jobs restored from older saves. */
   public boolean pickupSourceAllowed(ServerLevel level, Endpoint source, ItemStack item) {
     if (item.is(Luminall.BOTTLE.get()) && !bottleSource(level, source)) return false;
+    if (source.worker == null
+        && GuardTowerVisit.healingPotion(item)
+        && station(source.totem) != null
+        && station(source.totem).purpose == WorksitePurpose.GUARD_TOWER) return false;
     if (source.worker != null) {
       var entity = level.getEntity(source.worker);
       return entity instanceof Machine machine
-              && Objects.equals(home, machine.homeId) && Objects.equals(owner, machine.owner)
-          || entity instanceof Lumberton worker && member(worker)
+              && Objects.equals(home, machine.homeId)
+              && Objects.equals(owner, machine.owner)
+          || entity instanceof Lumberton worker
+              && member(worker)
               && worker.job() == WorkerJob.LUMINARITON;
     }
     Station site = stations.get(source.totem);
-    return site != null && owner.equals(site.owner)
+    return site != null
+        && owner.equals(site.owner)
         && Storage.logisticsChest(level, site, source.pos);
   }
 
   private boolean bottleSource(ServerLevel level, Endpoint source) {
     if (source.worker != null)
       return level.getEntity(source.worker) instanceof Lumberton worker
-          && member(worker) && worker.job() == WorkerJob.LUMINARITON;
+          && member(worker)
+          && worker.job() == WorkerJob.LUMINARITON;
     Station site = stations.get(source.totem);
-    return site != null && site.purpose == WorksitePurpose.LUMINA
-        && owner.equals(site.owner) && Storage.logisticsChest(level, site, source.pos);
+    return site != null
+        && site.purpose == WorksitePurpose.LUMINA
+        && owner.equals(site.owner)
+        && Storage.logisticsChest(level, site, source.pos);
   }
 
   private int freshWorksiteReserve(ServerLevel l, Report source, Item item, UUID exceptProject) {
@@ -1337,6 +1406,7 @@ public final class LogisticsNetwork {
     n.putUUID("Home", home);
     n.putUUID("Owner", owner);
     n.putInt("Dispatches", dispatches);
+    n.put("Orders", orders.save());
     n.putInt("CollectionTurn", collectionTurn);
     ListTag list = new ListTag();
     parcels.values().forEach(p -> list.add(p.save()));
@@ -1362,6 +1432,7 @@ public final class LogisticsNetwork {
     LogisticsNetwork network = new LogisticsNetwork();
     network.home = n.getUUID("Home");
     network.owner = n.getUUID("Owner");
+    network.orders.load(n.getCompound("Orders"));
     network.dispatches = n.getInt("Dispatches");
     network.collectionTurn = n.getInt("CollectionTurn");
     for (Tag tag : n.getList("ForestryObstacles", 10)) {

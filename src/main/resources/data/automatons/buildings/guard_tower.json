@@ -1,0 +1,2753 @@
+{
+  "version": 4,
+  "kind": "worksite",
+  "size": [
+    8,
+    7,
+    8
+  ],
+  "anchor": [
+    5,
+    0,
+    7
+  ],
+  "blocks": [
+    {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 0,
+      "state": "automatons:guard_door[facing=north,open=false,part=0]"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 0,
+      "state": "automatons:guard_door[facing=north,open=false,part=1]"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:chest[facing=north,type=left,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:chest[facing=north,type=right,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 7,
+      "state": "automatons:totem"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 0,
+      "state": "automatons:guard_door[facing=north,open=false,part=2]"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 0,
+      "state": "automatons:guard_door[facing=north,open=false,part=3]"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 0,
+      "state": "automatons:guard_door[facing=north,open=false,part=4]"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 0,
+      "state": "automatons:guard_door[facing=north,open=false,part=5]"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:light_blue_stained_glass_pane[north=true,east=false,south=true,west=false,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:light_blue_stained_glass_pane[north=false,east=true,south=false,west=true,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 1,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 3,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 4,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=top,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 6,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 0,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 1,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 2,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 3,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 4,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 5,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:air"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 6,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 0,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 1,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:stone_bricks"
+    }
+  ],
+  "materials": {
+    "automatons:guard_door": 1,
+    "minecraft:chest": 2,
+    "minecraft:light_blue_stained_glass_pane": 16,
+    "minecraft:stone_brick_slab": 52,
+    "minecraft:stone_bricks": 157
+  },
+  "features": {
+    "door": [
+      3,
+      0,
+      0
+    ],
+    "totem": [
+      5,
+      0,
+      7
+    ]
+  },
+  "worksite": {
+    "entrances": [
+      {
+        "feature": "door",
+        "outward": "north",
+        "role": "settlement",
+        "width": 2,
+        "height": 3
+      }
+    ],
+    "storage_groups": [
+      {
+        "name": "recovery supplies",
+        "blocks": [
+          [
+            1,
+            0,
+            6
+          ],
+          [
+            2,
+            0,
+            6
+          ]
+        ],
+        "double_chests": 1,
+        "empty": true
+      }
+    ]
+  }
+}

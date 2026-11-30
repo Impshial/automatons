@@ -77,3 +77,9 @@ Runnertons retain their running speed, but foot dust appears only during actual 
 ## Outfit colors
 
 Cap, backpack, straps and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
+
+## Automatic production deliveries
+
+Use **Requests** on the Status page to inspect the shared Network queue. Select a request to see its Warehouse source, workshop destination, reserved and carried amounts, and delivery state. Crafterton requests keep their original recipient through ingredient delivery and finished-tool handoff. **Delete** cancels that request; the Runner keeps and returns any cargo already picked up. There are no player controls to create or edit orders.
+
+Runnertons also stock completed [Guard Towers](../worksites/guard-tower.md) with requested healing potions and full Luminall bottles. Full bottles still come only from eligible Wizard stock. Supplies delivered to a Guard Tower stay reserved there.

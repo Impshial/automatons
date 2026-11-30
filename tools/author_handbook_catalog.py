@@ -21,11 +21,13 @@ BUILDINGS = [
     ('rancherton_ranch', 'ranch', 'Ranch', 'rancherton', 'minecraft:lead'),
     ('quarryton_surface', 'quarry', 'Quarry', 'quarryton', 'minecraft:diamond_pickaxe'),
     ('luminariton_tower_courtyard', 'luminariton-tower', "Wizard's Tower", 'luminariton', 'automatons:luminall_bottle'),
+    ('guard_tower', 'guard-tower', 'Guard Tower', 'guardington', 'automatons:guard_door'),
     ('landscaper_shack', 'landscapers-shack', "Landscaper's Shack", 'landscaper', 'minecraft:iron_shovel'),
 ]
 JOBS = ['lumberton','minington','runnerton','buildington','farmington','operatorton',
         'hunterton','crafterton','fisherton','rancherton','quarryton','luminariton','guardington','landscaper']
 INTRO = {
+    'guard-tower': 'Choose **Guard Tower** at a new Totem. This shared recovery building serves Guardingtons on the same Pedestal Network without assigning them to it.',
     'landscapers-shack': 'Choose **Landscaper\'s Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths, plus optional flowers and leaves.',
     'hunting-shed': 'Choose **Hunting Shed** at a Totem. The shed is a supply base; Huntertons hunt within six chunks of the home Pedestal.',
     'crafting-workshop': 'Choose **Crafting Workshop** at a Totem. The workshop provides crafting and smelting stations, storage and a Wrench display above the door.',
@@ -47,6 +49,7 @@ def costs(data):
     for block in data['blocks']:
         name, _, props = block['state'].partition('[')
         if name in ('minecraft:air','automatons:totem') or name.endswith('_door') and 'half=upper' in props: continue
+        if name == 'automatons:guard_door' and 'part=0]' not in props: continue
         if name in ('minecraft:grass_block','minecraft:farmland','minecraft:dirt_path'): name = 'minecraft:dirt'
         elif name == 'minecraft:water':
             if props and 'level=0' not in props: continue

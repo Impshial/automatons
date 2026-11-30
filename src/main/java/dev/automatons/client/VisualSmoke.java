@@ -98,6 +98,7 @@ public final class VisualSmoke {
       return;
     }
     if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
+    if (Boolean.getBoolean("automatons.characterReview")) { CharacterReview.tick(); return; }
     if (Boolean.getBoolean("automatons.outfitReview")) { OutfitReview.tick(); return; }
     if (Boolean.getBoolean("automatons.quarryBurstReview")) { QuarryBurstReview.tick(); return; }
     if (Boolean.getBoolean("automatons.journeyMapReview")) { JourneyMapReview.tick(); return; }

@@ -221,7 +221,7 @@
     "profession": "luminariton",
     "title": "Wizard's Tower",
     "source": "src/main/resources/data/automatons/buildings/luminariton_tower_courtyard.json",
-    "sha256": "275eae3338bf0b1277ffa463f7a09751cc4352892d9592a32191008f51bc8293",
+    "sha256": "fc996e3514e1b619238590ee0b6841bcf4ff353e6bf503777d593f2025757374",
     "materials": {
       "automatons:infusing_pedestal": 1,
       "automatons:lumina_collector": 12,
@@ -239,6 +239,22 @@
       "minecraft:purple_banner": 2,
       "minecraft:stone_bricks": 113,
       "minecraft:water_bucket": 1
+    },
+    "temporary_chest": 1,
+    "placement_totem": 1
+  },
+  "guard_tower": {
+    "page": "worksites/guard-tower.md",
+    "profession": "guardington",
+    "title": "Guard Tower",
+    "source": "src/main/resources/data/automatons/buildings/guard_tower.json",
+    "sha256": "dd06f285ffeef35a2dd82acb8a19c1ba0cdb9b4ba89a86c8b4b48cf5d3cde051",
+    "materials": {
+      "automatons:guard_door": 1,
+      "minecraft:chest": 2,
+      "minecraft:light_blue_stained_glass_pane": 16,
+      "minecraft:stone_brick_slab": 52,
+      "minecraft:stone_bricks": 157
     },
     "temporary_chest": 1,
     "placement_totem": 1

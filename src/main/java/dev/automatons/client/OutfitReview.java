@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.Blocks;
 public final class OutfitReview {
   private static int ticks;
   private static volatile Map<UUID, CompoundTag> expected = Map.of();
+  private static volatile Map<UUID, CompoundTag> bodies = Map.of();
+  private static CompoundTag originalBody;
   private static volatile List<UUID> farmIds = List.of(), jobIds = List.of();
   private static volatile String failure;
   private static int multiplayerStage;
@@ -40,6 +42,7 @@ public final class OutfitReview {
 
   private static Lumberton spawn(ServerPlayer p, int job, int index) {
     var w = (job == 13 ? Automatons.GUARDINGTON : Automatons.LUMBERTON).get().create(p.level());
+    if(Boolean.getBoolean("automatons.characterNetwork") && job!=13)w.appearance(WorkerAppearance.initial(index*314159L+7));
     w.owner = p.getUUID(); w.setNoAi(true); w.showNames(false);
     w.setJob(job); w.setPos(-10 + index%7*3,64,-5+index/7*4);
     p.serverLevel().addFreshEntity(w);
@@ -87,7 +90,11 @@ public final class OutfitReview {
   }
 
   private static void writeExpected() {
-    var root=new JsonObject();var outfits=new JsonObject();
+    if(Boolean.getBoolean("automatons.characterNetwork")) {
+      var found=new LinkedHashMap<UUID,CompoundTag>();var level=Minecraft.getInstance().getSingleplayerServer().overworld();
+      for(var id:expected.keySet())if(level.getEntity(id) instanceof Lumberton w)found.put(id,w.appearance());bodies=Map.copyOf(found);
+    }
+    var root=new JsonObject();var outfits=new JsonObject();var appearances=new JsonObject();bodies.forEach((id,n)->appearances.addProperty(id.toString(),n.toString()));root.add("appearances",appearances);
     expected.forEach((id,tag)->outfits.addProperty(id.toString(),tag.toString()));root.add("outfits",outfits);
     var farms=new JsonArray();farmIds.forEach(id->farms.add(id.toString()));root.add("farms",farms);
     var jobs=new JsonArray();jobIds.forEach(id->jobs.add(id.toString()));root.add("jobs",jobs);
@@ -125,7 +132,8 @@ public final class OutfitReview {
     var found=workers(new ArrayList<>(expected.keySet()));
     check(found.size()==expected.size(),"Client missing workers "+found.size()+"/"+expected.size());
     for(var w:found)check(w.activeOutfit().equals(expected.get(w.getUUID())),"Client outfit disagrees with server "+w.getUUID());
-    System.out.println("OUTFIT_CLIENT_SYNC_PASS count="+found.size());
+    for(var w:found)if(bodies.containsKey(w.getUUID()))check(w.appearance().equals(bodies.get(w.getUUID())),"Client body/accessories disagree with server");
+    System.out.println("OUTFIT_CLIENT_SYNC_PASS count="+found.size()+" appearances="+bodies.size());
   }
 
   private static void shot(String name) {
@@ -192,7 +200,8 @@ public final class OutfitReview {
     int next=++multiplayerStage;
     server(p->{
       var w=(Lumberton)p.serverLevel().getEntity(farmIds.get(0));
-      if(next==1)originalFarm=w.activeOutfit();
+      if(next==1) {originalFarm=w.activeOutfit();originalBody=w.appearance();}
+      if(Boolean.getBoolean("automatons.characterNetwork")) {var n=w.appearance();WorkerAppearance.randomAccessories(n,net.minecraft.util.RandomSource.create(62));w.appearance(next==1?n:originalBody);}
       w.assign((Station)p.serverLevel().getBlockEntity(new BlockPos(next==1?4:-1,64,10)));
       if(next==2)check(w.activeOutfit().equals(originalFarm),"MP return changed original outfit");
       var looks=new LinkedHashMap<>(expected);looks.put(w.getUUID(),w.activeOutfit());expected=Map.copyOf(looks);writeExpected();
@@ -215,12 +224,13 @@ public final class OutfitReview {
       String phase=Files.readString(host.resolve("outfit-phase.txt"));
       if(phase.equals(observedPhase))return;
       var root=JsonParser.parseString(Files.readString(host.resolve("outfit-expectations.json"))).getAsJsonObject();
+      var appearances=new LinkedHashMap<UUID,CompoundTag>();if(root.has("appearances"))for(var e:root.getAsJsonObject("appearances").entrySet())appearances.put(UUID.fromString(e.getKey()),TagParser.parseTag(e.getValue().getAsString()));bodies=Map.copyOf(appearances);
       var looks=new LinkedHashMap<UUID,CompoundTag>();
       for(var entry:root.getAsJsonObject("outfits").entrySet())looks.put(UUID.fromString(entry.getKey()),TagParser.parseTag(entry.getValue().getAsString()));
       farmIds=ids(root.getAsJsonArray("farms"));jobIds=ids(root.getAsJsonArray("jobs"));expected=Map.copyOf(looks);
       var found=workers(new ArrayList<>(expected.keySet()));
       if(found.size()!=expected.size())return;
-      for(var w:found)if(!w.activeOutfit().equals(expected.get(w.getUUID())))return;
+      for(var w:found)if(!w.activeOutfit().equals(expected.get(w.getUUID())) || bodies.containsKey(w.getUUID()) && !w.appearance().equals(bodies.get(w.getUUID())))return;
       verifyClient();
       mc.setScreen(new Sheet(workers(farmIds),"Multiplayer outfits: "+phase,false));
       if(phase.equals("initial"))shot("late-observer");

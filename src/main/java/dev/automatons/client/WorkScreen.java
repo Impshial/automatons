@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   private final List<Button> memberButtons = new ArrayList<>(), editButtons = new ArrayList<>();
   private Button previous, next, back, unbind, ranges, find;
-  private Button nameLabels;
+  private Button nameLabels, designAppearance;
   private int scroll;
   private int panel;
   private int selectedJob, professionTab = 3, professionScroll, selectedPurpose = 1;
@@ -99,6 +99,7 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       editButtons.add(applyJob);
       editButtons.add(button(186, 208, 106, "Start Work", 6));
     } else if (!menu.isTotem) {
+      designAppearance=addRenderableWidget(Button.builder(Component.literal("Design Appearance"),b->openDesigner(menu)).bounds(leftPos+186,topPos+8,106,16).build());
       addRenderableWidget(Button.builder(Component.literal("Town"), b -> townPopup = true)
           .bounds(leftPos + 186, topPos + 98, 106, 18).build());
       networkBuildLists =
@@ -164,6 +165,11 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   public void containerTick() {
     super.containerTick();
     boolean editable = menu.snapshot.getBoolean("Editable");
+    if(designAppearance!=null) {
+      var result=menu.resultSlot>=0 ? menu.getSlot(menu.resultSlot).getItem() : net.minecraft.world.item.ItemStack.EMPTY;
+      designAppearance.visible=!result.isEmpty() && !result.getOrCreateTag().getCompound("Automaton").getBoolean("Armored");
+      designAppearance.active=editable;
+    }
     editButtons.forEach(b -> b.active = editable);
     if (buildList != null) buildList.visible = menu.snapshot.getInt("Job") >= 2;
     if (networkBuildLists != null)
@@ -787,6 +793,7 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
 
   @Override
   public boolean keyPressed(int key, int scan, int modifiers) {
+    if (designKey(key)) return true;
     if (townPopup) { if (key == 256) townPopup = false; else townDialog.key(key); return true; }
     if (!buildPopup) {
       if (jobConfirmation || jobList || professionPopup) {

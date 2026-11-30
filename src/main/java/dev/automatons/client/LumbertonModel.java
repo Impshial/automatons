@@ -14,6 +14,7 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
   public final ModelPart root, head, body, leftArm, rightArm, leftLeg, rightLeg;
   private final boolean armored;
   private int appearance;
+  private int frame = -1;
   private float injuryTint;
 
   public LumbertonModel(ModelPart root) {
@@ -211,7 +212,10 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
     appearance = armored ? 13 : Math.max(0, Math.min(14, w.job()));
     injuryTint = armored ? 1 - w.getHealth() / w.getMaxHealth() : 0;
     // Sleeves and shoulder armor need real joint clearance from the torso throughout a swing.
-    float shoulder = WorkerSurfaces.shoulder(appearance);
+    frame = armored ? -1 : WorkerSurfaces.frame(w.appearance());
+    float shoulder = WorkerSurfaces.shoulder(appearance) + WorkerSurfaces.shoulderShift(frame);
+    rightLeg.x = armored ? -3.5f : -2 - WorkerSurfaces.hipShift(frame);
+    leftLeg.x = armored ? 3.5f : 2 + WorkerSurfaces.hipShift(frame);
     rightArm.x = -shoulder;
     leftArm.x = shoulder;
     // Job equipment visibility is derived from the synchronized, persistent job.
@@ -383,13 +387,17 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
   @Override
   public void renderToBuffer(
       PoseStack p, VertexConsumer v, int light, int overlay, float r, float g, float b, float a) {
-    WorkerSurfaces.render(root, appearance, p, v, light, overlay, r * (1 - injuryTint * .12f), g * (1 - injuryTint * .65f), b, a);
+    WorkerSurfaces.render(root, appearance, p, v, light, overlay, r * (1 - injuryTint * .12f), g * (1 - injuryTint * .65f), b, a, null, frame, false);
   }
 
   public void renderOutfit(PoseStack pose, VertexConsumer vertices, int light, int overlay,
       java.util.Map<String, Integer> colors) {
     WorkerSurfaces.render(root, appearance, pose, vertices, light, overlay,
-        1 - injuryTint * .12f, 1 - injuryTint * .65f, 1, 1, colors);
+        1 - injuryTint * .12f, 1 - injuryTint * .65f, 1, 1, colors, frame, false);
+  }
+
+  public void renderWood(PoseStack p,VertexConsumer v,int light,int overlay) {
+    WorkerSurfaces.render(root,appearance,p,v,light,overlay,1,1,1,1,null,frame,true);
   }
 
   @Override

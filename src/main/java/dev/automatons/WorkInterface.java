@@ -26,7 +26,8 @@ public final class WorkInterface {
       n.putString("Label", saved == null ? "Unverified worker" : WorkerNames.recordName(saved));
       n.putString("Activity", "Unloaded");
       n.putInt("Operating", n.getCompound("Energy").getInt("Operating"));
-      n.putFloat("MaxHealth", n.getInt("Job") == WorkerJob.GUARDINGTON ? 60 : 30);
+      n.putFloat(
+          "MaxHealth", n.getInt("Job") == WorkerJob.GUARDINGTON ? GuardTowerVisit.MAX_HEALTH : 30);
     }
     return n;
   }
@@ -100,7 +101,8 @@ public final class WorkInterface {
             w ->
                 w.isAlive()
                     && !w.packing
-                    && w.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(s.getBlockPos())) <= 32 * 32
+                    && w.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(s.getBlockPos()))
+                        <= 32 * 32
                     && Objects.equals(w.owner, s.owner)
                     && (s.logisticsHome == null || Objects.equals(w.homeId, s.logisticsHome))
                     && !s.workers.contains(w.getUUID())
@@ -164,8 +166,7 @@ public final class WorkInterface {
       List<String> text =
           new ArrayList<>(
               List.of(
-                  "Level " + plan.floors.size() + " at Y " + mine.chamber().getY(),
-                  mine.reason));
+                  "Level " + plan.floors.size() + " at Y " + mine.chamber().getY(), mine.reason));
       int finished = 0, stopped = 0;
       for (int i = 0; i < 20; i++) {
         var branch = plan.current().branches.get(i);
@@ -190,18 +191,24 @@ public final class WorkInterface {
     }
     if (p != null && s.purpose == WorksitePurpose.LUMINA) {
       int reserve = 0, capacity = 0, amount = 0, tankCapacity = 0;
-      for (Lumberton live : s.loadedWorkers()) if (live.job() == WorkerJob.LUMINARITON) {
-        reserve += live.serviceReserve(); capacity += WorkerEnergy.SERVICE_CAPACITY;
-      }
+      for (Lumberton live : s.loadedWorkers())
+        if (live.job() == WorkerJob.LUMINARITON) {
+          reserve += live.serviceReserve();
+          capacity += WorkerEnergy.SERVICE_CAPACITY;
+        }
       for (var cell : p.template(level).cells) {
         BlockPos pos = p.template(level).world(p.anchor, p.front, cell.local());
-        if (cell.state().is(Luminall.TANK.get()) && level.hasChunkAt(pos)
+        if (cell.state().is(Luminall.TANK.get())
+            && level.hasChunkAt(pos)
             && level.getBlockEntity(pos) instanceof Reservoir tank) {
-          amount += tank.tank.getFluidAmount(); tankCapacity += tank.tank.getCapacity();
+          amount += tank.tank.getFluidAmount();
+          tankCapacity += tank.tank.getCapacity();
         }
       }
-      n.putInt("LuminaReserve", reserve); n.putInt("LuminaCapacity", capacity);
-      n.putInt("TankAmount", amount); n.putInt("TankCapacity", tankCapacity);
+      n.putInt("LuminaReserve", reserve);
+      n.putInt("LuminaCapacity", capacity);
+      n.putInt("TankAmount", amount);
+      n.putInt("TankCapacity", tankCapacity);
     }
     if (p != null && s.purpose == WorksitePurpose.RANCH) {
       int[] adults = new int[4], babies = new int[4];

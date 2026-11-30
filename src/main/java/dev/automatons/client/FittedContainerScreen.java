@@ -10,9 +10,16 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
     extends AbstractContainerScreen<T> {
   private float fit = 1;
+  public CharacterDesigner characterDesigner;
+  protected void openDesigner(dev.automatons.WorkMenu menu) { characterDesigner=new CharacterDesigner(menu); }
+  protected boolean designKey(int key) { return characterDesigner!=null && characterDesigner.key(key); }
 
   protected FittedContainerScreen(T menu, Inventory inventory, Component title) {
     super(menu, inventory, title);
+  }
+
+  protected int minimumViewportHeight() {
+    return 250;
   }
 
   @Override
@@ -24,7 +31,7 @@ public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
             1,
             Math.min(
                 physicalWidth / (float) (Math.max(imageWidth, 360) + 12),
-                physicalHeight / (float) (Math.max(imageHeight, 250) + 12)));
+                physicalHeight / (float) (Math.max(imageHeight, minimumViewportHeight()) + 12)));
     width = (int) Math.ceil(physicalWidth / fit);
     height = (int) Math.ceil(physicalHeight / fit);
     super.init();
@@ -34,7 +41,10 @@ public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
   public final void render(GuiGraphics g, int x, int y, float partial) {
     g.pose().pushPose();
     g.pose().scale(fit, fit, 1);
-    renderFitted(g, (int) (x / fit), (int) (y / fit), partial);
+    if (characterDesigner==null || !characterDesigner.render(g,width,height,(int)(x/fit),(int)(y/fit),partial)) {
+      characterDesigner=null;
+      renderFitted(g, (int) (x / fit), (int) (y / fit), partial);
+    }
     g.pose().popPose();
   }
 
@@ -66,6 +76,7 @@ public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
 
   @Override
   public final boolean mouseClicked(double x, double y, int button) {
+    if(characterDesigner!=null) return characterDesigner.click(x/fit,y/fit,button);
     return clickFitted(x / fit, y / fit, button);
   }
 
@@ -75,6 +86,7 @@ public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
 
   @Override
   public final boolean mouseReleased(double x, double y, int button) {
+    if(characterDesigner!=null) return characterDesigner.release();
     return releaseFitted(x / fit, y / fit, button);
   }
 
@@ -84,6 +96,7 @@ public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
 
   @Override
   public final boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+    if(characterDesigner!=null) return characterDesigner.drag(dx/fit);
     return dragFitted(x / fit, y / fit, button, dx / fit, dy / fit);
   }
 
@@ -93,6 +106,7 @@ public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
 
   @Override
   public final boolean mouseScrolled(double x, double y, double amount) {
+    if(characterDesigner!=null) return true;
     return scrollFitted(x / fit, y / fit, amount);
   }
 

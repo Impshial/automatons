@@ -37,7 +37,7 @@ def structure(name, size, blocks):
 manifest={}
 for name in ['minehead', 'warehouse', 'builder', 'lumber', 'farm', 'hunterton_shed',
              'crafterton_workshop', 'fisherton_hut_dock', 'rancherton_ranch',
-             'quarryton_surface', 'luminariton_tower_courtyard', 'landscaper_shack']:
+             'quarryton_surface', 'luminariton_tower_courtyard', 'landscaper_shack', 'guard_tower']:
     source=RES/f'data/automatons/buildings/{name}.json';data=json.loads(source.read_text(encoding='utf-8'))
     blocks=[dict(b) for b in data['blocks']]
     # The existing Totem is not a supplied construction cost. Show its real anchor in the illustration.
@@ -52,4 +52,4 @@ for i in range(4):
     corners.append(compound(tag(10,'Item',item)))
 structure('infusion',[1,1,1],[{'x':0,'y':0,'z':0,'state':'automatons:infusing_pedestal','nbt':compound(tag(8,'id',nbt_string('automatons:infuser')),tag(3,'Version',integer(3)),tag(9,'Corners',listing(10,corners)))}])
 structure('network',[9,2,5],[{'x':x,'y':0,'z':z,'state':'minecraft:grass_block'} for x in range(9) for z in range(5)]+[{'x':1,'y':1,'z':2,'state':'automatons:pedestal'},{'x':6,'y':1,'z':2,'state':'automatons:totem'},{'x':7,'y':1,'z':2,'state':'minecraft:chest[facing=south,type=single,waterlogged=false]'}])
-print('Exported twelve current building scenes plus infusion and network scenes; Markdown and screenshots left untouched.')
+print('Exported thirteen current building scenes plus infusion and network scenes; Markdown and screenshots left untouched.')

@@ -83,6 +83,8 @@ def args(entries):
 jvm=['-Xmx4G','-Dautomatons.visualSmoke=true']+args(BASE['arguments']['jvm'])+args(FORGE['arguments']['jvm'])
 if '--outfit-host' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitHost=true'])
 if '--outfit-observer' in sys.argv:jvm.append('-Dautomatons.outfitObserver='+str(Path(sys.argv[sys.argv.index('--outfit-observer')+1]).resolve()))
+if '--character-review' in sys.argv:jvm.append('-Dautomatons.characterReview=true')
+if '--character-network' in sys.argv:jvm.append('-Dautomatons.characterNetwork=true')
 if '--outfit-review' in sys.argv:jvm.append('-Dautomatons.outfitReview=true')
 if '--outfit-reload' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitReload=true'])
 if '--quick' in sys.argv:jvm.append('-Dautomatons.smokeTicks='+('640' if '--jei-review' in sys.argv else '570'))
@@ -161,43 +163,44 @@ try:
                 print('Handbook/JER review did not pass; inspect the review marker and runtime log.',flush=True)
         if '--luminall-review' in sys.argv and result == 0:
             log.flush()
-            if 'LUMINALL_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+            if 'LUMINALL_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
                 result=1
                 print('Luminall visual review did not complete; inspect the runtime log.',flush=True)
-        if any(a in sys.argv for a in ['--outfit-review','--outfit-reload','--outfit-host','--outfit-observer']) and 'OUTFIT_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if any(a in sys.argv for a in ['--outfit-review','--outfit-reload','--outfit-host','--outfit-observer']) and 'OUTFIT_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Outfit review did not complete.',flush=True)
+        if '--character-review' in sys.argv and 'CHARACTER_DESIGNER_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         print('Instance client exit',result,flush=True)
         if '--journeymap-review' in sys.argv:
             expected='JOURNEYMAP_ABSENT_REVIEW_COMPLETE' if '--without-journeymap' in sys.argv else 'JOURNEYMAP_REVIEW_COMPLETE'
-            if expected not in LOG.read_text(encoding='utf-8'):
+            if expected not in LOG.read_text(encoding='utf-8',errors='replace'):
                 result=1
                 print('JourneyMap review did not complete.',flush=True)
-        if '--infusion-update-review' in sys.argv and 'INFUSION_UPDATE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--infusion-update-review' in sys.argv and 'INFUSION_UPDATE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Infusion update review did not complete.',flush=True)
-        if '--range-settings-review' in sys.argv and 'RANGE_SETTINGS_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--range-settings-review' in sys.argv and 'RANGE_SETTINGS_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Range and Farm settings review did not complete.',flush=True)
-        if '--quarry-burst-review' in sys.argv and 'QUARRY_BURST_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--quarry-burst-review' in sys.argv and 'QUARRY_BURST_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Quarry and burst review did not complete.',flush=True)
-        if '--town-visual-review' in sys.argv and 'TOWN_VISUAL_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--town-visual-review' in sys.argv and 'TOWN_VISUAL_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Town visual review did not complete.',flush=True)
-        if '--handbook-catalog-review' in sys.argv and 'HANDBOOK_CATALOG_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--handbook-catalog-review' in sys.argv and 'HANDBOOK_CATALOG_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Handbook catalog review did not complete.',flush=True)
-        if '--ore-glow-review' in sys.argv and 'ORE_GLOW_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--ore-glow-review' in sys.argv and 'ORE_GLOW_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Ore glow review did not complete.',flush=True)
-        if '--machine-review' in sys.argv and 'MACHINE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--machine-review' in sys.argv and 'MACHINE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Machine review did not complete.',flush=True)
-        if '--worksite-review' in sys.argv and 'AUTOMATONS_WORKSITE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--worksite-review' in sys.argv and 'AUTOMATONS_WORKSITE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Worksite review did not complete.',flush=True)
-        if '--ghost-review' in sys.argv and 'AUTOMATONS_GHOST_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8'):
+        if '--ghost-review' in sys.argv and 'AUTOMATONS_GHOST_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Ghost placement review did not complete.',flush=True)
 finally:

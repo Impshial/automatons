@@ -14,7 +14,8 @@ public enum WorksitePurpose {
   RANCH("Ranch", "rancherton_ranch"),
   QUARRY("Quarry", "quarryton_surface"),
   LUMINA("Wizard's Tower", "luminariton_tower_courtyard"),
-  LANDSCAPE("Landscaper's Shack", "landscaper_shack");
+  LANDSCAPE("Landscaper's Shack", "landscaper_shack"),
+  GUARD_TOWER("Guard Tower", "guard_tower");
   public final String label, blueprint;
 
   WorksitePurpose(String label, String blueprint) {

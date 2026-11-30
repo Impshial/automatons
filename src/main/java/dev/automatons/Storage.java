@@ -24,13 +24,23 @@ public final class Storage {
 
   public static int range(Station station) {
     if (station.purpose == WorksitePurpose.BUILDER
-        && station.getLevel() instanceof ServerLevel level && station.project() != null) {
+        && station.getLevel() instanceof ServerLevel level
+        && station.project() != null) {
       var bounds = station.project().bounds(level);
       var anchor = station.getBlockPos();
       // Include the designated entrance staging cells even when the door is at the scan edge.
-      return Math.max(station.workRange(), (int) Math.ceil(Math.max(
-          Math.max(Math.abs(bounds.minX-anchor.getX()), Math.abs(bounds.maxX-anchor.getX())),
-          Math.max(Math.abs(bounds.minZ-anchor.getZ()), Math.abs(bounds.maxZ-anchor.getZ())))) + 3);
+      return Math.max(
+          station.workRange(),
+          (int)
+                  Math.ceil(
+                      Math.max(
+                          Math.max(
+                              Math.abs(bounds.minX - anchor.getX()),
+                              Math.abs(bounds.maxX - anchor.getX())),
+                          Math.max(
+                              Math.abs(bounds.minZ - anchor.getZ()),
+                              Math.abs(bounds.maxZ - anchor.getZ()))))
+              + 3);
     }
     // The 96-block hunt area must not make every network chest into hunting-shed stock.
     return station.purpose == WorksitePurpose.HUNT ? 8 : station.workRange();
@@ -78,7 +88,8 @@ public final class Storage {
     if (!builderCell(level, project, pos)) return false;
     if (!level.hasChunkAt(pos)) return false;
     var state = level.getBlockState(pos);
-    if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+    if (state.getBlock() instanceof ChestBlock
+        && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
       BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
       return level.hasChunkAt(other) && builderCell(level, project, other);
     }
@@ -86,7 +97,8 @@ public final class Storage {
   }
 
   private static boolean builderCell(ServerLevel level, BuildingProject project, BlockPos pos) {
-    if (project.ready) return project.bounds(level).contains(net.minecraft.world.phys.Vec3.atCenterOf(pos));
+    if (project.ready)
+      return project.bounds(level).contains(net.minecraft.world.phys.Vec3.atCenterOf(pos));
     // The first shed needs external stock before it has storage. Use only its small entrance
     // staging area, never every chest inside the tree/work scan radius.
     BlockPos delta = pos.subtract(project.entrance(level));
@@ -113,7 +125,8 @@ public final class Storage {
       return builderChest(level, station, pos);
     if (!project.ready || !project.chests(level).contains(pos)) return false;
     var state = level.getBlockState(pos);
-    if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+    if (state.getBlock() instanceof ChestBlock
+        && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
       BlockPos other = pos.relative(ChestBlock.getConnectedDirection(state));
       // A personal chest attached to a worksite chest is not part of the worksite inventory.
       if (!level.hasChunkAt(other) || !project.chests(level).contains(other)) return false;
@@ -161,7 +174,8 @@ public final class Storage {
         for (int i = 0; i < h.getSlots(); i++)
           if (w.excavator()
               ? w.mining.wants(h.extractItem(i, 64, true))
-              : Inventories.tool(w.job(), h.extractItem(i, 1, true))) relevant = true;
+              : Inventories.tool(w.job(), h.extractItem(i, 1, true))
+                  && accepts(w.tools, h.extractItem(i, 1, true))) relevant = true;
       } else {
         for (int i = 0; i < w.cargo.getSlots(); i++)
           if (!w.cargo.getStackInSlot(i).isEmpty()
@@ -227,7 +241,8 @@ public final class Storage {
         if (w.tools.getStackInSlot(slot).isEmpty())
           for (int i = 0; i < h.getSlots(); i++) {
             ItemStack preview = h.extractItem(i, 1, true);
-            if (!Inventories.tool(w.job(), preview)) continue;
+            if (!Inventories.tool(w.job(), preview)
+                || !w.tools.insertItem(slot, preview, true).isEmpty()) continue;
             ItemStack actual = h.extractItem(i, 1, false);
             ItemStack rest = w.tools.insertItem(slot, actual, false);
             if (!rest.isEmpty()) {
