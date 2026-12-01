@@ -457,7 +457,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private void workerControls() {
     if (tab != 0) return;
     if (data().getInt("Job") != WorkerJob.GUARDINGTON)
-      button(12,imageHeight-57,336,()->"Design Appearance",()->openDesigner(menu),()->editable() && data().getInt("Job")>0,"Assign a profession to edit its uniform and personal accessories");
+      button(12,imageHeight-57,336,()->"Clothing and Accessories",()->openDesigner(menu),()->editable() && data().getInt("Job")>0,"Assign a profession to edit its uniform and personal accessories");
     button(
         12,
         imageHeight - 35,

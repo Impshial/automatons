@@ -146,6 +146,12 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public final WorkerOutfits outfits = new WorkerOutfits();
   private static final EntityDataAccessor<CompoundTag> APPEARANCE = SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.COMPOUND_TAG);
   public WorkMenu designerMenu;
+  private CompoundTag originalAppearance;
+  public CompoundTag originalAppearance() {
+    if (originalAppearance == null) originalAppearance = appearance();
+    return originalAppearance.copy();
+  }
+  public void originalAppearance(CompoundTag n) { originalAppearance = n.copy(); }
   public CompoundTag appearance() { return entityData.get(APPEARANCE).copy(); }
   public void appearance(CompoundTag n) { entityData.set(APPEARANCE, n.copy()); }
   @Override public boolean isNoAi() { return designerMenu != null || super.isNoAi(); }
@@ -2384,6 +2390,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     n.putInt("Job", job());
     n.put("Outfits", outfits.save());
     n.put("Appearance", appearance());
+    n.put("OriginalAppearance", originalAppearance());
     n.putBoolean("Authorized", authorized);
     if (machineId != null) n.putUUID("Machine", machineId);
     n.putBoolean("ShowNames", showNames());
@@ -2430,6 +2437,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
             : level().dimension().location().toString();
     entityData.set(JOB, n.contains("Job") ? WorkerJob.valid(n.getInt("Job")) : 1);
     appearance(n.getCompound("Appearance"));
+    originalAppearance(n.contains("OriginalAppearance", 10) ? n.getCompound("OriginalAppearance") : appearance());
     outfits.load(n.getCompound("Outfits"));
     if (level().isClientSide) entityData.set(OUTFIT, outfits.preview(job()));
     else refreshOutfit();

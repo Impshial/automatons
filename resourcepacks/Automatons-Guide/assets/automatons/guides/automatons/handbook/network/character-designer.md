@@ -8,31 +8,41 @@ navigation:
 
 # Character Designer
 
-## At the Automaton Pedestal
+## Physical Appearance
 
-Complete the usual six-part ordinary assembly. The Result immediately shows its individual wood, proportions, eyes and personal accessories. The first silhouette is always **Neutral**. This roll stays the same when you reopen the menu, reload the world or attempt pickup with a full inventory.
+Complete the usual six-part ordinary assembly at the Automaton Pedestal. The pending Result receives its name and individual appearance once. Its first silhouette is always **Neutral**. Reopening the menu, reloading the world or attempting pickup with a full inventory keeps that name and roll.
 
-Choose **Design Appearance** above Result to edit this pending worker. Drag the preview or use **Turn** to rotate it. **Blink** previews the eyes. The Eyes tab temporarily hides sunglasses so you can see the changes; the saved accessory choice is unchanged.
+Choose **Physical Appearance** beside Result. Both tabs show the bare worker without sunglasses, flowers or profession clothing. Drag the preview to rotate it; **Blink** previews the eyes. Original iron shoulder, wrist and leg bands retain their color when you change wood species.
 
-- **Body:** wood species, Neutral/Masculine/Feminine silhouette, Slim/Standard/Stocky build, and five height steps from 95% to 105%.
-- **Eyes:** shape, color, opening height, vertical position and spacing.
-- **Randomize:** roll every body and eye setting, including the other tab. Unlike the initial roll, this can select any silhouette.
-- **Reset:** set Neutral, Standard and Normal. Wood, eyes and all other settings remain unchanged.
+- **Body:** vanilla wood species, Neutral/Masculine/Feminine silhouette, Slim/Standard/Stocky build, and five height steps from 95% to 105%.
+- **Eyes:** shape, any of the 16 vanilla dye colors, opening, vertical position and spacing.
+- **Randomize:** reroll every body and eye control, including the other tab and silhouette.
+- **Reset:** restore this individual's complete original crafted appearance, including wood, proportions and every eye setting. Earlier saved edits do not replace this original.
 
-**Save** applies the draft to this assembly. **Cancel** or **Esc** discards every draft change. Taking Result transfers exactly the saved appearance. It does not cost extra materials or Lumina. The next assembly gets a new Neutral roll.
+**Save** commits the draft. **Cancel** or **Esc** discards it, including a Reset that has not been saved. Pickup and placement preserve the saved appearance, original roll and name. There is no extra material or Lumina cost. Older workers keep their existing saved appearance as their original fallback.
 
-Guardington recipes show a Guardington in Result and use their fixed armored shape. They have no designer.
+Guardington results retain their fixed armor and have no designer.
 
-## On an assigned worker
+## Eye shapes
 
-Right-click an ordinary worker and choose **Design Appearance**. This entry is disabled until the worker has a profession.
+**Square**, **Round** and **Slit** retain their saved identifiers. Round has three distinct openings, centered at the same position: a one-pixel row, compact two-pixel oval and fuller three-pixel eye.
 
-**Uniform** offers the existing color palette for each garment group. Linked pieces, such as the Builder's apron and pouch, share one color. The profession determines the clothing style. Colors are remembered separately for each profession.
+**Keyhole**, **Twin Pane**, **Crescent In**, **Crescent Out** and **Droplet** have fixed artwork. Their **Opening: Fixed** button is disabled. Returning to an adjustable shape restores the previous opening. Color, position, spacing and Blink work with every shape. Crescent In opens toward the bridge; Crescent Out opens toward the sides.
 
-**Accessories** offers sunglasses and a head flower, each with a **None** choice. Quarry work goggles temporarily cover sunglasses without removing the saved choice. Flowers attach to the head or current hat. Accessories remain personal when the worker changes jobs or becomes unassigned.
+## Clothing and Accessories
 
-**Randomize** rolls all current uniform colors and both accessory slots. It does not change wood, body, eyes or other professions' saved colors.
+Right-click an assigned ordinary worker and choose **Clothing and Accessories**. The dialog shows its name and profession. This entry is disabled while Unassigned and absent for Guardingtons.
 
-The worker temporarily stops movement and work while the editor is open. Saving, canceling, closing the menu or disconnecting releases the editor. Existing manual pause settings and unfinished work are retained. Only the owner can save changes.
+**Uniform** recolors the profession's existing garments using all 16 vanilla dye colors. Linked pieces, such as the Builder's apron and pouch, share a color. Each profession remembers its own colors. Existing older palette choices remain unchanged until edited.
+
+**Accessories** offers sunglasses and Daisy/Poppy flowers, each with a **None** choice and all 16 dye colors. Quarry work goggles cover personal sunglasses without removing the saved choice. Accessories remain personal across job changes.
+
+**Randomize** changes the current uniform and accessories only. It leaves body, eyes and other professions' saved colors unchanged.
+
+The worker pauses while the dialog is open. Save, Cancel, close and disconnect release this temporary pause while preserving independent work pauses and unfinished tasks. Only the owner can save changes.
+
+## Controls
+
+Left-click a list button to select the next value; right-click to select the previous value. Lists wrap in both directions. Enabled controls play one normal GUI click; disabled controls remain silent. Drag the preview or use the arrow keys to rotate it.
 
 [Automaton Pedestal](automaton-pedestal.md) · [Worker care](automatons.md)

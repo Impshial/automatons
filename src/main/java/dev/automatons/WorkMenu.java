@@ -402,6 +402,8 @@ public class WorkMenu extends AbstractContainerMenu {
       n.put("DesignAppearance",worker == null ? station.pendingAppearance.appearance() : worker.appearance());
       n.put("DesignOutfits",worker == null ? new CompoundTag() : worker.outfits.save());
       n.putInt("DesignJob", worker == null ? 0 : worker.job());
+      n.put("DesignOriginal", worker == null ? station.pendingAppearance.original() : worker.originalAppearance());
+      n.putString("DesignName", worker == null ? station.pendingAppearance.name() : worker.getDisplayName().getString());
     }
     Station buildStation = isTotem ? station : worker == null ? null : worker.station();
     if (worker != null && worker.job() == WorkerJob.BUILDINGTON) {

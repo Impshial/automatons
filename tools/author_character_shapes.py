@@ -46,7 +46,15 @@ def build():
               if job!=13 and bone in ('body','head'):
                 for cut in ([4.5] if bone=='body' else [-3]):
                   regions=[r for polygon in regions for r in split(polygon,1,cut)]
+              metal_bands=[]
+              if job!=13 and face['part'] in ('left_arm','right_arm','left_leg','right_leg'):
+                metal_bands=[(0,1),(9,11)] if bone.endswith('arm') else [(0,1),(7,8)]
+                for cut in sorted({c for band in metal_bands for c in band}):
+                  regions=[r for polygon in regions for r in split(polygon,1,cut)]
               for points in regions:
+                midpoint=sum(p[1] for p in points)/4
+                # The original bands occupy side texels, not the wooden end grain.
+                iron=abs(normal[1])<.5 and any(lo<=midpoint<hi for lo,hi in metal_bands)
                 new=[]
                 for x,y,z,u,v in points:
                   if job!=13:
@@ -66,7 +74,7 @@ def build():
                 cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
                 length=math.sqrt(sum(c*c for c in cross));assert length>0
                 if sum(c*n for c,n in zip(cross,normal))<0:cross=[-c for c in cross]
-                transformed.append(dict(part=face['part'],vertices=[round(c/length,6) for c in cross]+sum(new,[])))
+                transformed.append(dict(part='base_iron' if iron else face['part'],vertices=[round(c/length,6) for c in cross]+sum(new,[])))
             bones[bone]=transformed
           jobs.append(bones)
         result.append(dict(silhouette=silhouette,build=build,shoulder=shoulder,hip=hip,variants=jobs))

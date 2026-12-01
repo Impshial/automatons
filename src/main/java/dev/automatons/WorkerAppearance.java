@@ -23,7 +23,16 @@ public final class WorkerAppearance {
   public static final List<String> BUILDS = List.of("Slim", "Standard", "Stocky");
   public static final List<String> HEIGHTS =
       List.of("Short", "Slightly short", "Normal", "Slightly tall", "Tall");
-  public static final List<String> EYES = List.of("Square", "Round", "Slit");
+  public static final List<String> EYES =
+      List.of(
+          "Square",
+          "Round",
+          "Slit",
+          "Keyhole",
+          "Twin Pane",
+          "Crescent In",
+          "Crescent Out",
+          "Droplet");
   public static final List<String> COLORS =
       List.of("Purple", "Green", "Blue", "Amber", "Rose", "White");
   public static final int[] RGB = {0xa86dde, 0x65ca82, 0x64b9f2, 0xf5bf55, 0xeb8eaf, 0xe1e7ee};
@@ -36,6 +45,7 @@ public final class WorkerAppearance {
     "Height",
     "EyeShape",
     "EyeColor",
+    "EyeDye",
     "EyeHeight",
     "EyeY",
     "EyeSpacing"
@@ -58,7 +68,8 @@ public final class WorkerAppearance {
     n.putInt("Silhouette", r.nextInt(3));
     n.putInt("Build", r.nextInt(3));
     n.putInt("Height", r.nextInt(5));
-    n.putInt("EyeShape", r.nextInt(3));
+    n.putInt("EyeShape", r.nextInt(EYES.size()));
+    n.putString("EyeDye", WorkerDyes.random(r));
     n.putInt("EyeColor", r.nextInt(COLORS.size()));
     n.putInt("EyeHeight", 1 + r.nextInt(3));
     n.putInt("EyeY", 2 + r.nextInt(2));
@@ -68,9 +79,11 @@ public final class WorkerAppearance {
   public static void randomAccessories(CompoundTag n, RandomSource r) {
     n.putInt("Glasses", r.nextInt(GLASSES.size()));
     n.putInt("Flower", r.nextInt(FLOWERS.size()));
+    n.putString("GlassesDye", WorkerDyes.random(r));
+    n.putString("FlowerDye", WorkerDyes.random(r));
   }
 
-  public static void reset(CompoundTag n) {
+  public static void defaultProportions(CompoundTag n) {
     n.putInt("Silhouette", 0);
     n.putInt("Build", 1);
     n.putInt("Height", 2);
@@ -98,6 +111,7 @@ public final class WorkerAppearance {
     int max =
         switch (key) {
           case "Height" -> 4;
+          case "EyeShape" -> EYES.size() - 1;
           case "EyeColor" -> RGB.length - 1;
           case "EyeHeight", "EyeY", "EyeSpacing" -> 3;
           case "Glasses" -> 1;
@@ -116,13 +130,17 @@ public final class WorkerAppearance {
     check(draft, "Silhouette", 0, 2);
     check(draft, "Build", 0, 2);
     check(draft, "Height", 0, 4);
-    check(draft, "EyeShape", 0, 2);
+    check(draft, "EyeShape", 0, EYES.size() - 1);
+    WorkerDyes.validate(draft, "EyeDye");
     check(draft, "EyeColor", 0, RGB.length - 1);
     check(draft, "EyeHeight", 1, 3);
     check(draft, "EyeY", 2, 3);
     check(draft, "EyeSpacing", 1, 3);
     var result = original.copy();
-    for (String key : BODY) result.put(key, draft.get(key).copy());
+    for (String key : BODY) {
+      if (draft.contains(key)) result.put(key, draft.get(key).copy());
+      else result.remove(key);
+    }
     return result;
   }
 
@@ -137,6 +155,11 @@ public final class WorkerAppearance {
     var n = original.copy();
     n.putInt("Glasses", draft.getInt("Glasses"));
     n.putInt("Flower", draft.getInt("Flower"));
+    for (String key : List.of("GlassesDye", "FlowerDye")) {
+      WorkerDyes.validate(draft, key);
+      if (draft.contains(key)) n.putString(key, draft.getString(key));
+      else n.remove(key);
+    }
     return n;
   }
 
@@ -165,8 +188,7 @@ public final class WorkerAppearance {
     var p = WorkerOutfits.profession(job);
     if (p == null) return;
     var colors = n.getCompound(p.id()).copy();
-    for (var g : p.garments())
-      colors.putString(g.id(), g.colors().get(r.nextInt(g.colors().size())));
+    for (var g : p.garments()) colors.putString(g.id(), WorkerDyes.random(r));
     n.put(p.id(), colors);
   }
 }

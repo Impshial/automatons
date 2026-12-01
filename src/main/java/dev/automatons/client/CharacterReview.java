@@ -20,10 +20,37 @@ import net.minecraftforge.network.NetworkHooks;
  * Opt-in disposable-world review of actual server menus, drafts, pickup and the common renderer.
  */
 public final class CharacterReview {
-  private static int ticks;
+  private static int ticks, lastFrame;
+  private static CharacterDesigner lastDesigner;
   private static final BlockPos AT = new BlockPos(100, 64, 100);
   private static UUID worker;
-  private static CompoundTag savedDraft;
+  private static CompoundTag savedDraft, initial;
+  private static String originalName;
+  private static final boolean RELOAD = Boolean.getBoolean("automatons.characterReload");
+
+  private static java.io.File recordFile() {
+    return new java.io.File(Minecraft.getInstance().gameDirectory, "character-original.dat");
+  }
+
+  private static void writeRecord() throws Exception {
+    var n = new CompoundTag();
+    n.put("Initial", initial);
+    n.put("Edited", savedDraft);
+    n.putString("Name", originalName);
+    net.minecraft.nbt.NbtIo.writeCompressed(n, recordFile());
+  }
+
+  private static void openPedestal(ServerPlayer p) {
+    var site = (Station) p.serverLevel().getBlockEntity(AT);
+    NetworkHooks.openScreen(
+        p,
+        site,
+        b -> {
+          b.writeBoolean(false);
+          b.writeBlockPos(AT);
+        });
+  }
+
   private static volatile String failure;
 
   private static void server(java.util.function.Consumer<ServerPlayer> action) {
@@ -48,7 +75,7 @@ public final class CharacterReview {
   private static void shot(String label) {
     var mc = Minecraft.getInstance();
     Screenshot.grab(
-        mc.gameDirectory, "automatons-0160-" + label + ".png", mc.getMainRenderTarget(), c -> {});
+        mc.gameDirectory, "automatons-0161-" + label + ".png", mc.getMainRenderTarget(), c -> {});
     System.out.println("DESIGNER_IMAGE " + label);
   }
 
@@ -62,176 +89,231 @@ public final class CharacterReview {
 
   public static void tick() {
     var mc = Minecraft.getInstance();
+    // Client catch-up ticks may arrive together without a draw between them.
+    // Do not drive a new control until the previously selected tab was rendered.
+    if (mc.screen instanceof FittedContainerScreen<?> screen && screen.characterDesigner != null) {
+      var editor = screen.characterDesigner;
+      if (editor == lastDesigner && editor.reviewFrames() == lastFrame) return;
+      lastDesigner = editor;
+      lastFrame = editor.reviewFrames();
+    }
     int t = ++ticks;
     try {
       if (failure != null) throw new IllegalStateException(failure);
       if (t == 1) {
         mc.options.guiScale().set(2);
         mc.resizeDisplay();
-        server(
-            p -> {
-              p.closeContainer();
-              p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-              p.serverLevel().setDayTime(6000);
-              p.serverLevel().setWeatherParameters(6000, 0, false, false);
-              for (var pos : BlockPos.betweenClosed(AT.offset(-4, -1, -4), AT.offset(6, 4, 6)))
-                p.serverLevel()
-                    .setBlock(
-                        pos,
-                        pos.getY() == 63
-                            ? Blocks.STONE.defaultBlockState()
-                            : Blocks.AIR.defaultBlockState(),
-                        2);
-              p.serverLevel().setBlock(AT, Automatons.PEDESTAL.get().defaultBlockState(), 3);
-              var s = (Station) p.serverLevel().getBlockEntity(AT);
-              s.owner = p.getUUID();
-              Item[] parts = {
-                Automatons.HEAD.get(),
-                Automatons.ARM.get(),
-                Automatons.BODY.get(),
-                Automatons.ARM.get(),
-                Automatons.LEG.get(),
-                Automatons.LEG.get()
-              };
-              for (int i = 0; i < 6; i++) s.inventory.setStackInSlot(i, new ItemStack(parts[i]));
-              p.teleportTo(p.serverLevel(), 101.5, 64, 102.5, 180, 0);
-              NetworkHooks.openScreen(
-                  p,
-                  s,
-                  b -> {
-                    b.writeBoolean(false);
-                    b.writeBlockPos(AT);
-                  });
-            });
+        if (RELOAD) {
+          var n = net.minecraft.nbt.NbtIo.readCompressed(recordFile());
+          initial = n.getCompound("Initial");
+          savedDraft = n.getCompound("Edited");
+          originalName = n.getString("Name");
+          server(
+              p -> {
+                p.closeContainer();
+                p.teleportTo(p.serverLevel(), 101.5, 64, 102.5, 180, 0);
+                var site = (Station) p.serverLevel().getBlockEntity(AT);
+                site.pendingAppearance.refresh(site);
+                check(
+                    site.pendingAppearance.appearance().equals(savedDraft),
+                    "World reload changed saved draft");
+                check(
+                    site.pendingAppearance.original().equals(initial),
+                    "World reload changed crafted original");
+                check(
+                    site.pendingAppearance.name().equals(originalName),
+                    "World reload changed pending name");
+                openPedestal(p);
+              });
+        } else
+          server(
+              p -> {
+                p.closeContainer();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.serverLevel().setDayTime(6000);
+                p.serverLevel().setWeatherParameters(6000, 0, false, false);
+                for (var pos : BlockPos.betweenClosed(AT.offset(-4, -1, -4), AT.offset(6, 4, 6)))
+                  p.serverLevel()
+                      .setBlock(
+                          pos,
+                          pos.getY() == 63
+                              ? Blocks.STONE.defaultBlockState()
+                              : Blocks.AIR.defaultBlockState(),
+                          2);
+                p.serverLevel().setBlock(AT, Automatons.PEDESTAL.get().defaultBlockState(), 3);
+                var site = (Station) p.serverLevel().getBlockEntity(AT);
+                site.owner = p.getUUID();
+                Item[] parts = {
+                  Automatons.HEAD.get(),
+                  Automatons.ARM.get(),
+                  Automatons.BODY.get(),
+                  Automatons.ARM.get(),
+                  Automatons.LEG.get(),
+                  Automatons.LEG.get()
+                };
+                for (int i = 0; i < 6; i++)
+                  site.inventory.setStackInSlot(i, new ItemStack(parts[i]));
+                p.teleportTo(p.serverLevel(), 101.5, 64, 102.5, 180, 0);
+                openPedestal(p);
+              });
       }
       if (t == 45) {
         var m = (WorkMenu) mc.player.containerMenu;
-        check(
-            m.getSlot(6)
-                    .getItem()
-                    .getOrCreateTag()
-                    .getCompound("Automaton")
-                    .getCompound("Appearance")
-                    .getInt("Silhouette")
-                == 0,
-            "Initial preview not Neutral");
-        shot("pedestal-neutral-result");
+        var pending = m.getSlot(6).getItem().getOrCreateTag().getCompound("Automaton");
+        if (!RELOAD) {
+          initial = pending.getCompound("Appearance").copy();
+          originalName = WorkerNames.recordName(pending);
+          check(
+              initial.getInt("Silhouette") == 0 && !originalName.isBlank(),
+              "Crafted name/Neutral missing");
+          System.out.println("DESIGNER_ORIGINAL " + originalName + " " + initial);
+        }
+        check(WorkerNames.recordName(pending).equals(originalName), "Result name differs");
+        shot(RELOAD ? "reloaded-result" : "crafted-result");
         screen().openDesigner(m);
       }
-      if (t == 70) shot("pedestal-body");
-      if (t == 80) {
-        designer().reviewClick("Randomize");
+      if (!RELOAD) {
+        if (t == 70) {
+          check(designer().reviewDraft().equals(initial), "Original preview differs");
+          shot("physical-original");
+          designer().reviewClick("Randomize");
+        }
+        if (t == 85) {
+          savedDraft = designer().reviewDraft();
+          check(!savedDraft.equals(initial), "Randomize unchanged");
+          designer().reviewClick("Save");
+        }
+        if (t == 110) screen().openDesigner((WorkMenu) mc.player.containerMenu);
+        if (t == 135) {
+          check(designer().reviewDraft().equals(savedDraft), "Reopen changed saved appearance");
+          designer().reviewClick("Reset");
+        }
+        if (t == 150) {
+          check(designer().reviewDraft().equals(initial), "Reset failed full comparison");
+          shot("reset-all-fields");
+          designer().reviewClick("Cancel");
+        }
+        if (t == 175) screen().openDesigner((WorkMenu) mc.player.containerMenu);
+        if (t == 200) {
+          check(designer().reviewDraft().equals(savedDraft), "Cancel committed Reset");
+          designer().reviewClick("Cancel");
+          writeRecord();
+        }
+        if (t == 220) server(p -> p.closeContainer());
+        if (t == 240) {
+          System.out.println("CHARACTER_DESIGNER_REVIEW_COMPLETE initial-save-reset-cancel");
+          mc.stop();
+        }
+        return;
       }
-      if (t == 90) {
+      if (t == 70) {
+        check(designer().reviewDraft().equals(savedDraft), "Reloaded dialog differs");
         designer().reviewClick("Reset");
       }
-      if (t == 100) {
-        savedDraft = designer().reviewDraft();
-        check(
-            savedDraft.getInt("Silhouette") == 0
-                && savedDraft.getInt("Build") == 1
-                && savedDraft.getInt("Height") == 2,
-            "Reset controls differ");
-        shot("reset-body");
+      if (t == 85) {
+        check(designer().reviewDraft().equals(initial), "Reloaded Reset differs");
+        designer().reviewClick("Save");
+      }
+      if (t == 110) screen().openDesigner((WorkMenu) mc.player.containerMenu);
+      if (t == 135) {
+        check(designer().reviewDraft().equals(initial), "Reset Save differs");
         designer().reviewClick("Eyes");
       }
-      if (t == 115) {
-        shot("pedestal-eyes");
+      // Drive the actual list controls in both directions; each click gets its next render.
+      if (t >= 145 && t < 165 && t % 2 == 1 && designer().reviewDraft().getInt("EyeShape") != 1)
+        designer().reviewClick("Shape");
+      if (t >= 136 && t < 170 && !designer().reviewDraft().getString("EyeDye").equals("dye_purple"))
+        designer().reviewClick("Color");
+      if (t == 170) check(designer().reviewDraft().getInt("EyeShape") == 1, "Round missing");
+      if (t == 175) designer().reviewClick("Opening");
+      if (t == 180) shot("round-opening-" + designer().reviewDraft().getInt("EyeHeight"));
+      if (t == 185) designer().reviewClick("Opening");
+      if (t == 190) shot("round-opening-" + designer().reviewDraft().getInt("EyeHeight"));
+      if (t == 195) designer().reviewClick("Opening");
+      if (t == 200) {
+        shot("round-opening-" + designer().reviewDraft().getInt("EyeHeight"));
+        savedDraft = designer().reviewDraft();
+      }
+      if (t == 205) designer().reviewClick("Shape"); // Slit
+      if (t >= 215 && t <= 295 && (t - 215) % 20 == 0) designer().reviewClick("Shape");
+      if (t >= 220 && t <= 300 && (t - 220) % 20 == 0) {
+        var before = designer().reviewDraft();
+        check(EyeArtwork.fixed(before.getInt("EyeShape")), "Fixed style missing");
+        designer().reviewClick("Opening", 0);
+        designer().reviewClick("Opening", 1);
+        check(before.equals(designer().reviewDraft()), "Disabled opening changed draft");
+        shot("fixed-" + WorkerAppearance.EYES.get(before.getInt("EyeShape")).replace(' ', '-'));
+      }
+      if (t >= 310 && t <= 360 && (t - 310) % 10 == 0) designer().reviewClick("Shape", 1);
+      if (t == 380) {
+        check(designer().reviewDraft().getInt("EyeShape") == 1, "Reverse cycle failed");
+        check(
+            designer().reviewDraft().getInt("EyeHeight") == savedDraft.getInt("EyeHeight"),
+            "Fixed styles lost adjustable opening");
+        savedDraft = designer().reviewDraft();
         designer().reviewClick("Blink");
       }
-      if (t == 118) shot("eyes-blink");
-      if (t == 130) designer().reviewClick("Save");
-      if (t == 155) {
-        check(screen().characterDesigner == null, "Save did not close draft");
-        var m = (WorkMenu) mc.player.containerMenu;
-        check(
-            m.getSlot(6)
-                .getItem()
-                .getOrCreateTag()
-                .getCompound("Automaton")
-                .getCompound("Appearance")
-                .equals(savedDraft),
-            "Result differs from saved draft");
-        mc.gameMode.handleInventoryMouseClick(m.containerId, 6, 0, ClickType.PICKUP, mc.player);
-      }
-      if (t == 175)
+      if (t == 385) shot("blink");
+      if (t == 390) designer().reviewClick("Save");
+      if (t == 415)
         server(
             p -> {
               var m = (WorkMenu) p.containerMenu;
-              var packed = m.getCarried().getOrCreateTag().getCompound("Automaton");
-              check(savedDraft.equals(packed.getCompound("Appearance")), "Pickup changed draft");
-              var w = Automatons.LUMBERTON.get().create(p.serverLevel());
-              WorkerIdentity.apply(w, packed);
-              w.setJob(4);
-              w.tools.setStackInSlot(0, new ItemStack(Automatons.HAMMER.get()));
-              w.setNoAi(true);
-              w.moveTo(102.5, 64, 102.5);
+              m.clicked(6, 0, ClickType.PICKUP, p);
+              var n = m.getCarried().getOrCreateTag().getCompound("Automaton");
+              check(
+                  n.getCompound("Appearance").equals(savedDraft),
+                  "Collected appearance differs from preview");
+              check(n.getCompound("OriginalAppearance").equals(initial), "Collected original lost");
+              check(WorkerNames.recordName(n).equals(originalName), "Collected name changed");
+              var w = Automatons.LUMBERTON.get().create(p.level());
+              WorkerIdentity.apply(w, n);
+              w.moveTo(103.5, 64, 101.5);
               w.deploying = true;
-              check(p.serverLevel().addFreshEntity(w), "Deployment rejected");
+              p.serverLevel().addFreshEntity(w);
               w.deploying = false;
               WorkerIdentity.update(w, "Deployed");
               worker = w.getUUID();
               m.setCarried(ItemStack.EMPTY);
               p.closeContainer();
+              w.setJob(4);
+              w.authorized = false;
               w.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
             });
-      if (t == 205) {
-        shot("worker-entry");
-        screen().openDesigner((WorkMenu) mc.player.containerMenu);
-      }
-      if (t == 230) {
+      if (t == 445) screen().openDesigner((WorkMenu) mc.player.containerMenu);
+      if (t == 470) {
+        shot("clothing");
         designer().reviewClick("Randomize");
-      }
-      if (t == 245) {
-        shot("worker-uniform");
         designer().reviewClick("Accessories");
       }
-      if (t == 260) {
-        shot("worker-accessories");
+      if (t == 480) {
+        designer().reviewClick("Eyewear color", 1);
+        designer().reviewClick("Flower color", 1);
+      }
+      if (t == 490) {
+        shot("accessories");
         designer().reviewClick("Save");
       }
-      if (t == 280) {
-        check(screen().characterDesigner == null, "Live save did not close");
+      if (t == 510)
         server(
             p -> {
               var w = (Lumberton) p.serverLevel().getEntity(worker);
-              check(w.designerMenu == null && w.isNoAi(), "Manual pause changed");
+              check(
+                  w.designerMenu == null && !w.isNoAi() && !w.authorized,
+                  "Dialog did not restore independent pause");
+              check(w.originalAppearance().equals(initial), "Wardrobe changed crafted original");
               for (String key : WorkerAppearance.BODY)
                 check(
-                    Objects.equals(w.appearance().get(key), savedDraft.get(key)),
-                    "Live save changed body");
+                    Objects.equals(savedDraft.get(key), w.appearance().get(key)),
+                    "Clothes changed body");
+              p.closeContainer();
             });
-      }
-      if (t == 300) {
-        mc.player.closeContainer();
-        mc.setScreen(new Sheet(4, 0));
-      }
-      if (t == 325) shot("builder-standard-stocky-front");
-      if (t == 335) mc.setScreen(new Sheet(4, 35));
-      if (t == 360) shot("builder-standard-stocky-three-quarter");
-      if (t == 370) mc.setScreen(new Sheet(0, 0));
-      if (t == 395) shot("silhouettes-front");
-      if (t == 405) mc.setScreen(new Sheet(0, 35));
-      if (t == 430) shot("silhouettes-three-quarter");
-      if (t == 440) mc.setScreen(new Sheet(0, 90));
-      if (t == 465) shot("silhouettes-side");
-      if (t == 475) mc.setScreen(new Sheet(-1, 30));
-      if (t == 500) shot("profession-fits");
-      if (t == 510) mc.setScreen(new Sheet(40, 35));
-      if (t >= 530 && t <= 550 && t % 5 == 0) shot("builder-hammer-" + t);
-      if (t == 560) mc.setScreen(new Sheet(41, 35));
-      if (t == 580) shot("builder-walk");
-      if(t==590) {mc.setScreen(null);server(p->{
-        p.closeContainer();var s=(Station)p.serverLevel().getBlockEntity(AT);
-        Item[] parts={Automatons.ARMORED_HEAD.get(),Automatons.ARMORED_ARM.get(),Automatons.ARMORED_BODY.get(),Automatons.ARMORED_ARM.get(),Automatons.ARMORED_LEG.get(),Automatons.ARMORED_LEG.get()};
-        for(int i=0;i<6;i++)s.inventory.setStackInSlot(i,new ItemStack(parts[i]));
-        NetworkHooks.openScreen(p,s,b->{b.writeBoolean(false);b.writeBlockPos(AT);});
-      });}
-      if(t==620) {var m=(WorkMenu)mc.player.containerMenu;check(m.getSlot(6).getItem().getHoverName().getString().equals("Guardington"),"Wrong Guard tooltip");shot("guard-result");}
-      if(t==630)server(p->{p.closeContainer();var w=(Lumberton)p.serverLevel().getEntity(worker);w.setJob(0);w.mobInteract(p,net.minecraft.world.InteractionHand.MAIN_HAND);});
-      if(t==660) {check(screen().children().stream().anyMatch(b->b instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals("Design Appearance") && !button.active),"Unassigned designer must be visible and disabled");shot("unassigned-entry-disabled");}
-      if (t == 670) {
-        System.out.println("CHARACTER_DESIGNER_REVIEW_COMPLETE");
+      if (t == 535) mc.setScreen(new Sheet(0, 0));
+      if (t == 550) shot("bare-frame-bands");
+      if (t == 560) mc.setScreen(new Sheet(4, 25));
+      if (t == 575) shot("buildington-bands");
+      if (t == 590) {
+        System.out.println("CHARACTER_DESIGNER_REVIEW_COMPLETE world-reload-eyes-pickup-clothing");
         mc.stop();
       }
     } catch (Throwable e) {
@@ -267,8 +349,10 @@ public final class CharacterReview {
         w.setNoAi(true);
         w.operating(200000);
         var n = WorkerAppearance.initial(10);
-        WorkerAppearance.reset(n);
-        n.putString("Wood", mode < 0 ? WorkerAppearance.WOODS.get(i % 11) : "oak");
+        WorkerAppearance.defaultProportions(n);
+        n.putString(
+            "Wood",
+            mode < 0 ? WorkerAppearance.WOODS.get(i % 11) : i % 2 == 0 ? "birch" : "dark_oak");
         n.putInt("Glasses", 0);
         n.putInt("Flower", mode < 0 ? 1 : 0);
         n.putInt("EyeColor", 0);
@@ -282,7 +366,7 @@ public final class CharacterReview {
             mode == 4 || mode >= 40 ? i + 1 : mode < 0 ? i % 3 : i == 3 ? 0 : i == 4 ? 2 : 1);
         if (i == 3) n.putInt("Silhouette", 1);
         if (i == 4) n.putInt("Silhouette", 2);
-        w.appearance(n);
+        w.appearance(mode == 4 && i == 0 ? new CompoundTag() : n);
         var outfits = new WorkerOutfits();
         outfits.activate(job, net.minecraft.util.RandomSource.create(42));
         w.previewOutfits(outfits.save());

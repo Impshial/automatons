@@ -63,7 +63,7 @@ public final class WorkerOutfits {
     for (Garment g : p.garments()) {
       String color = outfit.getString(g.id());
       if (!g.colors().contains(color))
-        outfit.putString(g.id(), first ? g.colors().get(random.nextInt(g.colors().size())) : g.fallback());
+        outfit.putString(g.id(), first ? (job == WorkerJob.GUARDINGTON ? g.colors().get(random.nextInt(g.colors().size())) : WorkerDyes.random(random)) : g.fallback());
     }
     memory.put(p.id(), outfit);
     return active(p, outfit);

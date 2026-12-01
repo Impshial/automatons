@@ -99,7 +99,7 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       editButtons.add(applyJob);
       editButtons.add(button(186, 208, 106, "Start Work", 6));
     } else if (!menu.isTotem) {
-      designAppearance=addRenderableWidget(Button.builder(Component.literal("Design Appearance"),b->openDesigner(menu)).bounds(leftPos+186,topPos+8,106,16).build());
+      designAppearance=addRenderableWidget(Button.builder(Component.literal("Physical Appearance"),b->openDesigner(menu)).bounds(leftPos+174,topPos+8,120,16).build());
       addRenderableWidget(Button.builder(Component.literal("Town"), b -> townPopup = true)
           .bounds(leftPos + 186, topPos + 98, 106, 18).build());
       networkBuildLists =

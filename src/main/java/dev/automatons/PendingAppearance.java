@@ -5,7 +5,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * One roll per valid six-part assembly. No entity, worker identity or ledger entry is allocated.
+ * One roll per valid six-part assembly. Only a name reservation is allocated; no entity or worker
+ * ledger record exists.
  */
 public final class PendingAppearance {
   private CompoundTag state = new CompoundTag();
@@ -42,7 +43,10 @@ public final class PendingAppearance {
       }
       return;
     }
-    if (state.getInt("Kind") == kind && signature.equals(state.getString("Recipe"))) return;
+    if (state.getInt("Kind") == kind && signature.equals(state.getString("Recipe"))) {
+      migrate(s);
+      return;
+    }
     state = new CompoundTag();
     state.putInt("Kind", kind);
     state.putString("Recipe", signature);
@@ -50,11 +54,36 @@ public final class PendingAppearance {
     if (kind == 1)
       state.put(
           "Appearance", WorkerAppearance.initial(UUID.randomUUID().getLeastSignificantBits()));
+    migrate(s);
     s.setChanged();
   }
 
   public CompoundTag appearance() {
     return state.getCompound("Appearance").copy();
+  }
+
+  private void migrate(Station s) {
+    if (!ordinary()) return;
+    boolean changed = false;
+    if (!state.contains("OriginalAppearance", 10)) {
+      state.put("OriginalAppearance", appearance());
+      changed = true;
+    }
+    if (!state.contains("PersonalName")) {
+      var ledger = Ledger.get(s.getLevel().getServer());
+      state.putString("PersonalName", ledger.names.resolve(token(), "", s.getLevel().random));
+      ledger.setDirty();
+      changed = true;
+    }
+    if (changed) s.setChanged();
+  }
+
+  public CompoundTag original() {
+    return state.getCompound("OriginalAppearance").copy();
+  }
+
+  public String name() {
+    return state.getString("PersonalName");
   }
 
   public UUID token() {
@@ -76,7 +105,11 @@ public final class PendingAppearance {
     boolean guard = state.getInt("Kind") == 2;
     n.putBoolean("Armored", guard);
     n.putInt("Job", guard ? WorkerJob.GUARDINGTON : 0);
-    if (!guard) n.put("Appearance", appearance());
+    if (!guard) {
+      n.put("Appearance", appearance());
+      n.put("OriginalAppearance", original());
+      WorkerNames.writeName(n, name());
+    }
     return WorkerIdentity.item(n);
   }
 }

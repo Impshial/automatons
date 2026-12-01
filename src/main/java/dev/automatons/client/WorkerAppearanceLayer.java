@@ -44,61 +44,77 @@ final class WorkerAppearanceLayer extends RenderLayer<Lumberton, LumbertonModel>
     m.root.translateAndRotate(pose);
     m.head.translateAndRotate(pose);
     var out = buffers.getBuffer(RenderType.entityCutoutNoCull(PIXEL));
-    float top = -8 + WorkerAppearance.value(n, "EyeY");
-    int h = WorkerAppearance.value(n, "EyeHeight");
+    int shape = WorkerAppearance.value(n, "EyeShape");
+    int h = EyeArtwork.opening(shape, WorkerAppearance.value(n, "EyeHeight"));
+    float center = -8 + WorkerAppearance.value(n, "EyeY") + 1.5f;
+    float top = center - h / 2f;
     float gap = WorkerAppearance.value(n, "EyeSpacing");
     boolean blink = Math.floorMod(w.tickCount + w.getId() * 17, 100) < 3;
     if (WorkerAppearance.modern(n)) {
-      int shape = n.getInt("EyeShape"),
-          color =
-              WorkerAppearance.RGB[
-                  Math.max(0, Math.min(WorkerAppearance.RGB.length - 1, n.getInt("EyeColor")))];
-      if (w.combatEyes()) color = 0xf379ba;
+      int color = w.combatEyes() ? 0xf379ba : WorkerDyes.eyes(n);
       for (int side : new int[] {-1, 1}) {
         float x = side < 0 ? -gap / 2 - 2 : gap / 2;
-        int visible = blink || shape == 2 || w.face() == 3 ? 1 : h;
-        float y = top + (h - visible) / 2f;
-        for (int iy = 0; iy < visible; iy++)
-          for (int ix = 0; ix < 2; ix++) {
-            float inset = shape == 1 && visible > 1 && (iy == 0 || iy == visible - 1) ? .25f : 0;
+        boolean closed = blink || w.face() == 3;
+        String[] mask = EyeArtwork.mask(shape, h, side < 0, closed);
+        float visible = closed ? 1 : h, dy = visible / mask.length, dx = 2f / mask[0].length();
+        for (int row = 0; row < mask.length; row++)
+          for (int col = 0; col < mask[row].length(); col++) {
+            char pixel = mask[row].charAt(col);
+            if (pixel == '.') continue;
             quad(
                 pose,
                 out,
-                x + ix + inset,
-                y + iy,
-                1 - 2 * inset,
-                1,
+                x + col * dx,
+                center - visible / 2 + row * dy,
+                dx,
+                dy,
                 -4.035f,
-                w.operating() == 0
-                    ? 0x17151d
-                    : blink ? 0x45333e : ix == (side < 0 ? 1 : 0) ? color : 0xece8f1,
+                w.operating() == 0 ? 0x17151d : blink ? 0x45333e : pixel == 'C' ? color : 0xece8f1,
                 light,
                 overlay);
           }
-        if (!blink && w.operating() > 0 && w.face() != 0) {
-          float by = top - .75f;
+        if (!blink && w.operating() > 0 && w.face() != 0)
           quad(
               pose,
               out,
               x,
-              by + (w.face() == 5 && side > 0 ? .35f : 0),
+              top - .75f + (w.face() == 5 && side > 0 ? .35f : 0),
               2,
               .25f,
               -4.05f,
               0x483946,
               light,
               overlay);
-        }
       }
     }
     // Quarry work goggles cover personal eyewear; the saved choice remains intact.
     if (n.getInt("Glasses") == 1 && w.job() != WorkerJob.QUARRYTON) {
       for (int side : new int[] {-1, 1}) {
         float x = side < 0 ? -gap / 2 - 2.3f : gap / 2 - .3f;
-        quad(pose, out, x, top - .3f, 2.6f, h + .6f, -4.14f, 0x171b25, light, overlay);
+        quad(
+            pose,
+            out,
+            x,
+            top - .3f,
+            2.6f,
+            h + .6f,
+            -4.14f,
+            WorkerDyes.color(n, "GlassesDye", 0x171b25),
+            light,
+            overlay);
         quad(pose, out, x + .3f, top + .1f, .6f, .3f, -4.15f, 0x688190, light, overlay);
       }
-      quad(pose, out, -gap / 2, top + .3f, gap, .3f, -4.14f, 0x25222a, light, overlay);
+      quad(
+          pose,
+          out,
+          -gap / 2,
+          top + .3f,
+          gap,
+          .3f,
+          -4.14f,
+          WorkerDyes.color(n, "GlassesDye", 0x25222a),
+          light,
+          overlay);
     }
     if (n.getInt("Flower") > 0) {
       // Attach above the brim of each authored hat, including the tall Wizard hat.
@@ -115,7 +131,7 @@ final class WorkerAppearanceLayer extends RenderLayer<Lumberton, LumbertonModel>
             case 1, 2, 3, 5, 7, 9, 10, 11, 14 -> -4.7f;
             default -> -4.15f;
           };
-      int c = n.getInt("Flower") == 1 ? 0xf1e7d7 : 0xc74758;
+      int c = WorkerDyes.color(n, "FlowerDye", n.getInt("Flower") == 1 ? 0xf1e7d7 : 0xc74758);
       quad(pose, out, 2.5f, y - .8f, 1, 2.6f, z, c, light, overlay);
       quad(pose, out, 1.7f, y, 2.6f, 1, z - .01f, c, light, overlay);
       quad(pose, out, 2.5f, y, 1, 1, z - .02f, 0xe8be4d, light, overlay);

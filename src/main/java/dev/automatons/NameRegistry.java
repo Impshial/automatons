@@ -18,6 +18,14 @@ public final class NameRegistry {
   private int compoundPoolSize;
   private boolean pairsExhausted;
 
+  /** Transfer a pending-result name reservation to its collected worker, without rerolling. */
+  public void transfer(UUID pending, UUID worker) {
+    String name = current.remove(pending);
+    if (name == null || current.containsKey(worker)) throw new IllegalStateException("Missing pending name");
+    issued.put(key(name), worker);
+    current.put(worker, name);
+  }
+
   public String name(UUID id) {
     return current.get(id);
   }

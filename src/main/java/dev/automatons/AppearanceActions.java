@@ -39,7 +39,10 @@ public final class AppearanceActions {
     try {
       if (menu.worker == null) {
         menu.station.pendingAppearance.commit(
-            WorkerAppearance.editBody(menu.station.pendingAppearance.appearance(), m.appearance));
+            m.appearance.equals(menu.station.pendingAppearance.original())
+                ? menu.station.pendingAppearance.original()
+                : WorkerAppearance.editBody(
+                    menu.station.pendingAppearance.appearance(), m.appearance));
         menu.station.changed();
       } else {
         var w = menu.worker;

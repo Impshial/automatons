@@ -84,6 +84,7 @@ jvm=['-Xmx4G','-Dautomatons.visualSmoke=true']+args(BASE['arguments']['jvm'])+ar
 if '--outfit-host' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitHost=true'])
 if '--outfit-observer' in sys.argv:jvm.append('-Dautomatons.outfitObserver='+str(Path(sys.argv[sys.argv.index('--outfit-observer')+1]).resolve()))
 if '--character-review' in sys.argv:jvm.append('-Dautomatons.characterReview=true')
+if '--character-reload' in sys.argv:jvm.extend(['-Dautomatons.characterReview=true','-Dautomatons.characterReload=true'])
 if '--character-network' in sys.argv:jvm.append('-Dautomatons.characterNetwork=true')
 if '--outfit-review' in sys.argv:jvm.append('-Dautomatons.outfitReview=true')
 if '--outfit-reload' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitReload=true'])
@@ -135,7 +136,12 @@ try:
             'jar_sha256':hashlib.sha256(target.read_bytes()).hexdigest().upper(),
             'options':sys.argv[1:]},indent=2),encoding='utf-8')
     lab=INSTANCE/'saves/Automatons Lab'
-    if '--outfit-reload' in sys.argv:
+    if '--character-reload' in sys.argv:
+        assert '--isolated' in sys.argv
+        previous=Path(sys.argv[sys.argv.index('--character-reload')+1])
+        shutil.copytree(previous/'saves/Automatons Lab',lab)
+        shutil.copy2(previous/'character-original.dat',INSTANCE/'character-original.dat')
+    elif '--outfit-reload' in sys.argv:
         assert '--isolated' in sys.argv
         previous=Path(sys.argv[sys.argv.index('--outfit-reload')+1])
         shutil.copytree(previous/'saves/Automatons Lab',lab)
@@ -169,7 +175,7 @@ try:
         if any(a in sys.argv for a in ['--outfit-review','--outfit-reload','--outfit-host','--outfit-observer']) and 'OUTFIT_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Outfit review did not complete.',flush=True)
-        if '--character-review' in sys.argv and 'CHARACTER_DESIGNER_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if any(a in sys.argv for a in ['--character-review','--character-reload']) and 'CHARACTER_DESIGNER_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         print('Instance client exit',result,flush=True)
         if '--journeymap-review' in sys.argv:
             expected='JOURNEYMAP_ABSENT_REVIEW_COMPLETE' if '--without-journeymap' in sys.argv else 'JOURNEYMAP_REVIEW_COMPLETE'

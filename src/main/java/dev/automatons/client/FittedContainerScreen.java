@@ -19,7 +19,7 @@ public abstract class FittedContainerScreen<T extends AbstractContainerMenu>
   }
 
   protected int minimumViewportHeight() {
-    return 250;
+    return 280;
   }
 
   @Override

@@ -25,6 +25,7 @@ public final class WorkerIdentity {
     n.putInt("Job", w.job());
     n.put("Outfits", w.outfits.save());
     n.put("Appearance", w.appearance());
+    n.put("OriginalAppearance", w.originalAppearance());
     n.putBoolean("Armored", w.isGuard());
     n.put("Energy", w.energy.save());
     n.put("Guarding", w.guarding.save());
@@ -53,6 +54,7 @@ public final class WorkerIdentity {
     w.totem = n.contains("Totem") ? BlockPos.of(n.getLong("Totem")) : null;
     w.totemDimension = n.getString("TotemDimension");
     w.appearance(n.getCompound("Appearance"));
+    w.originalAppearance(n.contains("OriginalAppearance", 10) ? n.getCompound("OriginalAppearance") : w.appearance());
     w.outfits.load(n.getCompound("Outfits"));
     w.setJob(n.getInt("Job"));
     w.energy.load(n.getCompound("Energy"));
@@ -103,7 +105,14 @@ public final class WorkerIdentity {
     home.pendingAppearance.refresh(home);
     boolean armored = PendingAppearance.kind(home) == 2;
     Lumberton w = (armored ? Automatons.GUARDINGTON : Automatons.LUMBERTON).get().create(p.level());
-    if (!armored) w.appearance(home.pendingAppearance.appearance());
+    if (!armored) {
+      w.appearance(home.pendingAppearance.appearance());
+      w.originalAppearance(home.pendingAppearance.original());
+      var ledger = Ledger.get(p.getServer());
+      ledger.names.transfer(home.pendingAppearance.token(), w.getUUID());
+      w.setCustomName(Component.literal(home.pendingAppearance.name()));
+      ledger.setDirty();
+    }
     w.owner = p.getUUID();
     w.homeId = home.identity;
     w.home = home.getBlockPos();

@@ -81,6 +81,8 @@ public final class CharacterDesignerGameTests {
     var r = rig(h);
     fill(r, false, 1);
     var appearance = r.site.pendingAppearance.appearance();
+    var original = r.site.pendingAppearance.original();
+    String name = r.site.pendingAppearance.name();
     for (int i = 0; i < 36; i++) r.p.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
     r.menu.quickMoveStack(r.p, 6);
     h.assertTrue(
@@ -96,6 +98,13 @@ public final class CharacterDesignerGameTests {
     var w = Automatons.LUMBERTON.get().create(h.getLevel());
     WorkerIdentity.apply(w, result);
     h.assertTrue(w.appearance().equals(appearance), "Deployment changed appearance");
+    h.assertTrue(w.originalAppearance().equals(original), "Pickup lost crafted original");
+    h.assertTrue(
+        !name.isBlank() && w.getDisplayName().getString().equals(name),
+        "Pending name changed on pickup");
+    h.assertTrue(
+        name.equals(Ledger.get(h.getLevel().getServer()).names.name(w.getUUID())),
+        "Name reservation not transferred");
     h.succeed();
   }
 
@@ -136,33 +145,29 @@ public final class CharacterDesignerGameTests {
     var original = r.site.pendingAppearance.appearance();
     r.menu.beginDesign();
     var draft = original.copy();
-    draft.putInt("Silhouette", 2);
-    draft.putInt("Build", 2);
-    draft.putInt("Height", 4);
-    draft.putString("Wood", "birch");
-    draft.putInt("EyeColor", 1);
-    draft.putInt("EyeSpacing", 3);
-    var other = draft.copy();
-    WorkerAppearance.reset(draft);
-    for (String key : List.of("Silhouette", "Build", "Height")) other.remove(key);
-    var after = draft.copy();
-    for (String key : List.of("Silhouette", "Build", "Height")) after.remove(key);
-    h.assertTrue(other.equals(after), "Reset changed unrelated fields");
-    var once = draft.copy();
-    WorkerAppearance.reset(draft);
-    h.assertTrue(once.equals(draft), "Reset not idempotent");
-    for (int i = 0; i < 60; i++) WorkerAppearance.randomBody(draft, RandomSource.create(i));
+    WorkerAppearance.randomBody(draft, RandomSource.create(45));
+    h.assertTrue(
+        AppearanceActions.handle(
+            r.p, new AppearanceActions.Save(1, r.menu.designSession, draft, new CompoundTag())),
+        "Save rejected");
+    var edited = r.site.pendingAppearance.appearance();
+    h.assertTrue(
+        r.site.pendingAppearance.original().equals(original), "Save overwrote crafted original");
+    r.site.load(r.site.saveWithFullMetadata());
+    r.menu.beginDesign();
+    draft = r.site.pendingAppearance.original();
+    h.assertTrue(draft.equals(original), "Reload changed original");
     r.menu.endDesign();
     h.assertTrue(
-        original.equals(r.site.pendingAppearance.appearance()), "Cancel changed pending roll");
+        r.site.pendingAppearance.appearance().equals(edited), "Cancel after Reset committed draft");
     r.menu.beginDesign();
     h.assertTrue(
         AppearanceActions.handle(
-            r.p, new AppearanceActions.Save(1, r.menu.designSession, once, new CompoundTag())),
-        "Save rejected");
+            r.p, new AppearanceActions.Save(1, r.menu.designSession, draft, new CompoundTag())),
+        "Reset save rejected");
     h.assertTrue(
-        r.site.pendingAppearance.appearance().equals(WorkerAppearance.editBody(original, once)),
-        "Commit differs from preview");
+        r.site.pendingAppearance.appearance().equals(original),
+        "Reset failed full-field comparison");
     h.succeed();
   }
 
@@ -180,6 +185,105 @@ public final class CharacterDesignerGameTests {
     }
     for (var e : seen.entrySet())
       h.assertTrue(e.getValue().size() > 1, "Randomizer omitted " + e.getKey());
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void original_survives_legacy_migration_edits_entity_and_portable_reload(
+      GameTestHelper h) {
+    var r = rig(h);
+    var m = live(r, h, 4);
+    var w = m.worker;
+    var before = w.appearance();
+    var legacy = new CompoundTag();
+    w.addAdditionalSaveData(legacy);
+    legacy.remove("OriginalAppearance");
+    var restored = Automatons.LUMBERTON.get().create(h.getLevel());
+    restored.readAdditionalSaveData(legacy);
+    h.assertTrue(
+        restored.originalAppearance().equals(before),
+        "Legacy fallback did not capture current appearance");
+    var edited = before.copy();
+    WorkerAppearance.randomAccessories(edited, RandomSource.create(99));
+    restored.appearance(edited);
+    var saved = new CompoundTag();
+    restored.addAdditionalSaveData(saved);
+    w.readAdditionalSaveData(saved);
+    h.assertTrue(
+        w.originalAppearance().equals(before), "Reload replaced original with edited accessory");
+    WorkerIdentity.apply(restored, WorkerIdentity.portable(w));
+    h.assertTrue(
+        restored.originalAppearance().equals(before) && restored.appearance().equals(edited),
+        "Portable lost original/current distinction");
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void eye_art_masks_preserve_ids_openings_and_mirror_direction(GameTestHelper h) {
+    h.assertTrue(
+        WorkerAppearance.EYES.subList(0, 3).equals(List.of("Square", "Round", "Slit")),
+        "Legacy IDs changed");
+    for (int shape = 3; shape < 8; shape++) {
+      h.assertTrue(
+          EyeArtwork.fixed(shape) && EyeArtwork.opening(shape, 1) == 3, "Fixed artwork resized");
+      h.assertTrue(
+          Arrays.equals(
+              EyeArtwork.mask(shape, 1, true, false), EyeArtwork.mask(shape, 3, true, false)),
+          "Opening changes fixed artwork");
+    }
+    for (int shape : List.of(4, 5, 6)) {
+      var left = EyeArtwork.mask(shape, 3, true, false);
+      var right = EyeArtwork.mask(shape, 3, false, false);
+      for (int row = 0; row < left.length; row++)
+        h.assertTrue(
+            new StringBuilder(left[row]).reverse().toString().equals(right[row]),
+            "Eyes not mirrored");
+    }
+    var in = EyeArtwork.mask(5, 3, true, false);
+    var out = EyeArtwork.mask(6, 3, true, false);
+    h.assertTrue(
+        in[2].equals("WCWWWW") && out[2].equals("WWWWCW"), "Crescent openings point wrong way");
+    for (int opening = 1; opening <= 3; opening++) {
+      var mask = EyeArtwork.mask(1, opening, true, false);
+      h.assertTrue(
+          mask.length == (opening == 1 ? 1 : opening == 2 ? 3 : 6), "Round masks collapse");
+      h.assertTrue(
+          Arrays.stream(mask).anyMatch(row -> row.contains("C") && row.contains("W")),
+          "Round pupil/whites missing");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void all_dyes_validate_without_changing_legacy_palette_or_guards(GameTestHelper h) {
+    var n = WorkerAppearance.initial(0);
+    h.assertTrue(
+        WorkerDyes.IDS.size() == 16 && new HashSet<>(WorkerDyes.IDS).size() == 16, "Dye coverage");
+    for (var id : WorkerDyes.IDS) {
+      var draft = n.copy();
+      draft.putString("EyeDye", id);
+      WorkerAppearance.editBody(n, draft);
+      draft = n.copy();
+      draft.putString("GlassesDye", id);
+      draft.putString("FlowerDye", id);
+      WorkerAppearance.editAccessories(n, draft);
+      for (var p : WorkerOutfits.professions())
+        if (p.job() != WorkerJob.GUARDINGTON) {
+          var wardrobe = new CompoundTag();
+          var colors = new CompoundTag();
+          for (var g : p.garments()) colors.putString(g.id(), id);
+          wardrobe.put(p.id(), colors);
+          WorkerAppearance.editWardrobe(new CompoundTag(), wardrobe, p.job());
+        }
+    }
+    var legacy = n.copy();
+    legacy.remove("EyeDye");
+    legacy.putInt("EyeColor", 0);
+    h.assertTrue(WorkerDyes.eyes(legacy) == 0xa86dde, "Legacy eye color changed");
+    h.assertTrue(
+        WorkerOutfits.profession(13).garments().stream()
+            .noneMatch(g -> g.colors().contains("dye_white")),
+        "Guard palette changed");
     h.succeed();
   }
 
