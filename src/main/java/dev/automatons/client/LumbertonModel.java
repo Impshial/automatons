@@ -360,7 +360,10 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
       leftArm.xRot = -.35f;
     }
     if (w.fishingPose() == 2) rightLeg.xRot = leftLeg.xRot = -1.25f;
-    if (w.isPassenger()) {
+    if (w.getVehicle() instanceof QuarryElevator) {
+      rightLeg.xRot = leftLeg.xRot = 0;
+      rightArm.xRot = leftArm.xRot = 0;
+    } else if (w.isPassenger()) {
       rightLeg.xRot = leftLeg.xRot = -1.25f;
       rightArm.xRot = leftArm.xRot = -.6f;
     }

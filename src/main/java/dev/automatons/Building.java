@@ -19,6 +19,8 @@ public final class Building {
   private BlockPos idleSpot;
   private UUID idleShed;
   private long nextIdlePath;
+  private long nextAssignmentCheck;
+  private boolean handingOff;
   public final BuilderAccess access;
 
   public Building(Lumberton worker) {
@@ -52,7 +54,7 @@ public final class Building {
   public BuildingProject active() {
     if (!(w.level() instanceof ServerLevel l)) return null;
     return WorldData.get(l).buildings.values().stream()
-        .filter(p -> w.getUUID().equals(p.builder))
+        .filter(p -> p.assigned(w.getUUID()))
         .findFirst()
         .orElse(null);
   }
@@ -76,32 +78,12 @@ public final class Building {
       w.state("Assign to a Builder Totem");
       return;
     }
-    BuildingProject p = active();
+    BuildingProject p = assignment(supply);
+    if (handingOff) return;
     if (p == null) {
-      if (!supply.worksiteReady()) p = supply.project();
-      else
-        p =
-            WorldData.get(l).buildings.values().stream()
-                .filter(
-                    q ->
-                        (!q.ready || q.supplies.chest != null)
-                            && !q.paused
-                            && q.builder == null
-                            && Objects.equals(q.home, w.homeId)
-                            && Objects.equals(q.owner, w.owner)
-                            && l.hasChunkAt(q.anchor)
-                            && l.getBlockEntity(q.anchor) instanceof Station s
-                            && s.identity.equals(q.totem))
-                .sorted(
-                    Comparator.comparingLong((BuildingProject q) -> q.created)
-                        .thenComparing(q -> q.id))
-                .findFirst()
-                .orElse(null);
-      if (p == null || !p.claim(w)) {
-        if (WorkSupplies.deposit(w, supply, Map.of())) return;
-        waitInShed(supply);
-        return;
-      }
+      if (WorkSupplies.deposit(w, supply, Map.of())) return;
+      waitInShed(supply);
+      return;
     }
     idleSpot = null;
     idleShed = null;
@@ -167,6 +149,45 @@ public final class Building {
     }
     if (!p.ready && !p.paused) p.reason = w.status();
     if (p.ready) p.supplies.cleanup(w);
+  }
+
+  /** Keep existing teams stable; fill uncovered projects before adding helpers. */
+  BuildingProject assignment(Station supply) {
+    ServerLevel level = (ServerLevel) w.level();
+    handingOff = false;
+    BuildingProject current = active();
+    if (level.getGameTime() < nextAssignmentCheck) return current;
+    nextAssignmentCheck = level.getGameTime() + 40;
+    BuildingProject candidate;
+    BuildingProject shed = supply.project();
+    if (!supply.worksiteReady() && shed != null
+        && (shed.loadedBuilders(level).isEmpty()
+            || current == shed && shed.loadedBuilders(level).get(0) == w)) candidate = shed;
+    else candidate = WorldData.get(level).buildings.values().stream()
+        .filter(q -> (!q.ready || q.supplies.chest != null && q.loadedBuilders(level).isEmpty())
+            && !q.paused && Objects.equals(q.home, w.homeId) && Objects.equals(q.owner, w.owner)
+            && level.hasChunkAt(q.anchor) && level.getBlockEntity(q.anchor) instanceof Station station
+            && station.identity.equals(q.totem) && !station.recalled)
+        .min(Comparator.comparingInt((BuildingProject q) -> q.loadedBuilders(level).size())
+            .thenComparingLong(q -> q.created).thenComparing(q -> q.id)).orElse(null);
+    if (candidate == null || candidate == current) return current;
+    if (current != null) {
+      int crew = current.loadedBuilders(level).size();
+      boolean split = crew > candidate.loadedBuilders(level).size() + 1;
+      boolean finished = current.ready && (current.supplies.chest == null
+          || !current.loadedBuilders(level).isEmpty()
+              && current.loadedBuilders(level).get(0) != w);
+      // Only a surplus worker leaves an unfinished site. Keep its first active Builder there.
+      if (!finished && (!split || current.loadedBuilders(level).get(0) == w)) return current;
+      if (!current.supplies.handoff(w)) {
+        handingOff = true;
+        nextAssignmentCheck = 0;
+        return current;
+      }
+      release();
+      w.resetWorkPath();
+    }
+    return candidate.claim(w) ? candidate : null;
   }
 
   private boolean freeIdleSpot(ServerLevel level, BlockPos pos) {

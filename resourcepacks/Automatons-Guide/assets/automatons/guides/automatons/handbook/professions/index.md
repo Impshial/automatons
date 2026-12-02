@@ -24,3 +24,7 @@ Most jobs use an ordinary Automaton. **Guardingtons** need armored bodies, and *
 Each Automaton gets independently chosen clothing colors the first time it takes a profession. Changing to another worksite of the same profession keeps those colors. Returning to a previous profession restores its saved outfit, including after packing or reloading the world.
 
 Unassigned Automatons keep their ordinary idle appearance. Workers from older worlds receive an outfit when loaded. Clothing colors do not affect tools, work, charge, or protection. Outfit selection is automatic.
+
+## Shared doorways
+
+Automatons keep a doorway open while workers approach or pass through. They close it after the passage has been clear for two seconds. Keep the doorway and its approaches unobstructed.

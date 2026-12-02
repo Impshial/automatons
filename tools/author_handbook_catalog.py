@@ -111,7 +111,7 @@ def main():
         if 'minecraft:water_bucket' in materials:
             rows += ['', 'Water Bucket quantities count water placements. Empty buckets are returned and can be refilled.']
         if slug in ('mine','quarry'):
-            rows += ['', 'This table covers the surface building'+(' and quarry fence' if slug=='quarry' else '')+'. Underground ladders, torches, supports and mining supplies depend on excavation progress and are additional.']
+            rows += ['', ('This table includes the surface building, fence and complete elevator. Supply tools, torches and fluid-plugging blocks separately; no ladders are needed.' if slug=='quarry' else 'This table covers the surface building. Underground ladders, torches, supports and mining supplies depend on excavation progress and are additional.')]
         if slug == 'farm': rows += ['', 'The field is prepared separately by Farmingtons. Supply a hoe, planting stock, one water bucket and one glass block for irrigation.']
         if slug == 'luminariton-tower': rows += ['', 'Garden planting stock, recharge bottles and infusion shards are working supplies and are additional.']
         text = section(text,'building-materials','\n'.join(rows))

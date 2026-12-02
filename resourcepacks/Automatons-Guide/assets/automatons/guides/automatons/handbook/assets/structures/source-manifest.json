@@ -216,10 +216,10 @@
   },
   "quarryton_surface": {
     "source": "src/main/resources/data/automatons/buildings/quarryton_surface.json",
-    "sha256": "5b7b0548622071c2dafc3226eda9913e24c50189bb3e76362a951e048ff72b51",
+    "sha256": "bc48c15e3e7996f114d8b58e6fc144cf6d3d3568c6b5162b8397171f4ba475eb",
     "size": [
       17,
-      5,
+      8,
       26
     ],
     "anchor": [

@@ -19,11 +19,11 @@ Quarrytons excavate a **15×15 pit**, one complete layer at a time. Use the Tote
 
 <a name="generated-automaton-model-end" />
 
-Rows alternate direction, so each row starts at the end of the previous row. Colleagues reserve separate rows. New quarry sites have an oak fence around the pit, with a clear opening at the ladder approach. Existing sites keep their saved layout.
+Rows alternate direction, so each row starts at the end of the previous row. Colleagues reserve separate rows. The fenced pit has a shared elevator beside the surface building.
 
 ## Before digging
 
-Let a Buildington finish the surface site. Supply a **usable pickaxe**, **ladders**, **torches** and filler blocks such as cobblestone or dirt.
+Let a Buildington finish the surface site. Supply a **usable pickaxe**, **torches** and filler blocks such as cobblestone or dirt.
 
 A Quarryton will not start without a pickaxe. A shovel helps with soil but cannot replace it. Harder blocks need the appropriate pickaxe tier; keep replacements available when tools break.
 
@@ -33,13 +33,13 @@ A Quarryton will not start without a pickaxe. A shovel helps with soil but canno
 
 If an older save leaves another worker trapped inside, it is moved to safe, loaded ground outside the fence with its inventory, charge and assignment preserved. If no safe exit exists, clear supported ground with headroom outside the fence; recovery retries every five seconds.
 
-A fresh quarry starts at ground level with **no ladder**. The ladder extends after each completed layer, ending at the current walkable floor rather than one block below it. Workers caught on an old extra rung climb to the correct exit. They recover the exposed extra rung into cargo and use one supplied dirt or other safe filler block to support that exit; keep filler stocked. The repair journal survives reloads. Deeper buried legacy rungs remain intact until excavation reaches them.
+The Builder constructs the elevator housing and its six-plank platform as part of the quarry. Up to four Quarrytons share its 2×2 standing area. Workers board at the side entrance above ground and leave toward the pit below. No call button or player operation is needed.
 
-Keep the ladder and its backing outside the pit intact. Workers need it to reach surface storage and shelter. Quarrytons stop work at dusk and retreat from attacks. Guardingtons do not enter the quarry.
+Workers returning to storage, supplies, shelter or safety call the elevator by reaching the lower waiting area. Arriving riders leave first. After drop-off the platform returns to the upper dock, taking waiting upward passengers when space is available. Overflow waits on solid ground.
 
-When replacing a lost Quarry Totem, use the same anchor and orientation. Before digging, workers survey the existing pit a layer at a time. Cleared layers and cells count as finished, and intact ladder sections are reused. Missing or incorrectly facing rungs still need repair and supplies. Older saved quarry plans receive this survey once after updating. The survey never digs blocks or consumes materials.
+After a complete mining layer, one Quarryton clears one layer of six blocks beneath the lower stop. Those blocks produce normal drops and use the worker's tools. The next stop becomes available only when all six cells and the walk-on landing are clear. Interrupted excavation resumes from the remaining cells. Travel and passenger positions are saved.
 
-If access is blocked, the status and **Details** identify the access coordinates. Check the floor leading to the ladder, its backing and its rungs. A paused quarry stays paused after recovery; use the Quarry Totem's **Settings → Resume after checking** after inspecting it.
+Keep both entrances and the shaft clear. **Elevator landing blocked** means the approach needs solid footing and headroom. **Elevator travel blocked** means something obstructs the moving deck or its passengers. A blocked extension leaves the previous stop available. Quarrytons stop at dusk and retreat from attacks using the elevator; Guards remain outside the pit.
 
 Quarrytons plug reachable water and lava with their filler blocks. **Void detected at X, Y, Z — inspect and resume** means there are **at least three vertically connected, unexplored air blocks** beside or beneath the work face. One- or two-block pockets do not trigger this warning. Air above the quarry's original surface, recorded excavation and already acknowledged openings do not count toward the threshold. The opening may be a gap or shaft rather than a cave.
 
@@ -60,5 +60,3 @@ Supply messages name the missing pickaxe or materials and quantities. When a Run
 ## Outfit colors
 
 Helmet paint, apron, goggle band and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
-
-Quarrytons finish entering or leaving the ladder before resuming excavation or supply trips. Workers sharing a shaft wait beside its approach rather than crowding the ladder opening. The lowest rung stays at the current walking level.

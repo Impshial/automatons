@@ -256,7 +256,7 @@ public final class BuildingTrees {
       return;
     }
     BlockPos target = remaining.keySet().iterator().next();
-    if (!project.clearingStance(worker, target) || !project.actionReady(level)) return;
+    if (!project.clearingStance(worker, target) || !project.actionReady(worker)) return;
     project.clearObstacle(worker, target, level.getBlockState(target));
     if (level.getBlockState(target).isAir()) {
       remaining.remove(target);

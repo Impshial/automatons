@@ -168,7 +168,6 @@ public final class Mining {
     if (mine.quarry != null) {
       result.put(Luminall.BOTTLE.get(), 1);
       result.put(Items.TORCH, Math.max(16, Balance.TORCH_STOCK.get()));
-      result.put(Items.LADDER, 4);
       result.put(Items.COBBLESTONE, 32);
       return result;
     }
@@ -680,15 +679,6 @@ public final class Mining {
     if (access != null && !access.id.equals(m.id) && returnToSurface()) return;
     WorksiteCleanup.bindMine(s);
     access = m;
-    if (m.quarry != null && !m.quarry.recovered) {
-      releaseWork();
-      w.getNavigation().stop();
-      if (!m.quarry.recover(level(), m)) {
-        w.state("Surveying existing quarry and ladder");
-        return;
-      }
-      changed(s);
-    }
     if (m.stage.ordinal() > MinePlan.Stage.ARCH.ordinal()) m.entranceComplete = true;
     if (m.entrance != null) WorldData.get(level()).mines.put(m.id, m);
     if (revision != m.revision) {
@@ -896,7 +886,7 @@ public final class Mining {
   private void fixedQuarry(Station s) {
     MinePlan mine = s.mine;
     QuarryPlan quarry = mine.quarry;
-    if (mine.stage == MinePlan.Stage.READY && repairQuarryFoot(s)) return;
+    if (s.project().elevatorId == null && !QuarryElevator.initialize(s)) { reason(s, "Elevator platform incomplete", 16); return; }
     if (quarry.complete) {
       if (hasOutput()) {
         service(s, "Cargo full", Lumberton.CARGO);
@@ -921,85 +911,16 @@ public final class Mining {
       service(s, "Needs torches", 64);
       return;
     }
-    if (mine.stage == MinePlan.Stage.SHAFT) {
-      if (!mine.claim(w)) {
-        reason(s, "Waiting for quarry ladder construction", 0);
-        return;
-      }
-      BlockPos shaft = mine.ladder(mine.shaftDepth);
-      if (mine.shaftDepth > 1 && goUnderground(mine.ladder(mine.shaftDepth - 1))) return;
-      if (mine.construction == 0) {
-        if (quarryFluid(s, shaft)) return;
-        var state = level().getBlockState(shaft);
-        if (state.getDestroySpeed(level(), shaft) < 0) {
-          quarry.complete = true;
-          quarry.completionReason =
-              "Lowest reachable quarry level: shaft blocked by unbreakable terrain";
-          if (quarry.excavatedAny && quarry.bottomY <= level().getMinBuildHeight()
-              && state.is(Blocks.BEDROCK) && shaft.getY() <= level().getMinBuildHeight() + 4)
-            TownAdvancements.award(w, "rock_bottom");
-          changed(s);
-          return;
-        }
-        String cave = quarry.cave(level(), mine, shaft);
-        if (!cave.isEmpty() && !state.equals(mine.ladderState())) {
-          if (cave.equals("Area unloaded")) reason(s, cave, 0);
-          else pauseStrip(s, cave);
-          return;
-        }
-        if (state.equals(mine.ladderState())
-            || execute(s, new MinePlan.Task(shaft, null, "Excavating shaft"))) {
-          mine.construction++;
-          changed(s);
-        }
-      } else if (mine.construction == 1) {
-        BlockPos backing = shaft.relative(mine.forward.getOpposite());
-        if (quarryFluid(s, backing)) return;
-        if (level().getBlockState(backing).isFaceSturdy(level(), backing, mine.forward)
-            || execute(
-                s,
-                new MinePlan.Task(
-                    backing, Blocks.COBBLESTONE.defaultBlockState(), "Backing quarry ladder"))) {
-          mine.supports.add(backing.asLong());
-          mine.construction++;
-          changed(s);
-        }
-      } else if (mine.construction == 2) {
-        if (execute(s, new MinePlan.Task(shaft, mine.ladderState(), "Installing ladder"))) {
-          mine.construction++;
-          changed(s);
-        }
-      } else {
-        mine.construction = 0;
-        // Recovered pits may need several missing ladder sections rebuilt from the top.
-        if (mine.shaftDepth < quarry.ladderDepth(mine)) mine.shaftDepth++;
-        else mine.stage = MinePlan.Stage.READY;
-        mine.release(w.getUUID());
-        changed(s);
-      }
-      return;
-    }
     if (quarry.done.cardinality() == 225) {
-      if (returnToSurface()) return;
-      if (s.loadedWorkers().stream()
-          .anyMatch(peer -> peer.excavator() && peer.getY() < mine.entrance.getY() - .5)) {
-        reason(s, "Waiting for workers to clear the completed quarry layer", 0);
-        return;
-      }
+      if (!QuarryElevatorAccess.extend(w, s)) return;
       if (quarry.excavatedLayer) TownAdvancements.award(w, "quarry");
       quarry.next();
-      mine.shaftDepth = quarry.ladderDepth(mine);
-      mine.stage = MinePlan.Stage.SHAFT;
-      mine.construction = 0;
-      mine.revision++;
+      mine.release(w.getUUID());
       changed(s);
       return;
     }
-    // A safe one-block ledge inside the footprint is a valid stance for plugging a
-    // contained fluid cell. Do not cancel that step by routing back to the ladder.
-    if ((!quarry.contains(w.blockPosition()) || w.getY() > quarry.y() + 1.6)
-        && goUnderground(mine.chamber())) return;
-    if (!accessValid(s) || lighting(s)) return;
+    if (QuarryElevatorAccess.travel(w, false)) return;
+    if (lighting(s)) return;
     int cell = quarry.claim(w, s);
     if (cell < 0) {
       reason(s, "Sharing quarry — waiting for a work cell", 0);
@@ -1029,43 +950,8 @@ public final class Mining {
     }
   }
 
-  /** Replace an exposed legacy extra rung using real filler; preserve buried rungs. */
-  boolean repairQuarryFoot(Station s) {
-    MinePlan mine = s.mine;
-    QuarryPlan quarry = mine.quarry;
-    int depth = quarry.ladderDepth(mine) + 1;
-    BlockPos foot = mine.ladder(depth);
-    if (!level().hasChunkAt(foot)) { reason(s, "Area unloaded", 0); return true; }
-    if (quarry.footFillDepth == 0 && level().getBlockState(foot).is(Blocks.LADDER)) {
-      quarry.footFillDepth = depth;
-      changed(s);
-    }
-    if (quarry.footFillDepth == 0) return false;
-    foot = mine.ladder(quarry.footFillDepth);
-    if (level().getBlockState(foot).isFaceSturdy(level(), foot, Direction.UP)) {
-      quarry.footFillDepth = 0;
-      changed(s);
-      return false;
-    }
-    if (!mine.claim(w)) { reason(s, "Waiting for quarry floor repair", 0); return true; }
-    if (w.getY() < foot.getY() + 1 - .2 && atShaft()) {
-      reason(s, "Climbing to quarry floor", 0);
-      return true;
-    }
-    Item filler = QuarryPlan.FILLERS.stream().filter(item -> carried(item) > 0).findFirst().orElse(null);
-    if (filler == null) { service(s, "Needs safe filler blocks", 16); return true; }
-    if (level().getBlockState(foot).is(Blocks.LADDER)) {
-      execute(s, new MinePlan.Task(foot, null, "Repairing quarry floor"));
-    } else if (level().getBlockState(foot).isAir()) {
-      if (execute(s, new MinePlan.Task(foot, ((BlockItem) filler).getBlock().defaultBlockState(),
-          "Repairing quarry floor"))) {
-        quarry.plugs.add(foot.asLong());
-        quarry.footFillDepth = 0;
-        mine.release(w.getUUID());
-        changed(s);
-      }
-    } else reason(s, "Quarry ladder floor obstructed", 16);
-    return true;
+  boolean elevatorCut(Station station, BlockPos cell) {
+    return execute(station, new MinePlan.Task(cell, null, "Extending quarry elevator"));
   }
 
   private void pauseStrip(Station s, String message) {
@@ -2298,23 +2184,6 @@ public final class Mining {
     level().addFreshEntity(e);
   }
 
-  private void waitBesideLadder() {
-    // Keep the shaft and dismount square clear for the current traveller.
-    if (!atShaft()) {
-      w.getNavigation().stop(); ((WorkerMoveControl)w.getMoveControl()).stop(); return;
-    }
-    boolean surface = w.getY() >= access.entrance.getY() - .2;
-    BlockPos exit = surface ? access.surfaceExit()
-        : access.entrance.atY((int)Math.round(w.getY())).relative(access.forward);
-    for (int side : new int[] {1, -1, 2, -2}) {
-      BlockPos wait = exit.relative(access.forward.getClockWise(), side);
-      if (MiningRules.supported(level(), wait)
-          && level().noCollision(w, w.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(wait)))) {
-        walkTo(wait); w.state("Waiting beside quarry ladder"); return;
-      }
-    }
-  }
-
   private boolean passageClaim() {
     if (access.traveller != null
         && !access.traveller.equals(w.getUUID())
@@ -2333,7 +2202,7 @@ public final class Mining {
 
   boolean goUnderground(BlockPos destination) {
     if (access == null || access.entrance == null) return false;
-    if (access.quarry != null && access.shaftDepth == 0) return false;
+    if (access.quarry != null) return QuarryElevatorAccess.travel(w, false);
     if (climb != 0 || exiting) {
       w.state("Using ladder");
       return true;
@@ -2354,7 +2223,6 @@ public final class Mining {
       return false;
     }
     BlockPos top = access.entrance;
-    if (access.quarry != null && !passageClaim()) { waitBesideLadder(); return true; }
     if ((access.strip != null || access.quarry != null)
         && w.getY() < top.getY() - 2
         && !atShaft()) {
@@ -2403,28 +2271,13 @@ public final class Mining {
   public boolean returnToSurface() {
     refreshAccess();
     if (access == null || access.entrance == null) return false;
-    if (access.quarry != null && access.shaftDepth == 0) {
-      if (climb != 0 || exiting) return true;
-      if (w.getY() >= access.entrance.getY() - .2) { stopLadderHold(); return false; }
-      walkTo(access.surfaceExit());
-      return true;
-    }
+    if (access.quarry != null) return QuarryElevatorAccess.travel(w, true);
     if (climb < 0) {
       climb = 0;
       exiting = false;
       w.setDeltaMovement(Vec3.ZERO);
     }
     if (climb > 0 || exiting) return true;
-    // A hillside below the quarry entrance is still surface terrain. Only the actual pit,
-    // shaft, or a recorded excavated access cell needs the quarry's ascent controller.
-    if (access.quarry != null
-        && !atShaft()
-        && !access.quarry.contains(w.blockPosition())
-        && !access.passage.contains(w.blockPosition().asLong())
-        && !access.passage.contains(w.blockPosition().below().asLong())) {
-      stopLadderHold();
-      return false;
-    }
     if (w.getY() >= access.entrance.getY() - .2) {
       stopLadderHold();
       return false;
@@ -2439,7 +2292,6 @@ public final class Mining {
     }
     // An unfinished foundation is only a one-block step, not an installed mine shaft.
     if (access.stage == MinePlan.Stage.ARCH) return false;
-    if (access.quarry != null && !passageClaim()) { waitBesideLadder(); return true; }
     if (routeBack()) return true;
     int depth =
         Math.max(
@@ -2645,7 +2497,7 @@ public final class Mining {
   }
 
   private boolean routeToWork(BlockPos target) {
-    if (access == null || access.entrance == null || w.getY() >= access.entrance.getY() - .2)
+    if (access == null || access.entrance == null || access.quarry != null || w.getY() >= access.entrance.getY() - .2)
       return false;
     if (access.strip != null) {
       var at = access.strip.local(access, w.blockPosition());
@@ -2703,18 +2555,12 @@ public final class Mining {
     return false;
   }
 
+  /** Minington ladder motion; quarry rides use their platform's shared timeline. */
   public void motionTick() {
     refreshAccess();
     if (access == null || access.entrance == null || w.packing || w.isRemoved()) return;
-    // Old saves can strand workers on the extra rung below the usable exit.
-    if (access.quarry != null && access.quarry.recovered && access.stage == MinePlan.Stage.READY
-        && !exiting && atShaft() && w.onClimbable()
-        && w.getY() < access.quarry.y() + 1 - .2 && climb <= 0) {
-      climb = 1;
-      climbY = access.quarry.y() + 1;
-      holdingLadder = false;
-      w.getNavigation().stop();
-    }
+    if (access.quarry != null) return;
+
     if (climb == 0 && !exiting) {
       if (holdingLadder) {
         if (!atShaft() || !w.onClimbable()) stopLadderHold();
@@ -2759,6 +2605,7 @@ public final class Mining {
       w.setDeltaMovement(delta.x * .2, Math.max(-.14, Math.min(.14, delta.y)), delta.z * .2);
       return;
     }
+
     BlockPos here =
         new BlockPos(
             access.entrance.getX(),

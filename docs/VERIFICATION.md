@@ -1,3 +1,19 @@
+# Release verification - 0.16.2
+
+The focused Forge run completed **44 checks: 43 passed and one optional historical Minington top-rung repair fixture failed**. Normal Minington mid-descent recall passed. Minington's ladder/shaft implementation remains in place; only Quarryton access uses the new elevator. See [0.16.2-WORKER-COORDINATION.md](0.16.2-WORKER-COORDINATION.md) for exact material costs, movement defaults, coverage and limitations.
+
+Passing cases cover all four quarry rotations, short/deep trips, four riders plus an overflow worker, calls at opposite ends, trip/passenger reload, partial excavation reload, blocked extension, exact Builder material accounting and a normal worker completing two 225-cell layers plus two six-cell extensions. The latter fixture replenishes operating energy to isolate navigation/excavation and accounts for all 462 dirt drops. Builder sharing and retasking, exclusive Runner visits, bottle delivery rules and shared door leases also passed.
+
+Java 17 compilation and reobfuscated build passed. Resource validation covers 317 JSON assets, 68 texture dimensions, all profession meshes, 56 handbook pages and exact agreement with 435 authored JAR resources. The quarry handbook preview and bill are derived from the supplied final schematic.
+
+The full-modset packaged elevator review completed all four ride cases with **218 moving samples, zero entity foot-position error and zero reverse steps**. Screenshots of the complete quarry, standing riders, loaded/empty ascent and descent were inspected. The final JAR preserves every reviewed elevator/runtime byte; only the later opt-in Runner review fixture and manifest differ. These are scripted in-game checks, not a manual playthrough. Two-client multiplayer and a user settlement were not tested. No old-quarry migration is included, as requested.
+
+The exact final packaged JAR also passed the Runner client scenario: a real oak door, a narrow corridor with a corner and physical delivery of an iron axe. Three screenshots record the passage and handoff. This is an isolated test layout, not the player settlement.
+
+An earlier broad legacy suite recorded 116 passes and 30 failures; this release does not claim the entire repository test suite passes. Logs are retained in the release evidence directory. Installation status is recorded in the release manifest, and the installer requires Rackworks Tester closed before replacing its JAR.
+
+Installed in Rackworks Tester after the closed-game check. Exactly one Automatons JAR is installed; SHA256 `8483D1376C9165ECD355FF65E232D10D307900432076F4625C9DBBF125C2A59D` matches the release. All 79 handbook files match, with ten changed files and no local-edit conflicts. Previous files are backed up under `.automatons-release-backups/20261201-210622-063`.
+
 # Release verification - 0.14.13
 
 All **52 focused Forge GameTests passed**. Java 17 compilation, reobfuscated build, 298 JSON assets, 67 texture dimensions, all profession meshes, 54 handbook pages and exact packaged/source resource agreement passed. See [0.14.13-WORKER-FIXES.md](0.14.13-WORKER-FIXES.md) for coverage and limitations. The packaged client loaded the existing disposable lab save, compiled all 54 handbook pages, checked all 12 runtime material bills and captured the building/worker catalog. The revised fishing foundation and table were visually inspected. Player saves were not edited.

@@ -231,5 +231,6 @@
   "subtitles.automatons.ashwisp": "Ashwisp resonates",
   "block.automatons.creative_luminall_tank": "Creative Luminall Tank",
   "tooltip.automatons.creative_luminall_tank": "Unlimited Luminall. Fill bottles and buckets or extract with pipes. Creative only.",
-  "block.automatons.guard_door": "Guard Door"
+  "block.automatons.guard_door": "Guard Door",
+  "entity.automatons.quarry_elevator": "Quarry Elevator"
 }

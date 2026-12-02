@@ -135,6 +135,9 @@ public final class Automatons {
                   .clientTrackingRange(10)
                   .updateInterval(2)
                   .build("lumberton"));
+  public static final RegistryObject<EntityType<QuarryElevator>> QUARRY_ELEVATOR = ENTITIES.register(
+      "quarry_elevator", () -> EntityType.Builder.<QuarryElevator>of(QuarryElevator::new, MobCategory.MISC)
+          .sized(2, 1).clientTrackingRange(12).updateInterval(1).build("quarry_elevator"));
   public static final RegistryObject<EntityType<Timber>> TIMBER =
       ENTITIES.register(
           "fallen_timber",

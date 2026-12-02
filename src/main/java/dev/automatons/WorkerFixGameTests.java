@@ -77,30 +77,7 @@ public final class WorkerFixGameTests {
     h.assertTrue(TreeFinder.work(l,structural,site).tree()==null,"Player building wood unprotected");
     h.succeed();
   }
-  @GameTest(template="empty",timeoutTicks=300)
-  public static void quarry_round_trip_through_real_ladder_collision_all_rotations(GameTestHelper h) {
-    var l=h.getLevel();List<MinePlan> mines=new ArrayList<>();List<Lumberton> workers=new ArrayList<>();int[] stage=new int[4];
-    for(Direction dir:Direction.Plane.HORIZONTAL) {
-      var m=QuarryRecoveryGameTests.pit(h,dir,4);m.shaftDepth=4;m.quarry.layer=4;m.quarry.recovered=true;
-      l.setBlock(m.ladder(5),Blocks.STONE.defaultBlockState(),18);
-      var w=Automatons.LUMBERTON.get().create(l);w.setJob(WorkerJob.QUARRYTON);w.setNoAi(true);w.operating(200000);
-      w.setPos(Vec3.atBottomCenterOf(m.surfaceExit()));w.setOnGround(true);
-      var n=new CompoundTag();n.put("Access",m.save());w.mining.load(n);WorldData.get(l).mines.put(m.id,m);
-      mines.add(m);workers.add(w);
-    }
-    h.onEachTick(()->{
-      for(int i=0;i<4;i++) {
-        var w=workers.get(i);var m=mines.get(i);w.tickCount++;
-        if(stage[i]==0) {
-          w.mining.goUnderground(m.ladder(4));
-          if(w.getY()<m.ladder(4).getY()+.1 && w.position().distanceToSqr(Vec3.atBottomCenterOf(m.ladder(4).relative(m.forward)))<.04)stage[i]=1;
-        } else if(stage[i]==1 && !w.mining.returnToSurface() && w.getY()>=m.entrance.getY()-.1)stage[i]=2;
-        w.mining.motionTick();w.getNavigation().tick();w.getMoveControl().tick();w.travel(Vec3.ZERO);
-        if(h.getTick()>280 && stage[i]!=2)h.fail(m.forward+" stage "+stage[i]+" "+w.position()+" "+w.mining.diagnostic());
-      }
-      if(Arrays.stream(stage).allMatch(s->s==2))h.succeed();
-    });
-  }
+
   @GameTest(template="empty",timeoutTicks=40)
   public static void dock_foundation_and_water_validation_preserve_legacy_buildings(GameTestHelper h) {
     for(Direction dir:Direction.Plane.HORIZONTAL) {
@@ -141,29 +118,7 @@ public final class WorkerFixGameTests {
     h.assertTrue(w.combat.guardTarget()==target,"Live combat target was forgotten");
     w.emergency.recovering=true;h.assertTrue(!w.guarding.engage(false),"Combat overrode emergency recovery");target.discard();h.succeed();
   }
-  @GameTest(template="empty",timeoutTicks=800)
-  public static void quarry_work_does_not_interrupt_dismount_and_pause_returns_both_workers(GameTestHelper h) {
-    var l=h.getLevel();var m=QuarryRecoveryGameTests.pit(h,Direction.SOUTH,4);
-    m.shaftDepth=4;m.quarry.layer=4;m.quarry.recovered=true;l.setBlock(m.ladder(5),Blocks.STONE.defaultBlockState(),18);
-    BlockPos at=m.surfaceExit().relative(Direction.NORTH,3);l.setBlock(at.below(),Blocks.STONE.defaultBlockState(),18);
-    l.setBlock(at,Automatons.TOTEM.get().defaultBlockState(),18);Station site=(Station)l.getBlockEntity(at);site.owner=UUID.randomUUID();site.purpose=WorksitePurpose.QUARRY;site.mine=m;
-    List<Lumberton> workers=new ArrayList<>();Set<UUID> down=new HashSet<>();
-    for(int i=0;i<2;i++) {
-      var w=Automatons.LUMBERTON.get().create(l);w.setJob(WorkerJob.QUARRYTON);w.owner=site.owner;w.totemId=site.identity;w.totem=at;w.operating(200000);w.authorized=true;w.setNoAi(true);
-      w.tools.setStackInSlot(0,new ItemStack(Items.DIAMOND_PICKAXE));w.tools.setStackInSlot(1,new ItemStack(Items.DIAMOND_SHOVEL));w.cargo.setStackInSlot(0,new ItemStack(Items.TORCH,64));w.cargo.setStackInSlot(1,new ItemStack(Items.COBBLESTONE,32));
-      w.setPos(Vec3.atBottomCenterOf(m.surfaceExit().relative(Direction.EAST,i)));w.setOnGround(true);
-      l.addFreshEntity(w);site.workers.add(w.getUUID());workers.add(w);
-    }
-    h.onEachTick(()->{
-      for(var w:workers) {
-        w.mining.tick(site);w.getNavigation().tick();w.getMoveControl().tick();w.mining.motionTick();w.travel(new Vec3(w.xxa,w.yya,w.zza));
-        if(w.getY()<m.entrance.getY()-3.8 && m.quarry.contains(w.blockPosition()) && !w.onClimbable())down.add(w.getUUID());
-      }
-      if(down.size()==2)m.paused=true;
-      if(m.paused&&workers.stream().allMatch(w->w.getY()>=m.entrance.getY()-.1&&!m.quarry.contains(w.blockPosition()))) {workers.forEach(Lumberton::discard);h.succeed();}
-      if(h.getTick()>780)h.fail("descended="+down.size()+" "+workers.stream().map(w->w.mining.diagnostic()).toList());
-    });
-  }
+
   @GameTest(template="empty",timeoutTicks=300)
   public static void scan_discovers_loose_logs_at_twenty_five_but_not_twenty_six(GameTestHelper h) {
     var l=h.getLevel();BlockPos at=h.absolutePos(new BlockPos(12,2,12));

@@ -263,7 +263,9 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     return new LumbertonNavigation(this, level);
   }
 
+  public BlockPos elevatorExit;
   public boolean navigationBlocked(BlockPos node) {
+    if (QuarryElevatorAccess.unsafeShaft(this, node)) return true;
     if (PathTravel.incompleteBridge(this, node)) return true;
     if (isGuard() && guarding != null && guarding.forbidden(node)) return true;
     if (avoidedNodes != null
@@ -343,22 +345,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   @Override
   protected void registerGoals() {
     goalSelector.addGoal(0, new FloatGoal(this));
-    goalSelector.addGoal(
-        1,
-        new OpenDoorGoal(this, false) {
-          @Override
-          public boolean canUse() {
-            return super.canUse() && DoorSafety.safeToOpen(Lumberton.this, doorPos);
-          }
-
-          @Override
-          public void start() {
-            if (DoorSafety.safeToOpen(Lumberton.this, doorPos)) {
-              super.start();
-              doors.open(doorPos);
-            }
-          }
-        });
+    goalSelector.addGoal(1, new WorkerDoorGoal(this));
     goalSelector.addGoal(
         2,
         new Goal() {
@@ -759,6 +746,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       super.travel(new Vec3(0, input.y, 0));
       return;
     }
+    if (getVehicle() instanceof QuarryElevator) return;
     if (mining != null && mining.travelControlled()) return;
     if (worksiteAccess != null && worksiteAccess.travelControlled()) return;
     super.travel(input);
@@ -795,6 +783,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       combat.endTick();
       return;
     }
+    if (QuarryElevatorAccess.tickRide(this)) return;
     if (!level().isClientSide) {
       running.updatePace();
       mining.motionTick();
@@ -2398,6 +2387,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     n.put("Tools", tools.serializeNBT());
     n.put("Cargo", cargo.serializeNBT());
     n.put("Mining", mining.save());
+    if (elevatorExit != null) n.putLong("ElevatorExit", elevatorExit.asLong());
     n.put("ForestryAccess", forestryAccess.save());
     n.putInt("Active", activeSlot());
     n.putInt("Alerts", alerts);
@@ -2450,6 +2440,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     savedCargo.putInt("Size", Math.max(Inventories.cargoSlots(job()), savedCargo.getInt("Size")));
     cargo.deserializeNBT(savedCargo);
     mining.load(n.getCompound("Mining"));
+    elevatorExit = n.contains("ElevatorExit") ? BlockPos.of(n.getLong("ElevatorExit")) : null;
     forestryAccess.load(n.getCompound("ForestryAccess"));
     entityData.set(ACTIVE, Math.min(2, Math.max(0, n.getInt("Active"))));
     alerts = n.getInt("Alerts");

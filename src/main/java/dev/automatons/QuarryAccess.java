@@ -38,7 +38,8 @@ public final class QuarryAccess {
           || region.generation != project.generation) {
         SiteLayout layout = new SiteLayout(project, level);
         region = new Region(project.anchor, project.front, project.generation,
-            layout.quarry(), new AABB(layout.shaft()), layout.quarryApproach());
+            layout.quarry(), project.template(level).worksite().has("elevator")
+                ? new QuarryElevatorLayout(project, level).deck : new AABB(layout.shaft()), layout.quarryApproach());
       }
       next.put(project.id, region);
     }

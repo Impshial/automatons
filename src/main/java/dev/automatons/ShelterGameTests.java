@@ -93,14 +93,14 @@ public final class ShelterGameTests {
     w.moveTo(Vec3.atBottomCenterOf(door.south(2)));
     h.assertTrue(!w.doors.closeWhenClear(door), "Door closed on following worker");
     following.discard();
-    h.runAtTickTime(20, () -> {
+    h.runAtTickTime(WorkerDoors.CLOSE_DELAY + 5, () -> {
       h.assertTrue(!h.getLevel().getBlockState(door).getValue(DoorBlock.OPEN), "Door left open after entry");
       w.doors.open(door.above());
       h.assertTrue(h.getLevel().getBlockState(door).getValue(DoorBlock.OPEN), "Exit door did not open");
       w.moveTo(Vec3.atBottomCenterOf(door.north(2)));
       w.getNavigation().stop();
     });
-    h.runAtTickTime(40, () -> {
+    h.runAtTickTime(2 * WorkerDoors.CLOSE_DELAY + 10, () -> {
       h.assertTrue(!h.getLevel().getBlockState(door).getValue(DoorBlock.OPEN), "Door left open after exit");
       w.discard(); h.succeed();
     });

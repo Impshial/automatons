@@ -59,7 +59,7 @@ public final class BuildingTerrain {
         return false;
       }
       if (!project.approachWork(worker, pos, "Preparing construction ground")
-          || !project.actionReady(level)) return false;
+          || !project.actionReady(worker)) return false;
       if (!project.claim(worker)
           || !project.validate(worker, station)
           || !Inventories.tool(WorkerJob.BUILDINGTON, worker.activeTool())) return false;
@@ -97,7 +97,7 @@ public final class BuildingTerrain {
       if (before.isAir()) BuildingProject.consume(worker, Items.DIRT, 1);
       worker.wear(1);
       worker.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-      project.worked(level);
+      project.worked(worker);
       if (finished(target, entry.getValue())) project.completed.add(pos.asLong());
       WorldData.get(level).setDirty();
       worker.state(

@@ -17,27 +17,43 @@ public final class ConstructionSupply {
   private final BuildingProject project;
   public BlockPos chest;
   public boolean stocked;
-  private BlockPos planned;
-  private BlockPos fetching, depositing;
-  private Item wanted;
-  private boolean gathering, delivering;
-  private boolean departureLoaded;
-  private boolean departureStaged;
+  private static final class Trip {
+    BlockPos planned, fetching, depositing;
+    Item wanted;
+    boolean gathering, delivering, departureLoaded, departureStaged;
+  }
+  private final Map<UUID, Trip> trips = new HashMap<>();
+  private CompoundTag legacyTrip;
+
+  private Trip trip(Lumberton worker) {
+    return trips.computeIfAbsent(worker.getUUID(), id -> {
+      Trip trip = new Trip();
+      if (legacyTrip != null && id.equals(project.builder)) {
+        readTrip(trip, legacyTrip);
+        legacyTrip = null;
+      }
+      return trip;
+    });
+  }
+
+  public void release(UUID worker) {
+    trips.remove(worker);
+  }
 
   /** Load the chest first, then fill spare cargo with available project stock before clearing. */
   public boolean packDeparture(Lumberton worker, Station site) {
-    if (departureLoaded || chest != null) return true;
+    if (trip(worker).departureLoaded || chest != null) return true;
     ServerLevel level = (ServerLevel) worker.level();
     if (project.remaining(level).isEmpty()) return true;
     if (worker.mining.carried(Items.CHEST) == 0) {
-      wanted = Items.CHEST;
+      trip(worker).wanted = Items.CHEST;
       if (WorkSupplies.full(worker) && depositHome(worker)) return false;
       if (!fetch(worker, site, needed(level))) waitFor(worker, Items.CHEST);
       return false;
     }
-    wanted = null;
+    trip(worker).wanted = null;
     if (fetch(worker, site, needed(level))) return false;
-    departureLoaded = true;
+    trip(worker).departureLoaded = true;
     return true;
   }
 
@@ -139,7 +155,7 @@ public final class ConstructionSupply {
     ServerLevel level = (ServerLevel) worker.level();
     return Math.max(
         0,
-        required - count(level, item) - incoming(level, item, null) - worker.mining.carried(item));
+        required - count(level, item) - incoming(level, item, null) - project.carried(level, item));
   }
 
   private void changed(ServerLevel level) {
@@ -148,9 +164,9 @@ public final class ConstructionSupply {
   }
 
   public boolean stageDeparture(Lumberton worker, Station site) {
-    if (departureStaged) return true;
-    departureStaged = prepare(worker, site, true);
-    return departureStaged;
+    if (trip(worker).departureStaged) return true;
+    trip(worker).departureStaged = prepare(worker, site, true);
+    return trip(worker).departureStaged;
   }
 
   public boolean prepare(Lumberton worker, Station site) {
@@ -186,31 +202,31 @@ public final class ConstructionSupply {
       if (worker.mining.carried(Items.CHEST) == 0) {
         if (WorkSupplies.full(worker) && depositHome(worker)) return false;
         // Reserve a slot for the temporary chest, then bring useful construction stock too.
-        Item previous = wanted;
-        wanted = Items.CHEST;
+        Item previous = trip(worker).wanted;
+        trip(worker).wanted = Items.CHEST;
         if (!fetch(worker, site, needed(level))) waitFor(worker, Items.CHEST);
-        wanted = previous;
+        trip(worker).wanted = previous;
         return false;
       }
-      if (planned == null || !validSpot(level, site, planned)) planned = chooseSpot(worker, site);
-      if (planned == null) {
+      if (trip(worker).planned == null || !validSpot(level, site, trip(worker).planned)) trip(worker).planned = chooseSpot(worker, site);
+      if (trip(worker).planned == null) {
         worker.state("Needs clear ground outside construction for supply chest");
         return false;
       }
       if (!travel(
           worker,
-          planned,
+          trip(worker).planned,
           "Placing construction supply chest",
           "Placing construction supply chest")) return false;
-      if (!validSpot(level, site, planned)
+      if (!validSpot(level, site, trip(worker).planned)
           || !MiningRules.place(
               worker,
-              planned,
+              trip(worker).planned,
               Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, project.front)))
         return false;
       BuildingProject.consume(worker, Items.CHEST, 1);
-      chest = planned;
-      planned = null;
+      chest = trip(worker).planned;
+      trip(worker).planned = null;
       level.getBlockEntity(chest).getPersistentData().putUUID(OWNER, project.id);
       level.getBlockEntity(chest).setChanged();
       site.chests.add(chest);
@@ -220,10 +236,10 @@ public final class ConstructionSupply {
     }
     if (stagingOnly) return stageCargo(worker, stock);
     var required = project.remaining(level);
-    if (gathering) {
+    if (trip(worker).gathering) {
       if (gatherLoad(worker, site)) return false;
     }
-    if (delivering) {
+    if (trip(worker).delivering) {
       if (!travel(worker, chest, "Delivering construction supplies", "Stocking construction chest"))
         return false;
       for (int slot = 0; slot < worker.cargo.getSlots(); slot++)
@@ -233,25 +249,25 @@ public final class ConstructionSupply {
         chestFull(worker, Map.of());
         return false;
       }
-      delivering = false;
+      trip(worker).delivering = false;
     }
-    if (wanted != null) {
+    if (trip(worker).wanted != null) {
       // Retain the precise shortage across ticks. Unrelated stock must not send us
       // back through the same site-chest load/unload cycle.
-      if (!required.containsKey(wanted)
-          || worker.mining.carried(wanted) + count(level, wanted)
-              >= project.minimumWorkingAmount(level, wanted)) {
-        wanted = null;
+      if (!required.containsKey(trip(worker).wanted)
+          || worker.mining.carried(trip(worker).wanted) + count(level, trip(worker).wanted)
+              >= project.minimumWorkingAmount(level, trip(worker).wanted)) {
+        trip(worker).wanted = null;
         stocked = true;
         changed(level);
         worker.state("Construction materials ready");
         return true;
       }
-      gathering = true;
-      if (!gatherLoad(worker, site)) waitFor(worker, wanted);
+      trip(worker).gathering = true;
+      if (!gatherLoad(worker, site)) waitFor(worker, trip(worker).wanted);
       return false;
     }
-    if (stocked) return true;
+    if (stocked) return shareLoad(worker, stock);
     // Stage the arriving load, then work with it immediately. The full project bill
     // is a logistics request, not a prerequisite for placing the first blocks.
     if (!stageCargo(worker, stock)) return false;
@@ -269,7 +285,7 @@ public final class ConstructionSupply {
       worker.state("Construction materials ready");
       return true;
     }
-    gathering = true;
+    trip(worker).gathering = true;
     if (!gatherLoad(worker, site)) waitFor(worker, missing.keySet().iterator().next());
     return false;
   }
@@ -296,12 +312,12 @@ public final class ConstructionSupply {
     required.replaceAll(
         (item, total) -> builderNeed(worker, item, total) + worker.mining.carried(item));
     if (fetch(worker, site, required)) return true;
-    gathering = false;
-    delivering = !worker.cargoEmpty();
-    fetching = null;
+    trip(worker).gathering = false;
+    trip(worker).delivering = !worker.cargoEmpty();
+    trip(worker).fetching = null;
     changed(level);
-    if (delivering) worker.state("Returning with construction supplies");
-    return delivering;
+    if (trip(worker).delivering) worker.state("Returning with construction supplies");
+    return trip(worker).delivering;
   }
 
   private void waitFor(Lumberton worker, Item item) {
@@ -358,18 +374,18 @@ public final class ConstructionSupply {
             .sorted(
                 Comparator.comparingInt(
                         (BlockPos pos) -> {
-                          if (wanted == null
-                              || worker.mining.carried(wanted)
-                                  >= project.minimumWorkingAmount(level, wanted)) return 0;
+                          if (trip(worker).wanted == null
+                              || worker.mining.carried(trip(worker).wanted)
+                                  >= project.minimumWorkingAmount(level, trip(worker).wanted)) return 0;
                           var inventory = Storage.handler(level, pos, candidates.get(pos));
                           if (inventory != null)
                             for (int i = 0; i < inventory.getSlots(); i++)
-                              if (inventory.getStackInSlot(i).is(wanted)) return 0;
+                              if (inventory.getStackInSlot(i).is(trip(worker).wanted)) return 0;
                           return 1;
                         })
                     .thenComparingDouble(
                         (BlockPos pos) ->
-                            pos.equals(fetching) ? -1 : worker.distanceToSqr(Vec3.atCenterOf(pos)))
+                            pos.equals(trip(worker).fetching) ? -1 : worker.distanceToSqr(Vec3.atCenterOf(pos)))
                     .thenComparingLong(BlockPos::asLong))
             .toList();
     BlockPos inaccessible = null;
@@ -385,7 +401,7 @@ public final class ConstructionSupply {
             && Storage.accepts(worker.cargo, item)) useful = true;
       }
       if (!useful) continue;
-      if (pos.equals(fetching)) {
+      if (pos.equals(trip(worker).fetching)) {
         if (!travel(worker, pos, "Gathering construction kit", "Gathering construction kit"))
           return true;
       } else {
@@ -397,18 +413,18 @@ public final class ConstructionSupply {
           if (inaccessible == null) inaccessible = pos;
           continue;
         }
-        fetching = pos;
+        trip(worker).fetching = pos;
       }
       if (travel(worker, pos, "Gathering construction kit", "Gathering construction kit")) {
         // The current blocker gets capacity first, even when it is in a later chest slot.
-        if (wanted != null)
+        if (trip(worker).wanted != null)
           for (int slot = 0; slot < inventory.getSlots(); slot++)
-            if (inventory.getStackInSlot(slot).is(wanted))
+            if (inventory.getStackInSlot(slot).is(trip(worker).wanted))
               BuildingProject.move(
                   inventory,
                   slot,
                   worker.cargo,
-                  needed.getOrDefault(wanted, 0) - worker.mining.carried(wanted));
+                  needed.getOrDefault(trip(worker).wanted, 0) - worker.mining.carried(trip(worker).wanted));
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
           Item item = inventory.getStackInSlot(slot).getItem();
           BuildingProject.move(
@@ -418,16 +434,16 @@ public final class ConstructionSupply {
               needed.getOrDefault(item, 0) - worker.mining.carried(item));
         }
         changed(level);
-        fetching = null;
+        trip(worker).fetching = null;
       }
       return true;
     }
     if (inaccessible != null) {
-      fetching = inaccessible;
+      trip(worker).fetching = inaccessible;
       travel(worker, inaccessible, "Gathering construction kit", "Gathering construction kit");
       return true;
     }
-    fetching = null;
+    trip(worker).fetching = null;
     return false;
   }
 
@@ -466,7 +482,7 @@ public final class ConstructionSupply {
       return true;
     // Leave surplus at the site, then take the next working load in blueprint order.
     Map<Item, Integer> retained = new LinkedHashMap<>(required);
-    retained.replaceAll((material, count) -> Math.min(material.getMaxStackSize(), count));
+    retained.replaceAll((material, count) -> project.workingAmount(worker, material, count));
     if (!Storage.accepts(worker.cargo, new ItemStack(item))) {
       for (int slot = worker.cargo.getSlots() - 1; slot >= 0; slot--) {
         ItemStack held = worker.cargo.getStackInSlot(slot);
@@ -494,7 +510,7 @@ public final class ConstructionSupply {
       }
     }
     if (!canRefill(worker, level, item)) {
-      wanted = item;
+      trip(worker).wanted = item;
       stocked = false;
       changed(level);
       return false;
@@ -505,7 +521,7 @@ public final class ConstructionSupply {
             stock,
             slot,
             worker.cargo,
-            Math.min(item.getMaxStackSize(), required.getOrDefault(item, 0))
+            project.workingAmount(worker, item, required.getOrDefault(item, 0))
                 - worker.mining.carried(item));
     project.collectBuildKit(worker, stock);
     changed(level);
@@ -528,7 +544,7 @@ public final class ConstructionSupply {
             .sorted(
                 Comparator.comparingDouble(
                         (BlockPos p) ->
-                            p.equals(depositing) ? -1 : worker.distanceToSqr(Vec3.atCenterOf(p)))
+                            p.equals(trip(worker).depositing) ? -1 : worker.distanceToSqr(Vec3.atCenterOf(p)))
                     .thenComparingLong(BlockPos::asLong))
             .toList()) {
       if (reserved(level, pos) || (site.flags(pos) & 1) == 0) continue;
@@ -539,16 +555,16 @@ public final class ConstructionSupply {
         if (!worker.cargo.getStackInSlot(slot).isEmpty()
             && Storage.accepts(stock, worker.cargo.getStackInSlot(slot))) fits = true;
       if (!fits) continue;
-      if (!pos.equals(depositing) && !worker.canReach(pos)) {
+      if (!pos.equals(trip(worker).depositing) && !worker.canReach(pos)) {
         if (worker.pathDeferred) return true;
         continue;
       }
-      depositing = pos;
+      trip(worker).depositing = pos;
       if (travel(
           worker, pos, "Returning construction supplies home", "Storing construction supplies")) {
         for (int slot = 0; slot < worker.cargo.getSlots(); slot++)
           BuildingProject.move(worker.cargo, slot, stock, 64);
-        depositing = null;
+        trip(worker).depositing = null;
       }
       return true;
     }
@@ -705,27 +721,87 @@ public final class ConstructionSupply {
     }
   }
 
+  /** Return surplus to the shared chest so a newly joined Builder can also work. */
+  private boolean shareLoad(Lumberton worker, IItemHandler stock) {
+    ServerLevel level = (ServerLevel) worker.level();
+    if (project.loadedBuilders(level).size() < 2) return true;
+    var remaining = project.remaining(level);
+    for (int slot = 0; slot < worker.cargo.getSlots(); slot++) {
+      ItemStack stack = worker.cargo.getStackInSlot(slot);
+      int excess = worker.mining.carried(stack.getItem())
+          - project.workingAmount(worker, stack.getItem(), remaining.getOrDefault(stack.getItem(), 0));
+      if (stack.isEmpty() || excess <= 0 || excess < 8 && count(level, stack.getItem()) > 0
+          || !Storage.accepts(stock, stack)) continue;
+      if (!travel(worker, chest, "Sharing construction supplies", "Sharing construction supplies")) return false;
+      BuildingProject.move(worker.cargo, slot, stock, excess);
+      changed(level);
+    }
+    return true;
+  }
+
+  /** A reassigned Builder leaves the first project's paid stock with the remaining team. */
+  public boolean handoff(Lumberton worker) {
+    if (worker.cargoEmpty()) return true;
+    ServerLevel level = (ServerLevel) worker.level();
+    if (chest == null) {
+      if (!depositHome(worker)) worker.state("Needs storage before changing construction site");
+      return worker.cargoEmpty();
+    }
+    var stock = handler(level);
+    if (stock == null) {
+      worker.state("Waiting for construction chest access before reassignment");
+      return false;
+    }
+    return stageCargo(worker, stock);
+  }
+
+  private static CompoundTag writeTrip(Trip trip) {
+    CompoundTag tag = new CompoundTag();
+    tag.putBoolean("Gathering", trip.gathering);
+    tag.putBoolean("Delivering", trip.delivering);
+    tag.putBoolean("DepartureLoaded", trip.departureLoaded);
+    tag.putBoolean("DepartureStaged", trip.departureStaged);
+    if (trip.wanted != null) tag.putString("Wanted",
+        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(trip.wanted).toString());
+    return tag;
+  }
+
+  private static void readTrip(Trip trip, CompoundTag tag) {
+    trip.gathering = tag.getBoolean("Gathering");
+    trip.delivering = tag.getBoolean("Delivering");
+    trip.departureLoaded = tag.getBoolean("DepartureLoaded");
+    trip.departureStaged = tag.getBoolean("DepartureStaged");
+    var item = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("Wanted"));
+    trip.wanted = item == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(item).orElse(null);
+  }
+
   public CompoundTag save() {
     CompoundTag tag = new CompoundTag();
     if (chest != null) tag.putLong("Chest", chest.asLong());
     tag.putBoolean("Stocked", stocked);
-    tag.putBoolean("Gathering", gathering);
-    tag.putBoolean("Delivering", delivering);
-    if (wanted != null)
-      tag.putString(
-          "Wanted", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(wanted).toString());
+    net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+    trips.forEach((worker, trip) -> {
+      CompoundTag entry = writeTrip(trip);
+      entry.putUUID("Worker", worker);
+      list.add(entry);
+    });
+    tag.put("Trips", list);
+    if (legacyTrip != null) tag.put("LegacyTrip", legacyTrip.copy());
     return tag;
   }
 
   public void load(CompoundTag tag) {
     chest = tag.contains("Chest") ? BlockPos.of(tag.getLong("Chest")) : null;
     stocked = tag.getBoolean("Stocked");
-    gathering = tag.getBoolean("Gathering");
-    delivering = tag.getBoolean("Delivering");
-    var itemId = net.minecraft.resources.ResourceLocation.tryParse(tag.getString("Wanted"));
-    wanted =
-        itemId == null
-            ? null
-            : net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(itemId).orElse(null);
+    trips.clear();
+    for (var entry : tag.getList("Trips", 10)) {
+      CompoundTag record = (CompoundTag) entry;
+      if (!record.hasUUID("Worker")) continue;
+      Trip trip = new Trip();
+      readTrip(trip, record);
+      trips.put(record.getUUID("Worker"), trip);
+    }
+    legacyTrip = tag.contains("LegacyTrip") ? tag.getCompound("LegacyTrip").copy()
+        : !tag.contains("Trips") ? tag.copy() : null;
   }
 }

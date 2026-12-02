@@ -31,6 +31,12 @@ Builders use their Workshop's interior storage and their own temporary construct
 
 Buildingtons request missing materials and equipment from Runnertons automatically. Keep construction stock in the Builder's Workshop: [Runnertons leave those materials there](runnerton.md#builder-stock), even when another worker requests them.
 
+## Shared construction
+
+Available Builders can work on the same project. When another building starts, a helper moves to it while one Builder continues the first project. When the first project finishes, that Builder joins the remaining work. Builders stay within their owner's Network.
+
+The team shares one construction chest and one material bill. Each Builder uses real supplies and their own Hammer; helpers do not multiply the required materials. Reassigned Builders leave their construction supplies for the remaining team before changing sites. The Totem lists all assigned Builders.
+
 ## Preparing the site
 
 Before leaving for a new project, the Buildington collects a construction chest and fills spare cargo space with available required materials. They bring this kit for cleanup so construction can follow immediately. Missing materials can still arrive later.

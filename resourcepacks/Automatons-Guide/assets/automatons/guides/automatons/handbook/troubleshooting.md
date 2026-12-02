@@ -59,7 +59,7 @@ Check these first:
 
 - **Pickaxe:** present, unbroken and strong enough for the next block. A shovel is not a substitute.
 - **Access:** ladders, backing blocks and the route to storage are intact.
-- **Supplies:** ladders and torches, plus eight chests per mine landing or filler blocks for a quarry.
+- **Supplies:** Miningtons need ladders, torches and eight chests per mine landing. Quarrytons need tools, torches and fluid-plugging blocks; their elevator needs no ladders.
 - **Storage:** room for the next load and clear chest lids.
 - **Lighting:** placed lights give at least eight block light in the work area.
 

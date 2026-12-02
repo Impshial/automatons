@@ -124,12 +124,11 @@ public final class BuildMaterials {
     BuildingProject project = warehouse ? s.project() : null;
     Set<Station> supplies = new LinkedHashSet<>();
     supplies.add(s);
-    if (project != null
-        && project.builder != null
-        && l.getEntity(project.builder) instanceof Lumberton builder) {
-      if (worker == null) worker = builder;
-      if (builder.station() != null) supplies.add(builder.station());
-    }
+    if (project != null)
+      for (Lumberton builder : project.loadedBuilders(l)) {
+        if (worker == null) worker = builder;
+        if (builder.station() != null) supplies.add(builder.station());
+      }
     if (worker != null && worker.job() == WorkerJob.BUILDINGTON && worker.station() != null)
       supplies.add(worker.station());
     Set<UUID> workers = new HashSet<>();
@@ -137,6 +136,9 @@ public final class BuildMaterials {
       if ((warehouse ? w.job() == WorkerJob.BUILDINGTON : w.excavator())
           && workers.add(w.getUUID())) BuildingProject.count(w.cargo, have);
     if (worker != null && workers.add(worker.getUUID())) BuildingProject.count(worker.cargo, have);
+    if (project != null)
+      for (Lumberton builder : project.loadedBuilders(l))
+        if (workers.add(builder.getUUID())) BuildingProject.count(builder.cargo, have);
     Set<BlockPos> chests = new HashSet<>();
     for (Station supply : supplies)
       for (BlockPos p : supply.chests) {

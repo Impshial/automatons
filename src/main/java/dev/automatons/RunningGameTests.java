@@ -15,6 +15,51 @@ import net.minecraftforge.gametest.*;
 @PrefixGameTestTemplate(false)
 public final class RunningGameTests {
   @GameTest(template = "mine_test", timeoutTicks = 60)
+  public static void runner_visits_are_exclusive_across_mixed_output_and_reload(GameTestHelper h) {
+    Rig r = rig(h); var level = h.getLevel(); built(h, r); r.runner.setNoAi(true);
+    Lumberton second = worker(level, r.home, r.anchor, r.runner.blockPosition().east(2));
+    second.setJob(WorkerJob.RUNNERTON); second.setNoAi(true); WorkerIdentity.update(second, "Deployed");
+    for (int i = 0; i < 2; i++) {
+      BlockPos at = h.absolutePos(new BlockPos(5, 20 + i * 18, 12));
+      level.setBlock(at, Automatons.TOTEM.get().defaultBlockState(), 3);
+      Station site = (Station) level.getBlockEntity(at); site.owner = r.home.owner;
+      Lumberton member = worker(level, r.home, site, at.south(2));
+      member.setJob(WorkerJob.LUMBERTON); member.setNoAi(true);
+      member.tools.setStackInSlot(0, new ItemStack(Items.IRON_AXE)); WorkerIdentity.update(member, "Deployed");
+      member.setNoGravity(true);
+      var project = site.project(); project.home = r.home.identity;
+      var template = project.template(level);
+      for (var cell : template.cells) if (cell.state().is(Blocks.CHEST)) {
+        BlockPos pos = template.world(project.anchor, project.front, cell.local());
+        level.setBlock(pos, cell.state().rotate(template.rotationFor(project.front)), 3);
+        project.completed.add(pos.asLong());
+      }
+      site.chests.addAll(project.chests(level)); site.storageComplete = true;
+      BlockPos chest = project.chests(level).get(0);
+      var stock = Storage.handler(level, chest, site);
+      h.assertTrue(stock != null && Storage.logisticsChest(level, site, chest), "Fixture storage is not registered building storage");
+      stock.insertItem(0, new ItemStack(Items.IRON_ORE, 64), false);
+      stock.insertItem(1, new ItemStack(Items.GOLD_ORE, 64), false);
+    }
+    var network = LogisticsNetwork.get(r.runner);
+    for (int scan = 0; scan < 16; scan++) { network.changed(level); network.refresh(level); }
+    var first = network.claim(r.runner); var other = network.claim(second);
+    h.assertTrue(first != null && other != null && !first.source.totem().equals(other.source.totem()),
+        "Separate collection visits: first=" + (first == null ? "none" : first.save())
+            + " second=" + (other == null ? "none" : other.save())
+            + " reports=" + network.reports.values().stream().map(report -> report.endpoint + "/" + report.loaded + "/" + report.output + "/" + report.contents).toList());
+    Lumberton third = worker(level, r.home, r.anchor, r.runner.blockPosition().east(4));
+    third.setJob(WorkerJob.RUNNERTON); third.setNoAi(true); WorkerIdentity.update(third, "Deployed");
+    var saved = LogisticsNetwork.load(network.save());
+    h.assertTrue(saved.claim(third) == null, "Reload duplicated an existing collection visit");
+    saved.release(r.runner);
+    var replacement = saved.claim(third);
+    h.assertTrue(replacement != null && replacement.source.totem().equals(first.source.totem()),
+        "Released visit was not available to another Runner");
+    h.succeed();
+  }
+
+  @GameTest(template = "mine_test", timeoutTicks = 60)
   public static void builder_shed_reserves_master_materials_but_supplies_requested_other_items(GameTestHelper h) {
     Rig r = rig(h);
     var level = h.getLevel();
@@ -855,7 +900,7 @@ public final class RunningGameTests {
   }
 
   @GameTest(template = "mine_test", timeoutTicks = 40)
-  public static void construction_claim_is_exclusive_across_save_and_release(GameTestHelper h) {
+  public static void construction_team_keeps_progress_across_save_and_release(GameTestHelper h) {
     Rig r = rig(h);
     r.runner.setNoAi(true);
     r.runner.setJob(4);
@@ -867,11 +912,11 @@ public final class RunningGameTests {
     p.owner = r.home.owner;
     p.home = r.home.identity;
     p.totem = r.anchor.identity;
-    h.assertTrue(p.claim(r.runner) && !p.claim(peer), "Concurrent builders owned one project");
+    h.assertTrue(p.claim(r.runner) && p.claim(peer), "Concurrent builders could not join one project");
     p.completed.add(p.anchor.below().asLong());
     BuildingProject restored = BuildingProject.load(p.save());
     h.assertTrue(
-        restored.completed.equals(p.completed) && !restored.claim(peer),
+        restored.completed.equals(p.completed) && restored.assigned(peer.getUUID()),
         "Reload lost claim or completed cells");
     restored.release(r.runner.getUUID());
     h.assertTrue(

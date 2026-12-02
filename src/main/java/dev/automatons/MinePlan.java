@@ -362,10 +362,9 @@ public final class MinePlan {
 
   public boolean protectedInfrastructure(BlockPos p) {
     if (entrance == null) return false;
-    if (quarry != null
-        && quarry.contains(p)
-        && p.getY() <= quarry.topY
-        && p.getY() >= quarry.bottomY) return true;
+    if (quarry != null)
+      return (quarry.contains(p) || quarry.accessCell(this,p))
+          && p.getY() <= quarry.topY && p.getY() >= quarry.bottomY;
     if (supports.contains(p.asLong()) || torchSupports.contains(p.asLong()) || depotCell(p))
       return true;
     for (int i = 1; i <= shaftDepth; i++)

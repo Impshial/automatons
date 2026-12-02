@@ -69,7 +69,7 @@ public final class WorksiteCleanup {
       // Releasing a cleanup journal does not fell its remaining tree or consume its cargo.
       data.release(project.id);
       project.supplies.abandon(level);
-      if (project.builder != null && level.getEntity(project.builder) instanceof Lumberton builder) {
+      for (Lumberton builder : project.loadedBuilders(level)) {
         builder.building.release();
         builder.getNavigation().stop();
         ((WorkerMoveControl) builder.getMoveControl()).stop();

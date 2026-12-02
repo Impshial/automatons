@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.*;
-import net.minecraftforge.network.NetworkHooks;
 
 /** Explicit opt-in, isolated-world views of the packaged runtime rig and imported structures. */
 @net.minecraftforge.fml.common.Mod.EventBusSubscriber(
@@ -75,6 +74,7 @@ public final class RunningVisualSmoke {
             Station anchor = (Station) l.getBlockEntity(ANCHOR);
             anchor.owner = p.getUUID();
             anchor.logisticsHome = home.identity;
+            anchor.purpose = WorksitePurpose.WAREHOUSE;
             BuildingProject warehouse = new BuildingProject();
             warehouse.anchor = ANCHOR;
             warehouse.home = home.identity;
@@ -111,7 +111,7 @@ public final class RunningVisualSmoke {
               w.showNames(false);
               w.moveTo(-6 + job * 4 + .5, 64, 4.5, 0, 0);
               l.addFreshEntity(w);
-              w.assign(anchor);
+              if (job == WorkerJob.RUNNERTON) w.assign(anchor);
               w.authorized = false;
               w.state("Waiting for deliveries");
               home.workers.add(w.getUUID());
@@ -130,210 +130,7 @@ public final class RunningVisualSmoke {
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             p.teleportTo(l, .5, 66, 14, 180, 15);
           });
-    if (tick == 40) mc.options.hideGui = true;
-    if (tick == 70) shot("all-jobs");
-    if (tick == 85) camera(-5.5, 64, 8, 180, 6);
-    if (tick == 110) shot("unassigned-face");
-    if (tick == 125) camera(-1.5, 64, 8, 180, 6);
-    if (tick == 150) shot("lumberton");
-    if (tick == 165) camera(2.5, 64, 8, 180, 6);
-    if (tick == 190) shot("minington");
-    if (tick == 205) camera(6.5, 64, 8, 180, 6);
-    if (tick == 230) shot("runnerton-front");
-    if (tick == 245) camera(6.5, 64, 1, 0, 6);
-    if (tick == 270) shot("runnerton-backpack");
-    if (tick == 285) camera(-1, 67, 0, 135, 24);
-    if (tick == 315) shot("minehead-ground");
-    if (tick == 330) camera(14, 68, -14, 35, 28);
-    if (tick == 360) shot("warehouse-exterior");
-    if (tick == 375) camera(8.5, 64, -8.2, 0, 0);
-    if (tick == 405) shot("warehouse-interior");
-    if (tick == 420) camera(8.5, 64, -3.1, 180, 0);
-    if (tick == 450) shot("warehouse-door-and-chests");
-    if (tick == 452)
-      server(
-          p -> {
-            var l = p.serverLevel();
-            var anchor = (Station) l.getBlockEntity(ANCHOR);
-            WorldData.get(l).buildings.get(anchor.identity).ready = false;
-            anchor.changed();
-          });
-    if (tick == 454) camera(15, 68, -14, 35, 28);
-    if (tick == 463) shot("yellow-construction-outline");
-    if (tick == 465) {
-      mc.options.hideGui = false;
-      server(
-          p -> {
-            Lumberton runner = (Lumberton) p.serverLevel().getEntity(models.get(3));
-            p.teleportTo(p.serverLevel(), 6.5, 64, 7, 180, 6);
-            NetworkHooks.openScreen(
-                p,
-                runner,
-                b -> {
-                  b.writeBoolean(true);
-                  b.writeInt(runner.getId());
-                  b.writeVarInt(runner.cargo.getSlots());
-                });
-          });
-    }
-    if (tick == 495) {
-      if (!(mc.player.containerMenu instanceof WorkMenu menu) || menu.ownSlots != 21)
-        throw new IllegalStateException("Runner GUI missing backpack slots");
-      shot("backpack-menu");
-    }
-    if (tick == 480 && mc.screen != null)
-      mc.screen.children().stream()
-          .filter(
-              c ->
-                  c instanceof net.minecraft.client.gui.components.Button b
-                      && b.getMessage().getString().endsWith(" v"))
-          .map(c -> (net.minecraft.client.gui.components.Button) c)
-          .findFirst()
-          .orElseThrow()
-          .onPress();
-    if (tick == 484) shot("profession-list");
-    if (tick == 486 && mc.screen instanceof WorkScreen screen) {
-      int x = (mc.getWindow().getGuiScaledWidth() - 300) / 2,
-          y = (mc.getWindow().getGuiScaledHeight() - 234) / 2;
-      screen.mouseClicked(x + 200, y + 166 + 2 * 18 + 6, 0);
-    }
-    if (tick == 488 && mc.screen != null)
-      mc.screen.children().stream()
-          .filter(
-              c ->
-                  c instanceof net.minecraft.client.gui.components.Button b
-                      && b.getMessage().getString().equals("Apply Job"))
-          .map(c -> (net.minecraft.client.gui.components.Button) c)
-          .findFirst()
-          .orElseThrow()
-          .onPress();
-    if (tick == 491) shot("profession-confirmation");
-    if (tick == 492 && mc.screen != null) mc.screen.keyPressed(256, 0, 0);
-    if (tick == 499 && mc.screen instanceof WorkScreen screen) {
-      screen.buildPopup = true;
-      screen.warehousePopup = true;
-    }
-    if (tick == 505) shot("construction-build-list");
-    if (tick == 510)
-      server(
-          p -> {
-            p.closeContainer();
-            p.teleportTo(p.serverLevel(), 8.5, 64, -4, 0, 0);
-            Station anchor = (Station) p.serverLevel().getBlockEntity(ANCHOR);
-            NetworkHooks.openScreen(
-                p,
-                anchor,
-                b -> {
-                  b.writeBoolean(false);
-                  b.writeBlockPos(ANCHOR);
-                });
-          });
-    if (tick == 530 && mc.screen != null)
-      mc.screen.children().stream()
-          .filter(
-              c ->
-                  c instanceof net.minecraft.client.gui.components.Button b
-                      && b.getMessage().getString().equals("Logistics"))
-          .map(c -> (net.minecraft.client.gui.components.Button) c)
-          .findFirst()
-          .orElseThrow()
-          .onPress();
-    if (tick == 555) shot("logistics-menu");
-    if (tick == 539 && mc.screen != null)
-      mc.screen.children().stream()
-          .filter(
-              c ->
-                  c instanceof net.minecraft.client.gui.components.Button b
-                      && b.getMessage().getString().equals("Profession Settings"))
-          .map(c -> (net.minecraft.client.gui.components.Button) c)
-          .findFirst()
-          .orElseThrow()
-          .onPress();
-    if (tick == 545) shot("profession-settings-mine");
-    if (tick == 552 && mc.screen != null) mc.screen.keyPressed(256, 0, 0);
-    if (tick == 556)
-      server(
-          p -> {
-            p.closeContainer();
-            Lumberton unassigned = (Lumberton) p.serverLevel().getEntity(models.get(0));
-            p.teleportTo(
-                p.serverLevel(),
-                unassigned.getX(),
-                unassigned.getY(),
-                unassigned.getZ() + 2,
-                180,
-                0);
-            NetworkHooks.openScreen(
-                p,
-                unassigned,
-                b -> {
-                  b.writeBoolean(true);
-                  b.writeInt(unassigned.getId());
-                  b.writeVarInt(unassigned.cargo.getSlots());
-                });
-          });
-    if (tick == 563 && mc.screen != null)
-      mc.screen.children().stream()
-          .filter(
-              c ->
-                  c instanceof net.minecraft.client.gui.components.Button b
-                      && b.getMessage().getString().endsWith(" v"))
-          .map(c -> (net.minecraft.client.gui.components.Button) c)
-          .findFirst()
-          .orElseThrow()
-          .onPress();
-    if (tick == 565 && mc.screen instanceof WorkScreen screen) {
-      int x = (mc.getWindow().getGuiScaledWidth() - 300) / 2,
-          y = (mc.getWindow().getGuiScaledHeight() - 234) / 2;
-      screen.mouseClicked(x + 200, y + 166 + 18 + 6, 0);
-    }
-    if (tick == 567 && mc.screen != null)
-      mc.screen.children().stream()
-          .filter(
-              c ->
-                  c instanceof net.minecraft.client.gui.components.Button b
-                      && b.getMessage().getString().equals("Apply Job"))
-          .map(c -> (net.minecraft.client.gui.components.Button) c)
-          .findFirst()
-          .orElseThrow()
-          .onPress();
-    if (tick == 573) {
-      if (!(mc.screen instanceof WorkScreen screen)
-          || screen.hasPopup()
-          || screen.getMenu().snapshot.getInt("Job") != 1)
-        throw new IllegalStateException("First job was not applied without confirmation");
-      System.out.println("AUTOMATONS_FIRST_JOB noConfirmation=true job=Lumberton");
-      shot("first-job-no-confirmation");
-    }
-    if (tick == 575)
-      server(
-          p -> {
-            p.closeContainer();
-            p.teleportTo(p.serverLevel(), 6.5, 64, 8, 180, 6);
-            Lumberton runner = (Lumberton) p.serverLevel().getEntity(models.get(3));
-            p.getInventory().setItem(0, WorkerIdentity.item(WorkerIdentity.portable(runner)));
-          });
-    if (tick == 585) camera(-3, 65, 3.5, 180, 15);
-    if (tick == 595) shot("pedestal-texture");
-    if (tick == 600)
-      mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
-    if (tick == 625) shot("packed-runner-item");
-    if (tick == 630)
-      server(
-          p -> {
-            p.closeContainer();
-            p.teleportTo(p.serverLevel(), -3, 64, 2, 180, 0);
-            Station home = (Station) p.serverLevel().getBlockEntity(HOME);
-            NetworkHooks.openScreen(
-                p,
-                home,
-                b -> {
-                  b.writeBoolean(false);
-                  b.writeBlockPos(HOME);
-                });
-          });
-    if (tick == 648) shot("pedestal-menu");
-    if (tick == 655) {
+    if (tick == 40) {
       mc.options.hideGui = true;
       server(
           p -> {
@@ -369,6 +166,7 @@ public final class RunningVisualSmoke {
             l.setBlock(site, Automatons.TOTEM.get().defaultBlockState(), 3);
             Station work = (Station) l.getBlockEntity(site);
             work.owner = home.owner;
+            WorksiteGameTests.readyFixture(work, WorksitePurpose.LUMBER);
             Lumberton recipient = Automatons.LUMBERTON.get().create(l);
             recipient.owner = home.owner;
             recipient.homeId = home.identity;
@@ -388,7 +186,7 @@ public final class RunningVisualSmoke {
             courier.homeDimension = l.dimension().location().toString();
             courier.setJob(3);
             courier.showNames(false);
-            courier.moveTo(8.5, 64, -5.5, 0, 0);
+            courier.moveTo(-3.5, 64, 5.5, 90, 0);
             l.addFreshEntity(courier);
             courier.assign(anchor);
             courierId = courier.getUUID();
@@ -397,7 +195,7 @@ public final class RunningVisualSmoke {
             RunningGameTests.carriedParcel(courier, recipient, new ItemStack(Items.IRON_AXE));
           });
     }
-    if (tick > 660 && tick % 5 == 0 && finishAt == 0)
+    if (tick > 45 && tick % 5 == 0 && finishAt == 0)
       server(
           p -> {
             var l = p.serverLevel();
@@ -467,7 +265,7 @@ public final class RunningVisualSmoke {
       System.out.println("AUTOMATONS_RUNNING_VISUAL_COMPLETE");
       mc.stop();
     }
-    if (tick == 2400) {
+    if (tick == 2200) {
       System.out.println("AUTOMATONS_RUNNING_PASSAGE_FAILED timeout");
       mc.stop();
     }

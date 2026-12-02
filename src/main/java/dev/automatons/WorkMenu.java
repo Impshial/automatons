@@ -581,12 +581,14 @@ public class WorkMenu extends AbstractContainerMenu {
                 + project.completed.size()
                 + " / "
                 + project.template((ServerLevel) player.level()).placements().size());
-        if (project.builder != null) {
-          CompoundTag record = Ledger.get(player.getServer()).workers.get(project.builder);
+        if (!project.builders().isEmpty()) {
+          for (UUID builder : project.builders()) {
+          CompoundTag record = Ledger.get(player.getServer()).workers.get(builder);
           add(
               worksite,
               "Builder: "
                   + (record == null ? "Assigned (unloaded)" : WorkerNames.recordName(record)));
+          }
         } else if (!project.ready) add(worksite, "Awaiting Buildington");
       }
       n.put("WorksiteLines", worksite);

@@ -52,6 +52,10 @@ Other items can leave the Workshop **only to fill another Automaton's request**.
 
 Buildingtons request missing materials and equipment automatically. Runnertons bring available supplies and deliver to the construction chest when one is present. The Builder collects materials already stored in their Workshop.
 
+## Separate requests
+
+One Runnerton reserves each request. Other Runnertons choose another building instead of duplicating that delivery or following the same collection trip. A collection visit covers the building's available mixed output. Shared warehouse storage can still serve separate deliveries.
+
 ## Keep deliveries moving
 
 Leave doors, ladders and chest lids accessible. Runnertons can reach underground mine depots and the Wizard's raised workshop, but the route must remain loaded.

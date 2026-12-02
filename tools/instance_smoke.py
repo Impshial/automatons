@@ -103,6 +103,7 @@ if '--ghost-review' in sys.argv:jvm.append('-Dautomatons.ghostReview=true')
 if '--infusion-update-review' in sys.argv:jvm.append('-Dautomatons.infusionUpdateReview=true')
 if '--range-settings-review' in sys.argv:jvm.append('-Dautomatons.rangeSettingsReview=true')
 if '--handbook-catalog-review' in sys.argv:jvm.append('-Dautomatons.handbookCatalogReview=true')
+if '--quarry-elevator-review' in sys.argv:jvm.append('-Dautomatons.quarryElevatorReview=true')
 if '--quarry-burst-review' in sys.argv:jvm.append('-Dautomatons.quarryBurstReview=true')
 if '--town-visual-review' in sys.argv:jvm.append('-Dautomatons.townVisualReview=true')
 if '--ore-glow-review' in sys.argv:jvm.append('-Dautomatons.oreGlowReview=true')
@@ -188,6 +189,7 @@ try:
         if '--range-settings-review' in sys.argv and 'RANGE_SETTINGS_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Range and Farm settings review did not complete.',flush=True)
+        if '--quarry-elevator-review' in sys.argv and 'QUARRY_ELEVATOR_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--quarry-burst-review' in sys.argv and 'QUARRY_BURST_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Quarry and burst review did not complete.',flush=True)

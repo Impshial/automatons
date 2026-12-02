@@ -12,9 +12,11 @@ categories:
 
 Choose **Quarry** at a Totem. The plan includes the surface building and wooden safety fence around the excavation area. Quarrytons excavate the pit after construction.
 
-New quarries have a rear door beside the Totem for land access, and keep their pit-facing door. The fence returns to the building corners, leaving two clear blocks on either side of the ladder approach. There is no starter shaft or ladder: Quarrytons add rungs as the floor descends. Existing completed buildings keep their saved layouts.
+The surface building retains its two doors and sixteen chest blocks. A fixed log-and-plank elevator housing sits beside it. The former ladder opening is sealed with cobblestone and fence. The moving deck is two blocks wide and three deep; four Quarrytons share its interior standing area.
 
-The fenced pit, enclosed approach and ladder shaft are **Quarryton-only**. Other workers can visit the surface hut and storage, but cannot enter the excavation, even while chasing enemies, fleeing, delivering supplies or building.
+The upper entrance faces the building's side approach. The lower entrance faces the pit. Both rotate with the building. After each complete mining layer, Quarrytons excavate one six-block layer beneath the bottom stop. The platform returns to the upper entrance after drop-off and answers calls from workers below automatically.
+
+The fenced pit and elevator are **Quarryton-only**. Other workers can visit the surface hut and storage. The elevator's six planks are included once in the material bill below; Builders do not replace them while the platform is below ground.
 
 <a name="generated-building-preview-start" />
 
@@ -41,14 +43,14 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | Material | Quantity |
 | --- | ---: |
 | <ItemLink id="minecraft:chest" /> | 16 |
-| <ItemLink id="minecraft:cobblestone" /> | 114 |
+| <ItemLink id="minecraft:cobblestone" /> | 127 |
 | <ItemLink id="minecraft:glass" /> | 2 |
 | <ItemLink id="minecraft:lantern" /> | 1 |
 | <ItemLink id="minecraft:oak_door" /> | 2 |
-| <ItemLink id="minecraft:oak_fence" /> | 63 |
-| <ItemLink id="minecraft:oak_log" /> | 12 |
-| <ItemLink id="minecraft:oak_planks" /> | 102 |
+| <ItemLink id="minecraft:oak_fence" /> | 70 |
+| <ItemLink id="minecraft:oak_log" /> | 36 |
+| <ItemLink id="minecraft:oak_planks" /> | 128 |
 
-This table covers the surface building and quarry fence. Underground ladders, torches, supports and mining supplies depend on excavation progress and are additional.
+This table includes the surface building, fence and complete elevator. Supply tools, torches and fluid-plugging blocks separately; no ladders are needed.
 
 <a name="generated-building-materials-end" />

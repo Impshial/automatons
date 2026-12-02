@@ -278,9 +278,9 @@ public final class LogisticsNetwork {
       if (w.job() == 0 || w.station() == null) continue;
       if (w.job() == WorkerJob.BUILDINGTON) {
         BuildingProject building = w.building.active();
-        if (building != null && !building.ready && w.getUUID().equals(building.builder)) {
+        if (building != null && !building.ready && !building.loadedBuilders(l).isEmpty() && building.loadedBuilders(l).get(0) == w) {
           Map<Item, Integer> nearby = new HashMap<>();
-          BuildingProject.count(w.cargo, nearby);
+          for (Lumberton builder : building.loadedBuilders(l)) BuildingProject.count(builder.cargo, nearby);
           var staged = building.supplies.handler(l);
           if (staged != null) BuildingProject.count(staged, nearby);
           for (var material : building.supplies.needed(l).entrySet()) {
@@ -856,7 +856,7 @@ public final class LogisticsNetwork {
         0,
         project.supplies.needed(level).getOrDefault(demand.item, 0)
             - project.supplies.count(level, demand.item)
-            - builder.mining.carried(demand.item)
+            - project.carried(level, demand.item)
             - constructionIncoming(level, project, demand.item, except)
             - (includeLocal ? project.supplies.localStock(builder, demand.item) : 0));
   }
@@ -940,6 +940,24 @@ public final class LogisticsNetwork {
         .orElse(null);
   }
 
+  private boolean activeVisit(ServerLevel level, Parcel parcel) {
+    return parcel.phase != Phase.COMPLETED && (parcel.outstanding() > 0
+        || !parcel.freight.isEmpty() || level.getGameTime() - parcel.touched <= 200);
+  }
+
+  private boolean deliveryBusy(ServerLevel level, UUID site) {
+    return site != null && parcels.values().stream().anyMatch(p -> activeVisit(level, p)
+        && !p.returning && !p.request.startsWith("collect:")
+        && site.equals(p.destination.totem));
+  }
+
+  private boolean pickupBusy(ServerLevel level, Endpoint source) {
+    return parcels.values().stream().anyMatch(p -> activeVisit(level, p)
+        && (sameInventory(p.source, source)
+            || source.totem != null && source.totem.equals(p.source.totem))
+        && (!p.returning || p.request.startsWith("collect:")));
+  }
+
   public Parcel claim(Lumberton runner) {
     ServerLevel l = (ServerLevel) runner.level();
     refresh(l);
@@ -962,7 +980,7 @@ public final class LogisticsNetwork {
                             p ->
                                 p.request.equals(d.id)
                                     && p.phase != Phase.COMPLETED
-                                    && (p.outstanding() > 0 || l.getGameTime() - p.touched <= 200)))
+                                    && activeVisit(l, p)))
             .sorted(
                 Comparator.comparingLong(
                         (Demand d) -> d.priority * 600L - (l.getGameTime() - d.born))
@@ -970,11 +988,13 @@ public final class LogisticsNetwork {
             .toList();
     for (Demand d : ordered) {
       int needed = neededNow(l, d);
-      if (needed <= 0) continue;
       BuildingProject construction = construction(l, d);
+      UUID destinationSite = construction != null && construction.supplies.handler(l) != null ? construction.totem : d.totem;
+      if (needed <= 0 || deliveryBusy(l, destinationSite)) continue;
       for (Report r : reports.values()) {
         if (!r.loaded
             || !r.supply
+            || !r.warehouse && pickupBusy(l, r.endpoint)
             || d.kind.equals("craft_input") && !r.warehouse
             || construction == null && r.supplySites.contains(d.totem)) continue;
         for (ItemStack stack : r.contents)
@@ -1069,6 +1089,7 @@ public final class LogisticsNetwork {
             .toList();
     for (int turn = 0; turn < output.size(); turn++) {
       Report r = output.get(Math.floorMod(collectionTurn + turn, output.size()));
+      if (pickupBusy(l, r.endpoint) || deliveryBusy(l, r.endpoint.totem)) continue;
       int queued = 0;
       long oldest = l.getGameTime();
       Set<String> counted = new HashSet<>();
@@ -1262,8 +1283,8 @@ public final class LogisticsNetwork {
     if (ConstructionSupply.reserved(l, r.endpoint.pos)
         || builderStorage(l, r.endpoint) && ConstructionMaterials.contains(item)) return 0;
     if (construction != null
-        && l.getEntity(construction.builder) instanceof Lumberton builder
-        && construction.supplies.builderSource(builder, r.endpoint.pos)) return 0;
+        && construction.loadedBuilders(l).stream()
+            .anyMatch(builder -> construction.supplies.builderSource(builder, r.endpoint.pos))) return 0;
     IItemHandler h = handler(l, r.endpoint, item);
     if (h == null) return 0;
     int same = 0, total = 0;

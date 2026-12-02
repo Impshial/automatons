@@ -132,12 +132,8 @@ public final class MiningRules {
       return "Area unloaded";
     if (l.isOutsideBuildHeight(p) || !MinePlan.inBounds(s, p)) return "Outside mining range";
     if (WorldData.get(l).protectedAt(p)) return "Protected area";
-    boolean floorRepair = s.mine.quarry != null && s.mine.quarry.footFillDepth > 0
-        && p.equals(s.mine.ladder(s.mine.quarry.footFillDepth))
-        && task.activity().equals("Repairing quarry floor");
     if (WorldData.get(l).buildings.values().stream().anyMatch(project -> project.approved
-        && project.structure(l, p) && !(floorRepair && Objects.equals(project.totem, s.identity))))
-      return "Worksite structure excluded";
+        && project.structure(l, p))) return "Worksite structure excluded";
     if (WorldData.get(l).farmProtected(p)) return "Registered farmland excluded";
     if (WorldData.get(l).mineProtected(p, s.mine.id)) return "Another mine reserves this block";
     UUID claimant = WorldData.get(l).reservations.get(p.asLong());
@@ -156,10 +152,10 @@ public final class MiningRules {
           s.mine.quarry != null
               && s.mine.quarry.plugs.contains(p.asLong())
               && QuarryPlan.FILLERS.contains(state.getBlock().asItem());
-      if (!state.is(TERRAIN) && !ownPlug && !(floorRepair && state.is(Blocks.LADDER))) return "Structure excluded";
+      if (!state.is(TERRAIN) && !ownPlug) return "Structure excluded";
       if (state.getDestroySpeed(l, p) < 0) return "Unbreakable terrain";
       boolean extendingShaft =
-          (s.mine.strip != null || s.mine.quarry != null)
+          s.mine.strip != null
               && s.mine.stage == MinePlan.Stage.SHAFT
               && task.activity().equals("Excavating shaft")
               && p.getX() == s.mine.entrance.getX()

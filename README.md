@@ -1,5 +1,5 @@
 # Automatons — Minecraft 1.20.1 / Forge
-Current version **0.16.1** revises both appearance designers with five additional eye styles, distinct Round openings, all 16 vanilla dye colors, original iron bands, named pending workers and complete original-roll Reset. Physical Appearance stays bare; Clothing and Accessories edits the assigned worker's existing uniform. Earlier Guard Tower, crafting and worker fixes are retained.
+Current version **0.16.2** lets Builders share construction and split across new projects, fixes rapid door cycling, coordinates Runner visits, and replaces quarry ladders with a shared physical elevator. The 0.16.1 appearance designers and earlier fixes are retained.
 
 Version **0.10.0** expands the existing six professions to thirteen. It adds Hunterton, Crafterton, Fisherton, Rancherton, Quarryton, Luminariton and the armored Guardington, using the supplied building schematics. Runnerton is the courier's current name.
 
@@ -28,7 +28,7 @@ Guardingtons require six matching armored components. They have a permanent prof
 | Crafterton | Crafting dependencies and actual furnace processing |
 | Fisherton | Reserved dock positions and ordinary fishing loot |
 | Rancherton | Protected livestock, breeding, shearing, eggs and milk |
-| Quarryton | 15×15 excavation with external ladder access |
+| Quarryton | 15×15 excavation with a shared elevator |
 | Wizard | Non-tree planting, bottles, infusion and healing |
 | Guardington | Surface patrols with an armored body |
 | Landscaper | Shared paths, bridges, flowers and shrubs |
@@ -40,8 +40,8 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.16.1.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.16.2.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 
-The 0.16.1 release gate is `tools/package_designer_revision.py`. It checks the focused tests and both packaged client review passes against the final JAR hash.
+The 0.16.2 release gate is `tools/package_coordination.py`. See `docs/0.16.2-WORKER-COORDINATION.md` for checks and limitations.

@@ -55,84 +55,11 @@ public final class QuarryFloorGameTests {
     w.setPos(w.getX()+20,w.getY(),w.getZ());w.running.updateFootMotion();h.assertTrue(!w.canSpawnSprintParticle(),"Teleport emitted sprint dust");
     h.succeed();
   }
-  @GameTest(template="empty",timeoutTicks=40)
-  public static void new_quarry_layout_and_access_rotate_with_anchor_and_preserve_old_blueprint(GameTestHelper h) {
-    for(Direction facing:Direction.Plane.HORIZONTAL) {
-      var p=new BuildingProject();p.purpose=WorksitePurpose.QUARRY;p.anchor=h.absolutePos(new BlockPos(16,2,16));p.front=facing;
-      var t=p.template(h.getLevel());var layout=new SiteLayout(p,h.getLevel());
-      h.assertTrue(t.materials.getOrDefault(Items.LADDER,0)==0&&t.materials.get(Items.OAK_DOOR)==2,"Starter ladder or rear door bill wrong");
-      Map<BlockPos,net.minecraft.world.level.block.state.BlockState> cells=new HashMap<>();
-      for(var c:t.cells)cells.put(t.world(p.anchor,p.front,c.local()),c.state().rotate(t.rotationFor(p.front)));
-      for(int x:new int[]{5,6,8,9}) h.assertTrue(cells.get(layout.logical(new BlockPos(x,0,9))).isAir(),"Fence blocks two-block ladder clearance");
-      for(int x:new int[]{4,10})for(int z=7;z<=9;z++)h.assertTrue(cells.get(layout.logical(new BlockPos(x,0,z))).is(Blocks.OAK_FENCE),"Fence does not return to hut");
-      h.assertTrue(!cells.containsKey(layout.shaft().below()),"Blueprint pre-digs or places shaft below ground");
-      var door=BuildingEntrances.settlement(p,h.getLevel());
-      h.assertTrue(door.door().equals(layout.logical(new BlockPos(6,0,0)))&&door.outward()==facing.getOpposite(),"Rear door rotation wrong");
-      h.assertTrue(cells.get(door.door()).getValue(DoorBlock.FACING)==door.outward(),"Door block facing differs from approach");
-      h.assertTrue(BuildingEntrances.of(p,h.getLevel()).size()==2,"Pit door removed");
-      h.assertTrue(BuildingEntrances.exitWaypoint(p,h.getLevel()).equals(door.door().relative(door.outward(),3)),"Courier exit points toward quarry pit");
-      h.assertTrue(p.workCenter(h.getLevel()).equals(door.outside()),"Build work center is on wrong side of rear door");
-      h.assertTrue(!p.bounds(h.getLevel()).intersects(new net.minecraft.world.phys.AABB(door.outside())),"Rear approach fixture must be outside footprint");
-      var farm=new FarmPlan();farm.cells.add(door.outside().asLong());
-      var data=WorldData.get(h.getLevel());UUID field=UUID.randomUUID();data.farms.put(field,farm);
-      try {
-        h.assertTrue(BuildConflicts.find(h.getLevel(),p).stream().anyMatch(c->c.name().equals("Reserved farm field")),"Rear approach fails to protect neighboring field");
-      } finally {data.farms.remove(field);}
-    }
-    var old=new BuildingProject();old.purpose=WorksitePurpose.QUARRY;old.blueprintVersion=7;
-    h.assertTrue(old.template(h.getLevel()).materials.get(Items.LADDER)==4&&old.template(h.getLevel()).materials.get(Items.OAK_DOOR)==1,"Old construction bill changed");
-    old.anchor=h.absolutePos(new BlockPos(16,2,16));
-    h.assertTrue(!old.structure(h.getLevel(),new SiteLayout(old,h.getLevel()).shaft().below()), "Legacy rungs remain immutable building blocks");
-    h.succeed();
-  }
-  @GameTest(template="empty",timeoutTicks=60)
-  public static void fresh_floor_needs_zero_rungs_and_next_layer_exactly_one(GameTestHelper h) {
-    var m=QuarryRecoveryGameTests.pit(h,Direction.SOUTH,0);
-    h.getLevel().setBlock(m.ladder(1),Blocks.STONE.defaultBlockState(),18);
-    h.onEachTick(()->{
-      if(!m.quarry.recover(h.getLevel(),m))return;
-      h.assertTrue(m.shaftDepth==0&&m.ladderCount()==0&&m.stage==MinePlan.Stage.READY,"New quarry wants a starter rung");
-      m.quarry.next();h.assertTrue(m.quarry.ladderDepth(m)==1&&m.ladder(1).getY()==m.quarry.y()+1,"Next rung below walkable floor");
-      h.succeed();
-    });
-  }
-  @GameTest(template="empty",timeoutTicks=150)
-  public static void worker_on_legacy_extra_rung_climbs_to_floor(GameTestHelper h) {
-    var m=QuarryRecoveryGameTests.pit(h,Direction.SOUTH,3);var l=h.getLevel();
-    var w=Automatons.LUMBERTON.get().create(l);w.setJob(WorkerJob.QUARRYTON);w.operating(200000);
-    w.setPos(Vec3.atBottomCenterOf(m.ladder(4)));boolean[] started={false};
-    h.onEachTick(()->{
-      if(!m.quarry.recover(l,m))return;
-      if(!started[0]){var n=new CompoundTag();n.put("Access",m.save());w.mining.load(n);WorldData.get(l).mines.put(m.id,m);started[0]=true;}
-      w.tickCount++;w.mining.motionTick();w.travel(Vec3.ZERO);
-      if(w.getY()>=m.quarry.y()+1-.1&&w.getZ()>m.entrance.getZ()+1)h.succeed();
-      if(h.getTick()>140)h.fail(w.mining.diagnostic()+" at "+w.position());
-    });
-  }
-  @GameTest(template="empty",timeoutTicks=120)
-  public static void extra_rung_repair_preserves_items_and_resumes_after_reload(GameTestHelper h) {
-    var l=h.getLevel();var m=QuarryRecoveryGameTests.pit(h,Direction.SOUTH,2);
-    m.quarry.layer=2;m.quarry.recovered=true;m.shaftDepth=2;m.stage=MinePlan.Stage.READY;
-    BlockPos sitePos=m.entrance.relative(Direction.NORTH,5);
-    l.setBlock(sitePos,Automatons.TOTEM.get().defaultBlockState(),18);Station s=(Station)l.getBlockEntity(sitePos);
-    s.owner=UUID.randomUUID();s.logisticsHome=UUID.randomUUID();s.purpose=WorksitePurpose.QUARRY;s.mine=m;
-    var w=Automatons.LUMBERTON.get().create(l);w.owner=s.owner;w.homeId=s.logisticsHome;w.setJob(WorkerJob.QUARRYTON);w.authorized=true;w.operating(200000);
-    w.tools.setStackInSlot(0,new ItemStack(Items.DIAMOND_PICKAXE));w.cargo.setStackInSlot(0,new ItemStack(Items.DIRT,4));w.cargo.setStackInSlot(1,new ItemStack(Items.TORCH,8));
-    w.setPos(Vec3.atBottomCenterOf(m.ladder(2).relative(Direction.SOUTH)));w.setOnGround(true);
-    boolean[] reloaded={false};
-    h.onEachTick(()->{
-      w.tickCount++;w.mining.tick(s);
-      if(!reloaded[0]&&l.getBlockState(m.ladder(3)).isAir()){
-        h.assertTrue(s.mine.quarry.footFillDepth==3,"Repair journal missing before filler placement");
-        s.mine=MinePlan.load(s.mine.save());WorldData.get(l).mines.put(s.mine.id,s.mine);reloaded[0]=true;
-      }
-      if(l.getBlockState(m.ladder(3)).is(Blocks.DIRT)){
-        h.assertTrue(reloaded[0]&&w.mining.carried(Items.DIRT)==3&&w.mining.carried(Items.LADDER)==1,"Repair lost/duplicated ladder or filler");
-        h.assertTrue(s.mine.quarry.footFillDepth==0&&s.mine.quarry.plugs.contains(m.ladder(3).asLong()),"Repair journal did not finish");h.succeed();
-      }
-      if(h.getTick()>110)h.fail(w.mining.diagnostic());
-    });
-  }
+
+
+
+
+
   private static Lumberton guard(GameTestHelper h,UUID owner,UUID home,int x) {
     var g=Automatons.GUARDINGTON.get().create(h.getLevel());g.setJob(WorkerJob.GUARDINGTON);g.owner=owner;g.homeId=home;
     g.authorized=true;g.operating(200000);g.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(x,2,16))));h.getLevel().addFreshEntity(g);

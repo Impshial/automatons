@@ -175,6 +175,7 @@ public final class SiteLayout {
   }
 
   public BlockPos shaft() {
+    if (template.worksite().has("elevator")) return feature("quarry_origin");
     if (!template.worksite().has("shaft")) return project.anchor;
     JsonArray p = template.worksite().getAsJsonObject("shaft").getAsJsonArray("xz");
     return logical(new BlockPos(p.get(0).getAsInt(), 0, p.get(1).getAsInt()));

@@ -15,13 +15,10 @@ public final class QuarryPlan {
   public boolean complete, excavatedLayer, excavatedAny;
   public String completionReason = "";
   public boolean recovered;
-  public int footFillDepth;
-  private final QuarryRecovery recovery = new QuarryRecovery();
-
-  public boolean recover(ServerLevel level, MinePlan mine) {
-    if (!recovered) recovered = recovery.tick(level, mine);
-    return recovered;
-  }
+  public int elevatorDepth;
+  public List<BlockPos> elevatorFootprint = List.of();
+  public UUID extensionWorker;
+  public long extensionUntil;
   public final BitSet done = new BitSet(225), unbreakable = new BitSet(225);
   public final Set<Long> acknowledged = new HashSet<>(), discoveries = new HashSet<>();
   public final Set<Long> plugs = new HashSet<>();
@@ -56,17 +53,14 @@ public final class QuarryPlan {
         || plan.maximum.getZ() - plan.minimum.getZ() != 14)
       throw new IllegalStateException("Quarry blueprint must define a 15 by 15 excavation");
     plan.topY = (int) bounds.minY - 1;
+    plan.recovered = true;
+    plan.elevatorFootprint = new QuarryElevatorLayout(project, level).floor;
     plan.bottomY = level.getMinBuildHeight();
     return plan;
   }
 
   public int y() {
     return topY - layer;
-  }
-
-  /** y() is the next solid layer, so feet and the last usable rung are one block above it. */
-  public int ladderDepth(MinePlan mine) {
-    return Math.max(0, mine.entrance.getY() - (y() + 1));
   }
 
   public boolean contains(BlockPos p) {
@@ -77,9 +71,7 @@ public final class QuarryPlan {
   }
 
   public boolean accessCell(MinePlan mine, BlockPos p) {
-    return p.getX() == mine.entrance.getX() && p.getZ() == mine.entrance.getZ()
-        || p.getX() == mine.entrance.relative(mine.forward.getOpposite()).getX()
-            && p.getZ() == mine.entrance.relative(mine.forward.getOpposite()).getZ();
+    return elevatorFootprint.stream().anyMatch(cell -> cell.getX() == p.getX() && cell.getZ() == p.getZ());
   }
 
   public BlockPos cell(MinePlan mine, int index) {
@@ -226,7 +218,10 @@ public final class QuarryPlan {
     n.putBoolean("Complete", complete);
     n.putBoolean("Recovered", recovered);
     n.putBoolean("FloorAligned", true);
-    n.putInt("FootFillDepth", footFillDepth);
+    n.putInt("ElevatorDepth", elevatorDepth);
+    n.putLongArray("ElevatorFootprint", elevatorFootprint.stream().mapToLong(BlockPos::asLong).toArray());
+    if (extensionWorker != null) n.putUUID("ExtensionWorker", extensionWorker);
+    n.putLong("ExtensionUntil", extensionUntil);
     n.putBoolean("ExcavatedLayer", excavatedLayer);
     n.putBoolean("ExcavatedAny", excavatedAny);
     n.putString("CompletionReason", completionReason);
@@ -247,7 +242,10 @@ public final class QuarryPlan {
     plan.bottomY = n.getInt("BottomY");
     plan.complete = n.getBoolean("Complete");
     plan.recovered = n.getBoolean("Recovered") && n.getBoolean("FloorAligned");
-    plan.footFillDepth = Math.max(0, n.getInt("FootFillDepth"));
+    plan.elevatorDepth = Math.max(0, n.getInt("ElevatorDepth"));
+    plan.elevatorFootprint = Arrays.stream(n.getLongArray("ElevatorFootprint")).mapToObj(BlockPos::of).toList();
+    if (n.hasUUID("ExtensionWorker")) plan.extensionWorker=n.getUUID("ExtensionWorker");
+    plan.extensionUntil=n.getLong("ExtensionUntil");
     plan.excavatedLayer = n.getBoolean("ExcavatedLayer");
     plan.excavatedAny = n.getBoolean("ExcavatedAny");
     plan.completionReason = n.getString("CompletionReason");

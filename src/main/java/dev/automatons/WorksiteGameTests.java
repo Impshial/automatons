@@ -781,24 +781,98 @@ public final class WorksiteGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)
-  public static void project_claim_survives_save_and_blocks_competing_builder(GameTestHelper h) {
+  public static void project_team_survives_save_and_releases_individual_builders(GameTestHelper h) {
     Rig r = rig(h, WorksitePurpose.BUILDER, false);
     Lumberton a = worker(h, r, 4, new BlockPos(16, 1, 17)),
         b = worker(h, r, 4, new BlockPos(18, 1, 17));
     a.setNoAi(true);
     b.setNoAi(true);
     BuildingProject p = r.site.project();
-    h.assertTrue(p.claim(a) && !p.claim(b), "Two builders claimed one site");
+    h.assertTrue(p.claim(a) && p.claim(b), "Builders could not share a site");
     BuildingProject saved = BuildingProject.load(p.save());
     h.assertTrue(
-        saved.id.equals(p.id) && saved.builder.equals(a.getUUID()) && !saved.claim(b),
+        saved.id.equals(p.id) && saved.builder.equals(a.getUUID()) && saved.assigned(b.getUUID()),
         "Reload discarded project ownership");
     long generation = saved.generation;
     saved.release(a.getUUID());
     h.assertTrue(
-        saved.claim(b) && saved.generation > generation, "Ownership generation did not change");
+        saved.assigned(b.getUUID()) && !saved.assigned(a.getUUID()) && saved.generation > generation, "Release removed another Builder");
     h.assertTrue(
         !r.site.configure(WorksitePurpose.FARM), "Purpose change overwrote occupied project");
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 100)
+  public static void builder_team_splits_for_new_project_then_rejoins(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.BUILDER, true);
+    var level = h.getLevel();
+    Lumberton a = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(16, 1, 17));
+    Lumberton b = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(18, 1, 17));
+    a.setNoAi(true); b.setNoAi(true);
+    BuildingProject first = teamProject(h, r, new BlockPos(15, 20, 15));
+    h.assertTrue(a.building.assignment(r.site) == first && b.building.assignment(r.site) == first,
+        "Idle Builders did not join the same project");
+    BuildingProject second = teamProject(h, r, new BlockPos(15, 40, 15));
+    h.runAfterDelay(41, () -> {
+      h.assertTrue(a.building.assignment(r.site) == first && b.building.assignment(r.site) == second,
+          "New project did not take exactly one helper");
+      first.ready = true;
+    });
+    h.runAfterDelay(82, () -> {
+      h.assertTrue(a.building.assignment(r.site) == second && b.building.assignment(r.site) == second,
+          "Finished Builder did not rejoin the remaining project");
+      var saved = BuildingProject.load(second.save());
+      h.assertTrue(saved.builders().equals(second.builders()), "Reload changed team assignments");
+      b.building.release();
+      h.assertTrue(second.assigned(a.getUUID()) && !second.assigned(b.getUUID()), "Release removed whole team");
+      h.succeed();
+    });
+  }
+
+  private static BuildingProject teamProject(GameTestHelper h, Rig r, BlockPos local) {
+    BlockPos at = h.absolutePos(local);
+    h.getLevel().setBlock(at, Automatons.TOTEM.get().defaultBlockState(), 3);
+    Station site = (Station) h.getLevel().getBlockEntity(at);
+    site.owner = r.home.owner; site.logisticsHome = r.home.identity;
+    readyFixture(site, WorksitePurpose.BUILDER);
+    site.project().ready = false;
+    return site.project();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void two_builders_place_separate_paid_blocks_in_same_tick(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.BUILDER, false);
+    var level = h.getLevel(); var p = r.site.project(); var template = p.template(level);
+    List<BlockPos> removed = new ArrayList<>();
+    for (var cell : template.cells) {
+      BlockPos at = template.world(p.anchor, p.front, cell.local());
+      if (at.equals(p.anchor)) continue;
+      var state = cell.state().rotate(template.rotationFor(p.front));
+      level.setBlock(at, state, 18);
+      if (state.is(Blocks.OAK_PLANKS) && cell.local().getY() > 0 && removed.size() < 12)
+        removed.add(at);
+    }
+    removed.forEach(at -> level.setBlock(at, Blocks.AIR.defaultBlockState(), 18));
+    p.approved = true;
+    BlockPos chest = p.anchor.east(6);
+    materialsChest(h, p, chest);
+    Lumberton a = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(21, 1, 13));
+    Lumberton b = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(21, 1, 17));
+    for (Lumberton builder : List.of(a, b)) {
+      builder.setNoAi(true); builder.setOnGround(true);
+      builder.tools.setStackInSlot(0, new ItemStack(Automatons.HAMMER.get())); builder.activateTool(0);
+      builder.cargo.setStackInSlot(0, new ItemStack(Items.OAK_PLANKS, 6));
+      p.claim(builder);
+    }
+    p.tick(a, r.site); p.tick(b, r.site);
+    h.assertTrue(a.mining.carried(Items.OAK_PLANKS) == 5 && b.mining.carried(Items.OAK_PLANKS) == 5,
+        "Builders did not contribute independently: " + a.status() + " / " + b.status());
+    h.assertTrue(removed.stream().filter(at -> level.getBlockState(at).is(Blocks.OAK_PLANKS)).count() == 2,
+        "Duplicate cell or unpaid placement");
+    p.tick(a, r.site); p.tick(b, r.site);
+    h.assertTrue(p.carried(level, Items.OAK_PLANKS) == 10, "Per-worker action cooldown bypassed");
+    var old = p.save(); old.remove("Builders");
+    h.assertTrue(BuildingProject.load(old).builders().equals(Set.of(a.getUUID())), "Legacy single-builder save failed");
     h.succeed();
   }
 
@@ -814,6 +888,15 @@ public final class WorksiteGameTests {
   }
 
   private static void bootstrapBuild(GameTestHelper h, boolean multipleChests) {
+    bootstrapBuild(h, multipleChests, false);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 6000)
+  public static void two_builders_finish_shed_and_return_all_leftovers(GameTestHelper h) {
+    bootstrapBuild(h, false, true);
+  }
+
+  private static void bootstrapBuild(GameTestHelper h, boolean multipleChests, boolean team) {
     Rig r = rig(h, WorksitePurpose.BUILDER, false);
     BlockPos chest = r.site.project().entrance(h.getLevel()).relative(r.site.project().front, 2).east();
     h.getLevel().setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
@@ -843,8 +926,11 @@ public final class WorksiteGameTests {
         inventory, new ItemStack(Items.CHEST), false);
     net.minecraftforge.items.ItemHandlerHelper.insertItem(
         inventory, new ItemStack(Automatons.HAMMER.get()), false);
+    if (team) net.minecraftforge.items.ItemHandlerHelper.insertItem(
+        inventory, new ItemStack(Automatons.HAMMER.get()), false);
     UUID identity = r.site.identity;
     Lumberton w = worker(h, r, 4, new BlockPos(17, 1, 17));
+    Lumberton helper = team ? worker(h, r, 4, new BlockPos(19, 1, 17)) : null;
     h.onEachTick(
         () -> {
           if (h.getTick() % 200 == 0)
@@ -875,6 +961,11 @@ public final class WorksiteGameTests {
                   .allMatch(p -> r.site.project().handler(h.getLevel(), p) != null),
               "Chest pairs or lids unusable");
           h.assertTrue(w.tools.getStackInSlot(0).getDamageValue() > 0, "Hammer not used");
+          if (helper != null) {
+            h.assertTrue(helper.tools.getStackInSlot(0).getDamageValue() > 0 && helper.cargoEmpty(),
+                "Helper did not build or retained supplies");
+            helper.setNoAi(true);
+          }
           w.setNoAi(true);
           h.succeed();
         });

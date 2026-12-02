@@ -26,9 +26,41 @@ public final class BuildingProject {
   public final Map<Long, BlockState> original = new LinkedHashMap<>();
   public final Set<Long> completed = new HashSet<>();
   public int cursor;
-  public int blueprintVersion = 9;
+  public int blueprintVersion = 10;
+  public UUID elevatorId;
   public final Set<Long> stagingChests = new HashSet<>();
+  // Primary remains in old saves and identifies the single shared logistics request.
   public UUID builder;
+  private final Set<UUID> helpers = new LinkedHashSet<>();
+
+  public Set<UUID> builders() {
+    Set<UUID> result = new LinkedHashSet<>();
+    if (builder != null) result.add(builder);
+    result.addAll(helpers);
+    return result;
+  }
+
+  public boolean assigned(UUID worker) {
+    return worker.equals(builder) || helpers.contains(worker);
+  }
+
+  public List<Lumberton> loadedBuilders(ServerLevel level) {
+    return builders().stream().map(level::getEntity).filter(Lumberton.class::isInstance)
+        .map(Lumberton.class::cast).filter(w -> w.isAlive() && w.job() == WorkerJob.BUILDINGTON
+            && Objects.equals(w.owner, owner) && Objects.equals(w.homeId, home)).toList();
+  }
+
+  public int carried(ServerLevel level, Item item) {
+    return loadedBuilders(level).stream().mapToInt(w -> w.mining.carried(item)).sum();
+  }
+
+  int workingAmount(Lumberton worker, Item item, int remaining) {
+    int team = Math.max(1, loadedBuilders((ServerLevel) worker.level()).size());
+    int minimum = minimumWorkingAmount((ServerLevel) worker.level(), item);
+    return Math.min(item.getMaxStackSize(), Math.min(remaining,
+        Math.max(minimum == Integer.MAX_VALUE ? 1 : minimum, (remaining + team - 1) / team)));
+  }
+
   public final ConstructionSupply supplies = new ConstructionSupply(this);
   public final BuildingTrees trees = new BuildingTrees(this);
   public CompoundTag issue = new CompoundTag();
@@ -45,11 +77,15 @@ public final class BuildingProject {
   private Direction chestFront;
   private List<BuildingTemplate.Cell> order;
   private int verifyCursor;
-  private BlockPos buildingStance;
-  private long nextBuildAction;
-  private long nextStanceSearch;
-  private Vec3 stanceProgress;
-  private long stanceProgressAt;
+  private static final class WorkPosition {
+    BlockPos buildingStance;
+    long nextBuildAction, nextStanceSearch, stanceProgressAt;
+    Vec3 stanceProgress;
+  }
+  private final Map<UUID, WorkPosition> positions = new HashMap<>();
+  private WorkPosition position(Lumberton worker) {
+    return positions.computeIfAbsent(worker.getUUID(), id -> new WorkPosition());
+  }
   private Set<Long> structuralCells;
   private BlockPos structureAnchor;
   private Direction structureFront;
@@ -145,7 +181,7 @@ public final class BuildingProject {
         return false;
       }
       if (!clearingStance(worker, pos)) return false;
-      if (level.getGameTime() < nextBuildAction) return false;
+      if (!actionReady(worker)) return false;
       clearObstacle(worker, pos, actual);
       if (level.getBlockState(pos).isAir()) {
         clearanceCursor++;
@@ -169,11 +205,7 @@ public final class BuildingProject {
                   ? "luminariton_tower_courtyard_v1"
                   : purpose == WorksitePurpose.LUMBER && blueprintVersion < 5
                       ? "lumber_v1"
-                      : purpose == WorksitePurpose.QUARRY && blueprintVersion < 6
-                          ? "quarryton_surface_v1"
-                          : purpose == WorksitePurpose.QUARRY && blueprintVersion < 8
-                              ? "quarryton_surface_v2"
-                              : purpose == WorksitePurpose.FISH && blueprintVersion < 9
+                      : purpose == WorksitePurpose.FISH && blueprintVersion < 9
                                   ? "fisherton_hut_dock_v1"
                                   : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
                                       ? "crafterton_workshop_v1"
@@ -294,6 +326,7 @@ public final class BuildingProject {
     if (ready) return result;
     for (var c : template(l).cells) {
       BlockPos p = template.world(anchor, front, c.local());
+      if (movingEquipment(l, p)) continue;
       if (template.terrain.containsKey(c.local())
           && l.hasChunkAt(p)
           && BuildingTerrain.soil(l.getBlockState(p))) continue;
@@ -403,8 +436,8 @@ public final class BuildingProject {
         }
       }
       if (!outsideStance(w, p)) return false;
-      if (l.getGameTime() < nextBuildAction) return false;
-      if (!Objects.equals(builder, w.getUUID())
+      if (!actionReady(w)) return false;
+      if (!assigned(w.getUUID())
           || !Inventories.tool(WorkerJob.BUILDINGTON, w.activeTool())) return false;
       Direction displayFacing = template.rotationFor(front).rotate(display.facing());
       if (WorldData.get(l).protectedAt(p)
@@ -427,7 +460,7 @@ public final class BuildingProject {
       consume(w, Items.ITEM_FRAME, 1);
       consume(w, display.item(), 1);
       w.wear(1);
-      worked(l);
+      worked(w);
       w.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
       completedFrames.add(index);
       dirty(l);
@@ -450,7 +483,7 @@ public final class BuildingProject {
         if (!restock(w, station, Items.ARMOR_STAND, 1)) w.state("Needs armor stand");
         return false;
       }
-      if (!outsideStance(w, pos) || level.getGameTime() < nextBuildAction) return false;
+      if (!outsideStance(w, pos) || !actionReady(w)) return false;
       if (!level.hasChunkAt(pos) || WorldData.get(level).protectedAt(pos)) return false;
       var stand =
           new net.minecraft.world.entity.decoration.ArmorStand(
@@ -465,7 +498,7 @@ public final class BuildingProject {
       }
       consume(w, Items.ARMOR_STAND, 1);
       completedStands.add(i);
-      worked(level);
+      worked(w);
       dirty(level);
       return false;
     }
@@ -499,9 +532,9 @@ public final class BuildingProject {
     if (w.job() != WorkerJob.BUILDINGTON
         || !Objects.equals(owner, w.owner)
         || home != null && !Objects.equals(home, w.homeId)) return false;
-    if (builder != null && !builder.equals(w.getUUID())) return false;
-    if (builder == null) {
-      builder = w.getUUID();
+    if (!assigned(w.getUUID())) {
+      if (builder == null) builder = w.getUUID();
+      else helpers.add(w.getUUID());
       generation++;
       dirty((ServerLevel) w.level());
     }
@@ -509,10 +542,15 @@ public final class BuildingProject {
   }
 
   public void release(UUID worker) {
+    if (!assigned(worker)) return;
+    helpers.remove(worker);
     if (worker.equals(builder)) {
-      builder = null;
-      generation++;
+      builder = helpers.stream().findFirst().orElse(null);
+      helpers.remove(builder);
     }
+    positions.remove(worker);
+    supplies.release(worker);
+    generation++;
   }
 
   public void repair(ServerLevel l) {
@@ -529,7 +567,7 @@ public final class BuildingProject {
         completed.remove(p.asLong());
         original.put(p.asLong(), actual);
       } else if (!matchesExisting(actual, c.state().rotate(template.rotationFor(front)))) {
-        reason = "Worksite block changed — review site";
+        reason = "Worksite block changed â€” review site";
         paused = true;
         return;
       }
@@ -545,7 +583,7 @@ public final class BuildingProject {
     ServerLevel l = (ServerLevel) w.level();
     issue = new CompoundTag();
     if (paused
-        && (reason.equals("Worksite block changed — review site")
+        && (reason.equals("Worksite block changed â€” review site")
             || reason.startsWith("Site changed at "))) paused = false;
     if (paused) {
       w.state("Construction suspended");
@@ -649,7 +687,7 @@ public final class BuildingProject {
         cursor++;
         continue;
       }
-      if (matchesExisting(now, target)) {
+      if (movingEquipment(l, p) || matchesExisting(now, target)) {
         if (!target.isAir()) completed.add(p.asLong());
         cursor++;
         dirty(l);
@@ -698,8 +736,8 @@ public final class BuildingProject {
       // Construction targets need not be walkable. In particular an empty foundation cell
       // must be filled from the perimeter, without finding a route into the hole or roof.
       if (!outsideStance(w, p)) return;
-      if (l.getGameTime() < nextBuildAction) return;
-      if (!Objects.equals(builder, w.getUUID()) || !validate(w, s)) return;
+      if (!actionReady(w)) return;
+      if (!assigned(w.getUUID()) || !validate(w, s)) return;
       if (WorldData.get(l).protectedAt(p)) {
         w.state("Worksite protected");
         return;
@@ -791,7 +829,7 @@ public final class BuildingProject {
           left -= w.cargo.extractItem(i, left, false).getCount();
       completed.add(p.asLong());
       w.wear(1);
-      worked(l);
+      worked(w);
       cursor++;
       w.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
       w.building.lookAt(p);
@@ -842,11 +880,12 @@ public final class BuildingProject {
     if (!finishFrames(w, s)) return;
     if (!finishStands(w, s)) return;
     if (!new SiteLayout(this, l).waterValid()) {
-      w.state("Fishing water has changed — restore source water");
+      w.state("Fishing water has changed â€” restore source water");
       return;
     }
     ready = true;
     reason = purpose.label + " ready";
+    if (purpose == WorksitePurpose.QUARRY) QuarryElevator.initialize(s);
     TownAdvancements.construction(w, this);
     if (supplies.chest == null) release(w.getUUID());
     if (purpose == WorksitePurpose.MINE && (s.mine == null || s.mine.entrance == null)) {
@@ -936,23 +975,29 @@ public final class BuildingProject {
     }
     if (!Construction.soft(now)) w.wear(1);
     w.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-    worked(l);
+    worked(w);
     if (!chestCleanup) l.levelEvent(2001, p, Block.getId(now));
     original.put(p.asLong(), Blocks.AIR.defaultBlockState());
     dirty(l);
   }
 
-  void worked(ServerLevel level) {
-    nextBuildAction = level.getGameTime() + 4;
+  void worked(Lumberton worker) {
+    position(worker).nextBuildAction = worker.level().getGameTime() + 4;
   }
 
-  boolean actionReady(ServerLevel level) {
-    return level.getGameTime() >= nextBuildAction;
+  boolean actionReady(Lumberton worker) {
+    return worker.level().getGameTime() >= position(worker).nextBuildAction;
+  }
+
+  boolean movingEquipment(ServerLevel level, BlockPos pos) {
+    return purpose == WorksitePurpose.QUARRY && elevatorId != null
+        && new QuarryElevatorLayout(this, level).floor.contains(pos);
   }
 
   boolean matchesCell(ServerLevel level, BuildingTemplate.Cell cell) {
     BlockPos p = template(level).world(anchor, front, cell.local());
     if (!level.hasChunkAt(p)) return false;
+    if (movingEquipment(level, p)) return true;
     var role = template.terrain.get(cell.local());
     return role == null
         ? matchesExisting(level.getBlockState(p), cell.state().rotate(template.rotationFor(front)))
@@ -1013,6 +1058,7 @@ public final class BuildingProject {
   /** Keep one safe spot within four blocks of the supply chest, regardless of target cell. */
   private boolean outsideStance(Lumberton w, BlockPos target) {
     ServerLevel l = (ServerLevel) w.level();
+    WorkPosition work = position(w);
     AABB site = bounds(l);
     if (supplies.chest == null && !remaining(l).isEmpty()) {
       w.getNavigation().stop();
@@ -1026,29 +1072,29 @@ public final class BuildingProject {
       w.building.access.reset();
       w.getNavigation().stop();
       ((WorkerMoveControl) w.getMoveControl()).stop();
-      buildingStance = w.blockPosition();
+      work.buildingStance = w.blockPosition();
       w.building.lookAt(target);
       w.state("Building beside construction chest");
       return true;
     }
     if (w.building.access.active() && w.building.access.advance(this)) return false;
     if (!w.getBoundingBox().intersects(site)) w.building.perimeterRoute(site);
-    if (buildingStance != null && !safeStance(w, buildingStance)) {
-      buildingStance = null;
-      nextStanceSearch = 0;
+    if (work.buildingStance != null && !safeStance(w, work.buildingStance)) {
+      work.buildingStance = null;
+      work.nextStanceSearch = 0;
       w.getNavigation().stop();
     }
-    if (buildingStance != null) {
-      Vec3 center = Vec3.atBottomCenterOf(buildingStance);
-      if (stanceProgress == null || w.position().distanceToSqr(stanceProgress) > .25) {
-        stanceProgress = w.position();
-        stanceProgressAt = l.getGameTime();
-      } else if (l.getGameTime() - stanceProgressAt >= 100) {
-        buildingStance = null;
-        stanceProgress = null;
+    if (work.buildingStance != null) {
+      Vec3 center = Vec3.atBottomCenterOf(work.buildingStance);
+      if (work.stanceProgress == null || w.position().distanceToSqr(work.stanceProgress) > .25) {
+        work.stanceProgress = w.position();
+        work.stanceProgressAt = l.getGameTime();
+      } else if (l.getGameTime() - work.stanceProgressAt >= 100) {
+        work.buildingStance = null;
+        work.stanceProgress = null;
         w.resetWorkPath();
       }
-      if (buildingStance != null
+      if (work.buildingStance != null
           && w.getNavigation().isDone()
           && w.position().distanceToSqr(center) < 2.25) {
         w.getMoveControl().setWantedPosition(center.x, center.y, center.z, 1);
@@ -1060,8 +1106,8 @@ public final class BuildingProject {
         return false;
       }
     }
-    if (l.getGameTime() < nextStanceSearch || !WorldEvents.pathBudget()) return false;
-    nextStanceSearch = l.getGameTime() + 40;
+    if (l.getGameTime() < work.nextStanceSearch || !WorldEvents.pathBudget()) return false;
+    work.nextStanceSearch = l.getGameTime() + 40;
     Set<BlockPos> options = new HashSet<>();
     BlockPos center = workCenter(l);
     for (BlockPos feet : BlockPos.betweenClosed(center.offset(-4, -3, -4), center.offset(4, 3, 4)))
@@ -1076,14 +1122,14 @@ public final class BuildingProject {
           break;
         }
     if (path != null && path.canReach()) {
-      buildingStance = path.getTarget();
-      stanceProgress = w.position();
-      stanceProgressAt = l.getGameTime();
+      work.buildingStance = path.getTarget();
+      work.stanceProgress = w.position();
+      work.stanceProgressAt = l.getGameTime();
       w.getNavigation().moveTo(path, 1);
       w.state("Approaching construction chest");
       return false;
     }
-    buildingStance = null;
+    work.buildingStance = null;
     if (!options.isEmpty() && w.distanceToSqr(Vec3.atBottomCenterOf(center)) > 32 * 32)
       w.travelTo(center, "Travelling to construction chest", "Approaching construction chest");
     else {
@@ -1145,7 +1191,7 @@ public final class BuildingProject {
     for (Item material : upcoming) {
       int carried = w.mining.carried(material);
       int needed =
-          Math.min(material.getMaxStackSize(), remaining.getOrDefault(material, 0)) - carried;
+          workingAmount(w, material, remaining.getOrDefault(material, 0)) - carried;
       if (needed <= 0) continue;
       int empty = 0;
       for (int slot = 0; slot < w.cargo.getSlots(); slot++)
@@ -1183,6 +1229,9 @@ public final class BuildingProject {
     n.putLong("Created", created);
     n.putLong("Generation", generation);
     if (builder != null) n.putUUID("Builder", builder);
+    ListTag team = new ListTag();
+    for (UUID helper : helpers) team.add(NbtUtils.createUUID(helper));
+    n.put("Builders", team);
     n.putIntArray("Frames", completedFrames.stream().mapToInt(Integer::intValue).toArray());
     n.putIntArray("Stands", completedStands.stream().mapToInt(Integer::intValue).toArray());
     n.putUUID("Owner", owner);
@@ -1194,6 +1243,7 @@ public final class BuildingProject {
     n.putBoolean("Paused", paused);
     n.putInt("Cursor", cursor);
     n.putInt("BlueprintVersion", blueprintVersion);
+    if (elevatorId != null) n.putUUID("Elevator", elevatorId);
     n.putBoolean("SiteCleared", siteCleared);
     n.putLongArray("StagingChests", stagingChests.stream().mapToLong(Long::longValue).toArray());
     n.putString("Reason", reason);
@@ -1222,6 +1272,8 @@ public final class BuildingProject {
     p.created = n.getLong("Created");
     p.generation = n.getLong("Generation");
     p.builder = n.hasUUID("Builder") ? n.getUUID("Builder") : null;
+    for (Tag helper : n.getList("Builders", Tag.TAG_INT_ARRAY))
+      p.helpers.add(NbtUtils.loadUUID(helper));
     for (int frame : n.getIntArray("Frames")) p.completedFrames.add(frame);
     p.owner = n.getUUID("Owner");
     p.totem = n.getUUID("Totem");
@@ -1232,6 +1284,7 @@ public final class BuildingProject {
     p.paused = n.getBoolean("Paused");
     p.cursor = n.getInt("Cursor");
     p.siteCleared = n.getBoolean("SiteCleared");
+    if (n.hasUUID("Elevator")) p.elevatorId = n.getUUID("Elevator");
     p.blueprintVersion = n.contains("BlueprintVersion") ? n.getInt("BlueprintVersion") : 1;
     if (!p.approved && n.getLongArray("Completed").length == 0)
       p.blueprintVersion = Math.max(3, p.blueprintVersion);
