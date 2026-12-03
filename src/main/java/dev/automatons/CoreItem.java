@@ -6,13 +6,14 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 
 public final class CoreItem extends Item {
-  public static final int CAPACITY = 50;
+  public static final int CAPACITY = 100;
 
   public CoreItem() {
     super(new Properties());
   }
 
   public static int charge(ItemStack stack) {
+    if (stack.hasTag()) LuminaUnits.migrate(stack.getTag(), "Magica");
     return stack.is(Automatons.LUMINA_CORE.get())
         ? CAPACITY
         : Math.min(
@@ -22,7 +23,10 @@ public final class CoreItem extends Item {
   public static ItemStack vessel(int charge) {
     if (charge >= CAPACITY) return new ItemStack(Automatons.LUMINA_CORE.get());
     ItemStack s = new ItemStack(Automatons.EMPTY_CORE.get());
-    if (charge > 0) s.getOrCreateTag().putInt("Magica", Math.min(CAPACITY - 1, charge));
+    if (charge > 0) {
+      s.getOrCreateTag().putInt("Magica", Math.min(CAPACITY - 1, charge));
+      LuminaUnits.stamp(s.getTag());
+    }
     return s;
   }
 
@@ -56,6 +60,7 @@ public final class CoreItem extends Item {
       } else if (Lumina.thirds(p) <= Integer.MAX_VALUE * 3L + 2 - credit * 3L) {
         stack.getTag().remove("Magica");
         stack.getTag().remove("CreditOwner");
+        stack.getTag().remove(LuminaUnits.KEY);
         if (stack.getTag().isEmpty()) stack.setTag(null);
         Lumina.addThirds(p, credit * 3L);
         p.displayClientMessage(Component.literal("Recovered " + credit + " Lumina"), true);

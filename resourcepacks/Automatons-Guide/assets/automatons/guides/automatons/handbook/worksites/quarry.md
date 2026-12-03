@@ -18,6 +18,8 @@ The upper entrance faces the building's side approach. The lower entrance faces 
 
 The fenced pit and elevator are **Quarryton-only**. Other workers can visit the surface hut and storage. The elevator's six planks are included once in the material bill below; Builders do not replace them while the platform is below ground.
 
+Quarrytons wait on solid ground outside the shaft. Ordinary walking and pushes cannot take them into it; boarding starts only when the platform is docked. A returning platform stops if an unmounted occupant obstructs it. A miner trapped beside a dock is moved onto the nearest clear, solid landing without changing cargo or assignments. If the landing is obstructed, clear it so recovery can proceed.
+
 <a name="generated-building-preview-start" />
 
 <GameScene zoom=".8" interactive={true}>
@@ -48,6 +50,7 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:lantern" /> | 1 |
 | <ItemLink id="minecraft:oak_door" /> | 2 |
 | <ItemLink id="minecraft:oak_fence" /> | 70 |
+| <ItemLink id="minecraft:oak_fence_gate" /> | 2 |
 | <ItemLink id="minecraft:oak_log" /> | 36 |
 | <ItemLink id="minecraft:oak_planks" /> | 128 |
 

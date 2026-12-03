@@ -8,24 +8,26 @@ navigation:
 
 # Quarryton
 
-Quarrytons excavate a **15×15 pit**, one complete layer at a time. Use the Totem's **Settings** to choose a bottom height, or choose **Dig to Bottom**. Bedrock stays in place.
+Quarrytons excavate a **15Ã—15 pit**, one complete layer at a time. Use the Totem's **Settings** to choose a bottom height, or choose **Dig to Bottom**. Bedrock stays in place.
 
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:11,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{quarryton:{helmet:'rust',apron:'denim',band:'cream',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:11,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{quarryton:{helmet:'rust',apron:'denim',band:'cream',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 
 <a name="generated-automaton-model-end" />
 
-Rows alternate direction, so each row starts at the end of the previous row. Colleagues reserve separate rows. The fenced pit has a shared elevator beside the surface building.
+Rows alternate direction, so each row starts at the end of the previous row. Colleagues reserve separate rows. If another worker occupies a mining position, they choose another available cell. When no alternative remains, they ask the colleague to move to safe footing; the occupied block is left intact. The fenced pit has a shared elevator beside the surface building.
 
 ## Before digging
 
 Let a Buildington finish the surface site. Supply a **usable pickaxe**, **torches** and filler blocks such as cobblestone or dirt.
 
-A Quarryton will not start without a pickaxe. A shovel helps with soil but cannot replace it. Harder blocks need the appropriate pickaxe tier; keep replacements available when tools break.
+Supplies can go in any of the shack's eight double chests, including the upper chests and either half. Materials may be split between chests. Workers skip spare tools of types they already carry and continue to the chests containing missing supplies.
+
+A Quarryton will not start without a pickaxe. Workers collect both a pickaxe and a shovel when available, and return for replacements when either breaks. A supplied shovel is used for soil; pickaxes are used for pickaxe blocks. Without a shovel they may use their pickaxe on soil while requesting a shovel from the Network. A shovel cannot replace the required pickaxe. Harder blocks need the appropriate pickaxe tier; keep replacements available when tools break.
 
 ## Access and safety
 
@@ -33,15 +35,17 @@ A Quarryton will not start without a pickaxe. A shovel helps with soil but canno
 
 If an older save leaves another worker trapped inside, it is moved to safe, loaded ground outside the fence with its inventory, charge and assignment preserved. If no safe exit exists, clear supported ground with headroom outside the fence; recovery retries every five seconds.
 
-The Builder constructs the elevator housing and its six-plank platform as part of the quarry. Up to four Quarrytons share its 2×2 standing area. Workers board at the side entrance above ground and leave toward the pit below. No call button or player operation is needed.
+The Builder constructs the elevator housing and its six-plank platform as part of the quarry. Up to four players and Quarrytons share the platform. Workers board at the side entrance above ground and leave toward the pit below. Quarrytons operate it automatically; players use the configurable **Quarry elevator** key (default **V**).
 
 Workers returning to storage, supplies, shelter or safety call the elevator by reaching the lower waiting area. Arriving riders leave first. After drop-off the platform returns to the upper dock, taking waiting upward passengers when space is available. Overflow waits on solid ground.
 
-After a complete mining layer, one Quarryton clears one layer of six blocks beneath the lower stop. Those blocks produce normal drops and use the worker's tools. The next stop becomes available only when all six cells and the walk-on landing are clear. Interrupted excavation resumes from the remaining cells. Travel and passenger positions are saved.
+A partially excavated layer can have floor cells one block apart in height. Workers already on that layer continue quarrying without taking an unnecessary elevator trip. To board for a return trip, they step onto a clear landing at the platform's walking height first. Unmined blocks are not valid waiting positions at the lower height. Workers walk around or step over remaining terrain to reach an actual entrance before boarding.
+
+When both boarding approaches reach a lower floor, the closest eligible Quarryton reserves and clears the full six-cell footprint to that surface. Those blocks produce normal drops and use the worker's tools. The next stop becomes available only when all six cells and the walk-on landing are clear. Interrupted excavation resumes from the remaining cells. Travel and passenger positions are saved.
 
 Keep both entrances and the shaft clear. **Elevator landing blocked** means the approach needs solid footing and headroom. **Elevator travel blocked** means something obstructs the moving deck or its passengers. A blocked extension leaves the previous stop available. Quarrytons stop at dusk and retreat from attacks using the elevator; Guards remain outside the pit.
 
-Quarrytons plug reachable water and lava with their filler blocks. **Void detected at X, Y, Z — inspect and resume** means there are **at least three vertically connected, unexplored air blocks** beside or beneath the work face. One- or two-block pockets do not trigger this warning. Air above the quarry's original surface, recorded excavation and already acknowledged openings do not count toward the threshold. The opening may be a gap or shaft rather than a cave.
+Quarrytons plug reachable water and lava with their filler blocks. **Void detected at X, Y, Z â€” inspect and resume** means there are **at least three vertically connected, unexplored air blocks** beside or beneath the work face. One- or two-block pockets do not trigger this warning. Air above the quarry's original surface, recorded excavation and already acknowledged openings do not count toward the threshold. The opening may be a gap or shaft rather than a cave.
 
 Inspect the reported position, make the opening safe as needed, then choose **Resume after checking** in the Quarry Totem's Settings. Pauses saved before this update remain paused until you resume them. Fluid, protection and safe-access checks apply independently of the void threshold.
 
@@ -49,7 +53,7 @@ They place spaced torches on permanent outside walls as they descend, instead of
 
 Supply messages name the missing pickaxe or materials and quantities. When a Runnerton belongs to the network, Quarrytons request supplies and use their own storage instead of visiting another building. **Details** explains a blocking shortage.
 
-[Mining problems](../troubleshooting.md#mine) · [Minington strip mines](minington.md)
+[Mining problems](../troubleshooting.md#mine) Â· [Minington strip mines](minington.md)
 
 <a name="generated-building-link-start" />
 
@@ -60,3 +64,15 @@ Supply messages name the missing pickaxe or materials and quantities. When a Run
 ## Outfit colors
 
 Helmet paint, apron, goggle band and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
+
+## Riding the elevator
+
+The single prompt is **Press [key] to activate elevator**. The default key is **V**. Stand on either solid approach block in front of the lower shaft and press it to call the platform. Aboard the upper dock, the same key lowers it; aboard the lower dock, it raises it. Rebinding the key updates the prompt. A departure request allows a short boarding window. Players can ride without a worker present; a call does not interrupt a Quarryton's mining job.
+
+The two oak gates are included in the Builder's material bill. They travel with the deck, stay closed above and during travel, and open at the flush lower landing. Keep the threshold clear before ascending. The gate-opening sound plays once per opening.
+
+## Existing quarry upgrade in 0.17.0
+
+On the first world opening in this version, existing completed elevator quarries receive a saved Builder upgrade job. Their Quarrytons return once to safe space beside the linked Pedestal, retaining tools, cargo, charge and assignment. Supply **two Oak Fence Gates** in Builder storage. A Builder visits the quarry, installs the gates and clears the necessary six-cell shaft footprint so the bottom deck is flush with the actual pit floor. Existing matching gates are reused.
+
+The world-wide discovery runs once. Unfinished work survives saves and resumes without repeating the recall or charging again for installed gates. Missing materials, protected ground, blocked approaches and unloaded areas report a waiting reason. Minington ladders are unchanged.

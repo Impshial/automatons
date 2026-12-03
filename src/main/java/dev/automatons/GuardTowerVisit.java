@@ -12,7 +12,7 @@ import net.minecraft.world.phys.*;
 /** A shared service visit; never changes guard assignment, patrol progress or recall. */
 public final class GuardTowerVisit {
   public static final float MAX_HEALTH = 80, RETREAT_HEALTH = 20, RETURN_HEALTH = 60;
-  public static final int RETURN_ENERGY = 100_000, POTION_STOCK_PER_GUARD = 10;
+  public static final int RETURN_ENERGY = 200_000, POTION_STOCK_PER_GUARD = 10;
 
   private record Passage(UUID guard, long until) {}
 
@@ -28,6 +28,9 @@ public final class GuardTowerVisit {
   private long nextSearch, stalledSince;
   private Vec3 progress;
   private final Map<UUID, Long> rejected = new HashMap<>();
+  private boolean swordBroken, bowBroken, weaponsOnly;
+  private long nextWeaponSearch;
+  private long nextChargeHeal;
 
   public GuardTowerVisit(Lumberton worker) {
     this.worker = worker;
@@ -38,6 +41,10 @@ public final class GuardTowerVisit {
     n.putBoolean("Active", active);
     n.putInt("Stage", stage);
     n.putInt("PotionTicks", potionTicks);
+    n.putBoolean("SwordBroken", swordBroken);
+    n.putBoolean("BowBroken", bowBroken);
+    n.putBoolean("WeaponsOnly", weaponsOnly);
+    n.putLong("NextChargeHeal", nextChargeHeal);
     if (tower != null) n.putUUID("Tower", tower);
     if (exitDoor != null) {
       n.putLong("ExitDoor", exitDoor.asLong());
@@ -53,6 +60,10 @@ public final class GuardTowerVisit {
     active = n.getBoolean("Active");
     stage = n.getInt("Stage");
     potionTicks = n.getInt("PotionTicks");
+    swordBroken = n.getBoolean("SwordBroken");
+    bowBroken = n.getBoolean("BowBroken");
+    weaponsOnly = n.getBoolean("WeaponsOnly");
+    nextChargeHeal = n.getLong("NextChargeHeal");
     tower = n.hasUUID("Tower") ? n.getUUID("Tower") : null;
     exitingUnavailable = n.getBoolean("ExitingUnavailable");
     if (n.contains("ExitDoor")) {
@@ -166,11 +177,60 @@ public final class GuardTowerVisit {
       var stock = Storage.handler(level(), pos, site);
       if (stock == null) continue;
       for (int i = 0; i < stock.getSlots(); i++)
-        if (worker.getHealth() < RETURN_HEALTH && healingPotion(stock.getStackInSlot(i))
+        if (wantsWeapon(stock.getStackInSlot(i))
+            || worker.getHealth() < RETURN_HEALTH && healingPotion(stock.getStackInSlot(i))
             || worker.operating() < RETURN_ENERGY
                 && WorkerEnergy.fullBottle(stock.getStackInSlot(i))) return true;
     }
     return false;
+  }
+
+  public void weaponBroke(Item item) {
+    if (item instanceof SwordItem) swordBroken = true;
+    if (item instanceof BowItem) bowBroken = true;
+    nextWeaponSearch = 0;
+  }
+
+  private boolean hasWeapon(boolean bow) {
+    for (int i = 0; i < worker.tools.getSlots(); i++) {
+      ItemStack stack = worker.tools.getStackInSlot(i);
+      if (Inventories.tool(WorkerJob.GUARDINGTON, stack)
+          && (bow ? stack.getItem() instanceof BowItem : stack.getItem() instanceof SwordItem))
+        return true;
+    }
+    return false;
+  }
+
+  private boolean wantsWeapon(ItemStack stack) {
+    return Inventories.tool(WorkerJob.GUARDINGTON, stack)
+        && Storage.accepts(worker.tools, stack.copyWithCount(1))
+        && (WorkerStock.needsTool(worker)
+            || swordBroken && !hasWeapon(false) && stack.getItem() instanceof SwordItem
+            || bowBroken && !hasWeapon(true) && stack.getItem() instanceof BowItem);
+  }
+
+  private boolean hasWeaponStock(BuildingProject project) {
+    Station site = (Station) level().getBlockEntity(project.anchor);
+    for (BlockPos chest : project.chests(level())) {
+      var stock = Storage.handler(level(), chest, site);
+      if (stock != null)
+        for (int i = 0; i < stock.getSlots(); i++)
+          if (wantsWeapon(stock.getStackInSlot(i))) return true;
+    }
+    return false;
+  }
+
+  private boolean weaponTripAvailable() {
+    if (hasWeapon(false)) swordBroken = false;
+    if (hasWeapon(true)) bowBroken = false;
+    if ((!swordBroken && !bowBroken && !WorkerStock.needsTool(worker))
+        || level().getGameTime() < nextWeaponSearch) return false;
+    nextWeaponSearch = level().getGameTime() + 40;
+    return WorldData.get(level()).buildings.values().stream()
+        .filter(p -> eligible(worker, p))
+        .sorted(Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p.anchor))))
+        .limit(16)
+        .anyMatch(p -> valid(p) && hasWeaponStock(p));
   }
 
   private void find() {
@@ -184,9 +244,12 @@ public final class GuardTowerVisit {
                 Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p.anchor))))
             .limit(16)
             .filter(this::valid)
+            .filter(p -> !weaponsOnly || hasWeaponStock(p))
             .sorted(Comparator.comparingInt(p -> useful(p) ? 0 : 1))
             .toList();
+    BuildingProject fallback = null;
     for (BuildingProject p : sites) {
+      if (fallback == null) fallback = p;
       Vec3 outside = approach(p, 2.5);
       var enemy = worker.threats.nearest(16);
       if (enemy != null
@@ -204,20 +267,62 @@ public final class GuardTowerVisit {
       var path = worker.getNavigation().createPath(BlockPos.containing(outside), 0);
       if (p.bounds(level()).contains(worker.position())
           || path != null && WorkerMovement.advances(worker, path, BlockPos.containing(outside))) {
-        stage = p.bounds(level()).contains(worker.position()) ? 2 : 0;
-        progress = worker.position();
-        stalledSince = now;
-        exitDoor = door(p);
-        exitFacing = doorState(p).getValue(GuardDoor.FACING);
-        AABB bounds = p.bounds(level());
-        exitMin = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
-        exitMax = BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ);
-        worker.resetWorkPath();
+        startVisit(p);
         return;
       }
       tower = null;
       rejected.put(p.totem, now + 100);
     }
+    // A failed initial path probe must not suppress a physical recovery attempt.
+    // Ground navigation can step out of holes and use the normal bounded guard detours.
+    if (fallback != null) startVisit(fallback);
+  }
+
+  private void startVisit(BuildingProject p) {
+    tower = p.totem;
+    stage = p.bounds(level()).contains(worker.position()) ? 2 : 0;
+    progress = worker.position();
+    stalledSince = level().getGameTime();
+    exitDoor = door(p);
+    exitFacing = doorState(p).getValue(GuardDoor.FACING);
+    AABB bounds = p.bounds(level());
+    exitMin = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
+    exitMax = BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ);
+    worker.resetWorkPath();
+  }
+
+  boolean availableTower() {
+    return WorldData.get(level()).buildings.values().stream()
+        .anyMatch(p -> eligible(worker, p) && valid(p));
+  }
+
+  boolean canHealWithCharge() {
+    return worker.getHealth() < RETURN_HEALTH
+        && worker.operating() > TownBalance.GUARD_HEAL_RESERVE;
+  }
+
+  float healWithCharge() {
+    long now = level().getGameTime();
+    if (!worker.isAlive() || !canHealWithCharge() || now < nextChargeHeal) return 0;
+    nextChargeHeal = now + TownBalance.GUARD_HEAL_TICKS;
+    float amount =
+        Math.min(
+            1,
+            Math.min(
+                RETURN_HEALTH - worker.getHealth(),
+                (worker.operating() - TownBalance.GUARD_HEAL_RESERVE)
+                    / (float) TownBalance.GUARD_HEAL_COST));
+    float before = worker.getHealth();
+    worker.heal(amount);
+    if (worker.getHealth() > before + amount) worker.setHealth(before + amount);
+    float accepted = Math.max(0, worker.getHealth() - before);
+    if (accepted > 0)
+      worker.operating(
+          worker.operating()
+              - Math.min(
+                  worker.operating() - TownBalance.GUARD_HEAL_RESERVE,
+                  (int) Math.ceil(accepted * TownBalance.GUARD_HEAL_COST)));
+    return accepted;
   }
 
   private boolean passage(BuildingProject p, boolean outside) {
@@ -290,7 +395,8 @@ public final class GuardTowerVisit {
     int[][] spaces = {{3, 4}, {5, 4}, {1, 3}, {3, 2}, {5, 2}, {1, 1}};
     for (int i = 0; i < spaces.length; i++) {
       int[] at = spaces[(i + index) % spaces.length];
-      BlockPos pos = p.template(level()).world(p.anchor, p.front, new BlockPos(at[0], 0, at[1]));
+      BlockPos pos =
+          p.template(level()).logicalWorld(p.anchor, p.front, new BlockPos(at[0], 0, at[1]));
       Vec3 point = Vec3.atBottomCenterOf(pos);
       AABB box = worker.getDimensions(Pose.STANDING).makeBoundingBox(point);
       if (level().noCollision(worker, box) && level().getEntities(worker, box).isEmpty())
@@ -326,15 +432,18 @@ public final class GuardTowerVisit {
 
   private static final Map<ServerLevel, Map<UUID, Passage>> chestClaims = new WeakHashMap<>();
 
-  private boolean take(BuildingProject p, boolean potion) {
+  private boolean take(BuildingProject p, int kind) {
     Station site = (Station) level().getBlockEntity(p.anchor);
     for (BlockPos pos : p.chests(level())) {
       var stock = Storage.handler(level(), pos, site);
       if (stock == null) continue;
       for (int slot = 0; slot < stock.getSlots(); slot++) {
         ItemStack item = stock.getStackInSlot(slot);
-        if (!(potion ? healingPotion(item) : WorkerEnergy.fullBottle(item))
-            || !Storage.accepts(worker.cargo, item)) continue;
+        var destination = kind == 2 ? worker.tools : worker.cargo;
+        if (!(kind == 2
+                ? wantsWeapon(item)
+                : kind == 1 ? healingPotion(item) : WorkerEnergy.fullBottle(item))
+            || !Storage.accepts(destination, item.copyWithCount(1))) continue;
         var claims = chestClaims.computeIfAbsent(level(), k -> new HashMap<>());
         var other = claims.get(p.totem);
         long now = level().getGameTime();
@@ -351,10 +460,11 @@ public final class GuardTowerVisit {
         // Stand in front of the chest; do not withdraw from the doorway or across a wall.
         Vec3 target =
             Vec3.atBottomCenterOf(
-                p.template(level()).world(p.anchor, p.front, new BlockPos(2, 0, 4)));
+                p.template(level()).logicalWorld(p.anchor, p.front, new BlockPos(2, 0, 4)));
         if (!walk(target, "Collecting Guard Tower supplies")) return true;
         if (worker.distanceToSqr(Vec3.atCenterOf(pos)) > 12.25) return true;
-        BuildingProject.move(stock, slot, worker.cargo, 1);
+        BuildingProject.move(stock, slot, destination, 1);
+        worker.selectTool();
         LogisticsNetwork.get(worker).changed(level());
         return true;
       }
@@ -376,7 +486,8 @@ public final class GuardTowerVisit {
           worker.operating() <= WorkerEnergy.LOW
               || worker.getHealth() <= worker.getMaxHealth() / 2
                   && worker.threats.nearest(24) == null;
-      if (!urgent && !routine) return false;
+      weaponsOnly = !urgent && !routine;
+      if (weaponsOnly && !weaponTripAvailable()) return false;
       active = true;
     }
     BuildingProject p = project();
@@ -410,10 +521,20 @@ public final class GuardTowerVisit {
     p = project();
     if (p == null) {
       // Existing outdoor/Wizard/charge fallback remains usable. Urgent visits defer fighting.
+      if (availableTower()) {
+        worker.state("Planning route to Guard Tower");
+        return true;
+      }
       if (worker.emergency.recovering) return false;
       if (worker.emergency.retreatFromThreat()) return true;
       if (worker.getHealth() < RETURN_HEALTH && heal()) return true;
       if (worker.operating() < RETURN_ENERGY && worker.energy.drink(false)) return true;
+      if (canHealWithCharge()) {
+        healWithCharge();
+        stop();
+        worker.state("Healing with charge - no available Guard Tower");
+        return true;
+      }
       if (worker.getHealth() < RETURN_HEALTH && worker.healingVisit.tick()) return true;
       if (worker.getHealth() >= RETURN_HEALTH && worker.operating() >= RETURN_ENERGY) {
         active = false;
@@ -460,6 +581,7 @@ public final class GuardTowerVisit {
       return true;
     }
     if (stage == 2) {
+      if (take(p, 2)) return true;
       if (now >= nextSearch && !useful(p)) {
         nextSearch = now + 100;
         BuildingProject current = p;
@@ -490,12 +612,18 @@ public final class GuardTowerVisit {
         stop();
         return true;
       }
-      if (worker.getHealth() < RETURN_HEALTH && take(p, true)
-          || worker.operating() < RETURN_ENERGY && take(p, false)) return true;
+      if (worker.getHealth() < RETURN_HEALTH && take(p, 1)
+          || worker.operating() < RETURN_ENERGY && take(p, 0)) return true;
+      if (canHealWithCharge()) {
+        healWithCharge();
+        stop();
+        worker.state("Healing with charge at Guard Tower");
+        return true;
+      }
       if (walk(rest, "Recovering at Guard Tower"))
         worker.state(
             worker.getHealth() < RETURN_HEALTH
-                ? "Guard Tower needs healing potions"
+                ? "Guard Tower needs healing potions or Luminall"
                 : "Guard Tower needs Luminall bottles");
       return true;
     }

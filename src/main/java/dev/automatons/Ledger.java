@@ -13,6 +13,9 @@ public final class Ledger extends SavedData {
   public final Map<UUID, CompoundTag> workers = new HashMap<>();
   public NameRegistry names = new NameRegistry();
   public final Map<UUID, Boolean> homeNames = new HashMap<>();
+  public final Map<UUID, CompoundTag> pedestalMoves = new HashMap<>();
+  public boolean quarryUpgrade0170;
+  public final Set<UUID> quarryRecall0170 = new HashSet<>();
   private boolean namesReconciled;
 
   public static Ledger get(MinecraftServer server) {
@@ -34,6 +37,27 @@ public final class Ledger extends SavedData {
 
   public static Ledger load(CompoundTag n) {
     Ledger data = new Ledger();
+    data.quarryUpgrade0170 = n.getBoolean("QuarryUpgrade0170");
+    for (Tag v : n.getList("QuarryRecall0170", Tag.TAG_INT_ARRAY))
+      data.quarryRecall0170.add(NbtUtils.loadUUID(v));
+    if (n.getInt(LuminaUnits.KEY) < LuminaUnits.VERSION) {
+      for (Tag t : n.getList("Balances", 10)) {
+        CompoundTag c = (CompoundTag) t;
+        double fraction = c.getDouble("BottleFraction");
+        fraction = Double.isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
+        long whole =
+            2
+                * (Math.max(0L, c.getInt("Points")) * 3
+                    + Math.max(0, Math.min(2, c.getInt("Thirds"))));
+        double doubled = fraction * 2;
+        whole = Math.min(Integer.MAX_VALUE * 3L + 2, whole + (int) doubled);
+        c.putInt("Points", (int) (whole / 3));
+        c.putInt("Thirds", (int) (whole % 3));
+        c.putDouble("BottleFraction", doubled - (int) doubled);
+      }
+      LuminaUnits.stamp(n);
+      data.setDirty();
+    }
     for (Tag t : n.getList("Balances", 10)) {
       CompoundTag c = (CompoundTag) t;
       if (c.hasUUID("Player")) {
@@ -47,7 +71,14 @@ public final class Ledger extends SavedData {
     }
     for (Tag t : n.getList("Workers", 10)) {
       CompoundTag c = (CompoundTag) t;
-      if (c.hasUUID("Id")) data.workers.put(c.getUUID("Id"), c.copy());
+      if (c.hasUUID("Id")) {
+        LuminaUnits.migrate(c.getCompound("Energy"), "Operating", "Service");
+        data.workers.put(c.getUUID("Id"), c.copy());
+      }
+    }
+    for (Tag t : n.getList("PedestalMoves", 10)) {
+      CompoundTag c = (CompoundTag) t;
+      if (c.hasUUID("Id")) data.pedestalMoves.put(c.getUUID("Id"), c.copy());
     }
     data.names = NameRegistry.load(n.getCompound("Names"));
     for (Tag t : n.getList("HomeNames", 10)) {
@@ -60,7 +91,20 @@ public final class Ledger extends SavedData {
   @Override
   public CompoundTag save(CompoundTag n) {
     n.putInt("Version", 4);
+    n.putBoolean("QuarryUpgrade0170", quarryUpgrade0170);
+    ListTag recalls = new ListTag();
+    quarryRecall0170.forEach(id -> recalls.add(NbtUtils.createUUID(id)));
+    n.put("QuarryRecall0170", recalls);
+    LuminaUnits.stamp(n);
     n.put("Names", names.save());
+    ListTag moves = new ListTag();
+    pedestalMoves.forEach(
+        (id, value) -> {
+          CompoundTag c = value.copy();
+          c.putUUID("Id", id);
+          moves.add(c);
+        });
+    n.put("PedestalMoves", moves);
     ListTag homes = new ListTag();
     homeNames.forEach(
         (id, show) -> {

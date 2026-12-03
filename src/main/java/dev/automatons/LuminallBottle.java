@@ -47,7 +47,7 @@ public final class LuminallBottle extends Item {
   }
 
   public static int reward(ItemStack stack) {
-    return volume(stack) / 2;
+    return volume(stack);
   }
 
   private static void setAmount(ItemStack stack, int amount) {
@@ -61,15 +61,21 @@ public final class LuminallBottle extends Item {
   public static void sealLegacy(ItemStack stack) {
     if (!stack.is(Luminall.BOTTLE.get())) return;
     int stored = amount(stack);
+    stack.getOrCreateTag().putInt("Lumina", volume(stack));
+    LuminaUnits.stamp(stack.getTag());
     if (stored > 0 && stored < volume(stack)) {
       stack.getOrCreateTag().putInt("Volume", stored);
-      stack.getOrCreateTag().putInt("Lumina", stored / 2);
+      stack.getOrCreateTag().putInt("Lumina", stored);
     }
   }
 
   @Override
-  public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity,
-      int slot, boolean selected) {
+  public void inventoryTick(
+      ItemStack stack,
+      Level level,
+      net.minecraft.world.entity.Entity entity,
+      int slot,
+      boolean selected) {
     if (!level.isClientSide) sealLegacy(stack);
   }
 
@@ -108,7 +114,7 @@ public final class LuminallBottle extends Item {
   }
 
   private static double energy(ItemStack stack) {
-    return amount(stack) * 1.5;
+    return amount(stack) * 3d;
   }
 
   private static boolean canDrink(ServerPlayer player, ItemStack stack) {
@@ -120,9 +126,12 @@ public final class LuminallBottle extends Item {
   @Override
   public void appendHoverText(
       ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-    lines.add(Component.translatable(amount(stack) > 0
-        ? "tooltip.automatons.bottle_full" : "tooltip.automatons.bottle_empty"));
-    lines.add(Component.translatable("tooltip.automatons.luminall_bottle", amount(stack) / 2.0));
+    lines.add(
+        Component.translatable(
+            amount(stack) > 0
+                ? "tooltip.automatons.bottle_full"
+                : "tooltip.automatons.bottle_empty"));
+    lines.add(Component.translatable("tooltip.automatons.luminall_bottle", amount(stack)));
   }
 
   @Override
@@ -150,7 +159,8 @@ public final class LuminallBottle extends Item {
           }
 
           public int fill(FluidStack fluid, FluidAction action) {
-            if (!isFluidValid(0, fluid) || amount(stack) > 0 || fluid.getAmount() < volume(stack)) return 0;
+            if (!isFluidValid(0, fluid) || amount(stack) > 0 || fluid.getAmount() < volume(stack))
+              return 0;
             int moved = volume(stack);
             if (action.execute()) setAmount(stack, moved);
             return moved;

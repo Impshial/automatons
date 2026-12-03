@@ -90,7 +90,8 @@ public final class LuminaOrb extends Entity {
               AABB.ofSize(position, 1, 1, 1),
               e ->
                   !e.isRemoved()
-                      && !e.small() && !e.harvested
+                      && !e.small()
+                      && !e.harvested
                       && e.count < Integer.MAX_VALUE
                       && (e.getId() - group) % 40 == 0
                       && e.value() == value);
@@ -116,7 +117,8 @@ public final class LuminaOrb extends Entity {
     if (other == this
         || other.isRemoved()
         || value() != other.value()
-        || small() != other.small() || harvested != other.harvested
+        || small() != other.small()
+        || harvested != other.harvested
         || (other.getId() - getId()) % 40 != 0
         || (long) count + other.count > Integer.MAX_VALUE) return false;
     count += other.count;
@@ -218,6 +220,7 @@ public final class LuminaOrb extends Entity {
 
   @Override
   protected void addAdditionalSaveData(CompoundTag n) {
+    LuminaUnits.stamp(n);
     n.putBoolean("Harvested", harvested);
     n.putInt("Value", value());
     n.putBoolean("Small", small());
@@ -228,6 +231,7 @@ public final class LuminaOrb extends Entity {
 
   @Override
   protected void readAdditionalSaveData(CompoundTag n) {
+    LuminaUnits.migrate(n, "Value");
     harvested = n.getBoolean("Harvested");
     setValue(n.getInt("Value"));
     setSmall(n.getBoolean("Small"));

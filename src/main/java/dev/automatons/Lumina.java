@@ -66,9 +66,10 @@ public final class Lumina {
   }
 
   public static int levelCost(int level) {
-    return level >= 30
-        ? 112 + (level - 30) * 9
-        : level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2;
+    return 2
+        * (level >= 30
+            ? 112 + (level - 30) * 9
+            : level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2);
   }
 
   public static int[] display(int points) {

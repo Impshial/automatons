@@ -22,7 +22,25 @@ public class Station extends BlockEntity implements MenuProvider {
   public UUID identity = UUID.randomUUID(), owner, worker;
   public UUID workerHome;
   public UUID logisticsHome;
-  public boolean recalled;
+  public boolean recalled, relocating;
+  public final ItemStackHandler loader =
+      new ItemStackHandler(1) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack item) {
+          return !isTotem() && item.is(Automatons.LOADER.get());
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+          return 1;
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+          changed();
+          if (level != null && !level.isClientSide) LoaderTickets.reconcile(Station.this);
+        }
+      };
   public boolean showNames = true;
   public MinePlan mine;
   public boolean landscapeFlowers = true, landscapeShrubs = true;
@@ -119,13 +137,6 @@ public class Station extends BlockEntity implements MenuProvider {
         || project() != null) return false;
     BuildingProject plan = new BuildingProject();
     plan.owner = owner;
-    if (logisticsHome == null) {
-      var homes =
-          WorldData.get(l).homes.entrySet().stream()
-              .filter(e -> e.getValue().exists() && owner.equals(e.getValue().owner()))
-              .toList();
-      if (homes.size() == 1) logisticsHome = homes.get(0).getKey();
-    }
     plan.home = logisticsHome;
     plan.totem = identity;
     plan.anchor = worldPosition;
@@ -250,8 +261,11 @@ public class Station extends BlockEntity implements MenuProvider {
       if (excess <= 0) continue;
       ItemStack returned = inventory.extractItem(i, excess, false);
       // Inventory.add may discard overflow in creative mode; this handler returns it intact.
-      ItemStack remainder = net.minecraftforge.items.ItemHandlerHelper.insertItemStacked(
-          new net.minecraftforge.items.wrapper.PlayerMainInvWrapper(p.getInventory()), returned, false);
+      ItemStack remainder =
+          net.minecraftforge.items.ItemHandlerHelper.insertItemStacked(
+              new net.minecraftforge.items.wrapper.PlayerMainInvWrapper(p.getInventory()),
+              returned,
+              false);
       if (!remainder.isEmpty()) p.drop(remainder, false);
     }
   }
@@ -262,12 +276,17 @@ public class Station extends BlockEntity implements MenuProvider {
 
   public void changed() {
     setChanged();
+    PedestalNetworks.track(this);
     if (level != null && !level.isClientSide)
       level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
   }
 
   public void registerHome() {
-    if (!isTotem() && owner != null && level instanceof ServerLevel l) {
+    if (!isTotem() && owner != null && level instanceof ServerLevel l && !relocating) {
+      var registered = WorldData.get(l).homes.get(identity);
+      if (registered != null && registered.exists() && !registered.pos().equals(worldPosition))
+        return;
+      if (Ledger.get(l.getServer()).pedestalMoves.containsKey(identity)) return;
       WorldData.get(l).setHome(identity, owner, worldPosition, recalled, true);
       Ledger ledger = Ledger.get(l.getServer());
       if (!Objects.equals(ledger.homeNames.put(identity, showNames), showNames)) ledger.setDirty();
@@ -307,6 +326,8 @@ public class Station extends BlockEntity implements MenuProvider {
     super.onLoad();
     bindFarm();
     registerHome();
+    PedestalNetworks.track(this);
+    LoaderTickets.reconcile(this);
     WorksiteCleanup.bindMine(this);
     if (level instanceof ServerLevel l && mine != null && mine.entrance != null)
       WorldData.get(l).mines.put(mine.id, mine);
@@ -384,8 +405,10 @@ public class Station extends BlockEntity implements MenuProvider {
 
   public void destroyed() {
     if (!(level instanceof ServerLevel l)) return;
-    if (!isTotem() && owner != null)
+    if (!isTotem() && owner != null) {
+      LoaderTickets.remove(l, identity);
       WorldData.get(l).setHome(identity, owner, worldPosition, recalled, false);
+    }
     if (isTotem()) {
       WorksiteCleanup.removeSite(l, identity, mine);
       for (UUID id : new java.util.ArrayList<>(workers)) WorkerIdentity.unbind(l, id, identity);
@@ -664,6 +687,14 @@ public class Station extends BlockEntity implements MenuProvider {
           continue;
         }
         BlockPos p = chestScanEntities.next().getBlockPos();
+        // Normalize orphaned construction halves without replacing the block entity or its stock.
+        if (purpose == WorksitePurpose.GUARD_TOWER
+            && project() != null
+            && project().chests(l).contains(p)) {
+          var state = l.getBlockState(p);
+          var normalized = Construction.chestState(l, p, state);
+          if (normalized != state) l.setBlock(p, normalized, 3);
+        }
         if (Storage.inRange(this, p)
             && (purpose != WorksitePurpose.BUILDER || Storage.builderChest(l, this, p))
             && Storage.isChest(l, p)
@@ -715,11 +746,12 @@ public class Station extends BlockEntity implements MenuProvider {
     if (workerHome != null) n.putUUID("WorkerHome", workerHome);
     if (logisticsHome != null) n.putUUID("LogisticsHome", logisticsHome);
     n.putBoolean("Recall", recalled);
-      n.putBoolean("LandscapeFlowers", landscapeFlowers);
-      n.putBoolean("LandscapeShrubs", landscapeShrubs);
+    n.putBoolean("LandscapeFlowers", landscapeFlowers);
+    n.putBoolean("LandscapeShrubs", landscapeShrubs);
     n.putBoolean("ShowNames", showNames);
     n.putInt("Alerts", alerts);
     n.put("Inventory", inventory.serializeNBT());
+    n.put("Loader", loader.serializeNBT());
     n.put("PendingAppearance", pendingAppearance.save());
     if (mine != null) n.put("Mine", mine.save());
     n.put("Ranch", ranch.save());
@@ -770,8 +802,8 @@ public class Station extends BlockEntity implements MenuProvider {
     workerHome = n.hasUUID("WorkerHome") ? n.getUUID("WorkerHome") : null;
     logisticsHome = n.hasUUID("LogisticsHome") ? n.getUUID("LogisticsHome") : null;
     recalled = n.getBoolean("Recall");
-      landscapeFlowers = !n.contains("LandscapeFlowers") || n.getBoolean("LandscapeFlowers");
-      landscapeShrubs = !n.contains("LandscapeShrubs") || n.getBoolean("LandscapeShrubs");
+    landscapeFlowers = !n.contains("LandscapeFlowers") || n.getBoolean("LandscapeFlowers");
+    landscapeShrubs = !n.contains("LandscapeShrubs") || n.getBoolean("LandscapeShrubs");
     showNames = !n.contains("ShowNames") || n.getBoolean("ShowNames");
     alerts = n.getInt("Alerts");
     mine = n.contains("Mine") ? MinePlan.load(n.getCompound("Mine")) : null;
@@ -784,7 +816,14 @@ public class Station extends BlockEntity implements MenuProvider {
     CompoundTag slots = n.getCompound("Inventory").copy();
     if (!isTotem() && slots.getInt("Size") < 6) slots.putInt("Size", 6);
     loadingAppearance = true;
-    try { inventory.deserializeNBT(slots); } finally { loadingAppearance = false; }
+    try {
+      inventory.deserializeNBT(slots);
+    } finally {
+      loadingAppearance = false;
+    }
+    CompoundTag loaderTag = n.getCompound("Loader").copy();
+    loaderTag.putInt("Size", 1);
+    loader.deserializeNBT(loaderTag);
     pendingAppearance.load(n.getCompound("PendingAppearance"));
     workers.clear();
     guards.clear();

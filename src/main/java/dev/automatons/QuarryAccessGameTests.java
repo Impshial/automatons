@@ -55,10 +55,11 @@ public final class QuarryAccessGameTests {
         for(int dy:new int[]{-80,0,40}) {
           h.assertTrue(QuarryAccess.forbiddenFeet(w,f.layout.logical(new BlockPos(7,dy,17)))==restricted,
               WorkerJob.name(job)+" pit restriction wrong at "+front+" depth "+dy);
-          h.assertTrue(QuarryAccess.forbiddenFeet(w,f.layout.shaft().above(dy))==restricted,
-              WorkerJob.name(job)+" shaft restriction wrong at "+front);
+          for (BlockPos column : new QuarryElevatorLayout(f.project, f.level).floor)
+            h.assertTrue(QuarryAccess.forbiddenFeet(w,column.above(dy))==restricted,
+                WorkerJob.name(job)+" elevator shaft restriction wrong at "+front);
         }
-        h.assertTrue(QuarryAccess.forbiddenFeet(w,f.layout.logical(new BlockPos(6,0,8)))==restricted, "Fenced approach was not restricted");
+        h.assertTrue(QuarryAccess.forbiddenFeet(w,f.layout.logical(new BlockPos(11,0,8)))==restricted, "Fenced elevator approach was not restricted");
         h.assertTrue(!QuarryAccess.forbiddenFeet(w,f.layout.logical(new BlockPos(6,0,-1))), "Rear land entrance was restricted");
         h.assertTrue(!QuarryAccess.forbiddenFeet(w,f.layout.logical(new BlockPos(5,0,3))), "Surface storage was restricted");
       }

@@ -43,6 +43,26 @@ public final class QuarryElevatorRenderer extends EntityRenderer<QuarryElevator>
                 OverlayTexture.NO_OVERLAY);
         pose.popPose();
       }
+    if (lift.gatesInstalled())
+      for (int i = 0; i < 2; i++) {
+        var at = lift.gatePosition(i);
+        pose.pushPose();
+        pose.translate(at.x - lift.getX(), 1, at.z - lift.getZ());
+        Minecraft.getInstance()
+            .getBlockRenderer()
+            .renderSingleBlock(
+                Blocks.OAK_FENCE_GATE
+                    .defaultBlockState()
+                    .setValue(
+                        net.minecraft.world.level.block.FenceGateBlock.FACING, lift.gateFacing())
+                    .setValue(
+                        net.minecraft.world.level.block.FenceGateBlock.OPEN, lift.gatesOpen()),
+                pose,
+                buffers,
+                light,
+                OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+      }
     super.render(lift, yaw, partial, pose, buffers, light);
   }
 }

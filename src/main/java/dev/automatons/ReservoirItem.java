@@ -114,6 +114,7 @@ public final class ReservoirItem extends BlockItem {
                 : "tooltip.automatons.tank"));
     var data = getBlockEntityData(stack);
     if (data != null) {
+      LuminaUnits.fraction(data, "MachineFuelThirds", "MachineFuelFraction");
       if (data.getInt("MachineFuelThirds") > 0)
         text.add(
             Component.literal(
@@ -125,8 +126,11 @@ public final class ReservoirItem extends BlockItem {
       if (!bottle.isEmpty())
         text.add(
             Component.translatable(
-                "tooltip.automatons.stored_bottle", Component.translatable(LuminallBottle.amount(bottle) > 0
-                    ? "tooltip.automatons.bottle_full" : "tooltip.automatons.bottle_empty")));
+                "tooltip.automatons.stored_bottle",
+                Component.translatable(
+                    LuminallBottle.amount(bottle) > 0
+                        ? "tooltip.automatons.bottle_full"
+                        : "tooltip.automatons.bottle_empty")));
     }
   }
 }

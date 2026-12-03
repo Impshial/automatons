@@ -152,10 +152,16 @@ public final class GuardEmergency {
       if (supply != null && WorkSupplies.take(worker, supply, Luminall.BOTTLE.get(), 1))
         return true;
     }
+    if (worker.towerVisit.canHealWithCharge()) {
+      worker.towerVisit.healWithCharge();
+      worker.getNavigation().stop();
+      worker.state("Healing with charge - no available Guard Tower");
+      return true;
+    }
     if (worker.getHealth() < worker.getMaxHealth() * TownBalance.BURST_REARM
         && worker.healingVisit.tick()) return true;
     worker.getNavigation().stop();
-    worker.state("Recovering outdoors — needs healing and Luminall (50% each)");
+    worker.state("No available Guard Tower - needs healing and Luminall");
     return true;
   }
 }

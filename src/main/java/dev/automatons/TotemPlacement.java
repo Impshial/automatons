@@ -19,17 +19,21 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.*;
 
-/** Server-owned preview transactions. No Station or construction reservation exists before commit. */
+/**
+ * Server-owned preview transactions. No Station or construction reservation exists before commit.
+ */
 @Mod.EventBusSubscriber(modid = Automatons.ID)
 public final class TotemPlacement {
   static final String ESCROW = "AutomatonsTotemPlacement";
-  public static final int SELECT = 0, MOVE = 1, PRESS = 2, RELEASE = 3, CANCEL = 4;
+  public static final int SELECT = 0, MOVE = 1, PRESS = 2, RELEASE = 3, CANCEL = 4, NETWORK = 5;
   public static final double AIM_RANGE = 32;
   private static final Map<UUID, Session> sessions = new HashMap<>();
 
   public static final class Session {
     public final UUID token;
     public final String dimension;
+    public UUID home;
+    public List<UUID> networks = List.of();
     public BlockPos anchor;
     public Direction front;
     public WorksitePurpose purpose = WorksitePurpose.UNCONFIGURED;
@@ -39,62 +43,121 @@ public final class TotemPlacement {
     public String reason = "";
     private boolean placementDenied;
     private BuildingProject plan;
+
     Session(UUID token, String dimension, BlockPos anchor, Direction front) {
-      this.token = token; this.dimension = dimension; this.anchor = anchor.immutable(); this.front = front;
+      this.token = token;
+      this.dimension = dimension;
+      this.anchor = anchor.immutable();
+      this.front = front;
     }
+
     BuildingProject plan(ServerPlayer player) {
       if (plan == null || plan.purpose != purpose) {
         plan = new BuildingProject();
-        plan.owner = player.getUUID(); plan.totem = token; plan.purpose = purpose;
+        plan.owner = player.getUUID();
+        plan.totem = token;
+        plan.purpose = purpose;
       }
       // Keep the parsed schematic while moving; preview validation never uses build progress.
-      plan.anchor = anchor; plan.front = front;
+      plan.anchor = anchor;
+      plan.front = front;
+      plan.home = home;
       return plan;
     }
   }
 
-  public record Action(UUID token, long sequence, int revision, int operation, int purpose,
-                       BlockPos anchor, Direction front, boolean reposition) {
+  public record Action(
+      UUID token,
+      long sequence,
+      int revision,
+      int operation,
+      int purpose,
+      BlockPos anchor,
+      Direction front,
+      boolean reposition) {
     static void encode(Action a, FriendlyByteBuf b) {
-      b.writeUUID(a.token); b.writeLong(a.sequence); b.writeVarInt(a.revision);
-      b.writeVarInt(a.operation); b.writeVarInt(a.purpose); b.writeBlockPos(a.anchor);
-      b.writeEnum(a.front); b.writeBoolean(a.reposition);
+      b.writeUUID(a.token);
+      b.writeLong(a.sequence);
+      b.writeVarInt(a.revision);
+      b.writeVarInt(a.operation);
+      b.writeVarInt(a.purpose);
+      b.writeBlockPos(a.anchor);
+      b.writeEnum(a.front);
+      b.writeBoolean(a.reposition);
     }
+
     static Action decode(FriendlyByteBuf b) {
-      return new Action(b.readUUID(), b.readLong(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
-          b.readBlockPos(), b.readEnum(Direction.class), b.readBoolean());
+      return new Action(
+          b.readUUID(),
+          b.readLong(),
+          b.readVarInt(),
+          b.readVarInt(),
+          b.readVarInt(),
+          b.readBlockPos(),
+          b.readEnum(Direction.class),
+          b.readBoolean());
     }
   }
 
   public static void register() {
-    Network.CHANNEL.registerMessage(6, Action.class, Action::encode, Action::decode, (a, supplier) -> {
-      var context = supplier.get();
-      context.enqueueWork(() -> { if (context.getSender() != null) handle(context.getSender(), a); });
-      context.setPacketHandled(true);
-    }, Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    Network.CHANNEL.registerMessage(
+        6,
+        Action.class,
+        Action::encode,
+        Action::decode,
+        (a, supplier) -> {
+          var context = supplier.get();
+          context.enqueueWork(
+              () -> {
+                if (context.getSender() != null) handle(context.getSender(), a);
+              });
+          context.setPacketHandled(true);
+        },
+        Optional.of(NetworkDirection.PLAY_TO_SERVER));
   }
 
-  static Session session(ServerPlayer player) { return sessions.get(player.getUUID()); }
+  static Session session(ServerPlayer player) {
+    return sessions.get(player.getUUID());
+  }
+
   private static CompoundTag persistent(Player player) {
     CompoundTag data = player.getPersistentData();
-    if (!data.contains(Player.PERSISTED_NBT_TAG)) data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
+    if (!data.contains(Player.PERSISTED_NBT_TAG))
+      data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
     return data.getCompound(Player.PERSISTED_NBT_TAG);
   }
 
-  public static boolean begin(ServerPlayer player, ItemStack held, BlockPos anchor, Direction front) {
+  public static boolean begin(
+      ServerPlayer player, ItemStack held, BlockPos anchor, Direction front) {
     if (sessions.containsKey(player.getUUID())) return false;
     recover(player);
-    if (!player.isAlive() || player.isSpectator() || !player.mayBuild()
-        || !held.is(Automatons.TOTEM.get().asItem()) || front.getAxis().isVertical()) return false;
-    Session s = new Session(UUID.randomUUID(), player.level().dimension().location().toString(), anchor, front);
+    if (!player.isAlive()
+        || player.isSpectator()
+        || !player.mayBuild()
+        || !held.is(Automatons.TOTEM.get().asItem())
+        || front.getAxis().isVertical()) return false;
+    String issue =
+        PedestalNetworks.totemIssue(player.serverLevel(), player.getUUID(), anchor, null);
+    var networks = PedestalNetworks.eligible(player.serverLevel(), player.getUUID(), anchor);
+    if (networks.isEmpty()) {
+      player.displayClientMessage(net.minecraft.network.chat.Component.literal(issue), true);
+      return false;
+    }
+    Session s =
+        new Session(
+            UUID.randomUUID(), player.level().dimension().location().toString(), anchor, front);
+    s.networks = networks;
+    if (networks.size() == 1) s.home = networks.get(0);
     CompoundTag escrow = new CompoundTag();
-    escrow.putUUID("Token", s.token); escrow.putString("Dimension", s.dimension);
+    escrow.putUUID("Token", s.token);
+    escrow.putString("Dimension", s.dimension);
     escrow.put("Item", held.copyWithCount(1).save(new CompoundTag()));
     // Creative keeps its original item, including vanilla's own creative stack restoration.
     escrow.putBoolean("Debited", !player.getAbilities().instabuild);
     if (!player.getAbilities().instabuild) held.shrink(1);
     persistent(player).put(ESCROW, escrow);
-    sessions.put(player.getUUID(), s); send(player, s);
+    sessions.put(player.getUUID(), s);
+    send(player, s);
     player.containerMenu.broadcastChanges();
     return true;
   }
@@ -103,38 +166,95 @@ public final class TotemPlacement {
     Session s = session(player);
     if (s == null || !s.token.equals(a.token) || a.sequence <= s.sequence) return;
     s.sequence = a.sequence;
-    if (a.operation == CANCEL) { cancel(player); return; }
-    if (!player.isAlive() || !player.mayBuild() || player.isSpectator()
-        || !s.dimension.equals(player.level().dimension().location().toString())) { cancel(player); return; }
+    if (a.operation == CANCEL) {
+      cancel(player);
+      return;
+    }
+    if (!player.isAlive()
+        || !player.mayBuild()
+        || player.isSpectator()
+        || !s.dimension.equals(player.level().dimension().location().toString())) {
+      cancel(player);
+      return;
+    }
     CompoundTag escrow = persistent(player).getCompound(ESCROW);
-    if (!escrow.hasUUID("Token") || !escrow.getUUID("Token").equals(s.token)
+    if (!escrow.hasUUID("Token")
+        || !escrow.getUUID("Token").equals(s.token)
         || !ItemStack.of(escrow.getCompound("Item")).is(Automatons.TOTEM.get().asItem())) {
-      cancel(player); return;
+      cancel(player);
+      return;
     }
     // A release can arrive before the freeze acknowledgment, carrying the previous revision.
-    if (a.operation == RELEASE) { s.armed = true; return; }
-    if (a.revision != s.revision) { send(player, s); return; }
+    if (a.operation == RELEASE) {
+      s.armed = true;
+      return;
+    }
+    if (a.revision != s.revision) {
+      send(player, s);
+      return;
+    }
+    if (a.operation == NETWORK
+        && s.home == null
+        && a.purpose >= 0
+        && a.purpose < s.networks.size()) {
+      UUID chosen = s.networks.get(a.purpose);
+      String issue =
+          PedestalNetworks.totemIssue(player.serverLevel(), player.getUUID(), s.anchor, chosen);
+      if (!issue.isEmpty()) {
+        s.reason = issue;
+        send(player, s);
+        return;
+      }
+      s.home = chosen;
+      s.revision++;
+      send(player, s);
+      return;
+    }
+    if (s.home == null) {
+      send(player, s);
+      return;
+    }
     if (a.operation == SELECT && s.purpose == WorksitePurpose.UNCONFIGURED) {
       WorksitePurpose purpose = WorksitePurpose.of(a.purpose);
       if (purpose == WorksitePurpose.UNCONFIGURED) return;
-      s.purpose = purpose; s.revision++; s.armed = false;
-      s.reason = validate(player, s); send(player, s); return;
+      s.purpose = purpose;
+      s.revision++;
+      s.armed = false;
+      s.reason = validate(player, s);
+      send(player, s);
+      return;
     }
     if (s.purpose == WorksitePurpose.UNCONFIGURED) return;
     if (a.operation == MOVE && !s.frozen) {
-      if (a.front.getAxis().isVertical() || player.distanceToSqr(Vec3.atCenterOf(a.anchor)) > (AIM_RANGE + 2) * (AIM_RANGE + 2)) return;
-      s.anchor = a.anchor.immutable(); s.front = a.front;
+      if (a.front.getAxis().isVertical()
+          || player.distanceToSqr(Vec3.atCenterOf(a.anchor)) > (AIM_RANGE + 2) * (AIM_RANGE + 2))
+        return;
+      s.anchor = a.anchor.immutable();
+      s.front = a.front;
       s.placementDenied = false;
-      s.reason = validate(player, s); send(player, s); return;
+      s.reason = validate(player, s);
+      send(player, s);
+      return;
     }
     if (a.operation != PRESS || !s.armed) return;
     s.armed = false;
     if (!s.frozen) {
-      s.frozen = true; s.revision++; s.reason = validate(player, s); send(player, s); return;
+      s.frozen = true;
+      s.revision++;
+      s.reason = validate(player, s);
+      send(player, s);
+      return;
     }
-    if (!hitsTotem(player, s.anchor)) { send(player, s); return; }
+    if (!hitsTotem(player, s.anchor)) {
+      send(player, s);
+      return;
+    }
     if (a.reposition) {
-      s.frozen = false; s.placementDenied = false; s.revision++; send(player, s); return;
+      s.frozen = false;
+      s.placementDenied = false;
+      s.revision++;
+      send(player, s);
+      return;
     }
     s.reason = validate(player, s);
     if (s.reason.isEmpty()) commit(player, s);
@@ -144,20 +264,37 @@ public final class TotemPlacement {
   /** Test the thin Totem silhouette, not the building or the anchor's entire block cube. */
   public static boolean hitsTotem(Player player, BlockPos anchor) {
     Vec3 eye = player.getEyePosition(), end = eye.add(player.getLookAngle().scale(6));
-    var hit = Automatons.TOTEM.get().defaultBlockState().getShape(player.level(), anchor).clip(eye, end, anchor);
+    var hit =
+        Automatons.TOTEM
+            .get()
+            .defaultBlockState()
+            .getShape(player.level(), anchor)
+            .clip(eye, end, anchor);
     if (hit == null) return false;
-    var terrain = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+    var terrain =
+        player
+            .level()
+            .clip(
+                new ClipContext(
+                    eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
     return terrain.getType() == HitResult.Type.MISS
         || eye.distanceToSqr(hit.getLocation()) <= eye.distanceToSqr(terrain.getLocation()) + .001;
   }
 
   static String validate(ServerPlayer player, Session s) {
     ServerLevel level = player.serverLevel();
+    String networkIssue = PedestalNetworks.totemIssue(level, player.getUUID(), s.anchor, s.home);
+    if (!networkIssue.isEmpty()) return networkIssue;
     BuildingProject plan = s.plan(player);
     var area = plan.bounds(level);
-    if (area.minY < level.getMinBuildHeight() || area.maxY > level.getMaxBuildHeight()) return "Outside build height";
-    if (!level.getWorldBorder().isWithinBounds(BlockPos.containing(area.minX, s.anchor.getY(), area.minZ))
-        || !level.getWorldBorder().isWithinBounds(BlockPos.containing(area.maxX - 1, s.anchor.getY(), area.maxZ - 1)))
+    if (area.minY < level.getMinBuildHeight() || area.maxY > level.getMaxBuildHeight())
+      return "Outside build height";
+    if (!level
+            .getWorldBorder()
+            .isWithinBounds(BlockPos.containing(area.minX, s.anchor.getY(), area.minZ))
+        || !level
+            .getWorldBorder()
+            .isWithinBounds(BlockPos.containing(area.maxX - 1, s.anchor.getY(), area.maxZ - 1)))
       return "Outside world border";
     for (var door : BuildingEntrances.of(plan, level)) {
       BlockPos entrance = door.outside();
@@ -189,25 +326,46 @@ public final class TotemPlacement {
     var old = level.getBlockState(s.anchor);
     BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, s.anchor);
     if (!level.setBlock(s.anchor, Automatons.TOTEM.get().defaultBlockState(), 3)) {
-      s.reason = "Cannot place Totem here"; send(player, s); return;
+      s.reason = "Cannot place Totem here";
+      send(player, s);
+      return;
     }
     if (ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) {
-      snapshot.restore(true, false); s.reason = "Protected area"; s.placementDenied = true; send(player, s); return;
+      snapshot.restore(true, false);
+      s.reason = "Protected area";
+      s.placementDenied = true;
+      send(player, s);
+      return;
     }
     if (!(level.getBlockEntity(s.anchor) instanceof Station station)) {
-      level.setBlock(s.anchor, old, 3); s.reason = "Cannot create Totem"; send(player, s); return;
+      level.setBlock(s.anchor, old, 3);
+      s.reason = "Cannot create Totem";
+      send(player, s);
+      return;
     }
-    station.identity = s.token; station.owner = player.getUUID(); station.orientation = s.front;
+    station.identity = s.token;
+    station.owner = player.getUUID();
+    station.orientation = s.front;
+    station.logisticsHome = s.home;
     ItemStack item = ItemStack.of(persistent(player).getCompound(ESCROW).getCompound("Item"));
     if (item.hasCustomHoverName()) station.customName = item.getHoverName().getString();
     // configure() repeats the existing reservation checks in the same server tick as commit.
     if (!station.configure(s.purpose)) {
-      s.reason = station.setupIssue; level.setBlock(s.anchor, old, 3); send(player, s); return;
+      s.reason = station.setupIssue;
+      level.setBlock(s.anchor, old, 3);
+      send(player, s);
+      return;
     }
-    persistent(player).remove(ESCROW); sessions.remove(player.getUUID());
+    persistent(player).remove(ESCROW);
+    sessions.remove(player.getUUID());
     station.changed();
-    level.playSound(null, s.anchor, net.minecraft.sounds.SoundEvents.WOOD_PLACE,
-        net.minecraft.sounds.SoundSource.BLOCKS, 1, .8f);
+    level.playSound(
+        null,
+        s.anchor,
+        net.minecraft.sounds.SoundEvents.WOOD_PLACE,
+        net.minecraft.sounds.SoundSource.BLOCKS,
+        1,
+        .8f);
     sendEnd(player, s.token);
   }
 
@@ -218,12 +376,16 @@ public final class TotemPlacement {
     if (token != null) sendEnd(player, token);
   }
 
-  /** Durable escrow is refunded once after logout/death/reload; transient sessions are never restored. */
+  /**
+   * Durable escrow is refunded once after logout/death/reload; transient sessions are never
+   * restored.
+   */
   static void recover(ServerPlayer player) {
     CompoundTag saved = persistent(player);
     if (!saved.contains(ESCROW)) return;
     CompoundTag escrow = saved.getCompound(ESCROW).copy();
-    saved.remove(ESCROW); // Clear before insertion/drop so repeated lifecycle events are idempotent.
+    saved.remove(
+        ESCROW); // Clear before insertion/drop so repeated lifecycle events are idempotent.
     if (escrow.hasUUID("Token")) {
       for (ServerLevel level : player.server.getAllLevels())
         if (WorldData.get(level).buildings.containsKey(escrow.getUUID("Token"))) return;
@@ -237,42 +399,93 @@ public final class TotemPlacement {
   }
 
   private static void sendEnd(ServerPlayer player, UUID token) {
-    CompoundTag n = new CompoundTag(); n.putUUID("Token", token); n.putBoolean("Ended", true);
-    Network.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Network.ClientData(8, 0, n));
-  }
-  private static void send(ServerPlayer player, Session s) {
-    CompoundTag n = new CompoundTag(); n.putUUID("Token", s.token); n.putInt("Revision", s.revision);
-    n.putLong("Sequence", s.sequence); n.putLong("Anchor", s.anchor.asLong()); n.putInt("Front", s.front.get3DDataValue());
-    n.putInt("Purpose", s.purpose.ordinal()); n.putBoolean("Frozen", s.frozen); n.putString("Reason", s.reason);
-    n.putString("Dimension", s.dimension);
-    Network.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Network.ClientData(8, 0, n));
+    CompoundTag n = new CompoundTag();
+    n.putUUID("Token", token);
+    n.putBoolean("Ended", true);
+    Network.CHANNEL.send(
+        PacketDistributor.PLAYER.with(() -> player), new Network.ClientData(8, 0, n));
   }
 
-  @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) {
-    if (e.getEntity() instanceof ServerPlayer p) { sessions.remove(p.getUUID()); recover(p); }
+  private static void send(ServerPlayer player, Session s) {
+    CompoundTag n = new CompoundTag();
+    n.putUUID("Token", s.token);
+    n.putInt("Revision", s.revision);
+    n.putLong("Sequence", s.sequence);
+    n.putLong("Anchor", s.anchor.asLong());
+    n.putInt("Front", s.front.get3DDataValue());
+    n.putInt("Purpose", s.purpose.ordinal());
+    n.putBoolean("Frozen", s.frozen);
+    n.putString("Reason", s.reason);
+    n.putString("Dimension", s.dimension);
+    n.putBoolean("ChooseNetwork", s.home == null);
+    net.minecraft.nbt.ListTag choices = new net.minecraft.nbt.ListTag();
+    for (UUID id : s.networks) {
+      var home = WorldData.get(player.serverLevel()).homes.get(id);
+      if (home == null) continue;
+      CompoundTag c = new CompoundTag();
+      c.putUUID("Id", id);
+      c.putInt("Index", s.networks.indexOf(id));
+      c.putString("Label", "Pedestal at " + home.pos().toShortString());
+      choices.add(c);
+    }
+    n.put("Networks", choices);
+    Network.CHANNEL.send(
+        PacketDistributor.PLAYER.with(() -> player), new Network.ClientData(8, 0, n));
   }
-  @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
+
+  @SubscribeEvent
+  public static void login(PlayerEvent.PlayerLoggedInEvent e) {
+    if (e.getEntity() instanceof ServerPlayer p) {
+      sessions.remove(p.getUUID());
+      recover(p);
+    }
+  }
+
+  @SubscribeEvent
+  public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
     if (e.getEntity() instanceof ServerPlayer p) cancel(p);
   }
-  @SubscribeEvent public static void death(LivingDeathEvent e) {
+
+  @SubscribeEvent
+  public static void death(LivingDeathEvent e) {
     if (e.getEntity() instanceof ServerPlayer p) cancel(p);
   }
-  @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+
+  @SubscribeEvent
+  public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
     if (e.getEntity() instanceof ServerPlayer p) cancel(p);
   }
-  @SubscribeEvent public static void stopping(ServerStoppingEvent e) {
+
+  @SubscribeEvent
+  public static void stopping(ServerStoppingEvent e) {
     for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) cancel(p);
     sessions.clear();
   }
-  @SubscribeEvent public static void started(ServerStartedEvent e) { sessions.clear(); }
-  @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent e) {
-    if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
+
+  @SubscribeEvent
+  public static void started(ServerStartedEvent e) {
+    sessions.clear();
+  }
+
+  @SubscribeEvent
+  public static void tick(TickEvent.PlayerTickEvent e) {
+    if (e.phase != TickEvent.Phase.END
+        || !(e.player instanceof ServerPlayer p)
+        || p.tickCount % 10 != 0) return;
     Session s = session(p);
     if (s == null || s.purpose == WorksitePurpose.UNCONFIGURED) return;
-    if (!p.isAlive() || !p.mayBuild() || p.isSpectator()
-        || !s.dimension.equals(p.level().dimension().location().toString())) { cancel(p); return; }
+    if (!p.isAlive()
+        || !p.mayBuild()
+        || p.isSpectator()
+        || !s.dimension.equals(p.level().dimension().location().toString())) {
+      cancel(p);
+      return;
+    }
     if (s.placementDenied) return;
     String reason = validate(p, s);
-    if (!reason.equals(s.reason)) { s.reason = reason; send(p, s); }
+    if (!reason.equals(s.reason)) {
+      s.reason = reason;
+      send(p, s);
+    }
   }
 }

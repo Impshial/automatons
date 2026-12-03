@@ -79,11 +79,41 @@ public final class VisualSmoke {
 
   @SubscribeEvent
   public static void soundStarted(net.minecraftforge.client.event.sound.PlaySoundSourceEvent e) {
+    if (Boolean.getBoolean("automatons.elevatorHost")
+        || System.getProperty("automatons.elevatorObserver") != null)
+      ElevatorMultiplayerReview.sound(e.getSound());
     // Volume/pitch are available only after the sound engine resolves the resource.
     if (Boolean.getBoolean("automatons.quarryBurstReview")
         && e.getSound().getLocation().toString().equals("automatons:guard_burst"))
-      System.out.println("GUARD_BURST_SOUND volume=" + e.getSound().getVolume()
-          + " pitch=" + e.getSound().getPitch());
+      System.out.println(
+          "GUARD_BURST_SOUND volume="
+              + e.getSound().getVolume()
+              + " pitch="
+              + e.getSound().getPitch());
+  }
+
+  @SubscribeEvent
+  public static void elevatorServerSample(TickEvent.ServerTickEvent e) {
+    if (e.phase == TickEvent.Phase.END && Boolean.getBoolean("automatons.quarryElevatorReview")) {
+      // Queued fixture commands may run inside a managed chunk wait, midway through a world tick.
+      // Sample only after the platform, passengers and connections have all finished that tick.
+      var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+      if (server != null) {
+        QuarryElevatorReview.serverSample(server);
+        if (Boolean.getBoolean("automatons.elevatorHost"))
+          ElevatorMultiplayerReview.serverSample(server);
+      }
+    }
+  }
+
+  @SubscribeEvent
+  public static void elevatorFrame(net.minecraftforge.client.event.RenderLevelStageEvent e) {
+    if (Boolean.getBoolean("automatons.visualSmoke")
+        && (Boolean.getBoolean("automatons.quarryElevatorReview")
+            || System.getProperty("automatons.elevatorObserver") != null)
+        && e.getStage()
+            == net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES)
+      ElevatorRenderReview.frame(e.getPartialTick());
   }
 
   @SubscribeEvent
@@ -91,19 +121,51 @@ public final class VisualSmoke {
     if (!Boolean.getBoolean("automatons.visualSmoke") || e.phase != TickEvent.Phase.END) return;
     var mc = Minecraft.getInstance();
     mc.options.pauseOnLostFocus = false;
-    if (System.getProperty("automatons.outfitObserver") != null) { OutfitReview.observerTick(); return; }
+    if (Boolean.getBoolean("automatons.elevatorHost")
+        || System.getProperty("automatons.elevatorObserver") != null)
+      ElevatorMultiplayerReview.positioned();
+    if (System.getProperty("automatons.elevatorObserver") != null) {
+      ElevatorMultiplayerReview.observerTick();
+      return;
+    }
+    if (System.getProperty("automatons.outfitObserver") != null) {
+      OutfitReview.observerTick();
+      return;
+    }
     if (!opened && mc.screen instanceof TitleScreen) {
       opened = true;
       mc.createWorldOpenFlows().loadLevel(mc.screen, "Automatons Lab");
       return;
     }
     if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
-    if (Boolean.getBoolean("automatons.characterReview")) { CharacterReview.tick(); return; }
-    if (Boolean.getBoolean("automatons.outfitReview")) { OutfitReview.tick(); return; }
-    if (Boolean.getBoolean("automatons.quarryElevatorReview")) { QuarryElevatorReview.tick(); return; }
-    if (Boolean.getBoolean("automatons.quarryBurstReview")) { QuarryBurstReview.tick(); return; }
-    if (Boolean.getBoolean("automatons.journeyMapReview")) { JourneyMapReview.tick(); return; }
-    if (Boolean.getBoolean("automatons.townVisualReview")) { TownVisualReview.tick(); return; }
+    if (Boolean.getBoolean("automatons.guardUpdateReview")) {
+      GuardUpdateReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.characterReview")) {
+      CharacterReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.outfitReview")) {
+      OutfitReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.quarryElevatorReview")) {
+      QuarryElevatorReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.quarryBurstReview")) {
+      QuarryBurstReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.journeyMapReview")) {
+      JourneyMapReview.tick();
+      return;
+    }
+    if (Boolean.getBoolean("automatons.townVisualReview")) {
+      TownVisualReview.tick();
+      return;
+    }
     if (Boolean.getBoolean("automatons.oreGlowReview")) {
       OreGlowReview.tick();
       return;

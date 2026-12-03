@@ -88,7 +88,7 @@ public final class QuarryAccess {
     return fraction == 1 ? movement : new Vec3(movement.x * fraction, movement.y, movement.z * fraction);
   }
 
-  private static double entry(AABB body, Vec3 delta, AABB zone) {
+  static double entry(AABB body, Vec3 delta, AABB zone) {
     // Legacy occupants are recovered separately; do not obstruct their outward movement.
     if (overlaps(body, zone)) return 1;
     double enter = Double.NEGATIVE_INFINITY, leave = Double.POSITIVE_INFINITY;

@@ -127,7 +127,7 @@ def main():
         outfit = next(p for p in outfits['professions'] if p['job']==job_id)
         colors = ','.join(g['id']+":'"+g['default']+"'" for g in outfit['garments'])
         outfit_nbt = '{'+outfit['id']+':{'+colors+'}}'
-        model = f'<GameScene zoom="{zoom}" interactive={{true}}>\n  <Entity id="automatons:{entity}" rotationY="180" data="{{Job:{job_id},NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{{Operating:200000}},Outfits:{outfit_nbt}}}" />\n  <IsometricCamera yaw="135" pitch="15" />\n</GameScene>'
+        model = f'<GameScene zoom="{zoom}" interactive={{true}}>\n  <Entity id="automatons:{entity}" rotationY="180" data="{{Job:{job_id},NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{{LuminaUnits:2,Operating:400000}},Outfits:{outfit_nbt}}}" />\n  <IsometricCamera yaw="135" pitch="15" />\n</GameScene>'
         if '<a name="generated-automaton-model-start" />' not in text:
             heading = text.index('\n# '); after = text.index('\n\n',text.index('\n\n',heading)+2)
             text = text[:after]+'\n\n'+section('','automaton-model',model).strip()+text[after:]
@@ -138,7 +138,7 @@ def main():
         page.write_text(text,encoding='utf-8')
     page = BOOK/'network/automatons.md'; text = page.read_text(encoding='utf-8')
     text = text.replace('<ItemImage id="automatons:automaton" scale="3" />',
-        '<GameScene zoom="4" interactive={true}>\n  <Entity id="automatons:lumberton" rotationY="180" data="{Job:0,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000}}" />\n  <IsometricCamera yaw="135" pitch="15" />\n</GameScene>')
+        '<GameScene zoom="4" interactive={true}>\n  <Entity id="automatons:lumberton" rotationY="180" data="{Job:0,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000}}" />\n  <IsometricCamera yaw="135" pitch="15" />\n</GameScene>')
     page.write_text(text,encoding='utf-8')
     (BOOK/'assets/building-materials.json').write_text(json.dumps(catalog,indent=2)+'\n')
     print(f'Refreshed {len(catalog)} building previews and cost tables, {len(JOBS)} profession models and the unassigned model.')

@@ -32,6 +32,7 @@ public final class QuarryPlan {
     int side = row % 2 == 0 ? step - 7 : 7 - step;
     return row * 15 + (side < 0 ? -side * 2 - 1 : side * 2);
   }
+
   public static final List<Item> FILLERS =
       List.of(
           Items.COBBLESTONE,
@@ -71,7 +72,8 @@ public final class QuarryPlan {
   }
 
   public boolean accessCell(MinePlan mine, BlockPos p) {
-    return elevatorFootprint.stream().anyMatch(cell -> cell.getX() == p.getX() && cell.getZ() == p.getZ());
+    return elevatorFootprint.stream()
+        .anyMatch(cell -> cell.getX() == p.getX() && cell.getZ() == p.getZ());
   }
 
   public BlockPos cell(MinePlan mine, int index) {
@@ -86,10 +88,15 @@ public final class QuarryPlan {
   public int claim(Lumberton worker, Station site) {
     long now = worker.level().getGameTime();
     var level = (ServerLevel) worker.level();
-    rows.keySet().removeIf(row -> rowExpires.getOrDefault(row, 0L) <= now
-        || !site.workers.contains(rows.get(row))
-        || !(level.getEntity(rows.get(row)) instanceof Lumberton live) || !live.isAlive()
-        || java.util.stream.IntStream.range(0, 15).allMatch(step -> done.get(rowCell(row, step))));
+    rows.keySet()
+        .removeIf(
+            row ->
+                rowExpires.getOrDefault(row, 0L) <= now
+                    || !site.workers.contains(rows.get(row))
+                    || !(level.getEntity(rows.get(row)) instanceof Lumberton live)
+                    || !live.isAlive()
+                    || java.util.stream.IntStream.range(0, 15)
+                        .allMatch(step -> done.get(rowCell(row, step))));
     claims
         .keySet()
         .removeIf(
@@ -99,36 +106,86 @@ public final class QuarryPlan {
                     || !site.workers.contains(claims.get(i))
                     || !(level.getEntity(claims.get(i)) instanceof Lumberton live)
                     || !live.isAlive());
+    claims
+        .keySet()
+        .removeIf(
+            i -> claims.get(i).equals(worker.getUUID()) && occupied(worker, cell(site.mine, i)));
     for (var entry : claims.entrySet())
       if (entry.getValue().equals(worker.getUUID())) {
         expires.put(entry.getKey(), now + 100);
         rowExpires.put(entry.getKey() / 15, now + 100);
         return entry.getKey();
       }
-    Integer assigned = rows.entrySet().stream().filter(e -> e.getValue().equals(worker.getUUID()))
-        .map(Map.Entry::getKey).findFirst().orElse(null);
-    if (assigned == null) {
-      double best = Double.MAX_VALUE;
-      for (int row = 0; row < 15; row++) {
-        final int r = row;
-        if (rows.containsKey(row) || java.util.stream.IntStream.range(0, 15).allMatch(step -> done.get(rowCell(r, step)))) continue;
-        double score = worker.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(cell(site.mine, rowCell(row, 0))));
-        for (int busy : rows.keySet()) score += 500.0 / (1 + Math.abs(busy - row));
-        if (score < best) { best = score; assigned = row; }
+    Integer assigned =
+        rows.entrySet().stream()
+            .filter(e -> e.getValue().equals(worker.getUUID()))
+            .map(Map.Entry::getKey)
+            .findFirst()
+            .orElse(null);
+    List<Integer> choices = new ArrayList<>();
+    for (int row = 0; row < 15; row++) if (!rows.containsKey(row)) choices.add(row);
+    choices.sort(
+        Comparator.comparingDouble(
+            row -> {
+              double score =
+                  worker.distanceToSqr(
+                      net.minecraft.world.phys.Vec3.atCenterOf(cell(site.mine, rowCell(row, 0))));
+              for (int busy : rows.keySet()) score += 500.0 / (1 + Math.abs(busy - row));
+              return score;
+            }));
+    if (assigned != null) choices.add(0, assigned);
+    for (int row : choices) {
+      for (int step = 0; step < 15; step++) {
+        int i = rowCell(row, step);
+        if (!done.get(i) && !claims.containsKey(i) && !occupied(worker, cell(site.mine, i))) {
+          rows.values().removeIf(worker.getUUID()::equals);
+          rows.put(row, worker.getUUID());
+          rowExpires.put(row, now + 100);
+          claims.put(i, worker.getUUID());
+          expires.put(i, now + 100);
+          return i;
+        }
       }
-      if (assigned == null) return -1;
-      rows.put(assigned, worker.getUUID());
     }
-    rowExpires.put(assigned, now + 100);
-    for (int step = 0; step < 15; step++) {
-      int i = rowCell(assigned, step);
-      if (!done.get(i) && !claims.containsKey(i)) {
-        claims.put(i, worker.getUUID());
-        expires.put(i, now + 100);
-        return i;
+    // No alternative remains. Ask a same-worksite miner to leave the block intact and move aside.
+    for (int row : choices)
+      for (int step = 0; step < 15; step++) {
+        int i = rowCell(row, step);
+        if (!done.get(i) && !claims.containsKey(i)) requestClear(worker, cell(site.mine, i));
       }
-    }
     return -1;
+  }
+
+  private List<net.minecraft.world.entity.LivingEntity> occupants(Lumberton worker, BlockPos cell) {
+    var box = new net.minecraft.world.phys.AABB(cell);
+    return worker
+        .level()
+        .getEntitiesOfClass(
+            net.minecraft.world.entity.LivingEntity.class,
+            box.expandTowards(0, 1.1, 0),
+            e ->
+                e != worker
+                    && e.isAlive()
+                    && !e.isSpectator()
+                    && (e.getBoundingBox().intersects(box)
+                        || e.getBoundingBox().move(0, -.1, 0).intersects(box)));
+  }
+
+  private boolean occupied(Lumberton worker, BlockPos cell) {
+    return !occupants(worker, cell).isEmpty();
+  }
+
+  private void requestClear(Lumberton worker, BlockPos cell) {
+    for (var occupant : occupants(worker, cell))
+      if (occupant instanceof Lumberton other
+          && other.job() == WorkerJob.QUARRYTON
+          && Objects.equals(other.owner, worker.owner)
+          && Objects.equals(other.totemId, worker.totemId)) other.mining.clearWorkPosition(cell);
+  }
+
+  public void defer(Lumberton worker, BlockPos cell) {
+    claims.values().removeIf(worker.getUUID()::equals);
+    requestClear(worker, cell);
   }
 
   public void release(UUID worker) {
@@ -188,7 +245,9 @@ public final class QuarryPlan {
       // be at its foot, middle or ceiling. Known excavation and surface sky do not
       // turn a one-block pocket into a cave. At most five cells are read per seed.
       for (Direction direction : List.of(Direction.DOWN, Direction.UP)) {
-        for (int distance = 1; distance < CAVE_MIN_HEIGHT && column.size() < CAVE_MIN_HEIGHT; distance++) {
+        for (int distance = 1;
+            distance < CAVE_MIN_HEIGHT && column.size() < CAVE_MIN_HEIGHT;
+            distance++) {
           BlockPos next = p.relative(direction, distance);
           if (!unknownAir(level, mine, next)) break;
           column.add(next);
@@ -199,12 +258,16 @@ public final class QuarryPlan {
         if (found == null) found = p;
       }
     }
-    return found == null ? "" : "Void detected at " + found.toShortString() + " — inspect and resume";
+    return found == null
+        ? ""
+        : "Void detected at " + found.toShortString() + " — inspect and resume";
   }
 
   private boolean unknownAir(ServerLevel level, MinePlan mine, BlockPos pos) {
-    return pos.getY() <= topY && pos.getY() >= level.getMinBuildHeight()
-        && !mine.passage.contains(pos.asLong()) && !acknowledged.contains(pos.asLong())
+    return pos.getY() <= topY
+        && pos.getY() >= level.getMinBuildHeight()
+        && !mine.passage.contains(pos.asLong())
+        && !acknowledged.contains(pos.asLong())
         && level.getBlockState(pos).isAir();
   }
 
@@ -219,7 +282,8 @@ public final class QuarryPlan {
     n.putBoolean("Recovered", recovered);
     n.putBoolean("FloorAligned", true);
     n.putInt("ElevatorDepth", elevatorDepth);
-    n.putLongArray("ElevatorFootprint", elevatorFootprint.stream().mapToLong(BlockPos::asLong).toArray());
+    n.putLongArray(
+        "ElevatorFootprint", elevatorFootprint.stream().mapToLong(BlockPos::asLong).toArray());
     if (extensionWorker != null) n.putUUID("ExtensionWorker", extensionWorker);
     n.putLong("ExtensionUntil", extensionUntil);
     n.putBoolean("ExcavatedLayer", excavatedLayer);
@@ -243,9 +307,10 @@ public final class QuarryPlan {
     plan.complete = n.getBoolean("Complete");
     plan.recovered = n.getBoolean("Recovered") && n.getBoolean("FloorAligned");
     plan.elevatorDepth = Math.max(0, n.getInt("ElevatorDepth"));
-    plan.elevatorFootprint = Arrays.stream(n.getLongArray("ElevatorFootprint")).mapToObj(BlockPos::of).toList();
-    if (n.hasUUID("ExtensionWorker")) plan.extensionWorker=n.getUUID("ExtensionWorker");
-    plan.extensionUntil=n.getLong("ExtensionUntil");
+    plan.elevatorFootprint =
+        Arrays.stream(n.getLongArray("ElevatorFootprint")).mapToObj(BlockPos::of).toList();
+    if (n.hasUUID("ExtensionWorker")) plan.extensionWorker = n.getUUID("ExtensionWorker");
+    plan.extensionUntil = n.getLong("ExtensionUntil");
     plan.excavatedLayer = n.getBoolean("ExcavatedLayer");
     plan.excavatedAny = n.getBoolean("ExcavatedAny");
     plan.completionReason = n.getString("CompletionReason");

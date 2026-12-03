@@ -202,7 +202,7 @@
     "profession": "quarryton",
     "title": "Quarry",
     "source": "src/main/resources/data/automatons/buildings/quarryton_surface.json",
-    "sha256": "bc48c15e3e7996f114d8b58e6fc144cf6d3d3568c6b5162b8397171f4ba475eb",
+    "sha256": "711c1f6d5955ce28d68553a56474ba6f29b1d4d0e20d52da947ad215a648ebb4",
     "materials": {
       "minecraft:chest": 16,
       "minecraft:cobblestone": 127,
@@ -210,6 +210,7 @@
       "minecraft:lantern": 1,
       "minecraft:oak_door": 2,
       "minecraft:oak_fence": 70,
+      "minecraft:oak_fence_gate": 2,
       "minecraft:oak_log": 36,
       "minecraft:oak_planks": 128
     },
@@ -248,11 +249,12 @@
     "profession": "guardington",
     "title": "Guard Tower",
     "source": "src/main/resources/data/automatons/buildings/guard_tower.json",
-    "sha256": "dd06f285ffeef35a2dd82acb8a19c1ba0cdb9b4ba89a86c8b4b48cf5d3cde051",
+    "sha256": "0bdf6e123db198e3aa33d5d922e3291c4d819d32f402b34f6e0ca041abea7b49",
     "materials": {
       "automatons:guard_door": 1,
       "minecraft:chest": 2,
       "minecraft:light_blue_stained_glass_pane": 16,
+      "minecraft:stone": 64,
       "minecraft:stone_brick_slab": 52,
       "minecraft:stone_bricks": 157
     },

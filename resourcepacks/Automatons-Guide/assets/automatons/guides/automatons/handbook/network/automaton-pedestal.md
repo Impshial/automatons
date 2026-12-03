@@ -5,6 +5,7 @@ navigation:
   position: 1
   icon: "automatons:pedestal"
 item_ids:
+  - "automatons:loader"
   - "automatons:pedestal"
 ---
 
@@ -55,3 +56,23 @@ See [Building Worksites](../worksites/index.md) for an explanation of the materi
 ## Appearance
 
 Use [Character Designer](character-designer.md) for pending body and eye choices at the Pedestal, or uniform colors and accessories on an assigned ordinary worker.
+
+## Network region and relocation
+
+Place your Pedestal before placing Totems. Each new Totem must be within **128 blocks horizontally** of its owned Pedestal in the same dimension. Height does not change the distance. A Guard Tower joins the Build List immediately, even with no assigned workers. Older unassigned Totems stay unassigned. If older network regions overlap, choose a Pedestal when placing a Totem.
+
+New Pedestal regions cannot overlap or touch another placed Pedestal's region, including another player's or an unloaded Pedestal. Along one axis, centers must be at least **257 blocks apart**.
+
+Break your Pedestal to carry its network, assembly contents and installed Loader. Workers retain their assignments; the carried network pauses. Place it where every linked Totem remains in range and its region does not overlap another Pedestal. An invalid placement keeps the item intact and reports the blocking Totem or region.
+
+## Loader
+
+<ItemImage id="automatons:loader" scale="3" />
+
+<Recipe id="automatons:loader" />
+
+Put one **Loader** in the separate slot below **Town**. It keeps chunks intersecting the Pedestal's 128-block region loaded and ticking while the server runs, including chunks at the circular boundary. Workers, Collectors and machinery can continue while players are away. Removing the Loader or carrying the Pedestal releases that network's tickets. Replacing a valid carried Pedestal restores coverage at its new location.
+
+The Loader label and slot are centered together. Open **Town** to see worksite details and reported problems.
+
+The recipe makes one Loader from **four Ender Pearls, four Iron Ingots and one Lumina Core**: pearls in the corners, iron at the four edge centers, and the core in the center.

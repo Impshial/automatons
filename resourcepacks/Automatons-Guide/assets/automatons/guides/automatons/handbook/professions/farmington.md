@@ -15,7 +15,7 @@ Farmingtons prepare soil, plant crops, harvest them when ripe and replant.
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:5,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{farmington:{hat:'tan',shirt:'cream',overalls:'denim',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:5,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{farmington:{hat:'tan',shirt:'cream',overalls:'denim',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 

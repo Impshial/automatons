@@ -34,21 +34,23 @@ public final class Reservoir extends BlockEntity {
     collector = state.is(Luminall.COLLECTOR.get());
     creative = state.is(Luminall.CREATIVE_TANK.get());
     tank =
-        creative ? new CreativeLuminallTank(capacity()) : new FluidTank(
-            capacity(), fluid -> !collector || fluid.getFluid().isSame(Luminall.SOURCE.get())) {
-          @Override
-          public int fill(FluidStack resource, FluidAction action) {
-            // Retain saved contents if a server lowers capacity; accept nothing until below the
-            // limit.
-            setCapacity(capacity());
-            return getSpace() <= 0 ? 0 : super.fill(resource, action);
-          }
+        creative
+            ? new CreativeLuminallTank(capacity())
+            : new FluidTank(
+                capacity(), fluid -> !collector || fluid.getFluid().isSame(Luminall.SOURCE.get())) {
+              @Override
+              public int fill(FluidStack resource, FluidAction action) {
+                // Retain saved contents if a server lowers capacity; accept nothing until below the
+                // limit.
+                setCapacity(capacity());
+                return getSpace() <= 0 ? 0 : super.fill(resource, action);
+              }
 
-          @Override
-          protected void onContentsChanged() {
-            changed();
-          }
-        };
+              @Override
+              protected void onContentsChanged() {
+                changed();
+              }
+            };
     capability = LazyOptional.of(() -> collector ? extraction : tank);
   }
 
@@ -150,7 +152,8 @@ public final class Reservoir extends BlockEntity {
   public void fillBottle() {
     recoverLegacyBottle();
     int serving = Balance.BOTTLE_VOLUME.get();
-    if (!bottle.is(Items.GLASS_BOTTLE) || tank.getFluidAmount() < serving
+    if (!bottle.is(Items.GLASS_BOTTLE)
+        || tank.getFluidAmount() < serving
         || !tank.getFluid().getFluid().isSame(Luminall.SOURCE.get())) return;
     tank.drain(serving, IFluidHandler.FluidAction.EXECUTE);
     bottle = LuminallBottle.create(serving);
@@ -162,8 +165,9 @@ public final class Reservoir extends BlockEntity {
     if (!bottle.is(Luminall.BOTTLE.get())
         || LuminallBottle.amount(bottle) == Balance.BOTTLE_VOLUME.get()) return;
     if (!tank.isEmpty() && !tank.getFluid().getFluid().isSame(Luminall.SOURCE.get())) return;
-    tank.setFluid(new FluidStack(Luminall.SOURCE.get(),
-        tank.getFluidAmount() + LuminallBottle.amount(bottle)));
+    tank.setFluid(
+        new FluidStack(
+            Luminall.SOURCE.get(), tank.getFluidAmount() + LuminallBottle.amount(bottle)));
     bottle = new ItemStack(Items.GLASS_BOTTLE);
     changed();
   }
@@ -190,6 +194,7 @@ public final class Reservoir extends BlockEntity {
     super.saveAdditional(n);
     n.put("Tank", tank.writeToNBT(new CompoundTag()));
     n.put("Bottle", bottle.save(new CompoundTag()));
+    LuminaUnits.stamp(n);
     n.putInt("MachineFuelThirds", machineFuelThirds);
     n.putDouble("MachineFuelFraction", machineFuelFraction);
   }
@@ -197,6 +202,7 @@ public final class Reservoir extends BlockEntity {
   @Override
   public void load(CompoundTag n) {
     super.load(n);
+    LuminaUnits.fraction(n, "MachineFuelThirds", "MachineFuelFraction");
     tank.readFromNBT(
         n.getCompound("Tank")); // Do not clamp away paid contents after config changes.
     bottle = ItemStack.of(n.getCompound("Bottle"));

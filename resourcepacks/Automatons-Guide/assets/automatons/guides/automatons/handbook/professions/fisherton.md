@@ -15,7 +15,7 @@ While fishing, they keep looking at their lure in the water. They start a catch 
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:9,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{fisherton:{hat:'tan',shirt:'cream',waders:'tan'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:9,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{fisherton:{hat:'tan',shirt:'cream',waders:'tan'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 

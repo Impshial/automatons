@@ -12,17 +12,21 @@ import net.minecraftforge.fml.common.Mod;
 public final class WorksiteCleanup {
   @SubscribeEvent
   public static void tick(TickEvent.LevelTickEvent event) {
-    if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level
+    if (event.phase == TickEvent.Phase.END
+        && event.level instanceof ServerLevel level
         && level.getGameTime() % 100 == 0) scan(level);
   }
 
   /** False means unknown/unloaded as well as present: neither is permission to erase a site. */
   static boolean missing(ServerLevel level, BlockPos anchor, UUID identity) {
-    if (anchor == null || level.getChunkSource().getChunkNow(anchor.getX() >> 4, anchor.getZ() >> 4) == null) return false;
+    if (anchor == null
+        || level.getChunkSource().getChunkNow(anchor.getX() >> 4, anchor.getZ() >> 4) == null)
+      return false;
     if (!level.getBlockState(anchor).is(Automatons.TOTEM.get())) return true;
     // A block entity may still be initializing. Wait for a later pass in that case.
     return level.getBlockEntity(anchor) instanceof Station station
-        && identity != null && !identity.equals(station.identity);
+        && identity != null
+        && !identity.equals(station.identity);
   }
 
   public static void scan(ServerLevel level) {
@@ -45,14 +49,19 @@ public final class WorksiteCleanup {
     // Both shipped quarry layouts share the shaft/anchor transform. Verify the whole excavation
     // rectangle before inferring an anchor so legacy/custom shapes cannot be misidentified.
     BuildingProject shape = new BuildingProject();
-    shape.anchor = BlockPos.ZERO; shape.front = mine.forward; shape.purpose = WorksitePurpose.QUARRY;
+    shape.anchor = BlockPos.ZERO;
+    shape.front = mine.forward;
+    shape.purpose = WorksitePurpose.QUARRY;
     shape.anchor = mine.entrance.subtract(new SiteLayout(shape, level).shaft());
     QuarryPlan expected = QuarryPlan.create(level, shape);
-    if (!expected.minimum.equals(mine.quarry.minimum) || !expected.maximum.equals(mine.quarry.maximum)) return;
+    if (!expected.minimum.equals(mine.quarry.minimum)
+        || !expected.maximum.equals(mine.quarry.maximum)) return;
     mine.sourceAnchor = shape.anchor;
-    if (level.getChunkSource().getChunkNow(shape.anchor.getX() >> 4, shape.anchor.getZ() >> 4) != null
+    if (level.getChunkSource().getChunkNow(shape.anchor.getX() >> 4, shape.anchor.getZ() >> 4)
+            != null
         && level.getBlockEntity(shape.anchor) instanceof Station station
-        && station.mine != null && station.mine.id.equals(mine.id)) mine.sourceTotem = station.identity;
+        && station.mine != null
+        && station.mine.id.equals(mine.id)) mine.sourceTotem = station.identity;
     WorldData.get(level).setDirty();
   }
 
@@ -64,6 +73,7 @@ public final class WorksiteCleanup {
 
   public static void removeSite(ServerLevel level, UUID identity, MinePlan knownMine) {
     WorldData data = WorldData.get(level);
+    data.siteLinks.remove(identity);
     BuildingProject project = data.buildings.remove(identity);
     if (project != null) {
       // Releasing a cleanup journal does not fell its remaining tree or consume its cargo.
@@ -81,7 +91,8 @@ public final class WorksiteCleanup {
     data.logistics.values().forEach(network -> network.removeSite(identity));
     var ledger = Ledger.get(level.getServer());
     for (var entry : new ArrayList<>(ledger.workers.entrySet()))
-      if (entry.getValue().hasUUID("TotemId") && identity.equals(entry.getValue().getUUID("TotemId")))
+      if (entry.getValue().hasUUID("TotemId")
+          && identity.equals(entry.getValue().getUUID("TotemId")))
         WorkerIdentity.unbind(level, entry.getKey(), identity);
     data.setDirty();
   }

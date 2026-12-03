@@ -24,6 +24,10 @@ public final class Infuser extends BlockEntity {
   public UUID recoveryDonor;
   private int transferTicks, nextCorner;
   private long nextTransferSound, lastWizardTransfer = -1000;
+  public int fluidCreditThirds;
+  private final Map<UUID, Integer> wizardCredit = new HashMap<>();
+  private final List<BlockPos> sources = new ArrayList<>();
+  private long nextSourceScan;
 
   public Infuser(BlockPos pos, BlockState state) {
     super(Automatons.INFUSER_BE.get(), pos, state);
@@ -57,102 +61,181 @@ public final class Infuser extends BlockEntity {
         && Lumina.thirds(p) > 0;
   }
 
+  private UUID owner(int corner) {
+    UUID donor = donors[corner];
+    if (donor == null) return null;
+    var record = Ledger.get(((ServerLevel) level).getServer()).workers.get(donor);
+    return record != null && record.hasUUID("Owner") ? record.getUUID("Owner") : donor;
+  }
+
+  private void scanSources() {
+    if (level.getGameTime() < nextSourceScan) return;
+    nextSourceScan = level.getGameTime() + 40;
+    sources.clear();
+    for (BlockPos at :
+        BlockPos.betweenClosed(worldPosition.offset(-8, -8, -8), worldPosition.offset(8, 8, 8)))
+      if (at.distSqr(worldPosition) <= 64
+          && level.hasChunkAt(at)
+          && level.getBlockEntity(at) instanceof Reservoir) sources.add(at.immutable());
+    sources.sort(
+        Comparator.comparingDouble((BlockPos p) -> p.distSqr(worldPosition))
+            .thenComparingLong(BlockPos::asLong));
+  }
+
+  private boolean fluidPayment(int corner) {
+    if (fluidCreditThirds > 0) {
+      fluidCreditThirds--;
+      return true;
+    }
+    UUID owner = owner(corner);
+    if (owner == null) return false;
+    ServerLevel server = (ServerLevel) level;
+    var actor =
+        net.minecraftforge.common.util.FakePlayerFactory.get(
+            server, new com.mojang.authlib.GameProfile(owner, "[Automatons]"));
+    for (BlockPos at : sources) {
+      if (!level.hasChunkAt(at) || !(level.getBlockEntity(at) instanceof Reservoir reservoir))
+        continue;
+      UUID claim =
+          WorldData.get(server).protection.get(new net.minecraft.world.level.ChunkPos(at).toLong());
+      if (claim != null && !claim.equals(owner) || !server.mayInteract(actor, at)) continue;
+      var handler =
+          reservoir
+              .getCapability(
+                  net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER,
+                  net.minecraft.core.Direction.DOWN)
+              .orElse(null);
+      if (handler == null) continue;
+      var paid =
+          handler.drain(
+              new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 1),
+              net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+      if (paid.getAmount() == 1 && paid.getFluid().isSame(Luminall.SOURCE.get())) {
+        fluidCreditThirds = 2;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private boolean payment(int corner, ServerPlayer player) {
+    if (eligible(corner, player) && -Lumina.addThirds(player, -1) == 1) return true;
+    if (donors[corner] != null
+        && ((ServerLevel) level).getEntity(donors[corner]) instanceof Lumberton wizard
+        && wizard.luminaService.available()
+        && wizard.distanceToSqr(shardPosition(corner)) <= 16) {
+      int credit = wizardCredit.getOrDefault(wizard.getUUID(), 0), cost = (1000 - credit + 2) / 3;
+      if (wizard.serviceReserve() >= cost) {
+        wizard.serviceReserve(wizard.serviceReserve() - cost);
+        wizardCredit.put(wizard.getUUID(), credit + cost * 3 - 1000);
+        return true;
+      }
+    }
+    return fluidPayment(corner);
+  }
+
+  private void completed(int corner, ServerPlayer player) {
+    if (player != null) TownAdvancements.award(player, "spark");
+    Vec3 at = shardPosition(corner);
+    ((ServerLevel) level)
+        .sendParticles(
+            net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+            at.x,
+            at.y,
+            at.z,
+            8,
+            .08,
+            .12,
+            .08,
+            .02);
+    level.playSound(
+        null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .5f, 1.2f);
+  }
+
   void advance(Function<UUID, ServerPlayer> players) {
     if (!(level instanceof ServerLevel server)) return;
-    ServerPlayer[] owners = new ServerPlayer[4];
-    boolean any = false, update = false;
-    for (int i = 0; i < 4; i++) {
-      owners[i] = donors[i] == null ? null : players.apply(donors[i]);
-      boolean valid = eligible(i, owners[i]);
-      any |= valid;
-      boolean wizardActive = donors[i] != null && server.getEntity(donors[i]) instanceof Lumberton wizard
-          && wizard.luminaService.available() && level.getGameTime() - lastTransfer[i] <= 2;
-      if (!valid && !wizardActive && transferring[i]) {
+    boolean any = Arrays.stream(shards).anyMatch(s -> s.is(Automatons.LUMITE_SHARD.get()));
+    boolean update = false;
+    for (int i = 0; i < 4; i++)
+      if (transferring[i]
+          && (level.getGameTime() - lastTransfer[i] > Balance.INFUSE_INTERVAL.get() + 1
+              || !shards[i].is(Automatons.LUMITE_SHARD.get()))) {
         transferring[i] = false;
         update = true;
       }
-    }
     if (!any) transferTicks = 0;
     else if (++transferTicks >= Balance.INFUSE_INTERVAL.get()) {
       transferTicks = 0;
-      // One point TOTAL per interval. Three indivisible thirds rotate fairly over eligible corners.
-      int budget = 3;
+      scanSources();
+      int budget =
+          6; // Two new points = one old point per unchanged interval, shared by all sources.
       while (budget > 0) {
         int selected = -1;
+        ServerPlayer player = null;
         for (int n = 0; n < 4; n++) {
           int i = (nextCorner + n) % 4;
-          if (eligible(i, owners[i])) {
+          if (!shards[i].is(Automatons.LUMITE_SHARD.get())) continue;
+          ServerPlayer candidate = donors[i] == null ? null : players.apply(donors[i]);
+          if (payment(i, candidate)) {
             selected = i;
+            player = candidate;
             break;
           }
         }
         if (selected < 0) break;
         int i = selected;
         nextCorner = (i + 1) % 4;
-        if (-Lumina.addThirds(owners[i], -1) != 1) break;
         shards[i] = LumiteShardItem.charge(shards[i], 1);
         lastTransfer[i] = level.getGameTime();
-        transferring[i] = !shards[i].is(Automatons.INFUSED_LUMITE.get());
+        transferring[i] = shards[i].is(Automatons.LUMITE_SHARD.get());
+        if (!transferring[i]) completed(i, player);
         budget--;
         update = true;
-        if (shards[i].is(Automatons.INFUSED_LUMITE.get())) {
-          TownAdvancements.award(owners[i], "spark");
-          Vec3 at = shardPosition(i);
-          server.sendParticles(
-              net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
-              at.x,
-              at.y,
-              at.z,
-              8,
-              .08,
-              .12,
-              .08,
-              .02);
-          level.playSound(
-              null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, .5f, 1.2f);
-        }
       }
-      // One soft crystalline pulse per pedestal, only while Lumina actually moves.
-      // Four occupied corners must not multiply the sound or use the XP pickup sound.
-      if (budget < 3) transferSound();
+      if (budget < 6) transferSound();
     }
     if (update) changed();
     else if (any) setChanged();
   }
 
   public boolean place(int corner, ItemStack raw, UUID donor) {
-    if (!(level instanceof ServerLevel) || corner < 0 || corner >= 4
-        || !shards[corner].isEmpty() || !raw.is(Automatons.LUMITE_SHARD.get())) return false;
+    if (!(level instanceof ServerLevel)
+        || corner < 0
+        || corner >= 4
+        || !shards[corner].isEmpty()
+        || !raw.is(Automatons.LUMITE_SHARD.get())) return false;
     shards[corner] = raw.copyWithCount(1);
     donors[corner] = donor;
     transferring[corner] = false;
     lastTransfer[corner] = -1000;
     changed();
-    level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, .5f, 1.35f);
+    level.playSound(
+        null, worldPosition, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, .5f, 1.35f);
     return true;
   }
 
   public boolean infuseFrom(Lumberton wizard, int corner) {
-    if (!(level instanceof ServerLevel) || !wizard.luminaService.available()
+    if (!(level instanceof ServerLevel)
+        || corner < 0
+        || corner >= 4
+        || !wizard.luminaService.available()
         || !shards[corner].is(Automatons.LUMITE_SHARD.get())
-        || level.getGameTime() - lastWizardTransfer < Balance.INFUSE_INTERVAL.get()
         || wizard.distanceToSqr(shardPosition(corner)) > 16) return false;
-    int thirds = Math.min(3, LumiteShardItem.CAPACITY - LumiteShardItem.paid(shards[corner]));
-    int cost = (thirds * 1000 + 2) / 3;
-    if (wizard.serviceReserve() < cost) return false;
-    wizard.serviceReserve(wizard.serviceReserve() - cost);
-    shards[corner] = LumiteShardItem.charge(shards[corner], thirds);
-    lastWizardTransfer = lastTransfer[corner] = level.getGameTime();
+    // The block's interval owns payment and fair scheduling for every donor type.
     donors[corner] = wizard.getUUID();
-    transferring[corner] = true;
-    transferSound(); changed();
+    setChanged();
     return true;
   }
 
   private void transferSound() {
     if (level.getGameTime() < nextTransferSound) return;
-    level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME,
-        SoundSource.BLOCKS, TownBalance.INFUSION_VOLUME, .65f + level.random.nextFloat() * .12f);
+    level.playSound(
+        null,
+        worldPosition,
+        SoundEvents.AMETHYST_BLOCK_CHIME,
+        SoundSource.BLOCKS,
+        TownBalance.INFUSION_VOLUME,
+        .65f + level.random.nextFloat() * .12f);
     nextTransferSound = level.getGameTime() + 12;
   }
 
@@ -160,6 +243,16 @@ public final class Infuser extends BlockEntity {
   protected void saveAdditional(CompoundTag n) {
     super.saveAdditional(n);
     n.putInt("Version", 3);
+    n.putInt("FluidCreditThirds", fluidCreditThirds);
+    ListTag credits = new ListTag();
+    wizardCredit.forEach(
+        (id, amount) -> {
+          CompoundTag c = new CompoundTag();
+          c.putUUID("Id", id);
+          c.putInt("Credit", amount);
+          credits.add(c);
+        });
+    n.put("WizardCredits", credits);
     n.putInt("TransferTicks", transferTicks);
     n.putInt("NextCorner", nextCorner);
     ListTag contents = new ListTag();
@@ -177,6 +270,15 @@ public final class Infuser extends BlockEntity {
   @Override
   public void load(CompoundTag n) {
     super.load(n);
+    sources.clear();
+    nextSourceScan = 0;
+    fluidCreditThirds = Math.max(0, Math.min(2, n.getInt("FluidCreditThirds")));
+    wizardCredit.clear();
+    for (Tag value : n.getList("WizardCredits", 10)) {
+      CompoundTag c = (CompoundTag) value;
+      if (c.hasUUID("Id"))
+        wizardCredit.put(c.getUUID("Id"), Math.max(0, Math.min(2, c.getInt("Credit"))));
+    }
     Arrays.fill(shards, ItemStack.EMPTY);
     Arrays.fill(donors, null);
     Arrays.fill(transferring, false);

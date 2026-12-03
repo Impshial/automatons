@@ -13,7 +13,7 @@ Wizards tend Collectors, fill Luminall Bottles, infuse Lumite Shards and heal in
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:12,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{luminariton:{hat:'violet',robe:'violet',trim:'ochre',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:12,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{luminariton:{hat:'violet',robe:'violet',trim:'ochre',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 
@@ -41,14 +41,14 @@ The Wizard heals up to **half a heart per second** for each recipient, giving pr
 
 ## The Lumina reserve
 
-Alongside their own 200-point charge, Wizards have a separate **400-point reserve** for healing and infusion. The reserve starts empty and needs full Luminall Bottles.
+Alongside their own 400-point charge, Wizards have a separate **800-point reserve** for healing and infusion. The reserve starts empty and needs full Luminall Bottles.
 
 | Work | Reserve cost |
 | --- | --- |
-| Restore one heart | 4 Lumina |
-| Infuse one shard | 25 Lumina |
+| Restore one heart | 8 Lumina |
+| Infuse one shard | 50 Lumina |
 
-They refill the reserve when it falls to **125 points or less**, provided bottles are available. Recharging their own operating energy comes first.
+They refill the reserve when it falls to **250 points or less**, provided bottles are available. Recharging their own operating energy comes first.
 
 [Collectors and Luminall](../magic/luminall.md)
 
@@ -61,7 +61,7 @@ They refill the reserve when it falls to **125 points or less**, provided bottle
 
 The displayed profession is now **Wizard**, and the building is **Wizard's Tower**. Existing workers, buildings, assignments, inventories and reserves retain their saved identities.
 
-Wizards can bottle Luminall from both Collectors and the tower Tank. They rotate through infusion, bottling, garden maintenance and Tank transfers so sustained gardening or bottling does not indefinitely starve other feasible duties. Healing and service-reserve refill remain priorities. The 200-point operating charge and 400-point service reserve are separate.
+Wizards can bottle Luminall from both Collectors and the tower Tank. They rotate through infusion, bottling, garden maintenance and Tank transfers so sustained gardening or bottling does not indefinitely starve other feasible duties. Healing and service-reserve refill remain priorities. The 400-point operating charge and 800-point service reserve are separate.
 
 A paused, recalled, incomplete or otherwise unavailable Wizard worksite is not offered to injured workers as a service destination. Multiple Wizards share the Infuser's transfer rate, and stock transfers remain real inventory operations.
 

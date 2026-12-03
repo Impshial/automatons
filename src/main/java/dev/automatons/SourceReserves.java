@@ -45,10 +45,9 @@ public final class SourceReserves extends SavedData {
               id,
               tree
                   ? -1
-                  : 2
-                      * (category.equals("crops")
-                          ? Balance.CROP_RESERVE.get()
-                          : Balance.PLANT_RESERVE.get()));
+                  : (category.equals("crops")
+                      ? Balance.CROP_RESERVE.get()
+                      : Balance.PLANT_RESERVE.get()));
       sources.put(pos.asLong(), entry);
       setDirty();
     }

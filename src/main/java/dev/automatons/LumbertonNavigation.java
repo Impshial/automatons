@@ -111,7 +111,7 @@ public final class LumbertonNavigation extends GroundPathNavigation {
   @Override
   public boolean moveTo(Path route, double speed) {
     if (!quarrySafe(route)) {
-      QuarryAccess.stop((Lumberton) mob);
+      stopQuarryRoute();
       return false;
     }
     boolean different = route != path;
@@ -136,8 +136,18 @@ public final class LumbertonNavigation extends GroundPathNavigation {
   private boolean quarrySafe(Path route) {
     if (route == null) return true;
     for (int i = route.getNextNodeIndex(); i < route.getNodeCount(); i++)
-      if (QuarryAccess.forbiddenNode((Lumberton) mob, route.getNode(i).asBlockPos())) return false;
+      if (QuarryAccess.forbiddenNode((Lumberton) mob, route.getNode(i).asBlockPos())
+          || QuarryElevatorAccess.unsafeShaft((Lumberton) mob, route.getNode(i).asBlockPos()))
+        return false;
     return true;
+  }
+
+  private void stopQuarryRoute() {
+    var worker = (Lumberton) mob;
+    if (worker.job() == WorkerJob.QUARRYTON) {
+      QuarryElevatorAccess.stopMotion(worker);
+      worker.state("Waiting clear of quarry elevator shaft");
+    } else QuarryAccess.stop(worker);
   }
 
   @Override
@@ -146,8 +156,9 @@ public final class LumbertonNavigation extends GroundPathNavigation {
     if (path != null
         && !path.isDone()
         && (QuarryAccess.forbiddenNode((Lumberton) mob, path.getNextNodePos())
+            || QuarryElevatorAccess.unsafeShaft((Lumberton) mob, path.getNextNodePos())
             || mob.tickCount % 5 == 0 && !quarrySafe(path))) {
-      QuarryAccess.stop((Lumberton) mob);
+      stopQuarryRoute();
       return;
     }
     super.tick();
@@ -187,7 +198,17 @@ public final class LumbertonNavigation extends GroundPathNavigation {
       super.followThePath();
       return;
     }
-    // Reach each turn before advancing; vanilla's width-based tolerance clips solid corners.
+    // The wide-body planner uses cardinal nodes to protect corners. Skip those stair-step
+    // turns only when the whole body has a clear, supported, permitted straight approach.
+    for (int i = Math.min(path.getNodeCount() - 1, path.getNextNodeIndex() + 8);
+        i > path.getNextNodeIndex();
+        i--) {
+      if (clearGuardApproach(path.getEntityPosAtNode(mob, i))) {
+        path.setNextNodeIndex(i);
+        break;
+      }
+    }
+    // Reach each remaining turn before advancing; width-based tolerance clips solid corners.
     var point = getTempMobPos();
     var next = path.getNextEntityPos(mob);
     if (Math.abs(point.x - next.x) < .15
@@ -196,5 +217,41 @@ public final class LumbertonNavigation extends GroundPathNavigation {
         // feet instead, otherwise a 15/16-high path can never complete this node.
         && Math.abs(mob.getY() - next.y) < 1) path.advance();
     doStuckDetection(point);
+  }
+
+  private boolean clearGuardApproach(net.minecraft.world.phys.Vec3 end) {
+    var worker = (Lumberton) mob;
+    var start = mob.position();
+    var delta = end.subtract(start);
+    if (Math.abs(delta.y) > .05
+        || level
+            .getBlockCollisions(mob, mob.getBoundingBox().expandTowards(delta))
+            .iterator()
+            .hasNext()) return false;
+    var allowed = PathTravel.transit(worker, java.util.Set.of(path.getTarget()));
+    int steps = Math.max(1, (int) Math.ceil(delta.horizontalDistance() * 2));
+    double half = mob.getBbWidth() / 2 - .05;
+    for (int step = 1; step <= steps; step++) {
+      var at = start.add(delta.scale(step / (double) steps));
+      var feet = BlockPos.containing(at);
+      if (!level.hasChunkAt(feet) || worker.navigationBlocked(feet) || !allowed.test(feet))
+        return false;
+      for (double x : new double[] {-half, half})
+        for (double z : new double[] {-half, half}) {
+          var floor = BlockPos.containing(at.add(x, -.05, z));
+          if (!level.hasChunkAt(floor) || !level.getFluidState(floor).isEmpty()) return false;
+          var shape = level.getBlockState(floor).getCollisionShape(level, floor);
+          double localX = at.x + x - floor.getX(), localZ = at.z + z - floor.getZ();
+          if (shape.toAabbs().stream()
+              .noneMatch(
+                  box ->
+                      localX >= box.minX
+                          && localX <= box.maxX
+                          && localZ >= box.minZ
+                          && localZ <= box.maxZ
+                          && Math.abs(floor.getY() + box.maxY - at.y) < .06)) return false;
+        }
+    }
+    return true;
   }
 }

@@ -48,7 +48,7 @@ Right-click the completed assembly with the Wand in **Assign** mode. It becomes 
 
 Right-click the body to open **Controls**. Install a Blade or Bore before starting work. Pause work before changing attachments.
 
-Refuel by right-clicking with a Luminall Bottle, bucket or filled Tank, or put the container in the refueling slot. The engine holds **10,000 Lumina**. Bottles empty in one action only when the whole serving fits. Bulk Tanks transfer only what fits and retain the excess.
+Refuel by right-clicking with a Luminall Bottle, bucket or filled Tank, or put the container in the refueling slot. The engine holds **20,000 Lumina**. Bottles empty in one action only when the whole serving fits. Bulk Tanks transfer only what fits and retain the excess.
 
 ## Drive it yourself
 

@@ -6,7 +6,7 @@ from author_courtyard import native_nbt
 from author_handbook_catalog import costs
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT/'reference/quarry-elevator/Quarry_Elevator.schem'
+SOURCE = ROOT/'reference/update-0.17.0/schematics/Quarry_Elevator_Gates.schem'
 target = ROOT/'src/main/resources/data/automatons/buildings/quarryton_surface.json'
 data = json.loads(target.read_text(encoding='utf-8'))
 decoded = decode(SOURCE)
@@ -14,7 +14,7 @@ assert decoded['size'] == [17, 8, 26]
 data['size'] = decoded['size']
 data['anchor'] = [8, 1, 0]
 data['logical_min'] = [-1, -1, 0]
-data['layout_revision'] = 5
+data['layout_revision'] = 6
 data['blocks'] = [dict(b, role='clear' if b['state']=='minecraft:air' else 'structure',
                       operation='clear' if b['state']=='minecraft:air' else 'place')
                   for b in decoded['blocks'] if b['state'] != 'minecraft:structure_void']
@@ -36,6 +36,8 @@ data['worksite']['elevator'] = dict(
     lower_wait=[[12,0,10],[13,0,10],[12,0,11],[13,0,11],[12,0,12],[13,0,12]],
     upper_outward='west',lower_outward='south')
 data['worksite']['quarry']['restricted_approach_xz'] = [[10,7],[14,9]]
+data['worksite']['elevator']['gates'] = [[12,0,9],[13,0,9]]
+assert sum(b['state'].startswith('minecraft:oak_fence_gate') for b in data['blocks']) == 2
 data['materials'] = costs(data)
 data['material_bill']['construction_items'] = data['materials']
 target.write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8')

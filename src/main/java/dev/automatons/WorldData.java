@@ -10,27 +10,43 @@ import net.minecraft.world.level.saveddata.SavedData;
 public class WorldData extends SavedData {
   public record Home(UUID owner, BlockPos pos, boolean recalled, boolean exists) {}
 
+  public record SiteLink(UUID home, UUID owner, BlockPos pos) {}
+
+  public final Map<UUID, SiteLink> siteLinks = new HashMap<>();
+  public final Map<UUID, BlockPos> loaderCenters = new HashMap<>();
+
   public final Map<Long, UUID> protection = new HashMap<>();
   public final Map<UUID, Home> homes = new HashMap<>();
   public final Map<Long, UUID> reservations = new HashMap<>();
   public final Map<UUID, MinePlan> mines = new HashMap<>();
   // Runtime cache revision; saved projects remain in the existing NBT format.
   public long buildingsRevision;
-  public final Map<UUID, BuildingProject> buildings = new HashMap<>() {
-    @Override public BuildingProject put(UUID key, BuildingProject value) {
-      buildingsRevision++;
-      return super.put(key, value);
-    }
-    @Override public BuildingProject remove(Object key) {
-      buildingsRevision++;
-      return super.remove(key);
-    }
-    @Override public void clear() { buildingsRevision++; super.clear(); }
-    @Override public void putAll(Map<? extends UUID, ? extends BuildingProject> values) {
-      buildingsRevision++;
-      super.putAll(values);
-    }
-  };
+  public final Map<UUID, BuildingProject> buildings =
+      new HashMap<>() {
+        @Override
+        public BuildingProject put(UUID key, BuildingProject value) {
+          buildingsRevision++;
+          return super.put(key, value);
+        }
+
+        @Override
+        public BuildingProject remove(Object key) {
+          buildingsRevision++;
+          return super.remove(key);
+        }
+
+        @Override
+        public void clear() {
+          buildingsRevision++;
+          super.clear();
+        }
+
+        @Override
+        public void putAll(Map<? extends UUID, ? extends BuildingProject> values) {
+          buildingsRevision++;
+          super.putAll(values);
+        }
+      };
   public final Map<UUID, FarmPlan> farms = new HashMap<>();
   public final Map<UUID, LogisticsNetwork> logistics = new HashMap<>();
 
@@ -123,6 +139,19 @@ public class WorldData extends SavedData {
               c.getBoolean("Recall"),
               c.getBoolean("Exists")));
     }
+    for (Tag t : n.getList("SiteLinks", 10)) {
+      CompoundTag c = (CompoundTag) t;
+      d.siteLinks.put(
+          c.getUUID("Id"),
+          new SiteLink(c.getUUID("Home"), c.getUUID("Owner"), BlockPos.of(c.getLong("Pos"))));
+    }
+    for (BuildingProject p : d.buildings.values())
+      if (p.home != null && p.owner != null && p.anchor != null)
+        d.siteLinks.putIfAbsent(p.totem, new SiteLink(p.home, p.owner, p.anchor));
+    for (Tag t : n.getList("Loaders", 10)) {
+      CompoundTag c = (CompoundTag) t;
+      d.loaderCenters.put(c.getUUID("Id"), BlockPos.of(c.getLong("Pos")));
+    }
     // Standing-tree claims are leases rebuilt by resumed workers. World-owned timber persists its
     // own identity.
     for (long p : n.getLongArray("PlacedLogs")) d.placedLogs.add(p);
@@ -173,6 +202,26 @@ public class WorldData extends SavedData {
           h.add(c);
         });
     n.put("Homes", h);
+    ListTag sites = new ListTag();
+    siteLinks.forEach(
+        (id, link) -> {
+          CompoundTag c = new CompoundTag();
+          c.putUUID("Id", id);
+          c.putUUID("Home", link.home);
+          c.putUUID("Owner", link.owner);
+          c.putLong("Pos", link.pos.asLong());
+          sites.add(c);
+        });
+    n.put("SiteLinks", sites);
+    ListTag loaders = new ListTag();
+    loaderCenters.forEach(
+        (id, pos) -> {
+          CompoundTag c = new CompoundTag();
+          c.putUUID("Id", id);
+          c.putLong("Pos", pos.asLong());
+          loaders.add(c);
+        });
+    n.put("Loaders", loaders);
     ListTag r = new ListTag();
     reservations.forEach(
         (pos, id) -> {

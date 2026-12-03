@@ -8,7 +8,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** All lift geometry is authored in the same logical coordinate system as the quarry. */
 public final class QuarryElevatorLayout {
-  public final List<BlockPos> floor, seats, upper, lower;
+  public final List<BlockPos> floor, seats, upper, lower, gates;
+  public final net.minecraft.core.Direction facing;
   public final AABB deck;
   public final int top;
 
@@ -26,6 +27,12 @@ public final class QuarryElevatorLayout {
     seats = points.apply("seats");
     upper = points.apply("upper_wait");
     lower = points.apply("lower_wait");
+    gates = points.apply("gates");
+    facing =
+        project
+            .template(level)
+            .rotationFor(project.front)
+            .rotate(net.minecraft.core.Direction.SOUTH);
     top = floor.get(0).getY();
     AABB bounds = new AABB(floor.get(0));
     for (BlockPos cell : floor) bounds = bounds.minmax(new AABB(cell));
@@ -46,5 +53,30 @@ public final class QuarryElevatorLayout {
 
   public List<BlockPos> landing(boolean atUpper, int floorY) {
     return (atUpper ? upper : lower).stream().map(p -> p.atY(floorY + 1)).toList();
+  }
+
+  /** Deck base Y derived from both solid boarding cells, never a layer counter. */
+  public int lowerFloor(ServerLevel level, QuarryPlan quarry) {
+    int result = Integer.MIN_VALUE;
+    for (BlockPos approach : lower.subList(0, 2)) {
+      int surface = Integer.MIN_VALUE;
+      for (int y = top; y >= Math.max(level.getMinBuildHeight(), quarry.y() - 2); y--) {
+        BlockPos block = approach.atY(y);
+        if (!level.hasChunkAt(block)) return Integer.MIN_VALUE;
+        if (MiningRules.supported(level, block.above())
+            && level.getBlockState(block.above()).getCollisionShape(level, block.above()).isEmpty()
+            && level
+                .getBlockState(block.above(2))
+                .getCollisionShape(level, block.above(2))
+                .isEmpty()) {
+          surface = y;
+          break;
+        }
+      }
+      if (surface == Integer.MIN_VALUE || result != Integer.MIN_VALUE && surface != result)
+        return Integer.MIN_VALUE;
+      result = surface;
+    }
+    return result;
   }
 }

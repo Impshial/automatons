@@ -18,14 +18,18 @@ public final class WorkerCombat {
   private Mob pursuit;
 
   Mob guardTarget() {
-    return pursuit != null && pursuit.isAlive() && !pursuit.isRemoved()
-        && worker.distanceToSqr(pursuit) <= 32 * 32 && Threats.guardTarget(worker, pursuit)
-        ? pursuit : null;
+    return pursuit != null
+            && pursuit.isAlive()
+            && !pursuit.isRemoved()
+            && worker.distanceToSqr(pursuit) <= 32 * 32
+            && Threats.guardTarget(worker, pursuit)
+        ? pursuit
+        : null;
   }
 
   private void stopMoving() {
     worker.getNavigation().stop();
-    ((WorkerMoveControl)worker.getMoveControl()).stop();
+    ((WorkerMoveControl) worker.getMoveControl()).stop();
   }
 
   public boolean busy() {
@@ -72,6 +76,10 @@ public final class WorkerCombat {
 
   public boolean shotClear(LivingEntity target) {
     if (!worker.hasLineOfSight(target)) return false;
+    if (worker.isGuard()
+        && !GuardBow.canHit(
+            worker, target, new Vec3(worker.getX(), worker.getEyeY() - .1, worker.getZ())))
+      return false;
     Vec3 from = worker.getEyePosition(), to = target.getEyePosition();
     // Include the rising arrow arc, not just a zero-width ray through the target.
     AABB corridor = new AABB(from, to).inflate(1.25, 3, 1.25);
@@ -87,7 +95,10 @@ public final class WorkerCombat {
     double distance = worker.distanceToSqr(target);
     return worker.hasLineOfSight(target)
         && (distance <= Math.pow(worker.getBbWidth() + target.getBbWidth() + .8, 2)
-            || equipment(BowItem.class) >= 0 && arrowSlot() >= 0 && distance <= 24 * 24 && shotClear(target));
+            || equipment(BowItem.class) >= 0
+                && arrowSlot() >= 0
+                && distance <= 24 * 24
+                && shotClear(target));
   }
 
   public void fight(LivingEntity target) {
@@ -104,7 +115,10 @@ public final class WorkerCombat {
       return;
     }
     if (worker.isGuard()) {
-      if (pursuit != target) { worker.resetWorkPath(); stopMoving(); }
+      if (pursuit != target) {
+        worker.resetWorkPath();
+        stopMoving();
+      }
       pursuit = target instanceof Mob mob ? mob : null;
     }
     engaged = target;
@@ -126,6 +140,11 @@ public final class WorkerCombat {
       ItemStack arrows = worker.cargo.getStackInSlot(ammo), weapon = worker.activeTool();
       AbstractArrow arrow = ProjectileUtil.getMobArrow(worker, arrows.copyWithCount(1), 1);
       arrow = ((BowItem) weapon.getItem()).customArrow(arrow);
+      if (worker.isGuard() && !GuardBow.canHit(worker, target, arrow.position())) {
+        worker.stopUsingItem();
+        draw = 0;
+        return;
+      }
       double dx = target.getX() - worker.getX(), dz = target.getZ() - worker.getZ();
       double dy = target.getY(.333) - arrow.getY() + Math.sqrt(dx * dx + dz * dz) * .2;
       arrow.shoot(dx, dy, dz, 1.6f, 2);
@@ -161,7 +180,10 @@ public final class WorkerCombat {
         // Combat takes the direct safe walking route, not settlement path/service detours.
         if (!worker.guarding.forbidden(target.blockPosition()))
           WorkerMovement.walkGround(worker, target.blockPosition(), activity);
-        else { stopMoving(); worker.state("Enemy beyond safe access"); }
+        else {
+          stopMoving();
+          worker.state("Enemy beyond safe access");
+        }
       } else WorkerMovement.walk(worker, target.blockPosition(), activity);
       return;
     }

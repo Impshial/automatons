@@ -6,6 +6,24 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Natural surface cover may change while a roof is built (grass, snow, tall plants). */
 public final class Construction {
+  /** Until its paid partner exists, an authored double-chest half is an ordinary single chest. */
+  public static BlockState chestState(ServerLevel level, BlockPos pos, BlockState state) {
+    if (!(state.getBlock() instanceof net.minecraft.world.level.block.ChestBlock)
+        || state.getValue(net.minecraft.world.level.block.ChestBlock.TYPE)
+            == net.minecraft.world.level.block.state.properties.ChestType.SINGLE) return state;
+    var other =
+        pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state));
+    if (!level.hasChunkAt(other)) return state;
+    var neighbor = level.getBlockState(other);
+    return neighbor.getBlock() == state.getBlock()
+            && neighbor.getValue(net.minecraft.world.level.block.ChestBlock.FACING)
+                == state.getValue(net.minecraft.world.level.block.ChestBlock.FACING)
+        ? state
+        : state.setValue(
+            net.minecraft.world.level.block.ChestBlock.TYPE,
+            net.minecraft.world.level.block.state.properties.ChestType.SINGLE);
+  }
+
   public static boolean matches(BlockState actual, BlockState target) {
     if (target.is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK) && FarmPlan.soil(actual))
       return true;

@@ -4,7 +4,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class Balance {
   public static final int LUMBER_SCAN_HEIGHT = 25;
-  public static final ForgeConfigSpec.IntValue PLANT_RESERVE, CROP_RESERVE;
+  public static final ForgeConfigSpec.IntValue PLANT_RESERVE, CROP_RESERVE, UNIT_VERSION;
   public static final ForgeConfigSpec SPEC;
   public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>>
       RETROGEN_EXCLUSIONS;
@@ -53,6 +53,9 @@ public final class Balance {
 
   static {
     var b = new ForgeConfigSpec.Builder();
+    UNIT_VERSION =
+        b.comment("Point-unit schema; migration preserves custom balances, mB and tick intervals.")
+            .defineInRange("luminaUnitVersion", 1, 1, 2);
     b.comment("Provisional first-playable defaults. Speed is subject to in-game calibration.")
         .push("provisional");
     LUMBER = b.defineInRange("lumberRadius", 32, 4, 64);
@@ -107,10 +110,17 @@ public final class Balance {
     addYield(b, "grass", 0, 1);
     b.pop();
     b.push("luminall");
-    PLANT_RESERVE = b.comment("Lifetime Lumina of an eligible non-tree plant; debited only by actual collection.").defineInRange("plantLifetimeLumina", 200, 1, 1000000);
-    CROP_RESERVE = b.comment("Lifetime Lumina of an eligible crop; ordinary growth does not replenish it.").defineInRange("cropLifetimeLumina", 100, 1, 1000000);
+    PLANT_RESERVE =
+        b.comment(
+                "Lifetime Lumina of an eligible non-tree plant; debited only by actual collection.")
+            .defineInRange("plantLifetimeLumina", 200, 1, 2000000);
+    CROP_RESERVE =
+        b.comment("Lifetime Lumina of an eligible crop; ordinary growth does not replenish it.")
+            .defineInRange("cropLifetimeLumina", 100, 1, 2000000);
     COLLECTOR_HEIGHT =
-        b.comment("Vertical reach above AND below the collector; horizontal radius is four blocks in every direction.")
+        b.comment(
+                "Vertical reach above AND below the collector; horizontal radius is four blocks in"
+                    + " every direction.")
             .defineInRange("verticalReach", 4, 1, 16);
     COLLECTOR_CAPACITY = b.defineInRange("collectorCapacityMb", 4000, 1000, 1000000);
     TANK_CAPACITY = b.defineInRange("tankCapacityMb", 8000, 1000, 1000000);
@@ -122,7 +132,7 @@ public final class Balance {
         b.comment(
                 "Volume for newly filled bottles. Existing bottles retain their volume and reward.")
             .defineInRange("bottleVolumeMb", 250, 250, 250);
-    BOTTLE_LUMINA = b.defineInRange("luminaPerBottle", 125, 125, 125);
+    BOTTLE_LUMINA = b.defineInRange("luminaPerBottle", 125, 125, 250);
     b.push("producerMbPerCollection");
     for (String category : YIELDS.keySet())
       COLLECTOR_YIELDS.put(
@@ -157,7 +167,7 @@ public final class Balance {
     YIELDS.put(
         name,
         new ForgeConfigSpec.IntValue[] {
-          b.defineInRange("minimum", min, 0, 10000), b.defineInRange("maximum", max, 0, 10000)
+          b.defineInRange("minimum", min, 0, 20000), b.defineInRange("maximum", max, 0, 20000)
         });
     b.pop();
   }
@@ -172,6 +182,6 @@ public final class Balance {
       org.slf4j.LoggerFactory.getLogger("automatons")
           .warn("Lumina maximum for {} was below minimum; corrected to {}", category, max);
     }
-    return min + random.nextInt(max - min + 1);
+    return min + 2 * random.nextInt((max - min) / 2 + 1);
   }
 }

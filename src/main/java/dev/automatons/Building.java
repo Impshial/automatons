@@ -110,6 +110,10 @@ public final class Building {
       w.state("Construction suspended: " + p.reason);
       return;
     }
+    if (p.elevatorUpgrade) {
+      QuarryUpgrade.tick(w, supply, destination, p);
+      return;
+    }
     if (p.ready) {
       p.supplies.cleanup(w);
       return;
@@ -160,23 +164,40 @@ public final class Building {
     nextAssignmentCheck = level.getGameTime() + 40;
     BuildingProject candidate;
     BuildingProject shed = supply.project();
-    if (!supply.worksiteReady() && shed != null
+    if (!supply.worksiteReady()
+        && shed != null
         && (shed.loadedBuilders(level).isEmpty()
             || current == shed && shed.loadedBuilders(level).get(0) == w)) candidate = shed;
-    else candidate = WorldData.get(level).buildings.values().stream()
-        .filter(q -> (!q.ready || q.supplies.chest != null && q.loadedBuilders(level).isEmpty())
-            && !q.paused && Objects.equals(q.home, w.homeId) && Objects.equals(q.owner, w.owner)
-            && level.hasChunkAt(q.anchor) && level.getBlockEntity(q.anchor) instanceof Station station
-            && station.identity.equals(q.totem) && !station.recalled)
-        .min(Comparator.comparingInt((BuildingProject q) -> q.loadedBuilders(level).size())
-            .thenComparingLong(q -> q.created).thenComparing(q -> q.id)).orElse(null);
+    else
+      candidate =
+          WorldData.get(level).buildings.values().stream()
+              .filter(
+                  q ->
+                      (!q.ready
+                              || q.elevatorUpgrade
+                              || q.supplies.chest != null && q.loadedBuilders(level).isEmpty())
+                          && !q.paused
+                          && Objects.equals(q.home, w.homeId)
+                          && Objects.equals(q.owner, w.owner)
+                          && level.hasChunkAt(q.anchor)
+                          && level.getBlockEntity(q.anchor) instanceof Station station
+                          && station.identity.equals(q.totem)
+                          && !station.recalled)
+              .min(
+                  Comparator.comparingInt((BuildingProject q) -> q.loadedBuilders(level).size())
+                      .thenComparingLong(q -> q.created)
+                      .thenComparing(q -> q.id))
+              .orElse(null);
     if (candidate == null || candidate == current) return current;
     if (current != null) {
       int crew = current.loadedBuilders(level).size();
       boolean split = crew > candidate.loadedBuilders(level).size() + 1;
-      boolean finished = current.ready && (current.supplies.chest == null
-          || !current.loadedBuilders(level).isEmpty()
-              && current.loadedBuilders(level).get(0) != w);
+      boolean finished =
+          current.ready
+              && !current.elevatorUpgrade
+              && (current.supplies.chest == null
+                  || !current.loadedBuilders(level).isEmpty()
+                      && current.loadedBuilders(level).get(0) != w);
       // Only a surplus worker leaves an unfinished site. Keep its first active Builder there.
       if (!finished && (!split || current.loadedBuilders(level).get(0) == w)) return current;
       if (!current.supplies.handoff(w)) {

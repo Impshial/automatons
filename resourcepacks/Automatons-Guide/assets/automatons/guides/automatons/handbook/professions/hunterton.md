@@ -13,7 +13,7 @@ Huntertons hunt adult passive animals within **96 blocks of their home Pedestal*
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:7,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{hunterton:{shirt:'forest',cap:'forest',quiver:'tan',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:7,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{hunterton:{shirt:'forest',cap:'forest',quiver:'tan',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 

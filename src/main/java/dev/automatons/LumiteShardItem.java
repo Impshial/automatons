@@ -7,7 +7,7 @@ import net.minecraft.world.level.Level;
 
 /** A partial shard is one physical item. Integer thirds match the saved energy ledger exactly. */
 public final class LumiteShardItem extends Item {
-  public static final int COST = 25, CAPACITY = COST * 3;
+  public static final int COST = 50, CAPACITY = COST * 3;
 
   public LumiteShardItem() {
     super(new Properties());
@@ -15,6 +15,8 @@ public final class LumiteShardItem extends Item {
 
   public static int paid(ItemStack stack) {
     if (stack.is(Automatons.INFUSED_LUMITE.get())) return CAPACITY;
+    if (stack.is(Automatons.LUMITE_SHARD.get()) && stack.hasTag())
+      LuminaUnits.migrate(stack.getTag(), "LuminaPaidThirds");
     return stack.is(Automatons.LUMITE_SHARD.get()) && stack.hasTag()
         ? Math.max(0, Math.min(CAPACITY - 1, stack.getTag().getInt("LuminaPaidThirds")))
         : 0;
@@ -27,12 +29,16 @@ public final class LumiteShardItem extends Item {
       if (stack.hasTag()) result.setTag(stack.getTag().copy());
       if (result.hasTag()) {
         result.getTag().remove("LuminaPaidThirds");
+        result.getTag().remove(LuminaUnits.KEY);
         if (result.getTag().isEmpty()) result.setTag(null);
       }
       return result;
     }
     ItemStack result = stack.copyWithCount(1);
-    if (next > 0) result.getOrCreateTag().putInt("LuminaPaidThirds", next);
+    if (next > 0) {
+      result.getOrCreateTag().putInt("LuminaPaidThirds", next);
+      LuminaUnits.stamp(result.getTag());
+    }
     return result;
   }
 
@@ -60,6 +66,7 @@ public final class LumiteShardItem extends Item {
   public void appendHoverText(
       ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
     int paid = paid(stack);
-    if (paid > 0) lines.add(Component.literal(Lumina.format(paid / 3, paid % 3) + "/25 Lumina"));
+    if (paid > 0)
+      lines.add(Component.literal(Lumina.format(paid / 3, paid % 3) + "/" + COST + " Lumina"));
   }
 }

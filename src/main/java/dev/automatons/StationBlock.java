@@ -64,9 +64,13 @@ public class StationBlock extends BaseEntityBlock {
     if (!l.isClientSide
         && who instanceof Player
         && l.getBlockEntity(p) instanceof Station station) {
-      station.owner = who.getUUID();
-      station.changed();
-      station.registerHome();
+      if (!station.isTotem() && who instanceof ServerPlayer player)
+        PedestalNetworks.placed(station, player, stack);
+      else {
+        station.owner = who.getUUID();
+        station.changed();
+        station.registerHome();
+      }
     }
   }
 
@@ -92,12 +96,37 @@ public class StationBlock extends BaseEntityBlock {
       BlockState old, Level l, BlockPos p, BlockState replacement, boolean moving) {
     if (!old.is(replacement.getBlock()) && l.getBlockEntity(p) instanceof Station station) {
       station.destroyed();
-      for (int i = 0; i < station.inventory.getSlots(); i++) {
-        Containers.dropItemStack(
-            l, p.getX() + .5, p.getY() + .5, p.getZ() + .5, station.inventory.getStackInSlot(i));
-        station.inventory.setStackInSlot(i, ItemStack.EMPTY);
-      }
+      if (!station.relocating)
+        for (int i = 0; i < station.inventory.getSlots(); i++) {
+          Containers.dropItemStack(
+              l, p.getX() + .5, p.getY() + .5, p.getZ() + .5, station.inventory.getStackInSlot(i));
+          station.inventory.setStackInSlot(i, ItemStack.EMPTY);
+        }
     }
+    if (!old.is(replacement.getBlock())
+        && l.getBlockEntity(p) instanceof Station station
+        && !station.relocating)
+      Containers.dropItemStack(
+          l, p.getX() + .5, p.getY() + .5, p.getZ() + .5, station.loader.getStackInSlot(0));
     super.onRemove(old, l, p, replacement, moving);
+  }
+
+  @Override
+  public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+    if (!level.isClientSide
+        && level.getBlockEntity(pos) instanceof Station station
+        && !station.isTotem()
+        && station.owns(player)) popResource(level, pos, PedestalNetworks.pack(station));
+    super.playerWillDestroy(level, pos, state, player);
+  }
+
+  @Override
+  public java.util.List<ItemStack> getDrops(
+      BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder params) {
+    var be =
+        params.getOptionalParameter(
+            net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
+    if (be instanceof Station station && station.relocating) return java.util.List.of();
+    return super.getDrops(state, params);
   }
 }

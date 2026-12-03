@@ -18,12 +18,12 @@ The Lumina Campfire cooks food like a normal campfire and burns with a purple fl
 
 ## Fuel and controls
 
-Right-click with an **Infused Lumite Shard** to add **25 Lumina**. Capacity is **100 Lumina**. A shard is consumed only when all 25 points fit. Right-click with an empty hand to read the remaining reserve. Use ordinary campfire ignition and extinguishing controls.
+Right-click with an **Infused Lumite Shard** to add **50 Lumina**. Capacity is **200 Lumina**. A shard is consumed only when all 50 points fit. Right-click with an empty hand to read the remaining reserve. Use ordinary campfire ignition and extinguishing controls.
 
 Breaking and collecting the campfire preserves its reserve in the dropped campfire item. Replacing it restores that same reserve. Cooking ingredients follow normal campfire handling.
 
 ## Safe rest
 
-Stand within **five blocks**, with an unobstructed view from the fire, and avoid damage for at least **ten seconds**. The fire can restore up to **half a heart every five seconds**, spending **two Lumina per health point actually restored**. Partial healing costs only the restored amount.
+Stand within **five blocks**, with an unobstructed view from the fire, and avoid damage for at least **ten seconds**. The fire can restore up to **half a heart every five seconds**, spending **four Lumina per health point actually restored**. Partial healing costs only the restored amount.
 
 Taking damage restarts the safe-rest delay. Overlapping campfires share the player's healing cooldown. Solid barriers block healing. An extinguished or empty campfire does not heal. Wizards heal workers; this campfire's aura is for players.

@@ -24,15 +24,25 @@ public final class MiningRules {
 
   public static boolean capable(ItemStack tool, BlockState state) {
     return Inventories.tool(2, tool)
+        && (!state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE) || Inventories.pick(tool))
         && (!state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state));
   }
 
   public static int select(Lumberton w, BlockState state) {
     int best = -1;
     float speed = -1;
+    boolean shovel =
+        state.is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL)
+            && java.util.stream.IntStream.range(0, w.tools.getSlots())
+                .anyMatch(
+                    i ->
+                        Inventories.shovel(w.tools.getStackInSlot(i))
+                            && capable(w.tools.getStackInSlot(i), state));
     for (int i = 0; i < 3; i++) {
       ItemStack tool = w.tools.getStackInSlot(i);
-      if (capable(tool, state) && tool.getDestroySpeed(state) > speed) {
+      if (capable(tool, state)
+          && (!shovel || Inventories.shovel(tool))
+          && tool.getDestroySpeed(state) > speed) {
         best = i;
         speed = tool.getDestroySpeed(state);
       }
@@ -132,8 +142,9 @@ public final class MiningRules {
       return "Area unloaded";
     if (l.isOutsideBuildHeight(p) || !MinePlan.inBounds(s, p)) return "Outside mining range";
     if (WorldData.get(l).protectedAt(p)) return "Protected area";
-    if (WorldData.get(l).buildings.values().stream().anyMatch(project -> project.approved
-        && project.structure(l, p))) return "Worksite structure excluded";
+    if (WorldData.get(l).buildings.values().stream()
+        .anyMatch(project -> project.approved && project.structure(l, p)))
+      return "Worksite structure excluded";
     if (WorldData.get(l).farmProtected(p)) return "Registered farmland excluded";
     if (WorldData.get(l).mineProtected(p, s.mine.id)) return "Another mine reserves this block";
     UUID claimant = WorldData.get(l).reservations.get(p.asLong());
@@ -220,6 +231,7 @@ public final class MiningRules {
 
   public static boolean place(Lumberton w, BlockPos p, BlockState placed) {
     ServerLevel l = (ServerLevel) w.level();
+    placed = Construction.chestState(l, p, placed);
     if (!placed.canSurvive(l, p)
         || !l.isUnobstructed(placed, p, net.minecraft.world.phys.shapes.CollisionContext.empty()))
       return false;

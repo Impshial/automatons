@@ -30,32 +30,52 @@ public class WorkMenu extends AbstractContainerMenu {
   public String feedback = "";
   public UUID designSession, designAssembly;
   public int designJob;
+
   public boolean designValid() {
-    if (designSession == null || player.containerMenu != this || !canEdit() || !stillValid(player)) return false;
-    if (worker != null) return !worker.isGuard() && worker.job() > 0 && worker.job() == designJob && worker.designerMenu == this;
+    if (designSession == null || player.containerMenu != this || !canEdit() || !stillValid(player))
+      return false;
+    if (worker != null)
+      return !worker.isGuard()
+          && worker.job() > 0
+          && worker.job() == designJob
+          && worker.designerMenu == this;
     if (station == null) return false;
     station.pendingAppearance.refresh(station);
-    return station.pendingAppearance.ordinary() && Objects.equals(designAssembly, station.pendingAppearance.token());
+    return station.pendingAppearance.ordinary()
+        && Objects.equals(designAssembly, station.pendingAppearance.token());
   }
+
   public void beginDesign() {
-    feedback="";
+    feedback = "";
     if (!canEdit() || !stillValid(player)) return;
     if (worker != null) {
-      if(worker.isGuard() || worker.job()==0 || worker.designerMenu!=null && worker.designerMenu!=this) return;
-      worker.refreshOutfit(); worker.designerMenu=this; worker.getNavigation().stop(); designJob=worker.job();
+      if (worker.isGuard()
+          || worker.job() == 0
+          || worker.designerMenu != null && worker.designerMenu != this) return;
+      worker.refreshOutfit();
+      worker.designerMenu = this;
+      worker.getNavigation().stop();
+      designJob = worker.job();
     } else {
-      if(station==null || isTotem) return;
+      if (station == null || isTotem) return;
       station.pendingAppearance.refresh(station);
-      if(!station.pendingAppearance.ordinary()) return;
-      designAssembly=station.pendingAppearance.token();
+      if (!station.pendingAppearance.ordinary()) return;
+      designAssembly = station.pendingAppearance.token();
     }
-    designSession=UUID.randomUUID();
+    designSession = UUID.randomUUID();
   }
+
   public void endDesign() {
-    if(worker!=null && worker.designerMenu==this) worker.designerMenu=null;
-    designSession=null; designAssembly=null;
+    if (worker != null && worker.designerMenu == this) worker.designerMenu = null;
+    designSession = null;
+    designAssembly = null;
   }
-  @Override public void removed(Player p) { endDesign(); super.removed(p); }
+
+  @Override
+  public void removed(Player p) {
+    endDesign();
+    super.removed(p);
+  }
 
   public boolean showInventory() {
     return !player.level().isClientSide || (!isWorker && !isTotem) || view == (isWorker ? 1 : 2);
@@ -97,7 +117,7 @@ public class WorkMenu extends AbstractContainerMenu {
     cargoLayoutExtra = isWorker ? Math.max(0, (worker.cargo.getSlots() + 8) / 9 - 3) * 18 : 0;
     inventoryOffset = isWorker ? 14 - Math.max(0, 3 - (worker.cargo.getSlots() + 8) / 9) * 18 : 0;
     resultSlot = !isWorker && !isTotem ? 6 : -1;
-    ownSlots = isWorker ? 3 + worker.cargo.getSlots() : isTotem ? 0 : 7;
+    ownSlots = isWorker ? 3 + worker.cargo.getSlots() : isTotem ? 0 : 8;
     if (isWorker) {
       for (int i = 0; i < 3; i++) addSlot(ownedSlot(worker.tools, i, 26 + i * 42, 58));
       for (int i = 0; i < worker.cargo.getSlots(); i++)
@@ -120,6 +140,7 @@ public class WorkMenu extends AbstractContainerMenu {
               return false;
             }
           });
+      addSlot(ownedSlot(station == null ? new ItemStackHandler(1) : station.loader, 0, 253, 128));
     }
     for (int row = 0; row < 3; row++)
       for (int col = 0; col < 9; col++)
@@ -171,7 +192,7 @@ public class WorkMenu extends AbstractContainerMenu {
 
   private void refreshPreview() {
     if (resultSlot >= 0 && !player.level().isClientSide) {
-      if (station!=null) station.pendingAppearance.refresh(station);
+      if (station != null) station.pendingAppearance.refresh(station);
       preview.setItem(
           0,
           station != null && station.ready()
@@ -186,7 +207,8 @@ public class WorkMenu extends AbstractContainerMenu {
         || !canEdit()
         || !stillValid(p)
         || station == null
-        || !station.ready() || designSession != null) return ItemStack.EMPTY;
+        || !station.ready()
+        || designSession != null) return ItemStack.EMPTY;
     int destination = quick ? p.getInventory().getFreeSlot() : -1;
     if (quick && destination < 0 || !quick && !getCarried().isEmpty()) return ItemStack.EMPTY;
     ItemStack result = station.assemble(server);
@@ -232,7 +254,9 @@ public class WorkMenu extends AbstractContainerMenu {
     else {
       moved = false;
       // Vanilla stops after the first empty slot; fill both matching arm/leg positions.
-      if (!isTotem)
+      if (!isTotem && current.is(Automatons.LOADER.get()))
+        moved = moveItemStackTo(current, 7, 8, false);
+      else if (!isTotem)
         while (!current.isEmpty() && moveItemStackTo(current, 0, 6, false)) moved = true;
     }
     if (!moved) return ItemStack.EMPTY;
@@ -396,14 +420,20 @@ public class WorkMenu extends AbstractContainerMenu {
 
   public CompoundTag describe() {
     CompoundTag n = new CompoundTag();
-    n.putString("Feedback",feedback);
+    n.putString("Feedback", feedback);
     if (designSession != null) {
-      n.putUUID("DesignSession",designSession);
-      n.put("DesignAppearance",worker == null ? station.pendingAppearance.appearance() : worker.appearance());
-      n.put("DesignOutfits",worker == null ? new CompoundTag() : worker.outfits.save());
+      n.putUUID("DesignSession", designSession);
+      n.put(
+          "DesignAppearance",
+          worker == null ? station.pendingAppearance.appearance() : worker.appearance());
+      n.put("DesignOutfits", worker == null ? new CompoundTag() : worker.outfits.save());
       n.putInt("DesignJob", worker == null ? 0 : worker.job());
-      n.put("DesignOriginal", worker == null ? station.pendingAppearance.original() : worker.originalAppearance());
-      n.putString("DesignName", worker == null ? station.pendingAppearance.name() : worker.getDisplayName().getString());
+      n.put(
+          "DesignOriginal",
+          worker == null ? station.pendingAppearance.original() : worker.originalAppearance());
+      n.putString(
+          "DesignName",
+          worker == null ? station.pendingAppearance.name() : worker.getDisplayName().getString());
     }
     Station buildStation = isTotem ? station : worker == null ? null : worker.station();
     if (worker != null && worker.job() == WorkerJob.BUILDINGTON) {
@@ -583,11 +613,11 @@ public class WorkMenu extends AbstractContainerMenu {
                 + project.template((ServerLevel) player.level()).placements().size());
         if (!project.builders().isEmpty()) {
           for (UUID builder : project.builders()) {
-          CompoundTag record = Ledger.get(player.getServer()).workers.get(builder);
-          add(
-              worksite,
-              "Builder: "
-                  + (record == null ? "Assigned (unloaded)" : WorkerNames.recordName(record)));
+            CompoundTag record = Ledger.get(player.getServer()).workers.get(builder);
+            add(
+                worksite,
+                "Builder: "
+                    + (record == null ? "Assigned (unloaded)" : WorkerNames.recordName(record)));
           }
         } else if (!project.ready) add(worksite, "Awaiting Buildington");
       }

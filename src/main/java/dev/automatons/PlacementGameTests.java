@@ -20,57 +20,109 @@ import net.minecraftforge.gametest.*;
 @PrefixGameTestTemplate(false)
 public final class PlacementGameTests {
   private static int serial;
+
   private static final class Fixture implements AutoCloseable {
     final GameTestHelper h;
     final ServerPlayer p;
     final BlockPos anchor;
     long sequence;
+
     Fixture(GameTestHelper h) {
       this.h = h;
       anchor = new BlockPos(1000 + 96 * ++serial, 80, 1000);
-      for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) h.getLevel().getChunk((anchor.getX() >> 4) + x, (anchor.getZ() >> 4) + z);
-      p = FakePlayerFactory.get(h.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "GhostTest"));
-      p.setGameMode(GameType.SURVIVAL); p.getAbilities().mayBuild = true;
-      p.getInventory().clearContent(); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Automatons.TOTEM.get(), 2));
+      for (int x = -2; x <= 2; x++)
+        for (int z = -2; z <= 2; z++)
+          h.getLevel().getChunk((anchor.getX() >> 4) + x, (anchor.getZ() >> 4) + z);
+      p =
+          FakePlayerFactory.get(
+              h.getLevel(), new com.mojang.authlib.GameProfile(UUID.randomUUID(), "GhostTest"));
+      p.setGameMode(GameType.SURVIVAL);
+      p.getAbilities().mayBuild = true;
+      p.getInventory().clearContent();
+      p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Automatons.TOTEM.get(), 2));
       h.getLevel().setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
       h.getLevel().setBlock(anchor.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+      BlockPos pedestal = anchor.offset(-28, 0, -28);
+      h.getLevel().setBlock(pedestal, Automatons.PEDESTAL.get().defaultBlockState(), 3);
+      Station home = (Station) h.getLevel().getBlockEntity(pedestal);
+      home.owner = p.getUUID();
+      home.registerHome();
       aim();
     }
+
     void aim() {
       p.setPos(anchor.getX() + .5, anchor.getY(), anchor.getZ() - 3);
-      p.setYRot(0); p.setXRot((float) Math.toDegrees(Math.atan2(p.getEyeY() - (anchor.getY() + .55), 3.5)));
+      p.setYRot(0);
+      p.setXRot((float) Math.toDegrees(Math.atan2(p.getEyeY() - (anchor.getY() + .55), 3.5)));
     }
-    TotemPlacement.Session s() { return TotemPlacement.session(p); }
-    void begin() { h.assertTrue(TotemPlacement.begin(p, p.getMainHandItem(), anchor, Direction.NORTH), "Could not begin"); }
-    void action(int op) { action(op, 0, anchor, Direction.NORTH, false); }
+
+    TotemPlacement.Session s() {
+      return TotemPlacement.session(p);
+    }
+
+    void begin() {
+      h.assertTrue(
+          TotemPlacement.begin(p, p.getMainHandItem(), anchor, Direction.NORTH), "Could not begin");
+    }
+
+    void action(int op) {
+      action(op, 0, anchor, Direction.NORTH, false);
+    }
+
     void action(int op, int purpose, BlockPos at, Direction front, boolean reposition) {
       var s = s();
-      TotemPlacement.handle(p, new TotemPlacement.Action(s.token, ++sequence, s.revision, op, purpose, at, front, reposition));
+      TotemPlacement.handle(
+          p,
+          new TotemPlacement.Action(
+              s.token, ++sequence, s.revision, op, purpose, at, front, reposition));
     }
-    void select(WorksitePurpose purpose) { action(TotemPlacement.SELECT, purpose.ordinal(), anchor, Direction.NORTH, false); }
-    void click() { action(TotemPlacement.RELEASE); action(TotemPlacement.PRESS); }
-    int items() { return p.getInventory().countItem(Automatons.TOTEM.get().asItem()); }
-    @Override public void close() {
+
+    void select(WorksitePurpose purpose) {
+      action(TotemPlacement.SELECT, purpose.ordinal(), anchor, Direction.NORTH, false);
+    }
+
+    void click() {
+      action(TotemPlacement.RELEASE);
+      action(TotemPlacement.PRESS);
+    }
+
+    int items() {
+      return p.getInventory().countItem(Automatons.TOTEM.get().asItem());
+    }
+
+    @Override
+    public void close() {
       TotemPlacement.cancel(p);
       var data = WorldData.get(h.getLevel());
       for (var plan : new ArrayList<>(data.buildings.values()))
-        if (p.getUUID().equals(plan.owner)) WorksiteCleanup.removeSite(h.getLevel(), plan.totem, null);
+        if (p.getUUID().equals(plan.owner))
+          WorksiteCleanup.removeSite(h.getLevel(), plan.totem, null);
       h.getLevel().setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
     }
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void every_schematic_uses_integer_anchor_pivot_in_all_four_rotations(GameTestHelper h) {
+  public static void every_schematic_uses_integer_anchor_pivot_in_all_four_rotations(
+      GameTestHelper h) {
     BlockPos origin = new BlockPos(-31, 80, -17);
     for (WorksitePurpose purpose : WorksitePurpose.values()) {
       if (purpose == WorksitePurpose.UNCONFIGURED) continue;
       var t = BuildingTemplate.load(h.getLevel(), purpose.blueprint);
       for (Direction front : Direction.Plane.HORIZONTAL) {
-        h.assertTrue(t.world(origin, front, t.anchor).equals(origin), "Anchor moved: " + purpose + " " + front);
+        h.assertTrue(
+            t.world(origin, front, t.anchor).equals(origin),
+            "Anchor moved: " + purpose + " " + front);
         for (var cell : t.cells)
-          h.assertTrue(t.world(origin, front, cell.local()).equals(origin.offset(cell.local().subtract(t.anchor).rotate(t.rotationFor(front)))), "Original offsets changed: " + purpose);
+          h.assertTrue(
+              t.world(origin, front, cell.local())
+                  .equals(
+                      origin.offset(cell.local().subtract(t.anchor).rotate(t.rotationFor(front)))),
+              "Original offsets changed: " + purpose);
       }
-      h.assertTrue(Direction.NORTH.getClockWise().getClockWise().getClockWise().getClockWise() == Direction.NORTH, "Four rotations failed");
+      h.assertTrue(
+          Direction.NORTH.getClockWise().getClockWise().getClockWise().getClockWise()
+              == Direction.NORTH,
+          "Four rotations failed");
     }
     h.succeed();
   }
@@ -79,47 +131,88 @@ public final class PlacementGameTests {
   public static void preview_freeze_reposition_changes_no_world_or_materials(GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
       int projects = WorldData.get(h.getLevel()).buildings.size();
-      BlockPos terrain = f.anchor.offset(1, 2, 0); h.getLevel().setBlock(terrain, Blocks.OAK_LOG.defaultBlockState(), 3);
-      f.begin(); f.select(WorksitePurpose.LUMBER);
-      h.assertTrue(f.items() == 1 && h.getLevel().getBlockState(f.anchor).isAir(), "Totem not held provisionally");
+      BlockPos terrain = f.anchor.offset(1, 2, 0);
+      h.getLevel().setBlock(terrain, Blocks.OAK_LOG.defaultBlockState(), 3);
+      f.begin();
+      f.select(WorksitePurpose.LUMBER);
+      h.assertTrue(
+          f.items() == 1 && h.getLevel().getBlockState(f.anchor).isAir(),
+          "Totem not held provisionally");
       f.action(TotemPlacement.MOVE, 0, f.anchor.offset(-1, 0, -1), Direction.WEST, false);
-      h.assertTrue(f.s().anchor.equals(f.anchor.offset(-1, 0, -1)) && f.s().front == Direction.WEST, "Move did not snap/rotate");
+      h.assertTrue(
+          f.s().anchor.equals(f.anchor.offset(-1, 0, -1)) && f.s().front == Direction.WEST,
+          "Move did not snap/rotate");
       f.action(TotemPlacement.MOVE, 0, f.anchor, Direction.EAST, false);
-      f.click(); h.assertTrue(f.s().frozen, "First click did not freeze");
+      f.click();
+      h.assertTrue(f.s().frozen, "First click did not freeze");
       f.action(TotemPlacement.MOVE, 0, f.anchor.offset(10, 0, 0), Direction.SOUTH, false);
-      h.assertTrue(f.s().anchor.equals(f.anchor) && f.s().front == Direction.EAST, "Frozen preview moved");
+      h.assertTrue(
+          f.s().anchor.equals(f.anchor) && f.s().front == Direction.EAST, "Frozen preview moved");
       f.action(TotemPlacement.RELEASE);
       f.action(TotemPlacement.PRESS, 0, f.anchor, Direction.EAST, true);
-      h.assertTrue(!f.s().frozen && f.s().purpose == WorksitePurpose.LUMBER && f.s().front == Direction.EAST, "Reposition lost selection/rotation");
-      h.assertTrue(WorldData.get(h.getLevel()).buildings.size() == projects && h.getLevel().getBlockEntity(f.anchor) == null, "Preview registered a worksite");
-      h.assertTrue(h.getLevel().getBlockState(terrain).is(Blocks.OAK_LOG), "Preview cleared terrain");
-      TotemPlacement.cancel(f.p); TotemPlacement.cancel(f.p);
+      h.assertTrue(
+          !f.s().frozen && f.s().purpose == WorksitePurpose.LUMBER && f.s().front == Direction.EAST,
+          "Reposition lost selection/rotation");
+      h.assertTrue(
+          WorldData.get(h.getLevel()).buildings.size() == projects
+              && h.getLevel().getBlockEntity(f.anchor) == null,
+          "Preview registered a worksite");
+      h.assertTrue(
+          h.getLevel().getBlockState(terrain).is(Blocks.OAK_LOG), "Preview cleared terrain");
+      TotemPlacement.cancel(f.p);
+      TotemPlacement.cancel(f.p);
       h.assertTrue(f.items() == 2, "Cancellation duplicated or lost Totem");
     }
     h.succeed();
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void separate_release_and_totem_hit_required_before_exactly_one_commit(GameTestHelper h) {
+  public static void separate_release_and_totem_hit_required_before_exactly_one_commit(
+      GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
-      f.begin(); f.select(WorksitePurpose.BUILDER);
+      f.begin();
+      f.select(WorksitePurpose.BUILDER);
       UUID token = f.s().token;
       f.action(TotemPlacement.PRESS);
       h.assertTrue(!f.s().frozen, "Initial held button froze");
-      f.click(); int frozenRevision = f.s().revision;
-      f.action(TotemPlacement.PRESS); f.action(TotemPlacement.PRESS);
+      f.click();
+      int frozenRevision = f.s().revision;
+      f.action(TotemPlacement.PRESS);
+      f.action(TotemPlacement.PRESS);
       h.assertTrue(f.s() != null && f.s().frozen, "Held/duplicate button confirmed");
-      f.p.setYRot(180); f.click();
-      h.assertTrue(f.s() != null && h.getLevel().getBlockState(f.anchor).isAir(), "Click elsewhere confirmed");
-      f.aim(); h.assertTrue(TotemPlacement.hitsTotem(f.p, f.anchor), "Fixture does not aim at Totem");
+      f.p.setYRot(180);
+      f.click();
+      h.assertTrue(
+          f.s() != null && h.getLevel().getBlockState(f.anchor).isAir(),
+          "Click elsewhere confirmed");
+      f.aim();
+      h.assertTrue(TotemPlacement.hitsTotem(f.p, f.anchor), "Fixture does not aim at Totem");
       f.action(TotemPlacement.RELEASE);
-      var confirm = new TotemPlacement.Action(token, ++f.sequence, frozenRevision, TotemPlacement.PRESS, 0, f.anchor, Direction.NORTH, false);
-      TotemPlacement.handle(f.p, confirm); TotemPlacement.handle(f.p, confirm);
+      var confirm =
+          new TotemPlacement.Action(
+              token,
+              ++f.sequence,
+              frozenRevision,
+              TotemPlacement.PRESS,
+              0,
+              f.anchor,
+              Direction.NORTH,
+              false);
+      TotemPlacement.handle(f.p, confirm);
+      TotemPlacement.handle(f.p, confirm);
       h.assertTrue(f.s() == null && f.items() == 1, "Commit did not consume exactly one item");
       Station station = (Station) h.getLevel().getBlockEntity(f.anchor);
-      h.assertTrue(station != null && f.p.getUUID().equals(station.owner) && station.purpose == WorksitePurpose.BUILDER && station.orientation == Direction.NORTH, "Committed Totem settings wrong");
-      h.assertTrue(station.project() != null && !station.project().ready, "Existing construction was not queued");
-      TotemPlacement.cancel(f.p); h.assertTrue(f.items() == 1, "Refunded committed Totem");
+      h.assertTrue(
+          station != null
+              && f.p.getUUID().equals(station.owner)
+              && station.purpose == WorksitePurpose.BUILDER
+              && station.orientation == Direction.NORTH,
+          "Committed Totem settings wrong");
+      h.assertTrue(
+          station.project() != null && !station.project().ready,
+          "Existing construction was not queued");
+      TotemPlacement.cancel(f.p);
+      h.assertTrue(f.items() == 1, "Refunded committed Totem");
     }
     h.succeed();
   }
@@ -127,62 +220,124 @@ public final class PlacementGameTests {
   @GameTest(template = "empty", timeoutTicks = 60)
   public static void frozen_invalid_and_late_protection_cannot_commit(GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
-      f.begin(); f.select(WorksitePurpose.LUMBER); f.click();
-      var data = WorldData.get(h.getLevel()); long chunk = new net.minecraft.world.level.ChunkPos(f.anchor).toLong();
+      f.begin();
+      f.select(WorksitePurpose.LUMBER);
+      f.click();
+      var data = WorldData.get(h.getLevel());
+      long chunk = new net.minecraft.world.level.ChunkPos(f.anchor).toLong();
       data.protection.put(chunk, UUID.randomUUID());
       try {
-        f.click(); h.assertTrue(f.s() != null && f.s().frozen && f.s().reason.equals("Protected area"), "Late protection accepted");
-        h.assertTrue(h.getLevel().getBlockState(f.anchor).isAir(), "Invalid confirmation placed a Totem");
-      } finally { data.protection.remove(chunk); }
-      f.click(); h.assertTrue(f.s() == null, "Resolved conflict did not permit confirmation");
+        f.click();
+        h.assertTrue(
+            f.s() != null && f.s().frozen && f.s().reason.equals("Protected area"),
+            "Late protection accepted");
+        h.assertTrue(
+            h.getLevel().getBlockState(f.anchor).isAir(), "Invalid confirmation placed a Totem");
+      } finally {
+        data.protection.remove(chunk);
+      }
+      f.click();
+      h.assertTrue(f.s() == null, "Resolved conflict did not permit confirmation");
     }
     h.succeed();
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void full_pasture_reservation_blocks_even_paused_and_at_different_elevation(GameTestHelper h) {
+  public static void full_pasture_reservation_blocks_even_paused_and_at_different_elevation(
+      GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
-      f.begin(); f.select(WorksitePurpose.RANCH);
+      f.begin();
+      f.select(WorksitePurpose.RANCH);
       var original = f.s().plan(f.p);
       var area = original.bounds(h.getLevel());
-      BuildingProject other = new BuildingProject(); other.totem = UUID.randomUUID(); other.owner = UUID.randomUUID();
-      other.purpose = WorksitePurpose.LUMBER; other.anchor = BlockPos.containing(area.maxX - 2, f.anchor.getY() + 20, area.maxZ - 2); other.paused = true;
-      var data = WorldData.get(h.getLevel()); data.buildings.put(other.totem, other);
+      BuildingProject other = new BuildingProject();
+      other.totem = UUID.randomUUID();
+      other.owner = UUID.randomUUID();
+      other.purpose = WorksitePurpose.LUMBER;
+      other.anchor = BlockPos.containing(area.maxX - 2, f.anchor.getY() + 20, area.maxZ - 2);
+      other.paused = true;
+      var data = WorldData.get(h.getLevel());
+      data.buildings.put(other.totem, other);
       try {
-        h.assertTrue(TotemPlacement.validate(f.p, f.s()).startsWith("Overlaps Lumber Yard"), "Full reserved footprint not checked");
-        f.click(); h.assertTrue(f.s().frozen && !f.s().reason.isEmpty(), "Invalid preview cannot be inspected");
-        f.click(); h.assertTrue(f.s() != null, "Paused project overlap committed");
-      } finally { data.buildings.remove(other.totem); }
+        h.assertTrue(
+            TotemPlacement.validate(f.p, f.s()).startsWith("Overlaps Lumber Yard"),
+            "Full reserved footprint not checked");
+        f.click();
+        h.assertTrue(
+            f.s().frozen && !f.s().reason.isEmpty(), "Invalid preview cannot be inspected");
+        f.click();
+        h.assertTrue(f.s() != null, "Paused project overlap committed");
+      } finally {
+        data.buildings.remove(other.totem);
+      }
     }
     h.succeed();
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void token_ownership_stale_revision_and_remote_position_are_rejected(GameTestHelper h) {
+  public static void token_ownership_stale_revision_and_remote_position_are_rejected(
+      GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
-      f.begin(); f.select(WorksitePurpose.MINE);
-      TotemPlacement.handle(f.p, new TotemPlacement.Action(UUID.randomUUID(), 100, f.s().revision, TotemPlacement.CANCEL, 0, f.anchor, Direction.NORTH, false));
+      f.begin();
+      f.select(WorksitePurpose.MINE);
+      TotemPlacement.handle(
+          f.p,
+          new TotemPlacement.Action(
+              UUID.randomUUID(),
+              100,
+              f.s().revision,
+              TotemPlacement.CANCEL,
+              0,
+              f.anchor,
+              Direction.NORTH,
+              false));
       h.assertTrue(f.s() != null, "Wrong token canceled session");
       f.action(TotemPlacement.MOVE, 0, f.anchor.offset(1000, 0, 0), Direction.NORTH, false);
       h.assertTrue(f.s().anchor.equals(f.anchor), "Remote candidate accepted");
-      f.click(); f.action(TotemPlacement.RELEASE);
-      TotemPlacement.handle(f.p, new TotemPlacement.Action(f.s().token, ++f.sequence, f.s().revision - 1, TotemPlacement.PRESS, 0, f.anchor, Direction.NORTH, false));
+      f.click();
+      f.action(TotemPlacement.RELEASE);
+      TotemPlacement.handle(
+          f.p,
+          new TotemPlacement.Action(
+              f.s().token,
+              ++f.sequence,
+              f.s().revision - 1,
+              TotemPlacement.PRESS,
+              0,
+              f.anchor,
+              Direction.NORTH,
+              false));
       h.assertTrue(f.s() != null && f.s().frozen, "Pre-freeze revision confirmed");
     }
     h.succeed();
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void refunds_preserve_custom_item_data_and_full_inventory_drops_once(GameTestHelper h) {
+  public static void refunds_preserve_custom_item_data_and_full_inventory_drops_once(
+      GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
       ItemStack item = new ItemStack(Automatons.TOTEM.get());
-      item.setHoverName(net.minecraft.network.chat.Component.literal("My Quarry")); item.getOrCreateTag().putString("TestMarker", "retained");
-      f.p.setItemInHand(InteractionHand.MAIN_HAND, item); f.begin();
-      for (int i = 0; i < f.p.getInventory().items.size(); i++) f.p.getInventory().items.set(i, new ItemStack(Items.STONE, 64));
-      TotemPlacement.cancel(f.p); TotemPlacement.cancel(f.p);
-      var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, f.p.getBoundingBox().inflate(3), e -> e.getItem().is(Automatons.TOTEM.get().asItem()));
-      h.assertTrue(drops.stream().mapToInt(d -> d.getItem().getCount()).sum() == 1, "Full inventory duplicated/lost refund");
-      h.assertTrue(drops.get(0).getItem().getHoverName().getString().equals("My Quarry") && drops.get(0).getItem().getTag().getString("TestMarker").equals("retained"), "Item metadata lost");
+      item.setHoverName(net.minecraft.network.chat.Component.literal("My Quarry"));
+      item.getOrCreateTag().putString("TestMarker", "retained");
+      f.p.setItemInHand(InteractionHand.MAIN_HAND, item);
+      f.begin();
+      for (int i = 0; i < f.p.getInventory().items.size(); i++)
+        f.p.getInventory().items.set(i, new ItemStack(Items.STONE, 64));
+      TotemPlacement.cancel(f.p);
+      TotemPlacement.cancel(f.p);
+      var drops =
+          h.getLevel()
+              .getEntitiesOfClass(
+                  ItemEntity.class,
+                  f.p.getBoundingBox().inflate(3),
+                  e -> e.getItem().is(Automatons.TOTEM.get().asItem()));
+      h.assertTrue(
+          drops.stream().mapToInt(d -> d.getItem().getCount()).sum() == 1,
+          "Full inventory duplicated/lost refund");
+      h.assertTrue(
+          drops.get(0).getItem().getHoverName().getString().equals("My Quarry")
+              && drops.get(0).getItem().getTag().getString("TestMarker").equals("retained"),
+          "Item metadata lost");
       drops.forEach(ItemEntity::discard);
     }
     h.succeed();
@@ -191,29 +346,99 @@ public final class PlacementGameTests {
   @GameTest(template = "empty", timeoutTicks = 60)
   public static void logout_death_and_reload_recovery_are_idempotent(GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
-      f.begin(); f.select(WorksitePurpose.LUMBER);
+      f.begin();
+      f.select(WorksitePurpose.LUMBER);
       TotemPlacement.logout(new PlayerEvent.PlayerLoggedOutEvent(f.p));
       TotemPlacement.login(new PlayerEvent.PlayerLoggedInEvent(f.p));
       h.assertTrue(f.items() == 2 && f.s() == null, "Logout/login refund wrong");
-      f.begin(); TotemPlacement.death(new net.minecraftforge.event.entity.living.LivingDeathEvent(f.p, f.p.damageSources().generic()));
-      TotemPlacement.cancel(f.p); h.assertTrue(f.items() == 2, "Death refund wrong");
       f.begin();
-      CompoundTag disk = f.p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).copy();
+      TotemPlacement.death(
+          new net.minecraftforge.event.entity.living.LivingDeathEvent(
+              f.p, f.p.damageSources().generic()));
+      TotemPlacement.cancel(f.p);
+      h.assertTrue(f.items() == 2, "Death refund wrong");
+      f.begin();
+      CompoundTag disk =
+          f.p
+              .getPersistentData()
+              .getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG)
+              .copy();
       // Simulate a reload with the saved escrow but no live session; login must only refund once.
       TotemPlacement.login(new PlayerEvent.PlayerLoggedInEvent(f.p));
       TotemPlacement.login(new PlayerEvent.PlayerLoggedInEvent(f.p));
-      h.assertTrue(disk.contains(TotemPlacement.ESCROW) && f.items() == 2 && f.s() == null, "Reload recovery wrong");
+      h.assertTrue(
+          disk.contains(TotemPlacement.ESCROW) && f.items() == 2 && f.s() == null,
+          "Reload recovery wrong");
     }
     h.succeed();
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void creative_preview_cancel_retains_original_stack_without_extra_items(GameTestHelper h) {
+  public static void creative_preview_cancel_retains_original_stack_without_extra_items(
+      GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
-      f.p.setGameMode(GameType.CREATIVE); f.begin(); f.select(WorksitePurpose.LUMBER);
+      f.p.setGameMode(GameType.CREATIVE);
+      f.begin();
+      f.select(WorksitePurpose.LUMBER);
       h.assertTrue(f.items() == 2, "Creative stack debited");
-      TotemPlacement.cancel(f.p); TotemPlacement.cancel(f.p);
+      TotemPlacement.cancel(f.p);
+      TotemPlacement.cancel(f.p);
       h.assertTrue(f.items() == 2, "Creative cancellation duplicated items");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void overlapping_old_networks_require_choice_and_guard_tower_links_immediately(
+      GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      BlockPos second = f.anchor.offset(28, 0, -28);
+      h.getLevel().setBlock(second, Automatons.PEDESTAL.get().defaultBlockState(), 3);
+      Station home = (Station) h.getLevel().getBlockEntity(second);
+      home.owner = f.p.getUUID();
+      home.registerHome();
+      f.begin();
+      h.assertTrue(
+          f.s().home == null && f.s().networks.size() == 2,
+          "Old overlaps silently selected network");
+      f.select(WorksitePurpose.GUARD_TOWER);
+      h.assertTrue(
+          f.s().purpose == WorksitePurpose.UNCONFIGURED, "Type selected before network choice");
+      f.action(
+          TotemPlacement.NETWORK,
+          f.s().networks.indexOf(home.identity),
+          f.anchor,
+          Direction.NORTH,
+          false);
+      f.select(WorksitePurpose.GUARD_TOWER);
+      f.click();
+      f.click();
+      h.assertTrue(f.s() == null, "Guard Tower confirmation failed");
+      Station tower = (Station) h.getLevel().getBlockEntity(f.anchor);
+      h.assertTrue(
+          tower.workers.isEmpty()
+              && home.identity.equals(tower.logisticsHome)
+              && home.identity.equals(tower.project().home),
+          "Zero-worker tower missing network Build List membership");
+      h.assertTrue(
+          WorldData.get(h.getLevel()).siteLinks.get(tower.identity).home().equals(home.identity),
+          "Unloaded membership was not registered");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void pedestal_does_not_adopt_unassigned_totems(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      h.getLevel().setBlock(f.anchor, Automatons.TOTEM.get().defaultBlockState(), 3);
+      Station site = (Station) h.getLevel().getBlockEntity(f.anchor);
+      site.owner = f.p.getUUID();
+      h.assertTrue(site.configure(WorksitePurpose.LUMBER), "Legacy fixture failed");
+      Station home = (Station) h.getLevel().getBlockEntity(f.anchor.offset(-28, 0, -28));
+      home.registerHome();
+      h.assertTrue(
+          site.logisticsHome == null && site.project().home == null,
+          "Placed Pedestal adopted legacy unassigned Totem");
     }
     h.succeed();
   }

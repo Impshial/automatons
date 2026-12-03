@@ -36,6 +36,10 @@ public final class Mining {
   private List<BlockPos> sites;
   private BlockPos fallingStance, fallingTarget;
   private long yieldUntil;
+  private long shovelStockCheck;
+  private boolean shovelInStorage;
+  private BlockPos yieldBlock;
+  private long yieldBlockUntil;
 
   public Mining(Lumberton worker) {
     w = worker;
@@ -330,7 +334,9 @@ public final class Mining {
     if (Inventories.tool(2, stack)) {
       if (needsTool() && !acceptsNeededTool(stack)) return false;
       if (replacementSlot(stack) >= 0) return true;
-      for (int i = 0; i < 3; i++) if (w.tools.getStackInSlot(i).isEmpty()) return true;
+      // An empty equipment slot does not permit a second tool of an equipped kind.
+      // Use the actual slot rules, or a nearer spare-tool chest can starve useful supplies.
+      if (Storage.accepts(w.tools, stack.copyWithCount(1))) return true;
     }
     return reserve().getOrDefault(stack.getItem(), 0) > carried(stack.getItem())
         && Inventories.insert(w.cargo, stack.copyWithCount(1), true).isEmpty();
@@ -342,13 +348,70 @@ public final class Mining {
 
   public int replacementSlot(ItemStack candidate) {
     if (missingQuarryPickaxe() && Inventories.pick(candidate)) {
-      for (int i = 0; i < 3; i++) if (!Inventories.pick(w.tools.getStackInSlot(i))) return i;
+      for (int i = 0; i < 3; i++) if (w.tools.getStackInSlot(i).isEmpty()) return i;
+      return -1;
     }
     if (targetState == null
         || !MiningRules.capable(candidate, targetState)
         || MiningRules.select(w, targetState) >= 0) return -1;
-    for (int i = 0; i < 3; i++) if (Inventories.tool(2, w.tools.getStackInSlot(i))) return i;
+    for (int i = 0; i < 3; i++) {
+      ItemStack old = w.tools.getStackInSlot(i);
+      if (old.isEmpty()
+          || Inventories.pick(candidate) && Inventories.pick(old)
+          || Inventories.shovel(candidate) && Inventories.shovel(old)) return i;
+    }
     return -1;
+  }
+
+  /** A missing shovel is a real supply demand, but a pickaxe can keep soft-ground work going. */
+  public boolean needsSupplyTool() {
+    return needsTool() || missingQuarryShovel();
+  }
+
+  private boolean missingQuarryShovel() {
+    if (w.job() != WorkerJob.QUARRYTON) return false;
+    for (int i = 0; i < w.tools.getSlots(); i++)
+      if (Inventories.shovel(w.tools.getStackInSlot(i))) return false;
+    return true;
+  }
+
+  private boolean restockShovel() {
+    if (!missingQuarryShovel()) return false;
+    if (level().getGameTime() < shovelStockCheck) return shovelInStorage;
+    shovelStockCheck = level().getGameTime() + 20;
+    shovelInStorage = false;
+    Station site = w.station();
+    if (site == null) return false;
+    for (BlockPos pos : site.chests) {
+      if (!localQuarryStock(site, pos) || (site.flags(pos) & 2) == 0) continue;
+      var inventory = Storage.handler(level(), pos, site);
+      if (inventory == null) continue;
+      for (int slot = 0; slot < inventory.getSlots(); slot++) {
+        ItemStack stack = inventory.extractItem(slot, 1, true);
+        if (Inventories.shovel(stack) && Storage.accepts(w.tools, stack))
+          return shovelInStorage = true;
+      }
+    }
+    return false;
+  }
+
+  boolean availableForElevator() {
+    return !servicing && !needsTool();
+  }
+
+  void clearWorkPosition(BlockPos block) {
+    if (servicing || w.isPassenger() || w.elevatorExit != null || w.packing || !w.authorized)
+      return;
+    Station site = w.station();
+    if (site == null
+        || site.mine == null
+        || site.mine.quarry == null
+        || w.getUUID().equals(site.mine.quarry.extensionWorker)) return;
+    if (yieldBlock == null || level().getGameTime() >= yieldBlockUntil) {
+      yieldBlock = block.immutable();
+      yieldBlockUntil = level().getGameTime() + 80;
+      releaseWork();
+    }
   }
 
   public boolean needsTool() {
@@ -360,6 +423,7 @@ public final class Mining {
 
   public boolean acceptsNeededTool(ItemStack candidate) {
     if (missingQuarryPickaxe()) return Inventories.pick(candidate);
+    if (!needsTool() && missingQuarryShovel()) return Inventories.shovel(candidate);
     return targetState == null
         ? Inventories.pick(candidate)
         : MiningRules.capable(candidate, targetState);
@@ -372,7 +436,11 @@ public final class Mining {
   }
 
   private String requiredTool() {
-    return missingQuarryPickaxe() ? "a usable Pickaxe" : MiningRules.requiredTool(targetState);
+    return missingQuarryPickaxe()
+        ? "a usable Pickaxe"
+        : !needsTool() && missingQuarryShovel()
+            ? "a usable Shovel"
+            : MiningRules.requiredTool(targetState);
   }
 
   public boolean courierTravel(MinePlan mine, BlockPos destination, String message) {
@@ -428,7 +496,10 @@ public final class Mining {
   private void serviceTick(Station s) {
     if (!needsTool() && serviceReason.startsWith("Needs")) {
       String missing = missingSupplies();
-      if (!missing.isEmpty()) { serviceReason = "Needs " + missing; serviceFlags = 0; }
+      if (!missing.isEmpty()) {
+        serviceReason = "Needs " + missing;
+        serviceFlags = 0;
+      }
     }
     if (access != null && w.getUUID().equals(access.builder))
       access.builderUntil = level().getGameTime() + 60;
@@ -438,6 +509,7 @@ public final class Mining {
             || serviceReason.equals("Cargo full")
             || serviceReason.equals("Storage full"))
         && !needsTool()
+        && !restockShovel()
         && suppliesReady()
         && (serviceFlags != 64 || carried(Items.TORCH) > 0)) {
       servicing = false;
@@ -542,7 +614,8 @@ public final class Mining {
       if (w.travelTo(
           chest,
           hasOutput() ? "Unloading" : "Restocking " + missingSupplies(),
-          hasOutput() ? "Unloading" : "Restocking " + missingSupplies())) Storage.transfer(w, s, chest);
+          hasOutput() ? "Unloading" : "Restocking " + missingSupplies()))
+        Storage.transfer(w, s, chest);
       return;
     }
     // Storage and route shortages are waiting states. Keep the unload trip active
@@ -560,10 +633,19 @@ public final class Mining {
       if (serviceReason.startsWith("Needs") && !missing.isEmpty()) {
         boolean courier = w.crafting.courierExists();
         w.state((courier ? "Awaiting Runnerton: " : "Needs ") + missing);
-        w.workIssue = WorkIssue.at(level(), w.blockPosition(), w.status(),
-            "Missing excavation supplies: " + missing + ". "
-            + (courier ? "A supply request is active. Runnertons can deliver to this worker or the quarry's own storage. " : "Place these supplies in cargo or worksite storage. ")
-            + "Equipped pickaxes are checked separately from these materials.");
+        w.workIssue =
+            WorkIssue.at(
+                level(),
+                w.blockPosition(),
+                w.status(),
+                "Missing excavation supplies: "
+                    + missing
+                    + ". "
+                    + (courier
+                        ? "A supply request is active. Runnertons can deliver to this worker or the"
+                            + " quarry's own storage. "
+                        : "Place these supplies in cargo or worksite storage. ")
+                    + "Equipped pickaxes are checked separately from these materials.");
       } else w.state(serviceReason + suffix);
       return;
     }
@@ -614,12 +696,14 @@ public final class Mining {
 
   String missingSupplies() {
     List<String> missing = new ArrayList<>();
-    if (needsTool()) missing.add(requiredTool());
-    requiredStock().forEach((item, count) -> {
-      int deficit = count - carried(item);
-      if (deficit > 0 && item != Luminall.BOTTLE.get())
-        missing.add(deficit + " × " + new ItemStack(item).getHoverName().getString());
-    });
+    if (needsTool() || restockShovel()) missing.add(requiredTool());
+    requiredStock()
+        .forEach(
+            (item, count) -> {
+              int deficit = count - carried(item);
+              if (deficit > 0 && item != Luminall.BOTTLE.get())
+                missing.add(deficit + " × " + new ItemStack(item).getHoverName().getString());
+            });
     return String.join(", ", missing);
   }
 
@@ -708,6 +792,12 @@ public final class Mining {
     if (servicing) {
       serviceTick(s);
       return;
+    }
+    if (yieldBlock != null && m.quarry != null) {
+      if (level().getGameTime() < yieldBlockUntil
+          && w.getBoundingBox().move(0, -.1, 0).intersects(new AABB(yieldBlock))
+          && retreat(s, yieldBlock)) return;
+      yieldBlock = null;
     }
     if (missingQuarryPickaxe()) {
       service(s, "Needs capable tool", 1);
@@ -886,7 +976,10 @@ public final class Mining {
   private void fixedQuarry(Station s) {
     MinePlan mine = s.mine;
     QuarryPlan quarry = mine.quarry;
-    if (s.project().elevatorId == null && !QuarryElevator.initialize(s)) { reason(s, "Elevator platform incomplete", 16); return; }
+    if (s.project().elevatorId == null && !QuarryElevator.initialize(s)) {
+      reason(s, "Elevator platform incomplete", 16);
+      return;
+    }
     if (quarry.complete) {
       if (hasOutput()) {
         service(s, "Cargo full", Lumberton.CARGO);
@@ -903,7 +996,7 @@ public final class Mining {
       changed(s);
       return;
     }
-    if (needsTool()) {
+    if (needsTool() || restockShovel()) {
       service(s, "Needs capable tool", 1);
       return;
     }
@@ -918,6 +1011,11 @@ public final class Mining {
       mine.release(w.getUUID());
       changed(s);
       return;
+    }
+    var elevatorLayout = new QuarryElevatorLayout(s.project(), level());
+    int landing = elevatorLayout.lowerFloor(level(), quarry);
+    if (landing != Integer.MIN_VALUE && landing < elevatorLayout.top - quarry.elevatorDepth) {
+      if (!QuarryElevatorAccess.extend(w, s) && w.getUUID().equals(quarry.extensionWorker)) return;
     }
     if (QuarryElevatorAccess.travel(w, false)) return;
     if (lighting(s)) return;
@@ -944,7 +1042,8 @@ public final class Mining {
       quarry.excavatedLayer |= !state.isAir();
       quarry.excavatedAny |= !state.isAir();
       quarry.finish(cell, false);
-      if (quarry.done.cardinality() == 225 && quarry.excavatedLayer) TownAdvancements.award(w, "quarry");
+      if (quarry.done.cardinality() == 225 && quarry.excavatedLayer)
+        TownAdvancements.award(w, "quarry");
       mine.exposed(target);
       changed(s);
     }
@@ -1147,7 +1246,8 @@ public final class Mining {
         var passage = plan.current().branches.get(branch);
         passage.cell++;
         passage.excavated |= hadBlock;
-        if (passage.excavated && passage.stopped.isEmpty()
+        if (passage.excavated
+            && passage.stopped.isEmpty()
             && passage.cell >= plan.shapes(level()).get(branch).length() * 2)
           TownAdvancements.award(w, "mine");
       }
@@ -1496,6 +1596,16 @@ public final class Mining {
           && (w.getBoundingBox().intersects(new AABB(p))
               || w.getBoundingBox().move(0, -.1, 0).intersects(new AABB(p)))
           && retreat(s, p)) return false;
+      if (hazard.equals("Occupied work position")
+          && s.mine.quarry != null
+          && task.activity().equals("Quarrying")) {
+        s.mine.quarry.defer(w, p);
+        progress = 0;
+        staged = null;
+        w.clearChop();
+        w.state("Choosing another quarry block");
+        return false;
+      }
       if (hazard.equals("Fluid ahead")
           && s.mine.stage == MinePlan.Stage.READY
           && s.mine.strip == null
@@ -1794,7 +1904,7 @@ public final class Mining {
         for (int dz = -2; dz <= 2; dz++)
           for (int dy : new int[] {0, -1, 1}) {
             BlockPos feet = new BlockPos(target.getX() + dx, feetY + dy, target.getZ() + dz);
-            if (m.quarry.contains(feet) || m.quarry.accessCell(m, feet)) candidates.add(feet);
+            if (m.quarry.contains(feet) && !m.quarry.accessCell(m, feet)) candidates.add(feet);
           }
       candidates.sort(Comparator.comparingDouble(p -> w.distanceToSqr(Vec3.atBottomCenterOf(p))));
     }
@@ -2006,26 +2116,40 @@ public final class Mining {
     // One ring per six layers, with three lights along each permanent outside wall.
     int y = q.topY - (q.layer / 6) * 6 + 1;
     for (int step : new int[] {1, 7, 13}) {
-      BlockPos[] positions = {new BlockPos(q.minimum.getX(), y, q.minimum.getZ() + step),
-          new BlockPos(q.maximum.getX(), y, q.minimum.getZ() + step),
-          new BlockPos(q.minimum.getX() + step, y, q.minimum.getZ()),
-          new BlockPos(q.minimum.getX() + step, y, q.maximum.getZ())};
+      BlockPos[] positions = {
+        new BlockPos(q.minimum.getX(), y, q.minimum.getZ() + step),
+        new BlockPos(q.maximum.getX(), y, q.minimum.getZ() + step),
+        new BlockPos(q.minimum.getX() + step, y, q.minimum.getZ()),
+        new BlockPos(q.minimum.getX() + step, y, q.maximum.getZ())
+      };
       Direction[] facing = {Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH};
       for (int side = 0; side < positions.length; side++) {
         BlockPos p = positions[side];
-        var state = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, facing[side]);
-        if (!level().hasChunkAt(p) || !level().getBlockState(p).isAir()
-            || !state.canSurvive(level(), p) || !w.inReach(p)) continue;
-        boolean near = m.torches.stream().map(BlockPos::of).anyMatch(other ->
-            level().hasChunkAt(other) && (level().getBlockState(other).is(Blocks.TORCH)
-                || level().getBlockState(other).is(Blocks.WALL_TORCH)) && other.distSqr(p) < 25);
+        var state =
+            Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, facing[side]);
+        if (!level().hasChunkAt(p)
+            || !level().getBlockState(p).isAir()
+            || !state.canSurvive(level(), p)
+            || !w.inReach(p)) continue;
+        boolean near =
+            m.torches.stream()
+                .map(BlockPos::of)
+                .anyMatch(
+                    other ->
+                        level().hasChunkAt(other)
+                            && (level().getBlockState(other).is(Blocks.TORCH)
+                                || level().getBlockState(other).is(Blocks.WALL_TORCH))
+                            && other.distSqr(p) < 25);
         if (!near) options.add(new MinePlan.Task(p, state, "Lighting quarry wall"));
       }
     }
     options.sort(Comparator.comparingDouble(t -> w.distanceToSqr(Vec3.atCenterOf(t.pos()))));
     for (MinePlan.Task task : options) {
       if (MiningRules.hazard(w, s, task) != null) continue;
-      if (carried(Items.TORCH) == 0) { service(s, "Needs torches", 64); return true; }
+      if (carried(Items.TORCH) == 0) {
+        service(s, "Needs torches", 64);
+        return true;
+      }
       if (!WorldData.get(level()).reserve(List.of(task.pos()), w.getUUID())) continue;
       try {
         if (!MiningRules.place(w, task.pos(), task.place())) continue;
@@ -2036,7 +2160,9 @@ public final class Mining {
         changed(s);
         reason(s, "Lighting quarry wall", 0);
         return true;
-      } finally { WorldData.get(level()).release(w.getUUID()); }
+      } finally {
+        WorldData.get(level()).release(w.getUUID());
+      }
     }
     // A distant or unavailable wall is not an excavation blocker.
     return false;
@@ -2189,7 +2315,8 @@ public final class Mining {
         && !access.traveller.equals(w.getUUID())
         && access.travelUntil > level().getGameTime()) {
       if (climb != 0 || exiting) {
-        w.getNavigation().stop(); ((WorkerMoveControl)w.getMoveControl()).stop();
+        w.getNavigation().stop();
+        ((WorkerMoveControl) w.getMoveControl()).stop();
         w.setDeltaMovement(Vec3.ZERO);
       }
       w.state("Waiting for passage");
@@ -2450,9 +2577,14 @@ public final class Mining {
                 && path.getNodeCount() > 1
                 && Vec3.atBottomCenterOf(path.getEndNode().asBlockPos()).distanceToSqr(center) + 4
                     < w.position().distanceToSqr(center))) w.getNavigation().moveTo(path, 1);
-    else w.blocked(feet, "Cannot reach quarry/mine access at " + feet.toShortString(),
-        "No walking route reaches this access point. Check the floor leading to the ladder, "
-            + "its backing, and missing rungs. Worker position: " + w.blockPosition().toShortString() + ".");
+    else
+      w.blocked(
+          feet,
+          "Cannot reach quarry/mine access at " + feet.toShortString(),
+          "No walking route reaches this access point. Check the floor leading to the ladder, "
+              + "its backing, and missing rungs. Worker position: "
+              + w.blockPosition().toShortString()
+              + ".");
   }
 
   private boolean atShaft() {
@@ -2497,8 +2629,10 @@ public final class Mining {
   }
 
   private boolean routeToWork(BlockPos target) {
-    if (access == null || access.entrance == null || access.quarry != null || w.getY() >= access.entrance.getY() - .2)
-      return false;
+    if (access == null
+        || access.entrance == null
+        || access.quarry != null
+        || w.getY() >= access.entrance.getY() - .2) return false;
     if (access.strip != null) {
       var at = access.strip.local(access, w.blockPosition());
       var destination = access.strip.local(access, target);

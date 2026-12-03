@@ -14,7 +14,7 @@ Start with a Buildington. They build their own workshop, then construct the work
 
 Harvest plants and trees to collect [Lumina](magic/lumina.md), then mine [Lumite Ore](magic/lumite.md) with a stone pickaxe or better. Lumina is the energy; Lumite Shards are the crafting material.
 
-Craft an [Infusing Pedestal](magic/infusing-pedestal.md). Place raw shards on its corners and stand within four blocks to charge them. Each shard needs 25 Lumina.
+Craft an [Infusing Pedestal](magic/infusing-pedestal.md). Place raw shards on its corners and stand within four blocks to charge them. Each shard needs 50 Lumina.
 
 Use four infused shards and an Empty Core to craft a [Lumina Core](magic/cores.md). You'll need cores for your Automaton and the blocks used to manage them.
 

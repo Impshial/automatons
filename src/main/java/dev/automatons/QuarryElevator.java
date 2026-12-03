@@ -28,6 +28,12 @@ public final class QuarryElevator extends Entity {
   private int duration;
   private long started, dockedAt;
   private boolean upper = true;
+  private boolean gatesInstalled, gatesOpen;
+  private long departureAt;
+  private boolean requestedUp;
+  private final Map<UUID, Long> playerCalls = new LinkedHashMap<>();
+  private final Map<UUID, Vec3> playerOffsets = new LinkedHashMap<>();
+  private final GatePart[] gates = {new GatePart(this), new GatePart(this)};
   private boolean dataReady;
   private String blockedReason = "";
   private final Map<UUID, Call> calls = new LinkedHashMap<>();
@@ -40,6 +46,58 @@ public final class QuarryElevator extends Entity {
   public QuarryElevator(EntityType<? extends QuarryElevator> type, Level level) {
     super(type, level);
     setNoGravity(true);
+    setId(ENTITY_COUNTER.getAndAdd(gates.length + 1) + 1);
+  }
+
+  @Override
+  public boolean isMultipartEntity() {
+    return true;
+  }
+
+  @Override
+  public GatePart[] getParts() {
+    return gates;
+  }
+
+  @Override
+  public void setId(int id) {
+    super.setId(id);
+    if (gates != null) for (int i = 0; i < gates.length; i++) gates[i].setId(id + i + 1);
+  }
+
+  public static final class GatePart extends net.minecraftforge.entity.PartEntity<QuarryElevator> {
+    GatePart(QuarryElevator parent) {
+      super(parent);
+    }
+
+    @Override
+    protected void defineSynchedData() {}
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag n) {}
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag n) {}
+
+    @Override
+    public boolean canBeCollidedWith() {
+      return getParent().gatesInstalled && !getParent().gatesOpen;
+    }
+
+    @Override
+    public boolean canCollideWith(Entity e) {
+      return canBeCollidedWith() && e != getParent() && !getParent().hasPassenger(e);
+    }
+
+    @Override
+    public boolean isPickable() {
+      return false;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+      return false;
+    }
   }
 
   @Override
@@ -77,9 +135,10 @@ public final class QuarryElevator extends Entity {
   protected boolean canAddPassenger(Entity other) {
     return !moving()
         && getPassengers().size() < 4
-        && other instanceof Lumberton w
-        && w.job() == WorkerJob.QUARRYTON
-        && Objects.equals(w.totemId, site);
+        && (other instanceof net.minecraft.world.entity.player.Player player && supported(player)
+            || other instanceof Lumberton w
+                && w.job() == WorkerJob.QUARRYTON
+                && Objects.equals(w.totemId, site));
   }
 
   @Override
@@ -91,7 +150,9 @@ public final class QuarryElevator extends Entity {
     return duration > 0;
   }
 
-  public boolean ascending() { return to > from; }
+  public boolean ascending() {
+    return to > from;
+  }
 
   public boolean atUpper() {
     return !moving() && upper;
@@ -108,6 +169,7 @@ public final class QuarryElevator extends Entity {
   }
 
   public int lowerY() {
+    if (level().isClientSide) return entityData.get(MOTION).getInt("Lower");
     Station station = station();
     if (station != null && station.mine != null && station.mine.quarry != null)
       lastLower = layout.top - station.mine.quarry.elevatorDepth;
@@ -145,7 +207,12 @@ public final class QuarryElevator extends Entity {
     if (p.elevatorId != null) return true;
     QuarryElevatorLayout geometry = new QuarryElevatorLayout(p, level);
     if (geometry.floor.stream()
-        .anyMatch(pos -> !level.hasChunkAt(pos) || !level.getBlockState(pos).is(Blocks.OAK_PLANKS)))
+            .anyMatch(
+                pos -> !level.hasChunkAt(pos) || !level.getBlockState(pos).is(Blocks.OAK_PLANKS))
+        || geometry.gates.stream()
+            .anyMatch(
+                pos ->
+                    !level.hasChunkAt(pos) || !level.getBlockState(pos).is(Blocks.OAK_FENCE_GATE)))
       return false;
     QuarryElevator lift = Automatons.QUARRY_ELEVATOR.get().create(level);
     lift.site = station.identity;
@@ -153,6 +220,7 @@ public final class QuarryElevator extends Entity {
     lift.anchor = p.anchor;
     lift.front = p.front;
     lift.lastLower = geometry.top;
+    lift.gatesInstalled = true;
     lift.setPos(geometry.center(geometry.top));
     lift.from = lift.to = geometry.top;
     lift.dockedAt = level.getGameTime();
@@ -160,6 +228,7 @@ public final class QuarryElevator extends Entity {
     if (!level.addFreshEntity(lift)) return false;
     p.elevatorId = lift.getUUID();
     for (BlockPos pos : geometry.floor) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+    for (BlockPos pos : geometry.gates) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
     WorldData.get(level).setDirty();
     station.changed();
     return true;
@@ -183,12 +252,47 @@ public final class QuarryElevator extends Entity {
     return duration == 0 ? to : from + (to - from) * fraction(time - started, duration);
   }
 
+  private double clientHeight() {
+    double next = height(level().getGameTime());
+    if (!moving()) return next;
+    // Time-sync packets can move the client world clock backwards under load. Keep the
+    // synchronized trip monotonic; the server still owns its endpoints and arrival.
+    double previous = Math.max(Math.min(from, to), Math.min(Math.max(from, to), getY()));
+    return ascending() ? Math.max(previous, next) : Math.min(previous, next);
+  }
+
   private void publish() {
     CompoundTag n = new CompoundTag();
     n.putDouble("From", from);
     n.putDouble("To", to);
     n.putLong("Started", started);
     n.putInt("Duration", duration);
+    n.putInt("Lower", lowerY());
+    n.putBoolean("Upper", upper);
+    n.putBoolean("GatesInstalled", gatesInstalled);
+    n.putBoolean("GatesOpen", gatesOpen);
+    n.putLong("Departure", departureAt);
+    n.putInt("GateFacing", layout.facing.get2DDataValue());
+    ListTag gateOffsets = new ListTag();
+    for (BlockPos gate : layout.gates) {
+      CompoundTag g = new CompoundTag();
+      g.putDouble("X", gate.getX() - getX());
+      g.putDouble("Z", gate.getZ() - getZ());
+      gateOffsets.add(g);
+    }
+    n.put("Gates", gateOffsets);
+    n.putLongArray(
+        "LowerApproach", layout.lower.subList(0, 2).stream().mapToLong(BlockPos::asLong).toArray());
+    ListTag players = new ListTag();
+    playerOffsets.forEach(
+        (id, offset) -> {
+          CompoundTag v = new CompoundTag();
+          v.putUUID("Player", id);
+          v.putDouble("X", offset.x);
+          v.putDouble("Z", offset.z);
+          players.add(v);
+        });
+    n.put("Players", players);
     n.putDouble("Width", layout.deck.getXsize());
     n.putDouble("Depth", layout.deck.getZsize());
     ListTag offsets = new ListTag();
@@ -221,6 +325,7 @@ public final class QuarryElevator extends Entity {
       to = n.getDouble("To");
       started = n.getLong("Started");
       duration = n.getInt("Duration");
+      readShared(n);
       seats.clear();
       for (Tag v : n.getList("Seats", Tag.TAG_COMPOUND)) {
         CompoundTag s = (CompoundTag) v;
@@ -237,6 +342,22 @@ public final class QuarryElevator extends Entity {
     setBoundingBox(
         new AABB(
             getX() - x / 2, getY(), getZ() - z / 2, getX() + x / 2, getY() + 1, getZ() + z / 2));
+    if (gates != null)
+      for (int i = 0; i < gates.length; i++) {
+        Vec3 at = gatePosition(i);
+        gates[i].setPos(at);
+        boolean alongZ = gateFacing().getAxis() == net.minecraft.core.Direction.Axis.Z;
+        gates[i].setBoundingBox(
+            gatesInstalled && !gatesOpen
+                ? new AABB(
+                    at.x + (alongZ ? 0 : .375),
+                    at.y,
+                    at.z + (alongZ ? .375 : 0),
+                    at.x + (alongZ ? 1 : .625),
+                    at.y + 1.5,
+                    at.z + (alongZ ? .625 : 1))
+                : new AABB(at, at));
+      }
   }
 
   @Override
@@ -248,20 +369,58 @@ public final class QuarryElevator extends Entity {
   @Override
   public void lerpTo(
       double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
-    // Vanilla packet interpolation would apply a second, delayed vertical trajectory.
-    setPos(x, height(level().getGameTime()), z);
+    // Advance the synchronized trajectory only in tick(), before passengers tick. A movement
+    // packet between ticks must not move the deck alone: that gives its render interpolation
+    // different previous/current heights from the rider's camera and makes the deck shake.
+    setPos(x, entityData.get(MOTION).isEmpty() ? y : getY(), z);
+  }
+
+  @Override
+  protected void addPassenger(Entity passenger) {
+    super.addPassenger(passenger);
+    // Passenger packets can arrive after the deck has already advanced this client tick.
+    // Anchor immediately, so the first rendered riding frame uses the same trajectory.
+    positionRider(passenger, Entity::setPos);
   }
 
   @Override
   protected void positionRider(Entity rider, MoveFunction move) {
     if (!hasPassenger(rider)) return;
+    if (rider instanceof net.minecraft.world.entity.player.Player) {
+      Vec3 offset = playerOffsets.getOrDefault(rider.getUUID(), Vec3.ZERO);
+      move.accept(rider, getX() + offset.x, getY() + 1, getZ() + offset.z);
+      alignRiderHistory(rider, offset.x, offset.z);
+      rider.setDeltaMovement(Vec3.ZERO);
+      rider.fallDistance = 0;
+      return;
+    }
     ListTag offsets = entityData.get(MOTION).getList("Offsets", Tag.TAG_COMPOUND);
     int slot = seats.getOrDefault(rider.getUUID(), Math.max(0, getPassengers().indexOf(rider)));
     if (slot >= offsets.size()) return;
     CompoundTag offset = offsets.getCompound(slot);
     move.accept(rider, getX() + offset.getDouble("X"), getY() + 1, getZ() + offset.getDouble("Z"));
+    alignRiderHistory(rider, offset.getDouble("X"), offset.getDouble("Z"));
     rider.setDeltaMovement(Vec3.ZERO);
     rider.fallDistance = 0;
+  }
+
+  private void alignRiderHistory(Entity rider, double x, double z) {
+    if (!level().isClientSide) return;
+    // The camera interpolates xo/yo/zo, but entity rendering uses xOld/yOld/zOld.
+    // Both rider histories must follow the deck's rendered history, including boarding frames.
+    rider.xo = xOld + x;
+    rider.yo = yOld + 1;
+    rider.zo = zOld + z;
+    rider.xOld = xOld + x;
+    rider.yOld = yOld + 1;
+    rider.zOld = zOld + z;
+  }
+
+  public void alignClientPassengers() {
+    if (!level().isClientSide) return;
+    // Passenger and position packets can run between world ticks. Reconcile the attachment
+    // before the camera is calculated, without advancing the platform or changing its path.
+    for (Entity passenger : getPassengers()) positionRider(passenger, Entity::setPos);
   }
 
   @Override
@@ -297,15 +456,7 @@ public final class QuarryElevator extends Entity {
   }
 
   private List<BlockPos> landings(boolean up, int y) {
-    return layout.landing(up, y).stream()
-        .map(
-            p ->
-                !up
-                        && !MiningRules.supported((ServerLevel) level(), p)
-                        && MiningRules.supported((ServerLevel) level(), p.below())
-                    ? p.below()
-                    : p)
-        .toList();
+    return layout.landing(up, y);
   }
 
   private boolean safe(BlockPos pos, Lumberton worker) {
@@ -337,17 +488,59 @@ public final class QuarryElevator extends Entity {
   }
 
   private void depart(boolean up) {
+    if (project() != null && project().elevatorUpgrade) return;
+    if (up && !thresholdClear()) {
+      blockedReason = "Clear elevator gate threshold";
+      return;
+    }
     double destination = up ? layout.top : lowerY();
     if (Math.abs(destination - getY()) < .01) {
       upper = up;
       dockedAt = level().getGameTime();
       exiting.addAll(seats.keySet());
+      if (!up && gatesInstalled && !gatesOpen) {
+        gatesOpen = true;
+        level()
+            .playSound(
+                null,
+                getX(),
+                getY() + 1,
+                getZ(),
+                net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN,
+                net.minecraft.sounds.SoundSource.BLOCKS,
+                1,
+                1);
+      } else if (up) gatesOpen = false;
+      departureAt = 0;
+      publish();
       return;
     }
     if (!landingReady(up, (int) destination)) {
       blockedReason = "Elevator landing blocked";
       return;
     }
+    var standingPlayers =
+        level()
+            .getEntitiesOfClass(
+                net.minecraft.world.entity.player.Player.class,
+                getBoundingBox().expandTowards(0, 2, 0))
+            .stream()
+            .filter(p -> !p.isSpectator() && !p.isPassenger() && supported(p))
+            .toList();
+    if (standingPlayers.size() + getPassengers().size() > 4) {
+      blockedReason = "Elevator capacity: four riders";
+      return;
+    }
+    for (var player : standingPlayers) {
+      if (!player.isSpectator() && supported(player) && !player.isPassenger()) {
+        playerOffsets.put(
+            player.getUUID(), new Vec3(player.getX() - getX(), 0, player.getZ() - getZ()));
+        if (!player.startRiding(this, true)) playerOffsets.remove(player.getUUID());
+        else playerCalls.remove(player.getUUID());
+      }
+    }
+    gatesOpen = false;
+    departureAt = 0;
     from = getY();
     to = destination;
     started = level().getGameTime();
@@ -362,7 +555,7 @@ public final class QuarryElevator extends Entity {
     setNoGravity(true);
     setDeltaMovement(Vec3.ZERO);
     if (level().isClientSide) {
-      setPos(getX(), height(level().getGameTime()), getZ());
+      setPos(getX(), clientHeight(), getZ());
       return;
     }
     BuildingProject p = project();
@@ -385,6 +578,10 @@ public final class QuarryElevator extends Entity {
       publish();
     }
     if (orphan && getPassengers().isEmpty() && exiting.isEmpty()) {
+      if (gatesInstalled)
+        spawnAtLocation(
+            new net.minecraft.world.item.ItemStack(
+                net.minecraft.world.item.Items.OAK_FENCE_GATE, 2));
       spawnAtLocation(
           new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 6));
       discard();
@@ -400,15 +597,64 @@ public final class QuarryElevator extends Entity {
         blockedReason = "Elevator travel blocked";
         return;
       }
+      AABB sweptDeck = getBoundingBox().minmax(layout.box(y)).deflate(.0001);
+      for (Entity occupant :
+          level()
+              .getEntities(
+                  this,
+                  sweptDeck,
+                  e ->
+                      e instanceof LivingEntity
+                          && e.isAlive()
+                          && !e.isSpectator()
+                          && !hasPassenger(e))) {
+        if (occupant instanceof Lumberton worker) recoverStranded(worker);
+        if (occupant.getBoundingBox().intersects(sweptDeck)) {
+          started++;
+          publish();
+          blockedReason = "Clear elevator shaft";
+          return;
+        }
+      }
       setPos(getX(), y, getZ());
+      // Keep server positions attached even before vanilla reaches each passenger's tick.
+      for (Entity passenger : getPassengers()) positionRider(passenger, Entity::setPos);
       if (now - started >= duration) {
         duration = 0;
         dockedAt = now;
         exiting.addAll(seats.keySet());
+        if (!upper && gatesInstalled && !gatesOpen) {
+          gatesOpen = true;
+          level()
+              .playSound(
+                  null,
+                  getX(),
+                  getY() + 1,
+                  getZ(),
+                  net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN,
+                  net.minecraft.sounds.SoundSource.BLOCKS,
+                  1,
+                  1);
+        }
+        for (Entity passenger : List.copyOf(getPassengers())) {
+          if (!(passenger instanceof net.minecraft.world.entity.player.Player)) continue;
+          positionRider(passenger, Entity::setPos);
+          passenger.stopRiding();
+          passenger.setDeltaMovement(Vec3.ZERO);
+          passenger.fallDistance = 0;
+          passenger.setOnGround(true);
+        }
+        playerOffsets.clear();
         publish();
       }
       return;
     }
+    if (!orphan && p.elevatorUpgrade) {
+      publish();
+      return;
+    }
+    if (level().getGameTime() % 20 == 0) publish();
+    playerCalls.entrySet().removeIf(e -> now - e.getValue() > 400 || !waitingPlayer(e.getKey()));
     calls.entrySet().removeIf(e -> now - e.getValue().touched > 80 || !eligible(e.getKey()));
     seats
         .keySet()
@@ -483,12 +729,26 @@ public final class QuarryElevator extends Entity {
       exiting.addAll(seats.keySet());
       return;
     }
+    if (departureAt > 0) {
+      if (now >= departureAt) depart(requestedUp);
+      return;
+    }
     if (!getPassengers().isEmpty()) {
       depart(destinationUp);
       return;
     }
-    if (upper && calls.values().stream().anyMatch(Call::up)) depart(false);
-    else if (!upper && (!waiting || now - dockedAt >= EMPTY_RETURN_TICKS)) depart(true);
+    boolean aboard =
+        level()
+            .getEntitiesOfClass(
+                net.minecraft.world.entity.player.Player.class,
+                getBoundingBox().expandTowards(0, 2, 0))
+            .stream()
+            .anyMatch(this::supported);
+    if (aboard) return;
+    if (upper && (!playerCalls.isEmpty() || calls.values().stream().anyMatch(Call::up)))
+      depart(false);
+    else if (!upper && playerCalls.isEmpty() && (!waiting || now - dockedAt >= EMPTY_RETURN_TICKS))
+      depart(true);
   }
 
   private boolean eligible(UUID id) {
@@ -499,14 +759,80 @@ public final class QuarryElevator extends Entity {
         && Objects.equals(w.totemId, site);
   }
 
+  boolean boarding(Lumberton worker) {
+    return !moving()
+        && boardingStarted.containsKey(worker.getUUID())
+        && Math.abs(worker.getY() - getY() - 1) < .2;
+  }
+
+  boolean controlled(Lumberton worker) {
+    return worker.getVehicle() == this
+        || boarding(worker)
+        || !moving()
+            && exiting.contains(worker.getUUID())
+            && worker.elevatorExit != null
+            && Math.abs(worker.getY() - getY() - 1) < .2;
+  }
+
+  boolean recoverStranded(Lumberton worker) {
+    if (layout == null
+        || !eligible(worker.getUUID())
+        || controlled(worker)
+        || !layout.column(worker.blockPosition())
+        || worker.getY() > layout.top + 2
+        || worker.getY() < lowerY() - 1.2) return false;
+    // Never lift a miner through the shaft. Only repair a trapped position beside a dock
+    // by moving to nearby verified solid ground, preserving the job and every item.
+    QuarryElevatorAccess.stopMotion(worker);
+    List<BlockPos> candidates = new ArrayList<>();
+    candidates.addAll(landings(false, lowerY()));
+    candidates.addAll(landings(true, layout.top));
+    candidates.sort(
+        Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atBottomCenterOf(p))));
+    for (BlockPos pos : candidates) {
+      Vec3 point = Vec3.atBottomCenterOf(pos);
+      if (Math.abs(point.y - worker.getY()) > 1.2
+          || point.subtract(worker.position()).horizontalDistanceSqr() > 25
+          || !safe(pos, worker)
+          || !level()
+              .getEntities(
+                  worker,
+                  worker.getDimensions(worker.getPose()).makeBoundingBox(point),
+                  e -> e instanceof LivingEntity)
+              .isEmpty()) continue;
+      worker.elevatorExit = null;
+      calls.remove(worker.getUUID());
+      seats.remove(worker.getUUID());
+      boardingStarted.remove(worker.getUUID());
+      retryBoarding.remove(worker.getUUID());
+      exiting.remove(worker.getUUID());
+      worker.resetWorkPath();
+      worker.teleportTo(point.x, point.y, point.z);
+      worker.setDeltaMovement(Vec3.ZERO);
+      worker.setNoGravity(false);
+      worker.setOnGround(true);
+      worker.fallDistance = 0;
+      worker.state("Moved clear of elevator shaft");
+      publish();
+      return true;
+    }
+    worker.state("Elevator recovery: clear the solid landing");
+    return true;
+  }
+
   /**
    * Returns true while a physical visit is still required. Called by mining and lifecycle trips.
    */
   public boolean travel(Lumberton w, boolean up) {
+    if (project() != null && project().elevatorUpgrade) {
+      QuarryElevatorAccess.stopMotion(w);
+      w.state("Waiting for Builder elevator upgrade");
+      return true;
+    }
     if (w.getVehicle() == this || w.elevatorExit != null) return true;
     if (layout == null) return true;
     if (up && !layout.column(w.blockPosition()) && w.getY() >= layout.top + 1 - .2) {
-      calls.remove(w.getUUID());
+      cancelBoarding(w);
       return false;
     }
     if (!up
@@ -514,36 +840,50 @@ public final class QuarryElevator extends Entity {
         && station() != null
         && station().mine != null
         && station().mine.quarry.contains(w.blockPosition())
-        && w.getY() <= lowerY() + 1.2) {
-      calls.remove(w.getUUID());
+        && w.getY() >= station().mine.quarry.y() - .2
+        && w.getY() <= station().mine.quarry.y() + 1.2) {
+      // A partly excavated layer has both cut floor and uncut blocks. Miners on either
+      // surface are already in their work area; the lift's lower stop is not a floor test.
+      cancelBoarding(w);
       return false;
     }
     int origin = up ? lowerY() : layout.top;
+    if (seats.containsKey(w.getUUID()) && Math.abs(w.getY() - origin - 1) > .2) cancelBoarding(w);
+    // Queue cells farther from the platform can still contain this layer's unmined blocks.
+    // Use clear, supported landings and retry as miners move, without entering the shaft.
+    int nextSeat = seats.getOrDefault(w.getUUID(), -1);
+    if (nextSeat < 0) {
+      nextSeat = 0;
+      while (seats.containsValue(nextSeat) && nextSeat < layout.seats.size() - 1) nextSeat++;
+    }
+    Vec3 nextStanding = Vec3.atBottomCenterOf(layout.seats.get(nextSeat).atY(origin + 1));
+    // A clear queue-to-deck approach remains usable during shared traffic. If terrain
+    // intervenes, commit the approach to the actual entrance rather than a rear queue cell.
     List<BlockPos> waiting = landings(!up, origin);
-    List<UUID> queue =
-        calls.entrySet().stream()
-            .filter(e -> e.getValue().up == up)
-            .map(Map.Entry::getKey)
-            .toList();
-    int spot = queue.indexOf(w.getUUID());
-    if (spot < 0) spot = queue.size();
-    BlockPos wait = waiting.get(Math.min(spot, waiting.size() - 1));
-    if (!safe(wait, w)) {
-      w.state("Elevator landing blocked");
+    if (!clearBoardingPath(w, nextStanding)) waiting = waiting.subList(0, 2);
+    if (!seats.containsKey(w.getUUID()))
+      waiting = waiting.stream().filter(p -> safe(p, w)).toList();
+    if (waiting.isEmpty()) {
+      QuarryElevatorAccess.stopMotion(w);
+      w.state("Waiting for clear elevator landing");
       return true;
     }
-    if (!calls.containsKey(w.getUUID())
-        && w.position().distanceToSqr(Vec3.atBottomCenterOf(wait)) > 1.3) {
-      WorkerMovement.walk(w, wait, "Walking to quarry elevator");
+    BlockPos wait =
+        waiting.stream()
+            .min(Comparator.comparingDouble(p -> w.distanceToSqr(Vec3.atBottomCenterOf(p))))
+            .orElseThrow();
+    if (calls.containsKey(w.getUUID())) calls.put(w.getUUID(), new Call(up, level().getGameTime()));
+    if (!seats.containsKey(w.getUUID()) && !approachLanding(w, wait)) {
       return true;
     }
     calls.put(w.getUUID(), new Call(up, level().getGameTime()));
     if (moving()
+        || departureAt > 0
         || upper == up
         || !exiting.isEmpty()
         || retryBoarding.getOrDefault(w.getUUID(), 0L) > level().getGameTime()
         || !seats.containsKey(w.getUUID()) && seats.size() >= 4) {
-      w.getNavigation().stop();
+      QuarryElevatorAccess.stopMotion(w);
       w.state("Waiting for quarry elevator");
       return true;
     }
@@ -551,16 +891,37 @@ public final class QuarryElevator extends Entity {
     if (slot < 0) {
       slot = 0;
       while (seats.containsValue(slot)) slot++;
+    }
+    Vec3 standing = Vec3.atBottomCenterOf(layout.seats.get(slot).atY(origin + 1));
+    if (!layout.column(w.blockPosition()) && !clearBoardingPath(w, standing)) {
+      if (seats.remove(w.getUUID()) != null) {
+        boardingStarted.remove(w.getUUID());
+        publish();
+      }
+      // Nearby queue cells are not boarding positions when uncut terrain is in the way.
+      var entrances = landings(!up, origin).subList(0, 2);
+      BlockPos entry =
+          entrances.stream()
+              .filter(p -> safe(p, w))
+              .min(Comparator.comparingDouble(p -> w.distanceToSqr(Vec3.atBottomCenterOf(p))))
+              .orElse(null);
+      if (entry != null) WorkerMovement.walk(w, entry, "Walking around elevator obstruction");
+      else {
+        QuarryElevatorAccess.stopMotion(w);
+        w.state("Elevator entrance blocked");
+      }
+      return true;
+    }
+    if (!seats.containsKey(w.getUUID())) {
       seats.put(w.getUUID(), slot);
       boardingStarted.put(w.getUUID(), level().getGameTime());
       publish();
     }
-    Vec3 standing = Vec3.atBottomCenterOf(layout.seats.get(slot).atY(origin + 1));
-    w.getNavigation().stop();
+    QuarryElevatorAccess.stopMotion(w);
     Vec3 delta = standing.subtract(w.position());
     if (delta.lengthSqr() > .015) {
       w.setNoGravity(false);
-      w.move(MoverType.SELF, delta.normalize().scale(Math.min(.12, delta.length())));
+      QuarryElevatorAccess.step(w, this, delta.normalize().scale(Math.min(.12, delta.length())));
       w.state("Boarding quarry elevator");
       return true;
     }
@@ -575,6 +936,166 @@ public final class QuarryElevator extends Entity {
     return true;
   }
 
+  private void cancelBoarding(Lumberton worker) {
+    calls.remove(worker.getUUID());
+    boardingStarted.remove(worker.getUUID());
+    if (seats.remove(worker.getUUID()) != null) publish();
+  }
+
+  private boolean clearBoardingPath(Lumberton worker, Vec3 destination) {
+    return !level()
+        .getBlockCollisions(
+            worker,
+            worker
+                .getBoundingBox()
+                .expandTowards(destination.subtract(worker.position()))
+                .deflate(.001))
+        .iterator()
+        .hasNext();
+  }
+
+  private boolean approachLanding(Lumberton worker, BlockPos landing) {
+    Vec3 delta = Vec3.atBottomCenterOf(landing).subtract(worker.position());
+    if (Math.abs(delta.y) <= .2
+        && delta.horizontalDistanceSqr() <= 1.3
+        && clearBoardingPath(worker, Vec3.atBottomCenterOf(landing))) return true;
+    // Navigation can finish at the edge of a one-block drop. Complete the supported
+    // horizontal step outside the shaft and let ordinary gravity reach the landing.
+    // Boarding is not claimed until the feet actually match the platform's height.
+    if (delta.y >= -1.05 && delta.y < -.2 && delta.horizontalDistanceSqr() < 2.25) {
+      worker.getNavigation().stop();
+      ((WorkerMoveControl) worker.getMoveControl()).stop();
+      // The work brain runs every tick: clearing vertical motion here would erase
+      // the gravity calculated for the next tick and leave the miner suspended.
+      worker.setDeltaMovement(0, worker.getDeltaMovement().y, 0);
+      Vec3 horizontal = new Vec3(delta.x, 0, delta.z);
+      if (horizontal.lengthSqr() > .0001)
+        worker.move(
+            net.minecraft.world.entity.MoverType.SELF,
+            horizontal.normalize().scale(Math.min(.1, horizontal.length())));
+      worker.state("Stepping onto quarry elevator landing");
+    } else WorkerMovement.walk(worker, landing, "Walking to quarry elevator");
+    return false;
+  }
+
+  private void readShared(CompoundTag n) {
+    upper = n.getBoolean("Upper");
+    gatesInstalled = n.getBoolean("GatesInstalled");
+    gatesOpen = n.getBoolean("GatesOpen");
+    departureAt = n.getLong("Departure");
+    playerOffsets.clear();
+    for (Tag t : n.getList("Players", Tag.TAG_COMPOUND)) {
+      CompoundTag c = (CompoundTag) t;
+      playerOffsets.put(c.getUUID("Player"), new Vec3(c.getDouble("X"), 0, c.getDouble("Z")));
+    }
+  }
+
+  public boolean gatesInstalled() {
+    return gatesInstalled;
+  }
+
+  public boolean gatesOpen() {
+    return gatesOpen;
+  }
+
+  public net.minecraft.core.Direction gateFacing() {
+    return net.minecraft.core.Direction.from2DDataValue(
+        entityData.get(MOTION).getInt("GateFacing"));
+  }
+
+  public Vec3 gatePosition(int index) {
+    CompoundTag c = entityData.get(MOTION).getList("Gates", Tag.TAG_COMPOUND).getCompound(index);
+    return new Vec3(getX() + c.getDouble("X"), getY() + 1, getZ() + c.getDouble("Z"));
+  }
+
+  boolean thresholdClear() {
+    for (int i = 0; i < 2; i++) {
+      Vec3 at = gatePosition(i);
+      if (!level()
+          .getEntities(
+              this,
+              new AABB(at.x, at.y, at.z, at.x + 1, at.y + 1.8, at.z + 1),
+              e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())
+          .isEmpty()) return false;
+    }
+    return true;
+  }
+
+  public boolean supported(Entity player) {
+    AABB b = getBoundingBox(), p = player.getBoundingBox();
+    return player.isAlive()
+        && p.maxX > b.minX + .01
+        && p.minX < b.maxX - .01
+        && p.maxZ > b.minZ + .01
+        && p.minZ < b.maxZ - .01
+        && Math.abs(p.minY - b.maxY) < .15;
+  }
+
+  private boolean inCallZone(Entity player) {
+    for (long packed : entityData.get(MOTION).getLongArray("LowerApproach")) {
+      BlockPos p = BlockPos.of(packed).atY(lowerY() + 1);
+      if (player.blockPosition().equals(p) && Math.abs(player.getY() - p.getY()) < .2) return true;
+    }
+    return false;
+  }
+
+  private boolean waitingPlayer(UUID id) {
+    Entity e = ((ServerLevel) level()).getEntity(id);
+    return e instanceof net.minecraft.world.entity.player.Player p
+        && p.isAlive()
+        && !p.isSpectator()
+        && (inCallZone(p) || supported(p));
+  }
+
+  /** 0 none, 1 call, 2 lower, 3 raise, 4 committed departure. */
+  public int playerAction(net.minecraft.world.entity.player.Player player) {
+    if (player.isSpectator() || !gatesInstalled) return 0;
+    if ((supported(player) || player.getVehicle() == this) && (moving() || departureAt > 0))
+      return 4;
+    if (!moving() && supported(player)) return upper ? 2 : 3;
+    return !atLower() && inCallZone(player) ? 1 : 0;
+  }
+
+  public void request(net.minecraft.server.level.ServerPlayer player) {
+    if (project() == null || project().elevatorUpgrade) return;
+    int action = playerAction(player);
+    if (action == 1) playerCalls.putIfAbsent(player.getUUID(), level().getGameTime());
+    else if ((action == 2 || action == 3) && departureAt == 0) {
+      requestedUp = action == 3;
+      departureAt = level().getGameTime() + 20;
+      playerCalls.remove(player.getUUID());
+      publish();
+    }
+  }
+
+  /** Existing paid deck stays parked during the one-time Builder upgrade. */
+  public boolean installGates() {
+    if (gatesInstalled) return true;
+    if (moving() || !atUpper() || !getPassengers().isEmpty()) return false;
+    for (BlockPos p : layout.gates)
+      if (!level().getBlockState(p).is(Blocks.OAK_FENCE_GATE)) return false;
+    gatesInstalled = true;
+    gatesOpen = false;
+    for (BlockPos p : layout.gates) level().setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+    publish();
+    return true;
+  }
+
+  public boolean parkForUpgrade() {
+    if (!getPassengers().isEmpty()) return false;
+    if (atUpper()) return true;
+    // Upgrade runs after the one-time worker recall. Move only through a verified clear shaft.
+    if (layout == null || !clearTravel(layout.top)) return false;
+    duration = 0;
+    from = to = layout.top;
+    upper = true;
+    gatesOpen = false;
+    departureAt = 0;
+    setPos(layout.center(layout.top));
+    publish();
+    return true;
+  }
+
   @Override
   protected void addAdditionalSaveData(CompoundTag n) {
     if (anchor != null) n.putLong("Anchor", anchor.asLong());
@@ -584,6 +1105,17 @@ public final class QuarryElevator extends Entity {
     n.put("Motion", entityData.get(MOTION).copy());
     n.putInt("Elapsed", duration == 0 ? 0 : (int) Math.max(0, level().getGameTime() - started));
     n.putBoolean("Upper", upper);
+    n.putLong("DepartureAt", departureAt);
+    n.putBoolean("RequestedUp", requestedUp);
+    ListTag waitingPlayers = new ListTag();
+    playerCalls.forEach(
+        (id, t) -> {
+          CompoundTag c = new CompoundTag();
+          c.putUUID("Player", id);
+          c.putLong("At", t);
+          waitingPlayers.add(c);
+        });
+    n.put("PlayerCalls", waitingPlayers);
     n.putLong("Docked", dockedAt);
     ListTag list = new ListTag();
     calls.forEach(
@@ -612,6 +1144,13 @@ public final class QuarryElevator extends Entity {
     to = m.getDouble("To");
     started = level().getGameTime() - n.getInt("Elapsed");
     duration = m.getInt("Duration");
+    readShared(m);
+    departureAt = n.getLong("DepartureAt");
+    requestedUp = n.getBoolean("RequestedUp");
+    for (Tag t : n.getList("PlayerCalls", Tag.TAG_COMPOUND)) {
+      CompoundTag c = (CompoundTag) t;
+      playerCalls.put(c.getUUID("Player"), c.getLong("At"));
+    }
     upper = n.getBoolean("Upper");
     dockedAt = n.getLong("Docked");
     for (Tag v : m.getList("Seats", Tag.TAG_COMPOUND)) {

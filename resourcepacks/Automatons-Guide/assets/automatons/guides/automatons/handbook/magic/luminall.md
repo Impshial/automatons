@@ -17,13 +17,15 @@ item_ids:
 
 # Luminall and Collectors
 
+**One mB of Luminall equals one Lumina point.** This update doubles old point balances and point costs once; fluid amounts, health, collection intervals and work per bottle stay unchanged.
+
 Luminall is liquid Lumina. Bottle it to recharge Automatons, or use it to fuel [the Machine](../machine/index.md).
 
 | Container | Luminall | Lumina |
 | --- | --- | --- |
-| Bottle | 250 mB | 125 points |
-| Bucket | 1,000 mB | 500 points |
-| Full Tank | 8,000 mB | 4,000 points |
+| Bottle | 250 mB | 250 points |
+| Bucket | 1,000 mB | 1,000 points |
+| Full Tank | 8,000 mB | 8,000 points |
 
 ## Set up a Collector
 
@@ -39,13 +41,13 @@ The default maximum rate is **5 mB every five seconds**. The Collector holds **4
 
 Right-click a Collector with a Glass Bottle. The bottle floats and rotates above the stand. It stays empty until the basin has a full serving (250 mB), then becomes full in one step. **Right-click the floating bottle to pick it up**, empty or full, with no tool required. If your hand is occupied, the bottle goes into inventory; if there is no room, it drops intact. Shift-right-click is reserved for moving Tanks with the Wand. Keep full bottles in your workers' supply chests.
 
-Automatons drink only full bottles. Each restores **125 charge points** and leaves an empty Glass Bottle. Any energy beyond the worker's capacity is wasted. Drinking restores charge, not health.
+Automatons drink only full bottles. Each restores **250 charge points** and leaves an empty Glass Bottle. Any energy beyond the worker's capacity is wasted. Drinking restores charge, not health.
 
 Bottles have only two states: **Empty** and **Full**. Drinking or pouring empties the entire bottle in one action; bottles cannot transfer smaller amounts. A destination must have room for the whole serving. Older partial bottles keep their paid contents as a single indivisible serving; placing one on a Collector returns that fluid to its basin before normal filling resumes.
 
 ## Replace drained plants
 
-A Collector eventually turns exhausted vegetation into **Dead Plants** or **Dead Crops**. By default, plants supply 200 Lumina over their lifetime and crops supply 100. Immature crops do not supply energy.
+A Collector eventually turns exhausted vegetation into **Dead Plants** or **Dead Crops**. By default, plants supply 400 Lumina over their lifetime and crops supply 200. Immature crops do not supply energy.
 
 Clear dead vegetation and plant something new. Dead Plants and Dead Crops do not grow, respond to bone meal or drop items. Collectors never kill trees or their leaves.
 
@@ -87,4 +89,4 @@ Wither Roses, saplings, azaleas and leaves are not planted. Flowers from other m
 
 <Recipe id="automatons:lumina_drain" />
 
-Place a **Lumina Drain** above a Tank and stand on it. It transfers **five of your Lumina points per second**, making ten mB of Luminall. It stops if the Tank is full or contains a different fluid.
+Place a **Lumina Drain** above a Tank and stand on it. It transfers **ten of your Lumina points per second**, making ten mB of Luminall. It stops if the Tank is full or contains a different fluid.

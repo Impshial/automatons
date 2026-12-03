@@ -56,11 +56,14 @@ public final class LuminaService {
         && worker.job() == WorkerJob.LUMINARITON
         && worker.operating() > WorkerEnergy.LOW
         && !worker.threats.escaping
-        && worker.station() != null && !worker.station().recalled
+        && worker.station() != null
+        && !worker.station().recalled
         && worker.station().worksiteReady()
-        && worker.station().project() != null && !worker.station().project().paused
+        && worker.station().project() != null
+        && !worker.station().project().paused
         && worker.level() instanceof ServerLevel level
-        && worker.homeId != null && WorldData.get(level).homes.containsKey(worker.homeId)
+        && worker.homeId != null
+        && WorldData.get(level).homes.containsKey(worker.homeId)
         && WorldData.get(level).homes.get(worker.homeId).exists()
         && !WorldData.get(level).homes.get(worker.homeId).recalled();
   }
@@ -91,16 +94,16 @@ public final class LuminaService {
     for (Lumberton recipient : recipients) {
       int units =
           Math.min(
-              2000,
+              4000,
               Math.min(
                   worker.serviceReserve(),
-                  Math.round((recipient.getMaxHealth() - recipient.getHealth()) * 2000)));
+                  Math.round((recipient.getMaxHealth() - recipient.getHealth()) * 4000)));
       if (units <= 0) break;
-      float before = recipient.getHealth(), limit = before + units / 2000f;
-      recipient.heal(units / 2000f);
+      float before = recipient.getHealth(), limit = before + units / 4000f;
+      recipient.heal(units / 4000f);
       // A mod's heal event can cancel/reduce the request; charge only the actual accepted healing.
       if (recipient.getHealth() > limit) recipient.setHealth(limit);
-      int cost = Math.min(units, Math.max(0, Math.round((recipient.getHealth() - before) * 2000)));
+      int cost = Math.min(units, Math.max(0, Math.round((recipient.getHealth() - before) * 4000)));
       if (cost == 0) continue;
       if (recipient != worker) TownAdvancements.award(worker, "healer");
       worker.serviceReserve(worker.serviceReserve() - cost);
@@ -182,7 +185,7 @@ public final class LuminaService {
     }
     SiteLayout layout = new SiteLayout(project, level);
     boolean healed = healNearby();
-    if (worker.serviceReserve() <= 125000) refilling = true;
+    if (worker.serviceReserve() <= 250000) refilling = true;
     if (worker.serviceReserve() >= WorkerEnergy.SERVICE_CAPACITY) refilling = false;
     if (refilling && fullBottle()) {
       if (worker.travelTo(
@@ -211,12 +214,13 @@ public final class LuminaService {
       taskUntil = level.getGameTime() + TownBalance.WIZARD_TASK_TICKS;
     }
     for (int attempt = 0; attempt < 4; attempt++) {
-      boolean working = switch (taskCursor) {
-        case 0 -> infuse(site, layout);
-        case 1 -> bottling(site, layout);
-        case 2 -> maintainBeds(site, layout);
-        default -> transferTanks(site, project, layout);
-      };
+      boolean working =
+          switch (taskCursor) {
+            case 0 -> infuse(site, layout);
+            case 1 -> bottling(site, layout);
+            case 2 -> maintainBeds(site, layout);
+            default -> transferTanks(site, project, layout);
+          };
       if (working) return;
       taskCursor = (taskCursor + 1) % 4;
       taskUntil = level.getGameTime() + TownBalance.WIZARD_TASK_TICKS;
@@ -251,9 +255,15 @@ public final class LuminaService {
     if (exchanged(worker.cargo, bottle, new ItemStack(Luminall.BOTTLE.get())) == null) return false;
     List<BlockPos> sources = new ArrayList<>(layout.collectors());
     BuildingProject project = site.project();
-    if (project != null) for (var cell : project.template((ServerLevel) worker.level()).cells)
-      if (cell.state().is(Luminall.TANK.get())) sources.add(project.at((ServerLevel) worker.level(),
-          cell.local().getX(), cell.local().getY(), cell.local().getZ()));
+    if (project != null)
+      for (var cell : project.template((ServerLevel) worker.level()).cells)
+        if (cell.state().is(Luminall.TANK.get()))
+          sources.add(
+              project.at(
+                  (ServerLevel) worker.level(),
+                  cell.local().getX(),
+                  cell.local().getY(),
+                  cell.local().getZ()));
     for (BlockPos pos : sources) {
       if (!worker.level().hasChunkAt(pos)
           || !(worker.level().getBlockEntity(pos) instanceof Reservoir source)
@@ -412,7 +422,7 @@ public final class LuminaService {
       }
       if (own
           && infuser.shards[i].is(Automatons.LUMITE_SHARD.get())
-          && worker.serviceReserve() >= 1000) {
+          && worker.serviceReserve() >= 2000) {
         if (worker.travelTo(pos, "Infusing Lumite", "Infusing Lumite")
             && level.getGameTime() - infuser.lastTransfer[i] >= Balance.INFUSE_INTERVAL.get()) {
           infuser.infuseFrom(worker, i);
@@ -420,7 +430,7 @@ public final class LuminaService {
         return true;
       }
     }
-    if (worker.serviceReserve() < 25000) return false;
+    if (worker.serviceReserve() < 50000) return false;
     int raw = slot(Automatons.LUMITE_SHARD.get());
     if (raw < 0) return WorkSupplies.take(worker, site, Automatons.LUMITE_SHARD.get(), 8);
     for (int i = 0; i < 4; i++)

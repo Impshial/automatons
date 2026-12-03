@@ -1774,17 +1774,17 @@
       "x": 13,
       "y": 1,
       "z": 9,
-      "state": "minecraft:air",
-      "role": "clear",
-      "operation": "clear"
+      "state": "minecraft:oak_fence_gate[facing=south,in_wall=false,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
     },
     {
       "x": 14,
       "y": 1,
       "z": 9,
-      "state": "minecraft:air",
-      "role": "clear",
-      "operation": "clear"
+      "state": "minecraft:oak_fence_gate[facing=south,in_wall=false,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
     },
     {
       "x": 15,
@@ -4020,6 +4020,7 @@
     "minecraft:lantern": 1,
     "minecraft:oak_door": 2,
     "minecraft:oak_fence": 70,
+    "minecraft:oak_fence_gate": 2,
     "minecraft:oak_log": 36,
     "minecraft:oak_planks": 128
   },
@@ -4031,6 +4032,7 @@
       "minecraft:lantern": 1,
       "minecraft:oak_door": 2,
       "minecraft:oak_fence": 70,
+      "minecraft:oak_fence_gate": 2,
       "minecraft:oak_log": 36,
       "minecraft:oak_planks": 128
     },
@@ -4341,8 +4343,20 @@
         ]
       ],
       "upper_outward": "west",
-      "lower_outward": "south"
+      "lower_outward": "south",
+      "gates": [
+        [
+          12,
+          0,
+          9
+        ],
+        [
+          13,
+          0,
+          9
+        ]
+      ]
     }
   },
-  "layout_revision": 5
+  "layout_revision": 6
 }

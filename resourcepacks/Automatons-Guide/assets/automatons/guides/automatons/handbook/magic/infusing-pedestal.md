@@ -11,7 +11,7 @@ item_ids:
 
 # Infusing Pedestal
 
-The Infusing Pedestal charges raw Lumite Shards using your Lumina. Each shard costs **25 Lumina**.
+The Infusing Pedestal charges raw Lumite Shards using player Lumina, Wizard service energy or nearby stored Luminall. Each shard costs **50 Lumina**.
 
 <Recipe id="automatons:infusing_pedestal" />
 
@@ -33,7 +33,7 @@ You can leave or take a shard out before it finishes. Its charge is saved, and i
 
 ## If charging stops
 
-Check your Lumina bar and move closer. A shard draws energy from the player who placed it, so someone else standing nearby will not keep it charging for you.
+Check your Lumina bar and move closer, or supply a nearby Collector or Tank. Player donations come from the player who placed the shard.
 
 Use completed shards to craft [Lumina Cores](cores.md).
 ## Placement sound and runes
@@ -41,3 +41,9 @@ Use completed shards to craft [Lumina Cores](cores.md).
 A successful raw-shard placement plays one short crystalline sound. Actual Lumina transfer plays a louder, distance-attenuated magical tone. Four occupied corners share the pedestal's sound cadence.
 
 During transfer, up to two tiny rune marks briefly appear near shards, fading in about half a second. The shard stays a steady size; its full texture fills upward to indicate progress. Player and Wizard infusion share these effects, and the existing retrieval pop remains.
+
+## Nearby fluid supplies
+
+Loaded Collectors and Tanks within **eight blocks in three dimensions**, including exactly eight, can pay for infusion without a player present. Only Luminall is accepted. **One mB supplies one Lumina point**. The nearest eligible source is used first; source permissions still apply.
+
+All four corners and all donor types share one transfer schedule. At the default interval the pedestal distributes two points every four ticks. A shard needs 50 points. Four shards share that rate. Paid fractional progress remains saved in the shard; paid fluid remainder remains in the pedestal, including its dropped item.

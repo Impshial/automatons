@@ -7,6 +7,11 @@
   },
   "elements": [
     {
+      "from": [
+        14,
+        0,
+        0
+      ],
       "to": [
         16,
         16,
@@ -24,19 +29,8 @@
         },
         "west": {
           "texture": "#wood"
-        },
-        "up": {
-          "texture": "#wood"
-        },
-        "down": {
-          "texture": "#wood"
         }
-      },
-      "from": [
-        14,
-        0,
-        0
-      ]
+      }
     }
   ]
 }

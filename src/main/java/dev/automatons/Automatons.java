@@ -116,6 +116,8 @@ public final class Automatons {
                   .updateInterval(20)
                   .build(LegacyMagic.ORB_ID));
   public static final RegistryObject<Item> WAND = ITEMS.register("wand", WandItem::new);
+  public static final RegistryObject<Item> LOADER =
+      ITEMS.register("loader", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> HAMMER = ITEMS.register("hammer", HammerItem::new);
   public static final RegistryObject<Item> WRENCH =
       ITEMS.register("wrench", () -> new Item(new Item.Properties().durability(512)));
@@ -135,9 +137,15 @@ public final class Automatons {
                   .clientTrackingRange(10)
                   .updateInterval(2)
                   .build("lumberton"));
-  public static final RegistryObject<EntityType<QuarryElevator>> QUARRY_ELEVATOR = ENTITIES.register(
-      "quarry_elevator", () -> EntityType.Builder.<QuarryElevator>of(QuarryElevator::new, MobCategory.MISC)
-          .sized(2, 1).clientTrackingRange(12).updateInterval(1).build("quarry_elevator"));
+  public static final RegistryObject<EntityType<QuarryElevator>> QUARRY_ELEVATOR =
+      ENTITIES.register(
+          "quarry_elevator",
+          () ->
+              EntityType.Builder.<QuarryElevator>of(QuarryElevator::new, MobCategory.MISC)
+                  .sized(2, 1)
+                  .clientTrackingRange(12)
+                  .updateInterval(1)
+                  .build("quarry_elevator"));
   public static final RegistryObject<EntityType<Timber>> TIMBER =
       ENTITIES.register(
           "fallen_timber",
@@ -192,7 +200,7 @@ public final class Automatons {
         "deepslate_lumite_ore",
         () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
     ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
-    ITEMS.register("pedestal", () -> new BlockItem(PEDESTAL.get(), new Item.Properties()));
+    ITEMS.register("pedestal", () -> new PedestalItem(PEDESTAL.get()));
     ITEMS.register("guard_door", () -> new BlockItem(GUARD_DOOR.get(), new Item.Properties()));
     ITEMS.register("totem", () -> new TotemPlacementItem(TOTEM.get(), new Item.Properties()));
     for (String family : List.of("storage", "lumber", "speed", "efficiency", "mining"))
@@ -248,7 +256,11 @@ public final class Automatons {
     MinecraftForge.EVENT_BUS.register(PlayerFelling.class);
     bus.addListener(
         (net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
-            event.enqueueWork(TownAdvancements::register));
+            event.enqueueWork(
+                () -> {
+                  TownAdvancements.register();
+                  LoaderTickets.setup();
+                }));
     MinecraftForge.EVENT_BUS.register(TownAdvancements.class);
     MinecraftForge.EVENT_BUS.register(TownCombatMilestones.class);
     Network.init();

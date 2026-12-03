@@ -69,7 +69,7 @@ for lib in libs.values():
 if missing:raise SystemExit('Missing installed libraries:\n'+'\n'.join(missing))
 classpath.append((INSTALL/'versions/1.20.1/1.20.1.jar').as_posix())
 variables={'natives_directory':NATIVES.as_posix(),'launcher_name':'AutomatonsSmoke','launcher_version':'1','classpath':';'.join(classpath),'library_directory':(INSTALL/'libraries').as_posix(),'classpath_separator':';','version_name':'forge-47.4.10','auth_player_name':'AutomatonsTest','game_directory':INSTANCE.as_posix(),'assets_root':(INSTALL/'assets').as_posix(),'assets_index_name':BASE['assetIndex']['id'],'auth_uuid':'f37d81b70e384c42bbebfeac507a9124','auth_access_token':'0','clientid':'0','auth_xuid':'0','user_type':'legacy','version_type':'release'}
-if '--outfit-observer' in sys.argv:
+if '--outfit-observer' in sys.argv or '--elevator-observer' in sys.argv:
     variables['auth_player_name']='OutfitObserver'
     variables['auth_uuid']='a8d6d17c60fc44648f3f12acdf35471a'
 
@@ -81,9 +81,12 @@ def args(entries):
         elif allowed(entry):result.extend(expand(v) for v in (entry['value'] if isinstance(entry['value'],list) else [entry['value']]))
     return result
 jvm=['-Xmx4G','-Dautomatons.visualSmoke=true']+args(BASE['arguments']['jvm'])+args(FORGE['arguments']['jvm'])
+if '--elevator-host' in sys.argv:jvm.extend(['-Dautomatons.quarryElevatorReview=true','-Dautomatons.elevatorHost=true'])
+if '--elevator-observer' in sys.argv:jvm.append('-Dautomatons.elevatorObserver='+str(Path(sys.argv[sys.argv.index('--elevator-observer')+1]).resolve()))
 if '--outfit-host' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitHost=true'])
 if '--outfit-observer' in sys.argv:jvm.append('-Dautomatons.outfitObserver='+str(Path(sys.argv[sys.argv.index('--outfit-observer')+1]).resolve()))
 if '--character-review' in sys.argv:jvm.append('-Dautomatons.characterReview=true')
+if '--guard-update-review' in sys.argv:jvm.append('-Dautomatons.guardUpdateReview=true')
 if '--character-reload' in sys.argv:jvm.extend(['-Dautomatons.characterReview=true','-Dautomatons.characterReload=true'])
 if '--character-network' in sys.argv:jvm.append('-Dautomatons.characterNetwork=true')
 if '--outfit-review' in sys.argv:jvm.append('-Dautomatons.outfitReview=true')
@@ -150,6 +153,10 @@ try:
     elif not lab.exists():shutil.copytree(PROJECT/'run/saves/Automatons Lab',lab)
     # Review the new default without inheriting the old lab world's display setting.
     lab_config=lab/'serverconfig/automatons-server.toml'
+    if '--guard-update-review' in sys.argv:
+        assert '--isolated' in sys.argv, 'Tower review requires a disposable instance'
+        # This fixture tests new tower assets, not historical lab configuration migration.
+        lab_config.unlink(missing_ok=True)
     if lab_config.exists():
         text=lab_config.read_text(encoding='utf-8')
         lab_config.write_text(re.sub(r'(?m)^(\s*displayHeight\s*=\s*)1\.75\s*$',r'\g<1>1.4',text),encoding='utf-8')
@@ -157,7 +164,7 @@ try:
         process=subprocess.Popen([str(JAVA),'@'+str(argfile)],cwd=INSTANCE,stdout=log,stderr=subprocess.STDOUT)
         print('Instance client PID',process.pid,flush=True)
         try:
-            result=process.wait(timeout=600 if '--worksite-review' in sys.argv else 360)
+            result=process.wait(timeout=600 if '--worksite-review' in sys.argv or '--elevator-host' in sys.argv or '--elevator-observer' in sys.argv else 360)
         except subprocess.TimeoutExpired:
             # Only terminate the test process started above, never another Minecraft session.
             process.terminate()
@@ -178,6 +185,7 @@ try:
             print('Outfit review did not complete.',flush=True)
         if any(a in sys.argv for a in ['--character-review','--character-reload']) and 'CHARACTER_DESIGNER_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         print('Instance client exit',result,flush=True)
+        if '--guard-update-review' in sys.argv and 'GUARD_UPDATE_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--journeymap-review' in sys.argv:
             expected='JOURNEYMAP_ABSENT_REVIEW_COMPLETE' if '--without-journeymap' in sys.argv else 'JOURNEYMAP_REVIEW_COMPLETE'
             if expected not in LOG.read_text(encoding='utf-8',errors='replace'):
@@ -190,6 +198,8 @@ try:
             result=1
             print('Range and Farm settings review did not complete.',flush=True)
         if '--quarry-elevator-review' in sys.argv and 'QUARRY_ELEVATOR_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if '--elevator-host' in sys.argv and any(marker not in LOG.read_text(encoding='utf-8',errors='replace') for marker in ['QUARRY_ELEVATOR_REVIEW_COMPLETE', 'ELEVATOR_MULTIPLAYER_COMPLETE', 'ELEVATOR_RENDER_COMPLETE']): result=1
+        if '--elevator-observer' in sys.argv and any(marker not in LOG.read_text(encoding='utf-8',errors='replace') for marker in ['ELEVATOR_OBSERVER_COMPLETE', 'ELEVATOR_RENDER_COMPLETE']): result=1
         if '--quarry-burst-review' in sys.argv and 'QUARRY_BURST_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Quarry and burst review did not complete.',flush=True)

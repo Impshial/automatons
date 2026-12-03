@@ -29,6 +29,8 @@ public final class GhostPlacement {
   static BuildingTemplate template;
   static String reason = "", dimension = "";
   static boolean frozen;
+  private static boolean chooseNetwork;
+  private static net.minecraft.nbt.ListTag networks = new net.minecraft.nbt.ListTag();
   private static boolean pending, released, suppressOpening;
   private static int revision, ticks;
   private static long sequence, movedAt;
@@ -58,6 +60,8 @@ public final class GhostPlacement {
       movedAt = 0;
     }
     boolean changedStage = fresh || n.getInt("Revision") != revision;
+    chooseNetwork = n.getBoolean("ChooseNetwork");
+    networks = n.getList("Networks", 10);
     revision = n.getInt("Revision");
     if (changedStage || n.getLong("Sequence") >= movedAt) {
       anchor = BlockPos.of(n.getLong("Anchor"));
@@ -76,7 +80,7 @@ public final class GhostPlacement {
     }
     if (changedStage || n.getLong("Sequence") >= sequence) pending = false;
     if (purpose == WorksitePurpose.UNCONFIGURED) {
-      if (!(mc.screen instanceof Selector)) mc.setScreen(new Selector());
+      if (!(mc.screen instanceof Selector) || changedStage) mc.setScreen(new Selector());
     } else if (mc.screen instanceof Selector) {
       suppressOpening = true;
       mc.setScreen(null);
@@ -269,32 +273,48 @@ public final class GhostPlacement {
 
   static final class Selector extends Screen {
     Selector() {
-      super(Component.literal("Choose a building"));
+      super(Component.literal(chooseNetwork ? "Choose Automaton Pedestal" : "Choose a building"));
     }
 
     @Override
     protected void init() {
       int w = Math.min(390, width - 24), x = (width - w) / 2, y = Math.max(12, (height - 220) / 2);
       int rowHeight = Math.min(25, (height - 76) / ((WorksitePurpose.values().length) / 2));
-      for (WorksitePurpose option : WorksitePurpose.values()) {
-        if (option == WorksitePurpose.UNCONFIGURED) continue;
-        int i = option.ordinal() - 1;
-        addRenderableWidget(
-            Button.builder(
-                    Component.literal(option.label),
-                    button -> {
-                      if (pending) return;
-                      pending = true;
-                      send(TotemPlacement.SELECT, option.ordinal(), false);
-                      children()
-                          .forEach(
-                              child -> {
-                                if (child instanceof Button b) b.active = false;
-                              });
-                    })
-                .bounds(x + 8 + (i % 2) * (w / 2), y + 34 + (i / 2) * rowHeight, w / 2 - 16, 20)
-                .build());
-      }
+      if (chooseNetwork) {
+        for (int i = 0; i < networks.size(); i++) {
+          final int index = networks.getCompound(i).getInt("Index");
+          addRenderableWidget(
+              Button.builder(
+                      Component.literal(networks.getCompound(i).getString("Label")),
+                      b -> {
+                        if (!pending) {
+                          pending = true;
+                          send(TotemPlacement.NETWORK, index, false);
+                        }
+                      })
+                  .bounds(x + 8, y + 34 + i * 24, w - 16, 20)
+                  .build());
+        }
+      } else
+        for (WorksitePurpose option : WorksitePurpose.values()) {
+          if (option == WorksitePurpose.UNCONFIGURED) continue;
+          int i = option.ordinal() - 1;
+          addRenderableWidget(
+              Button.builder(
+                      Component.literal(option.label),
+                      button -> {
+                        if (pending) return;
+                        pending = true;
+                        send(TotemPlacement.SELECT, option.ordinal(), false);
+                        children()
+                            .forEach(
+                                child -> {
+                                  if (child instanceof Button b) b.active = false;
+                                });
+                      })
+                  .bounds(x + 8 + (i % 2) * (w / 2), y + 34 + (i / 2) * rowHeight, w / 2 - 16, 20)
+                  .build());
+        }
       addRenderableWidget(
           Button.builder(Component.literal("Cancel"), button -> cancel())
               .bounds(
@@ -323,7 +343,14 @@ public final class GhostPlacement {
       VanillaGui.panel(g, x, y, w, 64 + rowHeight * (WorksitePurpose.values().length / 2));
       g.drawString(font, title, x + 8, y + 10, 0x303030, false);
       g.drawString(
-          font, "Preview and inspect before placing the Totem", x + 8, y + 22, 0x303030, false);
+          font,
+          chooseNetwork
+              ? "Select the network for this Totem"
+              : "Preview and inspect before placing the Totem",
+          x + 8,
+          y + 22,
+          0x303030,
+          false);
       super.render(g, mouseX, mouseY, partialTick);
     }
   }

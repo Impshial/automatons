@@ -13,7 +13,7 @@ Ranchertons tend **sheep, cows, chickens and pigs** inside their fenced pasture.
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:10,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{rancherton:{hat:'tan',band:'cream',gloves:'tan',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:10,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{rancherton:{hat:'tan',band:'cream',gloves:'tan',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 

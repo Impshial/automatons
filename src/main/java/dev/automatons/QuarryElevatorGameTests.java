@@ -351,7 +351,7 @@ public final class QuarryElevatorGameTests {
     List<Lumberton> workers = new ArrayList<>();
     for (int i = 0; i < 5; i++) {
       var w = worker(h, r, Math.min(i, 3));
-      if (i == 4) w.setPos(Vec3.atBottomCenterOf(r.layout.upper.get(3).west()));
+      if (i == 4) w.setPos(Vec3.atBottomCenterOf(r.layout.upper.get(4)));
       workers.add(w);
     }
     var returning = worker(h, r, 0);
@@ -421,14 +421,36 @@ public final class QuarryElevatorGameTests {
     var w = worker(h, r, 0);
     int[] phase = {0};
     w.setNoAi(false);
+
+    System.out.println(
+        "QUARRY_GEOMETRY top="
+            + r.layout.top
+            + " lower="
+            + r.layout.lower
+            + " floor="
+            + r.layout.floor
+            + " pit="
+            + r.site.mine.quarry.minimum
+            + ".."
+            + r.site.mine.quarry.maximum);
     h.getLevel().setDayTime(6000);
     h.onEachTick(
         () -> {
           // Isolate mining/navigation from refuelling in this long excavation fixture.
           w.operating(WorkerEnergy.CAPACITY);
-          if (w.isPassenger() || w.elevatorExit != null) return;
+          if (w.isPassenger() || w.elevatorExit != null) {
+            if (h.getTick() % 1000 == 0)
+              System.out.println(
+                  "QUARRY_TRANSIT "
+                      + w.position()
+                      + " "
+                      + w.elevatorExit
+                      + " "
+                      + QuarryElevator.get(r.site).diagnostic());
+            return;
+          }
           if (phase[0] == 0) {
-            if (r.site.mine.quarry.elevatorDepth == 2) {
+            if (r.site.mine.quarry.layer == 2) {
               phase[0] = 1;
               r.site.recalled = true;
             }
@@ -451,7 +473,11 @@ public final class QuarryElevatorGameTests {
                     + " "
                     + w.position()
                     + " "
-                    + w.status());
+                    + w.mining.diagnostic()
+                    + " lower="
+                    + r.layout.lowerFloor(h.getLevel(), r.site.mine.quarry)
+                    + " depth="
+                    + r.site.mine.quarry.elevatorDepth);
         });
   }
 

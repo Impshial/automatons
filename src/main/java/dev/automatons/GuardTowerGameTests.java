@@ -15,9 +15,9 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_guard_tower")
 @PrefixGameTestTemplate(false)
 public final class GuardTowerGameTests {
-  private record Rig(Station home, Station site, BuildingProject project) {}
+  record Rig(Station home, Station site, BuildingProject project) {}
 
-  private static Rig rig(GameTestHelper h, Direction front) {
+  static Rig rig(GameTestHelper h, Direction front) {
     for (int x = 0; x < 32; x++)
       for (int z = 0; z < 32; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
     h.setBlock(new BlockPos(28, 1, 28), Automatons.PEDESTAL.get());
@@ -46,7 +46,7 @@ public final class GuardTowerGameTests {
     return new Rig(home, site, p);
   }
 
-  private static Lumberton guard(GameTestHelper h, Rig r, Vec3 position) {
+  static Lumberton guard(GameTestHelper h, Rig r, Vec3 position) {
     var w = Automatons.GUARDINGTON.get().create(h.getLevel());
     w.owner = r.home.owner;
     w.homeId = r.home.identity;
@@ -76,6 +76,8 @@ public final class GuardTowerGameTests {
                   16,
                   Items.CHEST,
                   2,
+                  Items.STONE,
+                  64,
                   Automatons.GUARD_DOOR.get().asItem(),
                   1)),
           "Source bill changed " + t.materials);
@@ -92,9 +94,9 @@ public final class GuardTowerGameTests {
         for (int z = 0; z < 8; z++)
           h.assertTrue(
               h.getLevel()
-                  .getBlockState(t.world(r.project.anchor, front, new BlockPos(x, -1, z)))
-                  .is(Blocks.GRASS_BLOCK),
-              "Supporting ground modified");
+                  .getBlockState(t.logicalWorld(r.project.anchor, front, new BlockPos(x, -1, z)))
+                  .is(Blocks.STONE),
+              "Stone floor missing");
       for (var c : t.cells)
         if (c.state().getBlock() instanceof GuardDoor) {
           var at = t.world(r.project.anchor, front, c.local());
@@ -373,10 +375,10 @@ public final class GuardTowerGameTests {
     w.invulnerableTime = 0;
     w.hurt(l.damageSources().magic(), 14);
     h.assertTrue(
-        w.emergency.recovering && w.operating() == 10000,
+        w.emergency.recovering && w.operating() == WorkerEnergy.CAPACITY / 20,
         "Crossing six HP while retreating did not retain exact reserve");
     w.setHealth(40);
-    w.operating(100000);
+    w.operating(GuardTowerVisit.RETURN_ENERGY);
     w.emergency.rearm();
     h.assertTrue(
         !w.emergency.recovering && w.towerVisit.active, "Emergency rearm dismissed tower visit");
@@ -403,16 +405,17 @@ public final class GuardTowerGameTests {
     n.putInt("Stage", 2);
     w.towerVisit.load(n);
     w.setHealth(60);
-    w.operating(99999);
+    w.operating(GuardTowerVisit.RETURN_ENERGY - 1);
     w.towerVisit.tick();
     h.assertTrue(
         w.towerVisit.save().getInt("Stage") == 2, "Energy below equality allowed departure");
     w.setHealth(59);
-    w.operating(100000);
+    w.operating(GuardTowerVisit.RETURN_ENERGY);
     w.towerVisit.tick();
     h.assertTrue(
         w.towerVisit.save().getInt("Stage") == 2, "Health below equality allowed departure");
     w.setHealth(60);
+    w.operating(GuardTowerVisit.RETURN_ENERGY);
     w.towerVisit.tick();
     h.assertTrue(
         w.towerVisit.save().getInt("Stage") == 3, "Exact thresholds did not allow departure");
@@ -425,7 +428,7 @@ public final class GuardTowerGameTests {
         "Reloaded departing guard resumed duty below health threshold");
     departure.putInt("Stage", 4);
     w.setHealth(60);
-    w.operating(99999);
+    w.operating(GuardTowerVisit.RETURN_ENERGY - 1);
     w.towerVisit.load(departure);
     w.towerVisit.tick();
     h.assertTrue(

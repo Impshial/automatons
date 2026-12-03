@@ -13,7 +13,7 @@ Guardingtons protect your workers. Assemble one at the home Pedestal using a com
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="2.7" interactive={true}>
-  <Entity id="automatons:guardington" rotationY="180" data="{Job:13,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{guardington:{cloth:'cream',markings:'cream',trim:'cream'}}}" />
+  <Entity id="automatons:guardington" rotationY="180" data="{Job:13,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{guardington:{cloth:'cream',markings:'cream',trim:'cream'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 
@@ -23,7 +23,9 @@ They have **40 hearts (80 HP)**, **six armor shields** and a body **2.5 blocks t
 
 ## Equipment
 
-Supply a **sword**, a **bow and arrows**, or both, along with full Luminall Bottles. Their armored body supplies their base protection. If they run out of weapons during a fight, they use their fists.
+Supply a **sword**, a **bow and arrows**, or both, along with full Luminall Bottles. Their armored body supplies their base protection. If they run out of weapons during a fight, they use their fists. When a sword or bow breaks, they visit an available Guard Tower holding a replacement of that kind, even if the other weapon still works. They collect one real replacement and preserve the request through reloads.
+
+Guards shoot only within **16 blocks**, with a clear predicted arrow trajectory. If the arrow would fall short or hit terrain first, they approach the target instead of spending ammunition.
 
 ## Patrols
 
@@ -39,12 +41,12 @@ Their eyes turn **red during combat** and return to normal afterward. Black eyes
 
 When you **Call All Home**, guards patrol outside around the Pedestal and defend the area within **ten blocks**. **Resume Work** returns them to their previous patrol. Multiple guards spread out along their route.
 
-If a route is blocked, a guard tries another way and may clear natural obstacles outside protected land and buildings. Leave wide openings along patrol routes so they have room to pass.
+If a route is blocked, a guard tries another way and may clear natural obstacles outside protected land and buildings. Leave wide openings along patrol routes so they have room to pass. Clear, level travel is smoothed between path nodes to avoid repeated left/right zigzags; full-body collision, floor support and restricted-area checks still apply. Idle glances pause while guards travel or fight. Guards can step onto a one-block rise, including when leaving a shallow hole.
 ## Emergency Lumina burst
 
 Armor becomes more purple as health falls and returns toward its normal color as the guard heals. After surviving a hit that crosses down to **three hearts or less**, an armed emergency ability releases a sphere of light up to **16 blocks** away (32 blocks across).
 
-The guard spends operating charge above a **5% reserve**: with a 200-point capacity, it retains ten Lumina. Every Lumina actually spent gives **0.3 health points of base damage** before normal damage reduction. Spending 190 Lumina gives 57 health points (28.5 hearts); spending 40 gives 12 health points (six hearts). Hostile targets inside the sphere are hit once and pushed outward. Players, friendly workers and friendly animals are excluded; blocks and dropped items are unaffected.
+The guard spends operating charge above a **5% reserve**: with a 400-point capacity, it retains twenty Lumina. Every Lumina actually spent gives **0.15 health points of base damage** before normal damage reduction. Spending 380 Lumina gives 57 health points (28.5 hearts); spending 80 gives 12 health points (six hearts). Hostile targets inside the sphere are hit once and pushed outward. Players, friendly workers and friendly animals are excluded; blocks and dropped items are unaffected.
 
 A spherical cloud of 384 glowing white-purple motes and twelve runes reaches full size in six ticks, starts fading after eight ticks (0.4 seconds), and disappears at 24 ticks (1.2 seconds). A luminous white ring expands three chunks (48 blocks) outward in 0.9 seconds and fades away by 1.3 seconds. This ring is visual; damage still reaches 16 blocks. Twelve glowing runes drift outward and fade by 36 ticks; short-lived purple sparks follow the expanding wave. The nearby scene flash lasts two seconds and respects Minecraft's lightning-flash setting. A deep magical rush with low irregular crackle plays once at volume 4 with normal distance attenuation; the Hostile Creatures and Master volume controls apply. Particle settings are respected, with a shared cap of 24 new sparks per tick and eight simultaneous bursts.
 
@@ -66,8 +68,8 @@ During normal combat, Guards keep their target and take a direct safe route towa
 
 ## Guard Tower recovery
 
-At **20 HP or below**, a guard stops fighting and seeks a reachable completed Guard Tower on its own Network. A surviving hit crossing **6 HP** can still trigger its emergency burst while retreating. The ability rearms at **40 HP and 100 Lumina**; the tower visit continues until **60 HP and 100 Lumina** are both reached.
+At **20 HP or below**, a guard stops fighting and seeks a reachable completed Guard Tower on its own Network. A surviving hit crossing **6 HP** can still trigger its emergency burst while retreating. The ability rearms at **40 HP and 200 Lumina**; the tower visit continues until **60 HP and 200 Lumina** are both reached.
 
-Routine visits also cover low operating charge and out-of-combat health at half maximum or below. Guards enter through the two-wide, three-high Guard Door, withdraw real supplies from the double chest and drink them. Healing restores four HP; Strong Healing restores eight. A full Luminall bottle restores up to 125 Lumina. Each drink takes 32 ticks and returns one glass bottle. Interrupted visits and drinking progress survive reloads.
+Routine visits also cover low operating charge and out-of-combat health at half maximum or below. Guards enter through the two-wide, three-high Guard Door, withdraw real supplies from the double chest and drink them. Healing restores four HP; Strong Healing restores eight. A full Luminall bottle restores up to 250 Lumina. Each drink takes 32 ticks and returns one glass bottle. Interrupted visits and drinking progress survive reloads.
 
-Multiple towers and guards can share the Network. Keep healing potions and full Luminall bottles in tower storage. Runnertons request **ten healing potions and one full Luminall bottle per deployed Network guard**, with a minimum of one guard’s stock. A tower grants no free healing. Guard assignments, patrol circuits and recall orders remain unchanged.
+Multiple towers and guards can share the Network. Keep healing potions and full Luminall bottles in tower storage. Runnertons request **ten healing potions and one full Luminall bottle per deployed Network guard**, with a minimum of one guardÃ¢â‚¬â„¢s stock. During recovery, guards can also heal automatically from their operating charge: **five Lumina per health point**, up to **one HP every second**, stopping at **60 HP**. Healing never spends the last **20 Lumina**. Partial healing spends only the corresponding charge; cancelled healing costs nothing. An available tower takes priority over outdoor recovery. Without an available tower, safe recovery may use carried supplies, charge or Wizard healing. Guard assignments, patrol circuits and recall orders remain unchanged.

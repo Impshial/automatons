@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Milli-Lumina accounting, driven only by ticks of the loaded entity. */
 public final class WorkerEnergy {
-  public static final int CAPACITY = 200_000, SERVICE_CAPACITY = 400_000, LOW = 2_000;
+  public static final int CAPACITY = 400_000, SERVICE_CAPACITY = 800_000, LOW = 4_000;
   private final Lumberton worker;
   private int elapsed, drinkTicks, retry;
 
@@ -19,6 +19,7 @@ public final class WorkerEnergy {
 
   public CompoundTag save() {
     var n = new CompoundTag();
+    LuminaUnits.stamp(n);
     n.putInt("Operating", worker.operating());
     n.putInt("Service", worker.serviceReserve());
     n.putInt("Elapsed", elapsed);
@@ -27,6 +28,7 @@ public final class WorkerEnergy {
   }
 
   public void load(CompoundTag n) {
+    LuminaUnits.migrate(n, "Operating", "Service");
     worker.operating(n.contains("Operating") ? n.getInt("Operating") : CAPACITY);
     worker.serviceReserve(n.getInt("Service"));
     elapsed = Math.floorMod(n.getInt("Elapsed"), 1200);
@@ -46,7 +48,7 @@ public final class WorkerEnergy {
         || !fullBottle(player.getItemInHand(hand))) return false;
     if (!worker.level().isClientSide) {
       player.setItemInHand(hand, new ItemStack(Items.GLASS_BOTTLE));
-      worker.operating(worker.operating() + 125_000);
+      worker.operating(worker.operating() + 250_000);
       if (player instanceof net.minecraft.server.level.ServerPlayer server
           && player.getUUID().equals(worker.owner)) TownAdvancements.award(server, "recharge");
       worker.state("Recharged");
@@ -64,10 +66,10 @@ public final class WorkerEnergy {
         return true;
       }
       worker.cargo.setStackInSlot(i, new ItemStack(Items.GLASS_BOTTLE));
-      if (service) worker.serviceReserve(worker.serviceReserve() + 125_000);
+      if (service) worker.serviceReserve(worker.serviceReserve() + 250_000);
       else {
         int before = worker.operating();
-        worker.operating(before + 125_000);
+        worker.operating(before + 250_000);
         if (worker.operating() > before) TownAdvancements.award(worker, "recharge");
       }
       drinkTicks = 0;
@@ -81,7 +83,7 @@ public final class WorkerEnergy {
   public void passiveTick() {
     if (++elapsed >= 1200) {
       elapsed = 0;
-      worker.operating(worker.operating() - 1000);
+      worker.operating(worker.operating() - 2000);
     }
   }
 

@@ -69,7 +69,7 @@ public final class LuminaDrain extends Block {
   static int transfer(ServerPlayer player, Reservoir tank) {
     if (player.isSpectator() || tank.collector) return 0;
     // Integer mB/third quanta conserve energy under configurable conversion rates.
-    int volume = Balance.BOTTLE_VOLUME.get(), energy = Balance.BOTTLE_LUMINA.get() * 3;
+    int volume = 1, energy = 3;
     int a = volume, b = energy;
     while (b != 0) {
       int r = a % b;
@@ -77,7 +77,7 @@ public final class LuminaDrain extends Block {
       b = r;
     }
     int fluidUnit = volume / a, energyUnit = energy / a;
-    long units = Math.min(Lumina.thirds(player) / energyUnit, Math.max(1, 15 / energyUnit));
+    long units = Math.min(Lumina.thirds(player) / energyUnit, Math.max(1, 30 / energyUnit));
     units = Math.min(units, tank.space() / fluidUnit);
     if (units <= 0) return 0;
     int offered = (int) units * fluidUnit;

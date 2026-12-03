@@ -14,7 +14,7 @@ item_ids:
 Right-click one of your Automatons to open **Status** and **Inventory**. Status shows a small worker preview, their profession, **Home worksite**, health, **Charge** and current task. A Buildington’s **Project** is shown separately from their home worksite. **Build List** is available only while a construction project is assigned. Use **Rename…** to change their name or **Change Home…** to bind them to an eligible nearby home Pedestal. To check the whole network, open **Town** at the home Pedestal.
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:0,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:0,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 
@@ -28,9 +28,9 @@ Workers assigned to unfinished workplaces wait beside their construction site, c
 
 ## Recharging
 
-An Automaton starts with **200 charge points** and uses **one point per minute** while loaded. That's 20 points over a full Minecraft day. Sleeping through the night does not charge them for the skipped time.
+An Automaton starts with **400 charge points** and uses **two points per minute** while loaded. That's 40 points over a full Minecraft day. Sleeping through the night does not charge them for the skipped time.
 
-At **two points or less**, they stop work and return for a full Luminall Bottle. A bottle restores **125 points**; any excess is wasted.
+At **four points or less**, they stop work and return for a full Luminall Bottle. A bottle restores **250 points**; any excess is wasted.
 
 At zero charge, they stop moving and their eyes go dark. Right-click them with a full Luminall Bottle to restart them.
 

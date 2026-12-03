@@ -457,7 +457,14 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private void workerControls() {
     if (tab != 0) return;
     if (data().getInt("Job") != WorkerJob.GUARDINGTON)
-      button(12,imageHeight-57,336,()->"Clothing and Accessories",()->openDesigner(menu),()->editable() && data().getInt("Job")>0,"Assign a profession to edit its uniform and personal accessories");
+      button(
+          12,
+          imageHeight - 57,
+          336,
+          () -> "Clothing and Accessories",
+          () -> openDesigner(menu),
+          () -> editable() && data().getInt("Job") > 0,
+          "Assign a profession to edit its uniform and personal accessories");
     button(
         12,
         imageHeight - 35,
@@ -846,7 +853,15 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         112,
         160,
         0xffc84949);
-    bar(g, "Charge", data().getInt("Operating") / 1000f, 200, 188, 112, 160, 0xffd8ac38);
+    bar(
+        g,
+        "Charge",
+        data().getInt("Operating") / 1000f,
+        WorkerEnergy.CAPACITY / 1000f,
+        188,
+        112,
+        160,
+        0xffd8ac38);
     if (data().getInt("Job") == WorkerJob.BUILDINGTON) {
       String building = data().getString("BuildingName");
       text(
@@ -858,7 +873,15 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       if (!building.isEmpty()) text(g, data().getString("BuildingLocation"), 12, 157, 336);
     }
     if (data().getInt("Job") == WorkerJob.LUMINARITON)
-      bar(g, "Lumina Reserve", data().getInt("Service") / 1000f, 400, 12, 135, 264, 0xffa569ca);
+      bar(
+          g,
+          "Lumina Reserve",
+          data().getInt("Service") / 1000f,
+          WorkerEnergy.SERVICE_CAPACITY / 1000f,
+          12,
+          135,
+          264,
+          0xffa569ca);
     if (data().getInt("Job") == WorkerJob.CRAFTERTON)
       text(g, "Making: " + data().getString("CraftGoal"), 12, 159, 336);
     if (data().getInt("Job") == WorkerJob.GUARDINGTON)
@@ -1005,7 +1028,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             ? (int) row.getFloat("Health")
                 + " HP · Charge "
                 + row.getInt("Operating") / 1000
-                + "/200 · "
+                + "/400 · "
             : "")
         + row.getString("Activity");
   }

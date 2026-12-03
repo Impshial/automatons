@@ -95,7 +95,9 @@ public final class Machine extends Entity implements MenuProvider {
   }
 
   public boolean locked() {
-    return job.active || motionTicks > 0 || workTicks > 0
+    return job.active
+        || motionTicks > 0
+        || workTicks > 0
         || engine == Engine.RUNNING && boreSettleTicks > 0;
   }
 
@@ -177,6 +179,7 @@ public final class Machine extends Entity implements MenuProvider {
     CompoundTag n = new CompoundTag();
     n.putString("Engine", engine.name());
     n.putInt("EngineTicks", engineTicks);
+    LuminaUnits.stamp(n);
     n.putInt("Fuel", fuel);
     n.putInt("Attachment", attachment());
     n.putString("Mode", mode.name());
@@ -376,8 +379,9 @@ public final class Machine extends Entity implements MenuProvider {
       status = "Waiting for falling blocks";
       return false;
     }
-    if (boring && MachineTerrain.fallingInPath(this,
-        boreDestination == null ? grid.relative(direction) : boreDestination)) {
+    if (boring
+        && MachineTerrain.fallingInPath(
+            this, boreDestination == null ? grid.relative(direction) : boreDestination)) {
       boreSettleTicks = MachineRules.BORE_SETTLE_TICKS;
       workTicks = 0;
       status = "Waiting for falling blocks";
@@ -444,6 +448,7 @@ public final class Machine extends Entity implements MenuProvider {
   }
 
   private void takePackedFuel(CompoundTag data) {
+    LuminaUnits.fraction(data, "MachineFuelThirds", "MachineFuelFraction");
     double stored =
         Math.max(0, data.getInt("MachineFuelThirds"))
             + fraction(data.getDouble("MachineFuelFraction"));
@@ -473,7 +478,7 @@ public final class Machine extends Entity implements MenuProvider {
         BlockItem.setBlockEntityData(stack, Luminall.TANK_BE.get(), data);
       }
     }
-    int volume = 2, thirds = 3;
+    int volume = 1, thirds = 3;
     var handler = stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
     if (handler == null) return stack;
     FluidStack trial =
@@ -494,7 +499,7 @@ public final class Machine extends Entity implements MenuProvider {
     takePackedFuel(tankData);
     FluidStack assembled = FluidStack.loadFluidStackFromNBT(tankData.getCompound("Tank"));
     if (assembled.getFluid().isSame(Luminall.SOURCE.get())) {
-      int volume = Balance.BOTTLE_VOLUME.get(), thirds = Balance.BOTTLE_LUMINA.get() * 3;
+      int volume = 1, thirds = 3;
       int moved = Math.min(assembled.getAmount(), fluidRoom(volume, thirds));
       if (moved > 0) {
         creditFuel(moved * (double) thirds / volume);
@@ -532,7 +537,7 @@ public final class Machine extends Entity implements MenuProvider {
       sync();
       player.displayClientMessage(
           Component.literal(
-              "Machine refueled: " + Lumina.format(fuel / 3, fuel % 3) + " / 10000 Lumina"),
+              "Machine refueled: " + Lumina.format(fuel / 3, fuel % 3) + " / 20000 Lumina"),
           true);
     } else
       player.displayClientMessage(
@@ -613,9 +618,11 @@ public final class Machine extends Entity implements MenuProvider {
   @Override
   protected void positionRider(Entity passenger, MoveFunction move) {
     if (hasPassenger(passenger) && passenger instanceof Lumberton worker) {
-      Vec3 seat = new Vec3(getX() - Math.sin(Math.toRadians(getYRot())) * .65,
-          getY() + .55 + passenger.getMyRidingOffset(),
-          getZ() + Math.cos(Math.toRadians(getYRot())) * .65);
+      Vec3 seat =
+          new Vec3(
+              getX() - Math.sin(Math.toRadians(getYRot())) * .65,
+              getY() + .55 + passenger.getMyRidingOffset(),
+              getZ() + Math.cos(Math.toRadians(getYRot())) * .65);
       Vec3 delta = seat.subtract(worker.position());
       if (QuarryAccess.forbidden(worker, worker.getDimensions(Pose.STANDING).makeBoundingBox(seat))
           || QuarryAccess.clip(worker, delta) != delta) {
@@ -739,6 +746,7 @@ public final class Machine extends Entity implements MenuProvider {
       spawnAtLocation(new ItemStack(MachineParts.item(e.getKey()), e.getValue()));
     ItemStack tank = new ItemStack(Luminall.TANK_ITEM.get());
     // Remaining engine energy is returned as a reusable fuel capsule carried by the Tank.
+    LuminaUnits.fraction(tankData, "MachineFuelThirds", "MachineFuelFraction");
     tankData.putInt("MachineFuelThirds", fuel + tankData.getInt("MachineFuelThirds"));
     tankData.putDouble(
         "MachineFuelFraction", fuelFraction + tankData.getDouble("MachineFuelFraction"));
@@ -794,6 +802,7 @@ public final class Machine extends Entity implements MenuProvider {
     if (operator != null) n.putUUID("Operator", operator);
     n.putLong("Grid", grid.asLong());
     n.putInt("Heading", heading.get2DDataValue());
+    LuminaUnits.stamp(n);
     n.putInt("Fuel", fuel);
     n.putDouble("FuelFraction", fuelFraction);
     n.putString("Engine", engine.name());
@@ -809,6 +818,7 @@ public final class Machine extends Entity implements MenuProvider {
 
   @Override
   protected void readAdditionalSaveData(CompoundTag n) {
+    LuminaUnits.fraction(n, "Fuel", "FuelFraction");
     owner = n.hasUUID("Owner") ? n.getUUID("Owner") : null;
     homeId = n.hasUUID("HomeId") ? n.getUUID("HomeId") : null;
     home = homeId == null ? null : BlockPos.of(n.getLong("Home"));
@@ -826,8 +836,10 @@ public final class Machine extends Entity implements MenuProvider {
     equipment.deserializeNBT(n.getCompound("Equipment"));
     tankData = n.getCompound("TankData").copy();
     job.load(n.getCompound("Job"));
-    boreDestination = n.contains("BoreDestination") ? BlockPos.of(n.getLong("BoreDestination")) : null;
-    boreSettleTicks = Math.max(0, Math.min(MachineRules.BORE_SETTLE_TICKS, n.getInt("BoreSettleTicks")));
+    boreDestination =
+        n.contains("BoreDestination") ? BlockPos.of(n.getLong("BoreDestination")) : null;
+    boreSettleTicks =
+        Math.max(0, Math.min(MachineRules.BORE_SETTLE_TICKS, n.getInt("BoreSettleTicks")));
     // A saved incomplete visual movement rolls back to the last completed grid step.
     job.active = false;
     engine = Engine.OFF;

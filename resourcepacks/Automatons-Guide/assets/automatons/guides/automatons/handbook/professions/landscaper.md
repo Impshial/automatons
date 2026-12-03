@@ -13,7 +13,7 @@ Landscapers connect completed buildings in your Network with useful outdoor path
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:14,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{landscaper:{hat:'tan',shirt:'cream',apron:'denim',gloves:'tan',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:14,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{landscaper:{hat:'tan',shirt:'cream',apron:'denim',gloves:'tan',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 

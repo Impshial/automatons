@@ -1,6 +1,12 @@
 # The Network
 A home Automaton Pedestal defines an owned network. Totems, workers and Machines retain identities across saves and packing. Replacing a block at the same coordinates does not inherit its identity.
 
+## Placement and Loader
+
+A Totem must be within 128 horizontal blocks of its owned Pedestal in the same dimension. New Pedestal regions may not overlap: centers must be more than 256 horizontal blocks apart. Breaking and replacing an owned Pedestal preserves the network and its real contents, provided all linked Totems remain in range. A carried Pedestal is temporarily inactive. Existing unassigned Totems are never automatically adopted.
+
+Install one Loader in the dedicated Pedestal slot to keep the 128-block coverage loaded and ticking. Removing it or packing the Pedestal releases its tickets. See [0.17.0 details](0.17.0-LUMINA-NETWORKS.md).
+
 ## Assignment and menus
 Configure a Totem before assignment. Its chooser contains eleven production purposes. Assignment automatically selects the profession; worker menus have no job selector. Configured sites accept workers before construction finishes. Buildingtons can build their own first shed; other production waits for a ready site.
 
@@ -8,7 +14,7 @@ A Totem accepts six ordinary production workers. Reassignment preserves identity
 
 Totems have Overview, Workers and Settings tabs. Overview contains construction progress and Build List. Workers lists production workers and guards. Settings contains purpose-specific controls. Changing purpose requires confirmation and pauses replacement construction.
 
-Worker menus have Status and Inventory tabs with read-only profession, health, operating energy, activity, equipment and cargo. Luminaritons also show service reserve; guards have armor slots and patrol controls.
+Worker menus have Status and Inventory tabs with read-only profession, health, operating energy, activity, equipment and cargo. Wizards also show service reserve; guards have armor slots and patrol controls.
 
 Call All Home persists until released and takes precedence over work. It preserves assignments/progress and temporarily moves guards to the ten-block home perimeter. Release restores their previous patrol mode.
 

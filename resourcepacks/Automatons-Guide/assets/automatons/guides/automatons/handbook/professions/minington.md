@@ -15,7 +15,7 @@ Miningtons dig repeating strip mines, with a central passage, side branches and 
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:2,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{minington:{helmet:'ochre',shirt:'cream',coveralls:'denim',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:2,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{minington:{helmet:'ochre',shirt:'cream',coveralls:'denim',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 

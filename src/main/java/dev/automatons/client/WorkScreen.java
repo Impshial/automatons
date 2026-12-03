@@ -99,9 +99,15 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       editButtons.add(applyJob);
       editButtons.add(button(186, 208, 106, "Start Work", 6));
     } else if (!menu.isTotem) {
-      designAppearance=addRenderableWidget(Button.builder(Component.literal("Physical Appearance"),b->openDesigner(menu)).bounds(leftPos+174,topPos+8,120,16).build());
-      addRenderableWidget(Button.builder(Component.literal("Town"), b -> townPopup = true)
-          .bounds(leftPos + 186, topPos + 98, 106, 18).build());
+      designAppearance =
+          addRenderableWidget(
+              Button.builder(Component.literal("Physical Appearance"), b -> openDesigner(menu))
+                  .bounds(leftPos + 174, topPos + 8, 120, 16)
+                  .build());
+      addRenderableWidget(
+          Button.builder(Component.literal("Town"), b -> townPopup = true)
+              .bounds(leftPos + 186, topPos + 98, 106, 18)
+              .build());
       networkBuildLists =
           addRenderableWidget(
               Button.builder(
@@ -165,10 +171,15 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   public void containerTick() {
     super.containerTick();
     boolean editable = menu.snapshot.getBoolean("Editable");
-    if(designAppearance!=null) {
-      var result=menu.resultSlot>=0 ? menu.getSlot(menu.resultSlot).getItem() : net.minecraft.world.item.ItemStack.EMPTY;
-      designAppearance.visible=!result.isEmpty() && !result.getOrCreateTag().getCompound("Automaton").getBoolean("Armored");
-      designAppearance.active=editable;
+    if (designAppearance != null) {
+      var result =
+          menu.resultSlot >= 0
+              ? menu.getSlot(menu.resultSlot).getItem()
+              : net.minecraft.world.item.ItemStack.EMPTY;
+      designAppearance.visible =
+          !result.isEmpty()
+              && !result.getOrCreateTag().getCompound("Automaton").getBoolean("Armored");
+      designAppearance.active = editable;
     }
     editButtons.forEach(b -> b.active = editable);
     if (buildList != null) buildList.visible = menu.snapshot.getInt("Job") >= 2;
@@ -256,15 +267,6 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       int x = 26 + 42 * menu.snapshot.getInt("Active");
       g.fill(leftPos + x - 1, topPos + 62, leftPos + x + 17, topPos + 64, 0xffffbc36);
     }
-    if (!menu.isWorker && !menu.isTotem)
-      LuminaHud.bar(
-          g,
-          leftPos + 187,
-          topPos + 137,
-          104,
-          menu.snapshot.getInt("Lumina"),
-          4,
-          menu.snapshot.getInt("LuminaThirds"));
   }
 
   private void lines(GuiGraphics g, ListTag lines, int start, int end) {
@@ -356,21 +358,18 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       }
     } else {
       g.drawString(font, "Result", 238 - font.width("Result") / 2, 32, 0xff404040, false);
-      g.drawString(font, "Lumina", 187, 125, 0xff633b8b, false);
+      var loader = menu.getSlot(7);
       g.drawString(
-          font,
-          Integer.toString(menu.snapshot.getInt("Lumina")) + " points",
-          187,
-          145,
-          0xff404040,
-          false);
-      lines(g, menu.snapshot.getList("Lines", 8), 166, 224);
+          font, "Loader", loader.x - 10 - font.width("Loader"), loader.y + 4, 0xff404040, false);
     }
   }
 
   @Override
   protected boolean scrollFitted(double x, double y, double delta) {
-    if (townPopup) { townDialog.scroll(delta); return true; }
+    if (townPopup) {
+      townDialog.scroll(delta);
+      return true;
+    }
     if (jobConfirmation || jobList) return true;
     if (professionPopup && !buildPopup) {
       professionScroll = Math.max(0, professionScroll - (int) Math.signum(delta));
@@ -387,7 +386,9 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       }
       buildScroll =
           net.minecraft.util.Mth.clamp(
-              buildScroll - (int) Math.signum(delta), 0, Math.max(0, BuildListDialog.visible(buildRows(), missingOnly).size() - 6));
+              buildScroll - (int) Math.signum(delta),
+              0,
+              Math.max(0, BuildListDialog.visible(buildRows(), missingOnly).size() - 6));
       return true;
     }
     if (x >= leftPos + 180 && x < leftPos + 300) {
@@ -401,7 +402,10 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   protected void renderFitted(GuiGraphics g, int x, int y, float partial) {
     renderBackground(g);
     super.renderFitted(g, x, y, partial);
-    if (townPopup) { townDialog.render(g, font, width, height, menu.snapshot.getCompound("Town"), x, y); return; }
+    if (townPopup) {
+      townDialog.render(g, font, width, height, menu.snapshot.getCompound("Town"), x, y);
+      return;
+    }
     if (professionPopup) renderProfessionPopup(g);
     if (jobList) renderJobList(g);
     if (jobConfirmation) renderJobConfirmation(g);
@@ -710,7 +714,8 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       g.pose().popPose();
       return;
     }
-    buildScroll = BuildListDialog.rows(g, font, x, y, buildRows(), buildScroll, missingOnly, mouseX, mouseY);
+    buildScroll =
+        BuildListDialog.rows(g, font, x, y, buildRows(), buildScroll, missingOnly, mouseX, mouseY);
     g.drawString(
         font,
         networkBuildLists != null
@@ -725,7 +730,10 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
 
   @Override
   protected boolean clickFitted(double x, double y, int button) {
-    if (townPopup) { if (townDialog.click(x, y, width, height)) townPopup = false; return true; }
+    if (townPopup) {
+      if (townDialog.click(x, y, width, height)) townPopup = false;
+      return true;
+    }
     if (!buildPopup) {
       if (jobConfirmation) {
         int px = (width - 300) / 2, py = (height - 146) / 2;
@@ -750,8 +758,11 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       return super.clickFitted(x, y, button);
     }
     int px = (width - 320) / 2, py = (height - 216) / 2;
-    if ((networkBuildLists == null || !selectedBuild.isEmpty()) && BuildListDialog.filterHit(x, y, px, py)) {
-      missingOnly = !missingOnly; buildScroll = 0; return true;
+    if ((networkBuildLists == null || !selectedBuild.isEmpty())
+        && BuildListDialog.filterHit(x, y, px, py)) {
+      missingOnly = !missingOnly;
+      buildScroll = 0;
+      return true;
     }
     if (x >= px + 294 && x < px + 320 && y >= py && y < py + 25) buildPopup = false;
     if (networkBuildLists != null) {
@@ -794,7 +805,11 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   @Override
   public boolean keyPressed(int key, int scan, int modifiers) {
     if (designKey(key)) return true;
-    if (townPopup) { if (key == 256) townPopup = false; else townDialog.key(key); return true; }
+    if (townPopup) {
+      if (key == 256) townPopup = false;
+      else townDialog.key(key);
+      return true;
+    }
     if (!buildPopup) {
       if (jobConfirmation || jobList || professionPopup) {
         if (key == 256 || minecraft.options.keyInventory.matches(key, scan)) {

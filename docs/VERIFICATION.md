@@ -1,3 +1,55 @@
+# Release verification - 0.17.3
+
+All **75 required Forge GameTests passed**: 55 guard/quarry regression checks and 20 additional quarry-boundary/navigation checks. The latter fixture now addresses the current elevator columns and fenced approach rather than obsolete ladder coordinates. Every profession and rotation retains its applicable boundary; direct movement, knockback and emergency Guard movement remain restricted.
+
+The new checks exercise actual pickaxe/shovel acquisition and break replacement, missing-shovel Runner/Crafter demand with pickaxe fallback, nearest eligible elevator excavation, alternate occupied cells and a colleague physically moving aside. Three miners board past raised terrain at each of four rotations without losing health. Existing shared trips, overflow/opposing calls, reload, controlled shaft access, full Builder construction and two quarry layers with 462 accounted drops also passed.
+
+Guard checks cover one paid chest becoming a single chest and joining its second half without losing contents in every rotation; broken sword/bow replacement after reload; actual arrow impact and no ammo spent out of range; healing cost, partial charge, the 20-point reserve, cancelled healing events, cadence and reload. A Guard leaves a shallow two-by-two hole, enters its tower, heals, recharges and returns to duty. The diagonal movement fixture reaches its target in 184 ticks with zero sharp alternating turns; separate tests retain blocked-corner safety. These are scripted measurements, not observations from the player's settlement.
+
+Java 17 compilation and reobfuscation, **319 JSON assets, 69 texture dimensions, 56 handbook pages and 442 exact packaged resource matches** passed. The tower validator confirms the 64-Stone floor, exact material bill and all six open/closed door parts without overlapping solids or coplanar faces. Release packaging verifies that the 431 runtime classes from the 55-test build remain byte-identical; only test fixtures changed afterward.
+
+The final packaged JAR also completed a scripted client review. Four screenshots were inspected: closed door, open door, first single chest and joined double chest, including the Stone floor. No malformed chest or overlapping door faces were visible. The first attempted review stopped on a malformed historical lab configuration; the successful run used regenerated configuration only in its disposable copy. The client exited normally.
+
+These automated tests use disposable worlds. No new subjective audio review, multiplayer soak test or full legacy-suite run was performed. See [0.17.3-GUARD-QUARRY.md](0.17.3-GUARD-QUARRY.md); the release manifest records output hashes and installation status.
+
+# Release verification - 0.17.2
+
+All **25 required Forge GameTests passed** in the final quarry startup regression run. The restocking tests cycle through all eight shack double chests at all four rotations, including upper chests and the second inventory half: **32 chest cases** with exact supply and spare-tool accounting. Duplicate pickaxes and shovels no longer attract a restocking trip when the worker already carries that tool kind.
+
+Four additional tests exercise a partially excavated floor and one-block ledges at every rotation. Each requires all four miners to board, ride and return to the surface without losing health or walking into an uncontrolled shaft. Existing checks cover shared trips, overflow and opposing calls, passenger reload, shaft boundaries, trapped-occupant recovery, full Builder construction, and two mining layers with exact drop accounting.
+
+Java 17 compilation, reobfuscation, **319 JSON assets, 69 texture dimensions, 56 handbook pages and 441 exact packaged resource matches** passed. The release packaging gate also checks that every packaged client class from 0.17.1 is byte-identical, preserving its verified Loader layout and camera synchronization.
+
+These are automated tests in disposable worlds, not a new manual playthrough of the player's settlement. No new visual/audio playthrough or full legacy-suite run was performed. See [0.17.2-QUARRY-STARTUP.md](0.17.2-QUARRY-STARTUP.md); the release manifest records output hashes and installation status.
+
+# Release verification - 0.17.1
+
+The 62-check regression run completed with **61 required passes and the existing optional Minington top-rung repair failure**. After the rider-attachment correction, **all 15 elevator and shaft-safety checks passed again**. The retained Minington ladder implementation was not changed.
+
+The new regressions reproduce and prevent direct shaft entry in all four rotations, cached routes and pushes entering the well, movement commands surviving an elevator wait, and two miners trapped below a returning deck. They check recovery without cargo or health loss and require the returning platform to stop for an unmounted occupant. Existing checks cover shared trips, capacity and opposing calls, mid-ride reload, partial extension, exact construction materials, and two mining layers with 462 dirt drops followed by return to the surface. Builder/Runner coordination, unit migration, Loader inventory/tickets and pending 0.17.0 upgrades also passed. The upgrade discovery test now explicitly verifies that new world-wide discovery does not run in 0.17.1.
+
+The original rendering behavior reproduced **0.3168 blocks of camera/deck mismatch** between rendered frames while tick positions matched. The correction advances deck and passengers together, anchors riders immediately, and aligns their prior-frame positions before camera rendering, including updates between ticks. Scripted fixture teleports wait for server acknowledgement before boarding; return boarding occurs after unloading workers have cleared the gate. Server contact is sampled at the end of the complete server tick, rather than from queued fixture callbacks that may execute during a managed chunk wait.
+
+The exact final JAR passed in two disposable full-modpack clients with two players and two Quarrytons sharing both directions. The host recorded **298 ascending and 244 descending rendered frames**; the remote client recorded **151 ascending and 99 descending frames**, all with **zero camera/deck mismatch**. The shared server check recorded 240 player samples with zero foot error, and the remote client recorded 115 moving samples with zero foot error. The host recorded 566 deck samples with zero error and no reverse steps, plus 360 server player samples with zero error. Both players retained full health; each client played one gate-opening sound. The solo ride used the rebound K activation key. Logs, screenshots and launch manifests are retained under `verification/0.17.1`.
+
+Compilation, reobfuscation, resource validation, **56 handbook pages and 440 exact packaged resource matches** passed. The centered Loader label and slot and removal of the Pedestal details panel were inspected in the packaged client. Charge bars use the current 400/800 capacities.
+
+These are automated GameTests and scripted clients, not a manual playthrough of the player's settlement. No subjective listening or dedicated-server soak test was performed. See [0.17.1-ELEVATOR-SAFETY.md](0.17.1-ELEVATOR-SAFETY.md) for changes and the release manifest for output hashes and installation status.
+
+# Release verification - 0.17.0
+
+The focused Forge suite completed **75 checks: 74 required passes and one known optional Minington top-rung repair failure**. The final update-specific rerun passed **all 14 checks**, including the added once-per-world scan marker and saved pending recalls. Minington ladder/shaft code remains unchanged. The earlier broad-suite limitations below still apply.
+
+Coverage includes exact saved point/config/fraction conversion; passive operating cost; old bottle tags; partial shards and Machine fuel; server-side Totem placement with no escrow on rejection; circular radius boundaries, exclusive Pedestal regions, unloaded records, explicit overlapping-network choice and zero-worker Guard Tower membership; authoritative carried Pedestal identity and contents; actual Loader menu insertion, removal, shared edge tickets and unattended infusion; fluid radius/type checks; and combined player, Wizard and Collector payments with fair corner progress.
+
+Quarry checks cover all rotations, shallow/deep shared trips, partial excavation and passenger reload, two complete mining layers with 462 accounted dirt drops, paid gate construction, and the Builder upgrade resuming after its first gate without charging again. The upgrade excavates exactly six cells to the lower floor and recalls each Quarryton once. Existing Builder sharing, Runner exclusivity and door coordination regressions passed.
+
+Compilation, reobfuscated packaging, **319 JSON assets, 69 texture dimensions, 56 handbook pages and 439 exact packaged resource matches** passed. The Loader texture matches the approved source bytes. The final schematic, material table, runtime structure and handbook preview contain exactly two oak fence gates. The single activation prompt resolves the player's actual key binding.
+
+The exact final JAR completed a two-client Survival scenario with two real players and two Quarrytons sharing both directions. Server measurements recorded 242 shared player samples with zero foot error; the remote client recorded 118 moving samples with zero foot error. The host recorded 558 deck samples with zero foot error and zero reverse steps, and 212 player samples with zero error while using the rebound K key. Each client started one gate-opening sound. Screenshots of the Loader slot, complete quarry, moving deck/gates and the single activation prompt were inspected. Both clients exited normally. This was a scripted in-game check, not a manual playthrough.
+
+These checks use disposable worlds. The player's settlement has not been opened or modified for testing. Subjective listening, a public dedicated-server soak test and a separate two-launch Loader restart acceptance run were not performed; saved-data and restart reconciliation logic were checked. See [0.17.0-LUMINA-NETWORKS.md](0.17.0-LUMINA-NETWORKS.md) for the exact recipe, values and upgrade instructions. Installation status and final JAR hashes are recorded in the release manifest.
+
 # Release verification - 0.16.2
 
 The focused Forge run completed **44 checks: 43 passed and one optional historical Minington top-rung repair fixture failed**. Normal Minington mid-descent recall passed. Minington's ladder/shaft implementation remains in place; only Quarryton access uses the new elevator. See [0.16.2-WORKER-COORDINATION.md](0.16.2-WORKER-COORDINATION.md) for exact material costs, movement defaults, coverage and limitations.

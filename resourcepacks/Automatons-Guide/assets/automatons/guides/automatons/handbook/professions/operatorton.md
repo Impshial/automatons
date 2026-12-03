@@ -13,7 +13,7 @@ Operatortons drive [the Machine](../machine/index.md). They handle its work rout
 <a name="generated-automaton-model-start" />
 
 <GameScene zoom="4" interactive={true}>
-  <Entity id="automatons:lumberton" rotationY="180" data="{Job:6,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{Operating:200000},Outfits:{operatorton:{band:'denim',gloves:'tan',boots:'brown'}}}" />
+  <Entity id="automatons:lumberton" rotationY="180" data="{Job:6,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000},Outfits:{operatorton:{band:'denim',gloves:'tan',boots:'brown'}}}" />
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 

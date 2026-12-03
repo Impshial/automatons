@@ -23,8 +23,9 @@ public final class WorkerStock {
   }
 
   public static boolean needsTool(Lumberton worker) {
-    if (worker.job() == WorkerJob.LANDSCAPER) return worker.landscaping.needsPick() || worker.landscaping.needsShovel();
-    if (worker.excavator()) return worker.mining.needsTool();
+    if (worker.job() == WorkerJob.LANDSCAPER)
+      return worker.landscaping.needsPick() || worker.landscaping.needsShovel();
+    if (worker.excavator()) return worker.mining.needsSupplyTool();
     if (worker.job() == WorkerJob.UNASSIGNED
         || worker.job() == WorkerJob.RUNNERTON
         || worker.job() == WorkerJob.LUMINARITON

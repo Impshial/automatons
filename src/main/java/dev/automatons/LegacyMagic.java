@@ -9,7 +9,7 @@ public final class LegacyMagic {
       ORB_ID = "magica_orb";
 
   public static int coreCredit(CompoundTag tag) {
-    return Math.max(0, Math.min(49, tag.getInt("Magica")));
+    return Math.max(0, Math.min(CoreItem.CAPACITY - 1, tag.getInt("Magica")));
   }
 
   private LegacyMagic() {}

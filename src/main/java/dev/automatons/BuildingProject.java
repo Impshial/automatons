@@ -26,7 +26,8 @@ public final class BuildingProject {
   public final Map<Long, BlockState> original = new LinkedHashMap<>();
   public final Set<Long> completed = new HashSet<>();
   public int cursor;
-  public int blueprintVersion = 10;
+  public int blueprintVersion = 11;
+  public boolean elevatorUpgrade;
   public UUID elevatorId;
   public final Set<Long> stagingChests = new HashSet<>();
   // Primary remains in old saves and identifies the single shared logistics request.
@@ -45,9 +46,17 @@ public final class BuildingProject {
   }
 
   public List<Lumberton> loadedBuilders(ServerLevel level) {
-    return builders().stream().map(level::getEntity).filter(Lumberton.class::isInstance)
-        .map(Lumberton.class::cast).filter(w -> w.isAlive() && w.job() == WorkerJob.BUILDINGTON
-            && Objects.equals(w.owner, owner) && Objects.equals(w.homeId, home)).toList();
+    return builders().stream()
+        .map(level::getEntity)
+        .filter(Lumberton.class::isInstance)
+        .map(Lumberton.class::cast)
+        .filter(
+            w ->
+                w.isAlive()
+                    && w.job() == WorkerJob.BUILDINGTON
+                    && Objects.equals(w.owner, owner)
+                    && Objects.equals(w.homeId, home))
+        .toList();
   }
 
   public int carried(ServerLevel level, Item item) {
@@ -57,8 +66,11 @@ public final class BuildingProject {
   int workingAmount(Lumberton worker, Item item, int remaining) {
     int team = Math.max(1, loadedBuilders((ServerLevel) worker.level()).size());
     int minimum = minimumWorkingAmount((ServerLevel) worker.level(), item);
-    return Math.min(item.getMaxStackSize(), Math.min(remaining,
-        Math.max(minimum == Integer.MAX_VALUE ? 1 : minimum, (remaining + team - 1) / team)));
+    return Math.min(
+        item.getMaxStackSize(),
+        Math.min(
+            remaining,
+            Math.max(minimum == Integer.MAX_VALUE ? 1 : minimum, (remaining + team - 1) / team)));
   }
 
   public final ConstructionSupply supplies = new ConstructionSupply(this);
@@ -77,15 +89,19 @@ public final class BuildingProject {
   private Direction chestFront;
   private List<BuildingTemplate.Cell> order;
   private int verifyCursor;
+
   private static final class WorkPosition {
     BlockPos buildingStance;
     long nextBuildAction, nextStanceSearch, stanceProgressAt;
     Vec3 stanceProgress;
   }
+
   private final Map<UUID, WorkPosition> positions = new HashMap<>();
+
   private WorkPosition position(Lumberton worker) {
     return positions.computeIfAbsent(worker.getUUID(), id -> new WorkPosition());
   }
+
   private Set<Long> structuralCells;
   private BlockPos structureAnchor;
   private Direction structureFront;
@@ -206,10 +222,10 @@ public final class BuildingProject {
                   : purpose == WorksitePurpose.LUMBER && blueprintVersion < 5
                       ? "lumber_v1"
                       : purpose == WorksitePurpose.FISH && blueprintVersion < 9
-                                  ? "fisherton_hut_dock_v1"
-                                  : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
-                                      ? "crafterton_workshop_v1"
-                                      : purpose.blueprint);
+                          ? "fisherton_hut_dock_v1"
+                          : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
+                              ? "crafterton_workshop_v1"
+                              : purpose.blueprint);
     return template;
   }
 
@@ -323,7 +339,11 @@ public final class BuildingProject {
     Map<Item, Integer> result = new LinkedHashMap<>();
     // Completion closes the construction bill. Player renovations and later blueprint
     // revisions must not create new supply requests for an already finished building.
-    if (ready) return result;
+    if (ready) {
+      int gates = QuarryUpgrade.gatesNeeded(l, this);
+      if (gates > 0) result.put(Items.OAK_FENCE_GATE, gates);
+      return result;
+    }
     for (var c : template(l).cells) {
       BlockPos p = template.world(anchor, front, c.local());
       if (movingEquipment(l, p)) continue;
@@ -437,8 +457,8 @@ public final class BuildingProject {
       }
       if (!outsideStance(w, p)) return false;
       if (!actionReady(w)) return false;
-      if (!assigned(w.getUUID())
-          || !Inventories.tool(WorkerJob.BUILDINGTON, w.activeTool())) return false;
+      if (!assigned(w.getUUID()) || !Inventories.tool(WorkerJob.BUILDINGTON, w.activeTool()))
+        return false;
       Direction displayFacing = template.rotationFor(front).rotate(display.facing());
       if (WorldData.get(l).protectedAt(p)
           || MiningRules.breakPermission(
@@ -990,8 +1010,10 @@ public final class BuildingProject {
   }
 
   boolean movingEquipment(ServerLevel level, BlockPos pos) {
-    return purpose == WorksitePurpose.QUARRY && elevatorId != null
-        && new QuarryElevatorLayout(this, level).floor.contains(pos);
+    return purpose == WorksitePurpose.QUARRY
+        && elevatorId != null
+        && (new QuarryElevatorLayout(this, level).floor.contains(pos)
+            || !elevatorUpgrade && new QuarryElevatorLayout(this, level).gates.contains(pos));
   }
 
   boolean matchesCell(ServerLevel level, BuildingTemplate.Cell cell) {
@@ -1006,8 +1028,13 @@ public final class BuildingProject {
 
   boolean workAllowed(ServerLevel level, BlockPos pos) {
     WorldData data = WorldData.get(level);
+    UUID ownMine = null;
+    if (elevatorUpgrade
+        && new QuarryElevatorLayout(this, level).column(pos)
+        && level.getBlockEntity(anchor) instanceof Station station
+        && station.mine != null) ownMine = station.mine.id;
     return !data.protectedAt(pos)
-        && !data.mineProtected(pos, null)
+        && !data.mineProtected(pos, ownMine)
         && !data.farmProtected(pos)
         && data.buildings.values().stream()
             .noneMatch(other -> other != this && other.approved && other.contains(level, pos));
@@ -1190,8 +1217,7 @@ public final class BuildingProject {
     upcoming.addAll(remaining.keySet());
     for (Item material : upcoming) {
       int carried = w.mining.carried(material);
-      int needed =
-          workingAmount(w, material, remaining.getOrDefault(material, 0)) - carried;
+      int needed = workingAmount(w, material, remaining.getOrDefault(material, 0)) - carried;
       if (needed <= 0) continue;
       int empty = 0;
       for (int slot = 0; slot < w.cargo.getSlots(); slot++)
@@ -1240,6 +1266,7 @@ public final class BuildingProject {
     n.putInt("Front", front.get2DDataValue());
     n.putBoolean("Approved", approved);
     n.putBoolean("Ready", ready);
+    n.putBoolean("ElevatorUpgrade0170", elevatorUpgrade);
     n.putBoolean("Paused", paused);
     n.putInt("Cursor", cursor);
     n.putInt("BlueprintVersion", blueprintVersion);
@@ -1281,6 +1308,7 @@ public final class BuildingProject {
     p.front = Direction.from2DDataValue(n.getInt("Front"));
     p.approved = n.getBoolean("Approved");
     p.ready = n.getBoolean("Ready");
+    p.elevatorUpgrade = n.getBoolean("ElevatorUpgrade0170");
     p.paused = n.getBoolean("Paused");
     p.cursor = n.getInt("Cursor");
     p.siteCleared = n.getBoolean("SiteCleared");
