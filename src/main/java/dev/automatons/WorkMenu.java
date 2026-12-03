@@ -361,6 +361,8 @@ public class WorkMenu extends AbstractContainerMenu {
         if (action == 30 || action == 31) station.mine.switchMode(MinePlan.Mode.TUNNEL);
         if (action == 32 || action == 33) {
           station.mine.paused = action == 33;
+          if (action == 33)
+            station.mine.reason = station.mine.quarry != null ? "Quarry paused" : "Mine paused";
           if (action == 32 && station.mine.strip != null) station.mine.strip.acknowledge();
           if (action == 32 && station.mine.quarry != null)
             station.mine.quarry.acknowledge((ServerLevel) p.level());

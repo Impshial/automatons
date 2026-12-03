@@ -13,7 +13,7 @@ Side cave/fluid hazards end the affected branch. Central-access hazards pause th
 ## Quarry
 A usable pickaxe is required before excavation starts, and a broken pickaxe must be replaced. Shovels are optional for soil and cannot satisfy this starting requirement. The tool alert names the needed tool tier and, once selected, the block and coordinates.
 
-The separate Quarry Totem excavates a fixed 15×15 footprint in layers. A shared six-plank elevator connects the surface and active floor. Settings choose stopping depth, bounded by the dimension's minimum height, and expose cave acknowledgement.
+The separate Quarry Totem excavates a fixed 15×15 footprint in layers. A shared six-plank elevator connects the surface and active floor. Settings choose stopping depth, bounded by the dimension's minimum height, and expose void acknowledgement. Saved void warnings recheck once per second while workers are active; repaired openings resume automatically. Explicit player pauses and warnings in unloaded areas remain paused.
 
 Fluid plugs consume safe filler and lighting consumes torches. Unbreakable cells remain and are reported. Cave alerts persist until acknowledged; a newly discovered opening causes a new alert. Quarrytons use the elevator to unload and retreat. Minington minehead ladders remain unchanged. Guards stay on the surface.
 

@@ -1715,6 +1715,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       forestryHelp.release();
       farming.release();
       building.release();
+      if (mining.returnToSurface()) return;
       mining.releaseWork();
       clearPending();
       suspendTimber();
@@ -1806,8 +1807,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       fishing.release();
       farming.release();
       building.release();
-      mining.releaseWork();
       if (mining.returnToSurface()) return;
+      mining.releaseWork();
       travelTo(s.getBlockPos(), "Returning to paused worksite", "Worksite paused");
       return;
     }

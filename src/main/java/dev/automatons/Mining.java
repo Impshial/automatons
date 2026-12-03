@@ -395,8 +395,8 @@ public final class Mining {
     return false;
   }
 
-  boolean availableForElevator() {
-    return !servicing && !needsTool();
+  boolean availableForElevator(boolean returning) {
+    return (returning || !servicing) && !needsTool();
   }
 
   void clearWorkPosition(BlockPos block) {
@@ -765,6 +765,7 @@ public final class Mining {
     access = m;
     if (m.stage.ordinal() > MinePlan.Stage.ARCH.ordinal()) m.entranceComplete = true;
     if (m.entrance != null) WorldData.get(level()).mines.put(m.id, m);
+    if (m.quarry != null && m.quarry.refreshVoidPause(level(), m)) changed(s);
     if (revision != m.revision) {
       releaseWork();
       revision = m.revision;
@@ -1039,6 +1040,7 @@ public final class Mining {
       return;
     }
     if (execute(s, new MinePlan.Task(target, null, "Quarrying"))) {
+      if (state.isAir()) reason(s, "Checking cleared quarry layer", 0);
       quarry.excavatedLayer |= !state.isAir();
       quarry.excavatedAny |= !state.isAir();
       quarry.finish(cell, false);

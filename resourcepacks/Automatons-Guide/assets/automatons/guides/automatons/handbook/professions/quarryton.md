@@ -39,6 +39,10 @@ The Builder constructs the elevator housing and its six-plank platform as part o
 
 Workers returning to storage, supplies, shelter or safety call the elevator by reaching the lower waiting area. Arriving riders leave first. After drop-off the platform returns to the upper dock, taking waiting upward passengers when space is available. Overflow waits on solid ground.
 
+If terrain has been cleared below the saved mining layer, a miner on a supported floor served by the elevator stays in the quarry. **Checking cleared quarry layer** means it is checking those unfinished cells before continuing to solid ground. It does not need another downward ride.
+
+If recall or a storage trip interrupts mining just after the elevator entrance is lowered, available miners finish the required elevator excavation before boarding. Normal tools and drop accounting still apply.
+
 A partially excavated layer can have floor cells one block apart in height. Workers already on that layer continue quarrying without taking an unnecessary elevator trip. To board for a return trip, they step onto a clear landing at the platform's walking height first. Unmined blocks are not valid waiting positions at the lower height. Workers walk around or step over remaining terrain to reach an actual entrance before boarding.
 
 When both boarding approaches reach a lower floor, the closest eligible Quarryton reserves and clears the full six-cell footprint to that surface. Those blocks produce normal drops and use the worker's tools. The next stop becomes available only when all six cells and the walk-on landing are clear. Interrupted excavation resumes from the remaining cells. Travel and passenger positions are saved.
@@ -47,7 +51,9 @@ Keep both entrances and the shaft clear. **Elevator landing blocked** means the 
 
 Quarrytons plug reachable water and lava with their filler blocks. **Void detected at X, Y, Z â€” inspect and resume** means there are **at least three vertically connected, unexplored air blocks** beside or beneath the work face. One- or two-block pockets do not trigger this warning. Air above the quarry's original surface, recorded excavation and already acknowledged openings do not count toward the threshold. The opening may be a gap or shaft rather than a cave.
 
-Inspect the reported position, make the opening safe as needed, then choose **Resume after checking** in the Quarry Totem's Settings. Pauses saved before this update remain paused until you resume them. Fluid, protection and safe-access checks apply independently of the void threshold.
+The quarry rechecks a saved void warning once per second while workers are active, including after reload or assignment of a new worker. Filling the opening so it no longer contains three unexplored vertical air blocks clears that warning and resumes work. If another recorded void remains, the warning updates to its current position. Unloaded areas retain the pause.
+
+To accept an opening you have inspected, choose **Resume after checking** in the Quarry Totem's Settings. An explicit player pause stays paused until resumed. Fluid, protection and safe-access checks apply independently of the void threshold.
 
 They place spaced torches on permanent outside walls as they descend, instead of covering temporary floors with lights. Old floor torches are recovered when they obstruct excavation. Keep torches stocked.
 

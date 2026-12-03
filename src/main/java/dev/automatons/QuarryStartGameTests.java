@@ -30,6 +30,132 @@ public final class QuarryStartGameTests {
     partial(h, Direction.WEST);
   }
 
+  @GameTest(template = "empty", timeoutTicks = 2400)
+  public static void lower_landing_ahead_of_saved_layer_mines_and_returns_north(GameTestHelper h) {
+    recoveredFloor(h, Direction.NORTH);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 2400)
+  public static void lower_landing_ahead_of_saved_layer_mines_and_returns_south(GameTestHelper h) {
+    recoveredFloor(h, Direction.SOUTH);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 2400)
+  public static void lower_landing_ahead_of_saved_layer_mines_and_returns_east(GameTestHelper h) {
+    recoveredFloor(h, Direction.EAST);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 2400)
+  public static void lower_landing_ahead_of_saved_layer_mines_and_returns_west(GameTestHelper h) {
+    recoveredFloor(h, Direction.WEST);
+  }
+
+  private static void recoveredFloor(GameTestHelper h, Direction front) {
+    var r = QuarryElevatorGameTests.rig(h, front, 8);
+    var site = r.site();
+    var q = site.mine.quarry;
+    int floor = q.topY - 8;
+    for (int i = 0; i < 225; i++) {
+      BlockPos at = q.cell(site.mine, i).atY(floor);
+      h.getLevel().setBlock(at, Blocks.STONE.defaultBlockState(), 18);
+      // Old mining recorded the six upper layers; the next two were cleared afterward.
+      for (int y = q.topY; y > floor + 2; y--) site.mine.passage.add(at.atY(y).asLong());
+    }
+    // A real elevator extension records every cut shaft block; mirror that saved state.
+    for (BlockPos column : r.layout().floor)
+      for (int y = q.topY - 1; y >= floor; y--) site.mine.passage.add(column.atY(y).asLong());
+    q.layer = 6;
+    q.done.set(0, 22);
+    site.mine = MinePlan.load(site.mine.save());
+    var worker = QuarryElevatorGameTests.worker(h, r, 0);
+    worker.tools.setStackInSlot(
+        0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+    worker.tools.setStackInSlot(
+        1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SHOVEL));
+    worker.cargo.setStackInSlot(
+        0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 16));
+    worker.cargo.setStackInSlot(
+        1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32));
+    var saved = new net.minecraft.nbt.CompoundTag();
+    worker.addAdditionalSaveData(saved);
+    worker.readAdditionalSaveData(saved);
+    worker.setNoAi(false);
+    boolean[] rodeDown = {false}, checkedFloor = {false}, recalled = {false};
+    boolean[] sawCheckingStatus = {false};
+    h.onEachTick(
+        () -> {
+          var lift = QuarryElevator.get(site);
+          sawCheckingStatus[0] |= worker.status().equals("Checking cleared quarry layer");
+          if (worker.isPassenger() && !recalled[0]) rodeDown[0] = true;
+          if (rodeDown[0]
+              && !checkedFloor[0]
+              && !worker.isPassenger()
+              && worker.elevatorExit == null
+              && site.mine.quarry.contains(worker.blockPosition())
+              && Math.abs(worker.getY() - floor - 1) < .2) {
+            h.assertTrue(
+                site.mine.quarry.y() > worker.getY(),
+                "Fixture lost the saved-layer/landing mismatch");
+            h.assertTrue(
+                !lift.travel(worker, false),
+                "Worker on a supported lower floor was sent to the upper queue");
+            checkedFloor[0] = true;
+          }
+          h.assertTrue(worker.getHealth() == 30, "Recovery injured the miner");
+          h.assertTrue(
+              !site.mine.paused, "Cleared layers caused a new void pause: " + site.mine.reason);
+          if (!worker.isPassenger() && !lift.controlled(worker))
+            h.assertTrue(
+                !r.layout().column(worker.blockPosition()), "Ordinary walking entered the shaft");
+          int cobble = worker.mining.carried(net.minecraft.world.item.Items.COBBLESTONE);
+          if (!recalled[0] && cobble >= 35) {
+            h.assertTrue(
+                checkedFloor[0] && site.mine.quarry.layer == 8,
+                "Worker did not finish checking both cleared layers before mining");
+            h.assertTrue(cobble == 35, "Mined stone duplicated drops");
+            h.assertTrue(
+                worker.tools.getStackInSlot(0).getDamageValue() >= 3,
+                "Three stone drops were not backed by actual tool use");
+            recalled[0] = true;
+            site.recalled = true;
+          }
+          if (recalled[0]
+              && !worker.isPassenger()
+              && worker.elevatorExit == null
+              && worker.getY() >= r.layout().top + .8
+              && !r.layout().column(worker.blockPosition())) {
+            h.assertTrue(
+                worker.mining.carried(net.minecraft.world.item.Items.COBBLESTONE) == 35,
+                "Return trip lost cargo");
+            h.assertTrue(
+                site.mine.quarry.elevatorDepth == 9,
+                "Recall did not finish the lowered entrance's access job");
+            h.assertTrue(
+                worker.mining.carried(net.minecraft.world.item.Items.DIRT) == 6,
+                "Return access excavation lost or duplicated its six shaft blocks");
+            h.assertTrue(
+                sawCheckingStatus[0], "Cleared layers retained a misleading elevator status");
+            worker.setNoAi(true);
+            h.succeed();
+          }
+          if (h.getTick() % 200 == 0) {
+            System.out.println(
+                "LOWER_FLOOR_RECOVERY "
+                    + front
+                    + " layer="
+                    + site.mine.quarry.layer
+                    + " done="
+                    + site.mine.quarry.done.cardinality()
+                    + " cobble="
+                    + cobble
+                    + " "
+                    + worker.position()
+                    + " "
+                    + worker.status());
+          }
+        });
+  }
+
   private static void partial(GameTestHelper h, Direction front) {
     var r = QuarryElevatorGameTests.rig(h, front, 2);
     var quarry = r.site().mine.quarry;

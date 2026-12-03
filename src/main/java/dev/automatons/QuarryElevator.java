@@ -840,12 +840,23 @@ public final class QuarryElevator extends Entity {
         && station() != null
         && station().mine != null
         && station().mine.quarry.contains(w.blockPosition())
-        && w.getY() >= station().mine.quarry.y() - .2
+        && (w.getY() >= station().mine.quarry.y() - .2
+            || w.getY() >= lowerY() + 1 - .2
+                && MiningRules.supported((ServerLevel) level(), w.blockPosition()))
         && w.getY() <= station().mine.quarry.y() + 1.2) {
-      // A partly excavated layer has both cut floor and uncut blocks. Miners on either
-      // surface are already in their work area; the lift's lower stop is not a floor test.
+      // Cut and uncut work surfaces are valid. A lower, supported landing is also valid
+      // when terrain was cleared ahead of the saved layer; resume checking those cells
+      // instead of sending a miner already in the pit back to the upper boarding queue.
       cancelBoarding(w);
       return false;
+    }
+    // A return can interrupt mining just after both entrance cells were lowered.
+    // Finish the existing access job before trying to board at its obsolete height.
+    if (up && station() != null && station().mine != null) {
+      int floor = layout.lowerFloor((ServerLevel) level(), station().mine.quarry);
+      if (floor != Integer.MIN_VALUE
+          && floor < lowerY()
+          && !QuarryElevatorAccess.extend(w, station(), true)) return true;
     }
     int origin = up ? lowerY() : layout.top;
     if (seats.containsKey(w.getUUID()) && Math.abs(w.getY() - origin - 1) > .2) cancelBoarding(w);

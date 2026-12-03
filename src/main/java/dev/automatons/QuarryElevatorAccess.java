@@ -137,6 +137,10 @@ public final class QuarryElevatorAccess {
 
   /** At most six real mining actions per layer; the old stop remains valid until all are ready. */
   static boolean extend(Lumberton worker, Station station) {
+    return extend(worker, station, false);
+  }
+
+  static boolean extend(Lumberton worker, Station station, boolean returning) {
     var level = (ServerLevel) worker.level();
     var mine = station.mine;
     var quarry = mine.quarry;
@@ -164,14 +168,14 @@ public final class QuarryElevatorAccess {
             : level.getEntity(quarry.extensionWorker) instanceof Lumberton live ? live : null;
     if (selected == null
         || level.getGameTime() >= quarry.extensionUntil
-        || !canExtend(selected, station, layout, current - 1)) {
+        || !canExtend(selected, station, layout, current - 1, returning)) {
       Vec3 destination = layout.center(desired + 1);
       selected =
           station.workers.stream()
               .map(level::getEntity)
               .filter(e -> e instanceof Lumberton)
               .map(e -> (Lumberton) e)
-              .filter(w -> canExtend(w, station, layout, current - 1))
+              .filter(w -> canExtend(w, station, layout, current - 1, returning))
               .min(
                   Comparator.<Lumberton>comparingDouble(w -> w.distanceToSqr(destination))
                       .thenComparing(Lumberton::getUUID))
@@ -256,7 +260,7 @@ public final class QuarryElevatorAccess {
   }
 
   private static boolean canExtend(
-      Lumberton worker, Station site, QuarryElevatorLayout layout, int next) {
+      Lumberton worker, Station site, QuarryElevatorLayout layout, int next, boolean returning) {
     return worker.isAlive()
         && worker.authorized
         && !worker.packing
@@ -267,9 +271,9 @@ public final class QuarryElevatorAccess {
         && worker.job() == WorkerJob.QUARRYTON
         && Objects.equals(worker.owner, site.owner)
         && Objects.equals(worker.totemId, site.identity)
-        && !site.recalled
+        && (returning || !site.recalled)
         && !site.mine.paused
-        && worker.mining.availableForElevator()
+        && worker.mining.availableForElevator(returning)
         && worker.mining.carried(net.minecraft.world.item.Items.TORCH) > 0
         && (site.mine.quarry.contains(worker.blockPosition())
                 && !layout.column(worker.blockPosition())

@@ -1,3 +1,21 @@
+# Release verification - 0.17.5
+
+All **43 required Forge GameTests passed**. Four new scenarios reproduce a worker and quarry plan reload with the physical lower landing two layers ahead of saved mining progress. At each building rotation, the worker rides down, checks the two cleared layers without another descent request, mines three actual stone blocks, then answers recall. Recall completes the six real shaft cuts needed for the lowered entrance and the worker physically rides back up. Health stays at 30; exactly three cobblestone and six dirt drops are retained; mining uses real tools; ordinary walking stays outside the shaft. The tests also verify the **Checking cleared quarry layer** activity.
+
+The run includes prior chest-location, initial supply, partial-landing, shared elevator, reload, shaft-boundary, void-warning, full-construction and two-complete-layer accounting regressions. Compilation, release packaging and resource checks are recorded in the release evidence. These tests use disposable worlds, not a manual playthrough of the player's settlement.
+
+Read-only inspection of the reported save found Paloma at feet Y 56, an elevator lower deck at Y 55, and unfinished saved mining cells at Y 57. The intervening cells were already air. The travel check had rejected that supported lower floor and directed her toward the surface queue. No player save files were edited.
+
+The release gate requires successful compilation/reobfuscation, resource and handbook validation, exact authored JAR-resource agreement and byte-identical packaged client classes compared with 0.17.4. No new visual/audio playthrough or full legacy-suite run was performed. The manifest records artifact hashes and installation status. See [0.17.5-QUARRY-FLOOR.md](0.17.5-QUARRY-FLOOR.md).
+
+# Release verification - 0.17.4
+
+All **29 required Forge GameTests passed**. Seven new regressions cover repaired saved warnings without progress changes; a newly assigned worker entering the normal mining tick; shared 20-tick checking and a two-block remainder; a remaining different void with updated coordinates; stable bounded checks over a deep void; unloaded records without chunk loading; and actual player pause/resume controls across reload. Existing threshold, sky/recorded-excavation, acknowledgement, claim-recovery, shared-elevator, shaft-boundary, full-construction and two-layer drop-accounting checks also passed.
+
+Read-only inspection of the reported player save confirmed cobblestone at `-319, 57, 189` while the shared quarry plan retained that old void warning. The saved warning was the source of the newly assigned worker's status. Player save files were not edited; tests use disposable worlds.
+
+The release gate requires successful compilation/reobfuscation, resource and handbook validation, exact authored JAR-resource agreement and byte-identical packaged client classes compared with 0.17.3. No new visual/audio playthrough or full legacy-suite run was performed. These automated checks are not a manual playthrough of the player's settlement. The release manifest records verified artifacts and installation status. See [0.17.4-QUARRY-VOID.md](0.17.4-QUARRY-VOID.md).
+
 # Release verification - 0.17.3
 
 All **75 required Forge GameTests passed**: 55 guard/quarry regression checks and 20 additional quarry-boundary/navigation checks. The latter fixture now addresses the current elevator columns and fenced approach rather than obsolete ladder coordinates. Every profession and rotation retains its applicable boundary; direct movement, knockback and emergency Guard movement remain restricted.

@@ -10,6 +10,9 @@ import net.minecraft.world.level.block.*;
 /** A fixed footprint, one complete horizontal layer at a time, with expiring cell leases. */
 public final class QuarryPlan {
   static final int CAVE_MIN_HEIGHT = 3;
+  static final int VOID_RECHECK_TICKS = 20;
+  private static final String VOID_WARNING = "Void detected at ";
+  private long nextVoidCheck = Long.MIN_VALUE;
   public BlockPos minimum, maximum;
   public int topY, layer, bottomY;
   public boolean complete, excavatedLayer, excavatedAny;
@@ -236,10 +239,44 @@ public final class QuarryPlan {
   public String cave(ServerLevel level, MinePlan mine, BlockPos target) {
     List<BlockPos> cells = new ArrayList<>(List.of(target, target.below()));
     for (Direction d : Direction.Plane.HORIZONTAL) cells.add(target.relative(d));
+    return inspectVoid(level, mine, cells);
+  }
+
+  /** The warning belongs to the shared quarry, including workers assigned after it paused. */
+  public boolean refreshVoidPause(ServerLevel level, MinePlan mine) {
+    if (!mine.paused
+        || !mine.reason.startsWith(VOID_WARNING)
+        || discoveries.isEmpty()
+        || level.getGameTime() < nextVoidCheck) return false;
+    nextVoidCheck = level.getGameTime() + VOID_RECHECK_TICKS;
+    Set<Long> previous = Set.copyOf(discoveries);
+    String previousReason = mine.reason;
+    String warning =
+        inspectVoid(
+            level,
+            mine,
+            previous.stream()
+                .map(BlockPos::of)
+                .sorted(
+                    Comparator.comparingInt((BlockPos p) -> Math.abs(p.getY() - y()))
+                        .thenComparing(Comparator.naturalOrder()))
+                .toList());
+    // An unloaded repair cannot be confirmed; preserve its saved warning and discoveries.
+    if (warning.equals("Area unloaded")) return false;
+    if (warning.isEmpty()) {
+      mine.paused = false;
+      mine.reason = "Quarry ready";
+      mine.revision++;
+    } else mine.reason = warning;
+    return !mine.paused || !previousReason.equals(mine.reason) || !previous.equals(discoveries);
+  }
+
+  private String inspectVoid(ServerLevel level, MinePlan mine, Collection<BlockPos> cells) {
     for (BlockPos p : cells) if (!level.hasChunkAt(p)) return "Area unloaded";
+    Set<Long> current = new HashSet<>(), columns = new HashSet<>();
     BlockPos found = null;
     for (BlockPos p : cells) {
-      if (!unknownAir(level, mine, p)) continue;
+      if (columns.contains(p.atY(0).asLong()) || !unknownAir(level, mine, p)) continue;
       List<BlockPos> column = new ArrayList<>(List.of(p));
       // Count the contiguous column in both directions: the first exposed cell can
       // be at its foot, middle or ceiling. Known excavation and surface sky do not
@@ -254,13 +291,15 @@ public final class QuarryPlan {
         }
       }
       if (column.size() >= CAVE_MIN_HEIGHT) {
-        column.forEach(cell -> discoveries.add(cell.asLong()));
+        // Keep one three-block witness per column; repeated checks must not grow into a cave scan.
+        columns.add(p.atY(0).asLong());
+        column.forEach(cell -> current.add(cell.asLong()));
         if (found == null) found = p;
       }
     }
-    return found == null
-        ? ""
-        : "Void detected at " + found.toShortString() + " — inspect and resume";
+    discoveries.clear();
+    discoveries.addAll(current);
+    return found == null ? "" : VOID_WARNING + found.toShortString() + " — inspect and resume";
   }
 
   private boolean unknownAir(ServerLevel level, MinePlan mine, BlockPos pos) {
