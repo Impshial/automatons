@@ -39,6 +39,7 @@ public final class WorkerStock {
     Map<Item, Integer> need = new LinkedHashMap<>();
     need.put(Luminall.BOTTLE.get(), worker.job() == WorkerJob.LUMINARITON ? 3 : 1);
     switch (worker.job()) {
+      case WorkerJob.BUILDINGTON -> {if(worker.level() instanceof net.minecraft.server.level.ServerLevel l)need.putAll(RepairRequests.get(l).supplies(worker));}
       case WorkerJob.LANDSCAPER -> need.putAll(worker.landscaping.supplies());
       case WorkerJob.MININGTON -> need.putAll(worker.mining.requiredStock());
       case WorkerJob.FARMINGTON -> need.putAll(worker.farming.reserve());

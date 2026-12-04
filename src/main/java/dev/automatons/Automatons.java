@@ -106,6 +106,10 @@ public final class Automatons {
       ITEMS.register("automaton_leg", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> PLATE =
       ITEMS.register("upgrade_plate", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> RUBBER =
+      ITEMS.register("rubber", () -> new Item(new Item.Properties()));
+  public static final RegistryObject<Item> WHEEL =
+      ITEMS.register("wheel", () -> new Item(new Item.Properties()));
   public static final RegistryObject<EntityType<LuminaOrb>> LUMINA_ORB =
       ENTITIES.register(
           LegacyMagic.ORB_ID,
@@ -128,6 +132,14 @@ public final class Automatons {
   public static final RegistryObject<Item> CHARCOAL_PIECE =
       ITEMS.register("charcoal_piece", () -> new FuelPieceItem(Items.CHARCOAL));
   public static final Map<String, RegistryObject<Item>> UPGRADES = new LinkedHashMap<>();
+  public static final RegistryObject<Item> SPEED_MODULE = ITEMS.register("speed_module",
+      () -> new WorkerModuleItem(WorkerModuleItem.Kind.SPEED));
+  public static final RegistryObject<Item> INVENTORY_MODULE = ITEMS.register("inventory_module",
+      () -> new WorkerModuleItem(WorkerModuleItem.Kind.INVENTORY));
+  public static final RegistryObject<Item> HEALTH_MODULE = ITEMS.register("health_module",
+      () -> new WorkerModuleItem(WorkerModuleItem.Kind.HEALTH));
+  public static final RegistryObject<Item> CHARGE_MODULE = ITEMS.register("charge_module",
+      () -> new WorkerModuleItem(WorkerModuleItem.Kind.CHARGE));
   public static final RegistryObject<EntityType<Lumberton>> LUMBERTON =
       ENTITIES.register(
           "lumberton",
@@ -237,6 +249,7 @@ public final class Automatons {
     TownContent.register(bus);
     Graves.register();
     MachineParts.register();
+    ScooterContent.register(bus);
     FEATURES.register(bus);
     BLOCKS.register(bus);
     ITEMS.register(bus);
@@ -259,6 +272,7 @@ public final class Automatons {
             event.enqueueWork(
                 () -> {
                   TownAdvancements.register();
+                  net.minecraftforge.common.crafting.CraftingHelper.register(id("empty_tank"),EmptyTankIngredient.SERIALIZER);
                   LoaderTickets.setup();
                 }));
     MinecraftForge.EVENT_BUS.register(TownAdvancements.class);
@@ -267,6 +281,7 @@ public final class Automatons {
   }
 
   private void attributes(EntityAttributeCreationEvent e) {
+    e.put(ScooterContent.ENTITY.get(),Scooter.attributes().build());
     e.put(LUMBERTON.get(), Lumberton.attributes().build());
     e.put(
         GUARDINGTON.get(),

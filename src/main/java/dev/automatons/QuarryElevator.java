@@ -159,7 +159,7 @@ public final class QuarryElevator extends Entity {
   }
 
   public boolean atLower() {
-    return !moving() && !upper;
+    return !moving() && !upper && Math.abs(getY() - lowerY()) < .01;
   }
 
   public String riderStatus() {
@@ -452,11 +452,24 @@ public final class QuarryElevator extends Entity {
   }
 
   private boolean landingReady(boolean up, int y) {
-    return landings(up, y).stream().anyMatch(p -> safe(p, null));
+    return exitLandings(up, y).stream().anyMatch(p -> safe(p, null));
   }
 
   private List<BlockPos> landings(boolean up, int y) {
     return layout.landing(up, y);
+  }
+
+  private List<BlockPos> exitLandings(boolean up, int y) {
+    List<BlockPos> result = new ArrayList<>(landings(up, y));
+    if (!up) {
+      for (BlockPos pos : landings(false, y - 1))
+        if (level().hasChunkAt(pos.above(2))
+            && level()
+                .getBlockState(pos.above(2))
+                .getCollisionShape(level(), pos.above(2))
+                .isEmpty()) result.add(pos);
+    }
+    return result;
   }
 
   private boolean safe(BlockPos pos, Lumberton worker) {
@@ -680,7 +693,7 @@ public final class QuarryElevator extends Entity {
       if (!exiting.contains(passenger.getUUID())) continue;
       Lumberton worker = (Lumberton) passenger;
       BlockPos exit =
-          landings(upper, (int) getY()).stream()
+          exitLandings(upper, (int) getY()).stream()
               .filter(pos -> safe(pos, worker))
               .filter(
                   pos ->
@@ -718,9 +731,15 @@ public final class QuarryElevator extends Entity {
           id ->
               !(((ServerLevel) level()).getEntity(id) instanceof Lumberton w)
                   || !w.isAlive()
-                  || !w.getBoundingBox().intersects(getBoundingBox().expandTowards(0, 2, 0)));
+                  || w.elevatorExit == null
+                      && !w.getBoundingBox().intersects(getBoundingBox().expandTowards(0, 2, 0)));
       if (!exiting.isEmpty()) return;
       dockedAt = now;
+    }
+    // Finish disembarking before following a newly excavated lower stop.
+    if (!upper && Math.abs(getY() - lowerY()) > .01) {
+      depart(false);
+      return;
     }
     boolean destinationUp = !upper;
     boolean waiting = calls.values().stream().anyMatch(c -> c.up == destinationUp);

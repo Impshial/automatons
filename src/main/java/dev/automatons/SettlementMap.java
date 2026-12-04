@@ -51,7 +51,8 @@ public final class SettlementMap {
     row.putFloat("Health", live == null ? record.getFloat("Health") : live.getHealth());
     row.putFloat("MaxHealth", live == null ? record.getFloat("MaxHealth") : live.getMaxHealth());
     row.putFloat("Charge", (live == null ? record.getCompound("Energy").getInt("Operating") : live.operating()) / 1000f);
-    row.putFloat("MaxCharge", WorkerEnergy.CAPACITY / 1000f);
+    row.putFloat("MaxCharge", (live != null ? live.chargeCapacity()
+        : record.contains("ChargeCapacity") ? record.getInt("ChargeCapacity") : WorkerEnergy.CAPACITY) / 1000f);
     row.putString("Status", live == null ? record.getString("Status") : live.status());
     int alerts = live == null ? record.getInt("Alerts") : live.alerts;
     String issue = live == null ? "" : live.workIssue.getString("Reason");

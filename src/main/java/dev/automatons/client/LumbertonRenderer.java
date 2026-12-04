@@ -31,7 +31,7 @@ public class LumbertonRenderer extends MobRenderer<Lumberton, LumbertonModel> {
   public ResourceLocation getTextureLocation(Lumberton w) {
     if (w.operating() == 0) return Automatons.id("textures/entity/lumberton_off.png");
     String expression =
-        Math.floorMod(w.tickCount + w.getId() * 17, 100) < 3
+        w.mourningPose() || Math.floorMod(w.tickCount + w.getId() * 17, 100) < 3
             ? "blink"
             : new String[] {"idle", "smile", "brow", "focused", "frown", "anger"}
                 [Math.min(5, w.face())];

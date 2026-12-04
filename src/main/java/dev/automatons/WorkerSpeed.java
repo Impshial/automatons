@@ -8,6 +8,7 @@ public final class WorkerSpeed {
   private final Lumberton worker;
   private int setting = 1;
   private long revision;
+  private double paidWorkFraction;
 
   public WorkerSpeed(Lumberton worker) {
     this.worker = worker;
@@ -22,8 +23,10 @@ public final class WorkerSpeed {
     return setting;
   }
 
-  public int multiplier() {
-    return 1 << (setting() - 1);
+  public double multiplier() {
+    int value = setting();
+    return value > 1 ? 1 << (value - 1)
+        : worker.modules.has(WorkerModuleItem.Kind.SPEED) ? 1.5 : 1;
   }
 
   public void set(int value) {
@@ -42,12 +45,20 @@ public final class WorkerSpeed {
   }
 
   public int duration(int ticks) {
-    return Math.max(1, (ticks + multiplier() - 1) / multiplier());
+    return Math.max(1, (int)Math.ceil(ticks / multiplier()));
+  }
+
+  public int paidWorkUnits() {
+    paidWorkFraction += multiplier();
+    int whole = (int)paidWorkFraction;
+    paidWorkFraction -= whole;
+    return whole;
   }
 
   public void save(CompoundTag n) {
     n.putInt("TestSpeed", setting);
     n.putLong("TestSpeedRevision", revision);
+    n.putDouble("PaidWorkFraction",paidWorkFraction);
   }
 
   public void load(CompoundTag n) {
@@ -59,6 +70,7 @@ public final class WorkerSpeed {
                 : n.getCompound("Mining").getInt("QuarryTestSpeed");
     setting = Math.max(1, Math.min(5, value));
     revision = n.getLong("TestSpeedRevision");
+    paidWorkFraction = Math.max(0,Math.min(.999,n.getDouble("PaidWorkFraction")));
     updateMovement();
   }
 }

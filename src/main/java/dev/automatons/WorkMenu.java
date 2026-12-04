@@ -114,14 +114,46 @@ public class WorkMenu extends AbstractContainerMenu {
     this.worker = worker;
     isWorker = worker != null;
     isTotem = station != null && station.isTotem();
-    cargoLayoutExtra = isWorker ? Math.max(0, (worker.cargo.getSlots() + 8) / 9 - 3) * 18 : 0;
-    inventoryOffset = isWorker ? 14 - Math.max(0, 3 - (worker.cargo.getSlots() + 8) / 9) * 18 : 0;
+    int cargoMenuSlots = isWorker ? Math.max(worker.cargo.getSlots(),
+        Inventories.cargoSlots(worker.job()) + WorkerModules.CARGO_BONUS) : 0;
+    cargoLayoutExtra = isWorker ? Math.max(0, (cargoMenuSlots + 8) / 9 - 3) * 18 : 0;
+    inventoryOffset = isWorker ? 14 - Math.max(0, 3 - (cargoMenuSlots + 8) / 9) * 18 : 0;
     resultSlot = !isWorker && !isTotem ? 6 : -1;
-    ownSlots = isWorker ? 3 + worker.cargo.getSlots() : isTotem ? 0 : 8;
+    ownSlots = isWorker ? 5 + cargoMenuSlots : isTotem ? 0 : 8;
     if (isWorker) {
       for (int i = 0; i < 3; i++) addSlot(ownedSlot(worker.tools, i, 26 + i * 42, 58));
-      for (int i = 0; i < worker.cargo.getSlots(); i++)
-        addSlot(ownedSlot(worker.cargo, i, 8 + (i % 9) * 18, 90 + (i / 9) * 18));
+      for (int i = 0; i < 2; i++) {
+        final int module = i;
+        addSlot(new SlotItemHandler(worker.modules,i,172+i*24,58) {
+          @Override public boolean isActive() { return showInventory(); }
+          @Override public boolean mayPlace(ItemStack stack) {
+            return canEdit() && worker.modules.canRemove(module) && super.mayPlace(stack);
+          }
+          @Override public boolean mayPickup(Player p) {
+            boolean allowed = worker.modules.canRemove(module);
+            if (!allowed) feedback = "Empty bonus cargo slots before removing Inventory upgrade";
+            return canEdit() && allowed && super.mayPickup(p);
+          }
+        });
+      }
+      // Stable slot IDs avoid reopening the menu or moving the cursor during a capacity change.
+      for (int i = 0; i < cargoMenuSlots; i++) {
+        final int cargoIndex = i;
+        addSlot(new SlotItemHandler(worker.cargo,i,8+(i%9)*18,90+(i/9)*18) {
+          private boolean available() { return cargoIndex < worker.cargo.getSlots(); }
+          @Override public boolean isActive() { return showInventory() && available(); }
+          @Override public ItemStack getItem() { return available() ? super.getItem() : ItemStack.EMPTY; }
+          @Override public boolean mayPlace(ItemStack stack) { return canEdit() && available() && super.mayPlace(stack); }
+          @Override public boolean mayPickup(Player p) { return canEdit() && available() && super.mayPickup(p); }
+          @Override public void set(ItemStack stack) {
+            if (player.level().isClientSide && !stack.isEmpty() && !available())
+              Inventories.resize(worker.cargo,cargoIndex+1);
+            if (available()) super.set(stack);
+          }
+          @Override public int getMaxStackSize() { return available() ? super.getMaxStackSize() : 0; }
+          @Override public int getMaxStackSize(ItemStack stack) { return available() ? super.getMaxStackSize(stack) : 0; }
+        });
+      }
     } else if (isTotem) {
       // No upgrade slots; saved legacy items are returned on the owner's next interaction.
     } else {
@@ -240,17 +272,19 @@ public class WorkMenu extends AbstractContainerMenu {
     if (index == resultSlot && resultSlot >= 0) return takeResult(p, true);
     if (!canEdit() || !stillValid(p) || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
     Slot slot = slots.get(index);
-    if (!slot.hasItem()) return ItemStack.EMPTY;
+    if (!slot.hasItem() || !slot.mayPickup(p)) return ItemStack.EMPTY;
     ItemStack current = slot.getItem(), copy = current.copy();
     boolean moved;
     if (index < ownSlots) moved = moveItemStackTo(current, ownSlots, slots.size(), true);
+    else if (isWorker && current.getItem() instanceof WorkerModuleItem)
+      moved = moveItemStackTo(current,3,5,false);
     else if (isWorker)
       moved =
           worker.job() != 3
                   && (Inventories.tool(snapshot.getInt("Job"), current)
                       || Inventories.tool(worker.job(), current))
               ? moveItemStackTo(current, 0, 3, false)
-              : moveItemStackTo(current, 3, ownSlots, false);
+              : moveItemStackTo(current, 5, ownSlots, false);
     else {
       moved = false;
       // Vanilla stops after the first empty slot; fill both matching arm/leg positions.
@@ -364,8 +398,7 @@ public class WorkMenu extends AbstractContainerMenu {
           if (action == 33)
             station.mine.reason = station.mine.quarry != null ? "Quarry paused" : "Mine paused";
           if (action == 32 && station.mine.strip != null) station.mine.strip.acknowledge();
-          if (action == 32 && station.mine.quarry != null)
-            station.mine.quarry.acknowledge((ServerLevel) p.level());
+          if (action == 32 && station.mine.quarry != null) station.mine.reason = "Quarry ready";
           station.mine.revision++;
           station.mine.builder = null;
         }
@@ -471,13 +504,16 @@ public class WorkMenu extends AbstractContainerMenu {
       n.putString("CraftGoal", worker.crafting.goalLabel());
     }
     if (worker != null
-        && (worker.job() == WorkerJob.RUNNERTON || worker.job() == WorkerJob.CRAFTERTON)
+        && worker.homeId != null
         && java.util.Objects.equals(worker.owner, player.getUUID())
         && player.level() instanceof ServerLevel level) {
       var network = LogisticsNetwork.get(worker);
       network.refresh(level);
-      if (java.util.Objects.equals(network.owner, player.getUUID()))
-        n.put("Requests", network.orders.describe(level, worker.getUUID()));
+      if (java.util.Objects.equals(network.owner, player.getUUID())) {
+        var rows=network.orders.describe(level, worker.getUUID());
+        RepairRequests.get(level).append(level,worker,rows);
+        n.put("Requests",rows);
+      }
     }
     ListTag issues = new ListTag();
     if (isTotem && !station.setupConflicts.isEmpty()) {

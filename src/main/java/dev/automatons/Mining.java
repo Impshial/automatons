@@ -17,6 +17,7 @@ import net.minecraft.world.phys.*;
 /** Job-specific work; lifecycle, real inventory and surface navigation remain on the worker. */
 public final class Mining {
   private final Lumberton w;
+
   int miningDuration(int normal) {
     return w.speed.duration(normal);
   }
@@ -39,6 +40,8 @@ public final class Mining {
   private int serviceFlags;
   private List<BlockPos> sites;
   private BlockPos fallingStance, fallingTarget;
+  private Vec3 fallingProgress;
+  private long fallingMovedAt;
   private long yieldUntil;
   private long shovelStockCheck;
   private boolean shovelInStorage;
@@ -176,7 +179,8 @@ public final class Mining {
     if (mine.quarry != null) {
       result.put(Luminall.BOTTLE.get(), 1);
       result.put(Items.TORCH, Math.max(16, Balance.TORCH_STOCK.get()));
-      result.put(Items.COBBLESTONE, 32);
+      result.put(Items.COBBLESTONE, Math.max(0, 32 - carried(Items.DIRT)));
+      result.put(Items.DIRT, Math.min(32, carried(Items.DIRT)));
       return result;
     }
     if (mine.strip != null) {
@@ -342,6 +346,10 @@ public final class Mining {
       // Use the actual slot rules, or a nearer spare-tool chest can starve useful supplies.
       if (Storage.accepts(w.tools, stack.copyWithCount(1))) return true;
     }
+    if (w.job() == WorkerJob.QUARRYTON
+        && stack.is(Items.DIRT)
+        && carried(Items.DIRT) + carried(Items.COBBLESTONE) < 32)
+      return Inventories.insert(w.cargo, stack.copyWithCount(1), true).isEmpty();
     return reserve().getOrDefault(stack.getItem(), 0) > carried(stack.getItem())
         && Inventories.insert(w.cargo, stack.copyWithCount(1), true).isEmpty();
   }
@@ -489,6 +497,10 @@ public final class Mining {
       return kit.entrySet().stream()
           .allMatch(e -> available.getOrDefault(e.getKey(), 0) >= e.getValue());
     }
+    if (s != null && s.mine != null && s.mine.quarry != null)
+      return carried(Items.TORCH) > 0
+          && carried(Items.COBBLESTONE) + carried(Items.DIRT)
+              >= (serviceReason.equals("Needs cobblestone or dirt") ? 1 : 32);
     for (var need : reserve().entrySet())
       if (need.getKey() != Items.TORCH
           && need.getKey() != Luminall.BOTTLE.get()
@@ -497,7 +509,9 @@ public final class Mining {
   }
 
   private void serviceTick(Station s) {
-    if (!needsTool() && serviceReason.startsWith("Needs")) {
+    if (!needsTool()
+        && serviceReason.startsWith("Needs")
+        && !serviceReason.equals("Needs cobblestone or dirt")) {
       String missing = missingSupplies();
       if (!missing.isEmpty()) {
         serviceReason = "Needs " + missing;
@@ -633,7 +647,9 @@ public final class Mining {
   private void serviceWait(String suffix) {
     if (serviceFlags != 1 || !needsTool()) {
       String missing = missingSupplies();
-      if (serviceReason.startsWith("Needs") && !missing.isEmpty()) {
+      if (serviceReason.equals("Needs cobblestone or dirt")) {
+        w.state(serviceReason + suffix);
+      } else if (serviceReason.startsWith("Needs") && !missing.isEmpty()) {
         boolean courier = w.crafting.courierExists();
         w.state((courier ? "Awaiting Runnerton: " : "Needs ") + missing);
         w.workIssue =
@@ -768,7 +784,7 @@ public final class Mining {
     access = m;
     if (m.stage.ordinal() > MinePlan.Stage.ARCH.ordinal()) m.entranceComplete = true;
     if (m.entrance != null) WorldData.get(level()).mines.put(m.id, m);
-    if (m.quarry != null && m.quarry.refreshVoidPause(level(), m)) changed(s);
+    if (m.quarry != null && m.quarry.clearLegacyVoidPause(m)) changed(s);
     if (revision != m.revision) {
       releaseWork();
       revision = m.revision;
@@ -1056,22 +1072,59 @@ public final class Mining {
       changed(s);
       return;
     }
-    String cave = quarry.cave(level(), mine, target);
-    if (!cave.isEmpty()) {
-      if (cave.equals("Area unloaded")) reason(s, cave, 0);
-      else pauseStrip(s, cave);
+    if (!state.isAir() && !MiningRules.supported(level(), w.blockPosition())) {
+      retreat(s, target);
       return;
     }
     if (execute(s, new MinePlan.Task(target, null, "Quarrying"))) {
       if (state.isAir()) reason(s, "Checking cleared quarry layer", 0);
       quarry.excavatedLayer |= !state.isAir();
       quarry.excavatedAny |= !state.isAir();
+      changed(s);
+      if (!lineQuarryCell(s, target)) return;
       quarry.finish(cell, false);
       if (quarry.done.cardinality() == 225 && quarry.excavatedLayer)
         TownAdvancements.award(w, "quarry");
       mine.exposed(target);
       changed(s);
     }
+  }
+
+  private boolean lineQuarryCell(Station site, BlockPos cell) {
+    QuarryPlan q = site.mine.quarry;
+    List<BlockPos> positions = new ArrayList<>();
+    if (cell.getY() > level().getMinBuildHeight()) positions.add(cell.below());
+    positions.addAll(q.walls(cell));
+    for (BlockPos pos : positions) {
+      if (pos.getY() == cell.getY() && q.liningAccess(site, pos)) continue;
+      if (!level().hasChunkAt(pos)) {
+        reason(site, "Area unloaded", 0);
+        return false;
+      }
+      if (quarryFluid(site, pos)) return false;
+      if (!level().getBlockState(pos).isAir()) continue;
+      if (!MiningRules.supported(level(), w.blockPosition())) {
+        retreat(site, pos);
+        return false;
+      }
+      if (pos.getY() == cell.getY() && !w.inReach(pos) && MiningRules.supported(level(), cell)) {
+        walkTo(cell);
+        w.state("Approaching quarry wall");
+        return false;
+      }
+      if (carried(Items.COBBLESTONE) + carried(Items.DIRT) == 0) {
+        service(site, "Needs cobblestone or dirt", 0);
+        return false;
+      }
+      execute(
+          site,
+          new MinePlan.Task(
+              pos,
+              Blocks.COBBLESTONE.defaultBlockState(),
+              pos.getY() == cell.getY() ? "Lining quarry wall" : "Laying quarry floor"));
+      return false;
+    }
+    return true;
   }
 
   boolean elevatorCut(Station station, BlockPos cell) {
@@ -1683,8 +1736,8 @@ public final class Mining {
       return false;
     }
     if (!w.inReach(p)) {
-      if (s.mine.quarry != null && p.getY() > w.getY() + 2
-          && w.forestryAccess.approach(p)) return false;
+      if (s.mine.quarry != null && p.getY() > w.getY() + 2 && w.forestryAccess.approach(p))
+        return false;
       if (routeToWork(p)) return false;
       if (!w.travelTo(p, "Travelling", task.activity())) {
         // Long, healthy return trips are not blocked paths. Time only a lack of movement;
@@ -1989,11 +2042,24 @@ public final class Mining {
     if (!target.equals(fallingTarget)) {
       fallingStance = null;
       fallingTarget = target;
+      fallingProgress = null;
     }
+    long now = level().getGameTime();
+    if (fallingProgress == null || w.position().distanceToSqr(fallingProgress) > .0625) {
+      fallingProgress = w.position();
+      fallingMovedAt = now;
+    }
+    BlockPos stalled = null;
     if (fallingStance != null
         && MiningRules.safeFallingStance(w, target, Vec3.atBottomCenterOf(fallingStance))) {
-      walkTo(fallingStance);
-      return;
+      if (now - fallingMovedAt < 60) {
+        approachFallingStance();
+        return;
+      }
+      // Falling gravel or another worker can invalidate the route while its endpoint remains safe.
+      stalled = fallingStance;
+      fallingStance = null;
+      w.getNavigation().stop();
     }
     if (level().getGameTime() < nextPath) return;
     if (!WorldEvents.pathBudget()) return;
@@ -2004,7 +2070,7 @@ public final class Mining {
         for (int y = -1; y <= 1; y++) {
           BlockPos feet =
               new BlockPos(target.getX() + x, w.blockPosition().getY() + y, target.getZ() + z);
-          if (x * x + z * z < 6.25) continue;
+          if (feet.equals(stalled)) continue;
           if (level().hasChunkAt(feet)
               && MiningRules.safeFallingStance(w, target, Vec3.atBottomCenterOf(feet)))
             candidates.add(feet);
@@ -2014,12 +2080,23 @@ public final class Mining {
       Path path = w.getNavigation().createPath(feet, 0);
       if (path != null && path.canReach()) {
         fallingStance = feet;
+        fallingProgress = w.position();
+        fallingMovedAt = now;
         nextPath = level().getGameTime() + 20;
         w.getNavigation().moveTo(path, 1);
         return;
       }
     }
     reason(s, "No safe footing for falling material", 16);
+  }
+
+  private void approachFallingStance() {
+    if (WorkerMovement.walkGround(w, fallingStance, "Moving away from falling material")) {
+      // Navigation's arrival tolerance is wider than the mining safety boundary.
+      var point = Vec3.atBottomCenterOf(fallingStance);
+      if (!level().getBlockCollisions(w, w.getBoundingBox().expandTowards(point.subtract(w.position())))
+          .iterator().hasNext()) ((WorkerMoveControl) w.getMoveControl()).approach(point);
+    }
   }
 
   private BlockPos torchSupport(BlockPos p, BlockState state) {

@@ -16,7 +16,7 @@ import net.minecraftforge.items.IItemHandler;
 @GameTestHolder("automatons_couriers")
 @PrefixGameTestTemplate(false)
 public final class RunnerSupplyGameTests {
-  private record Rig(ServerLevel level, Station home, Station source, Station warehouse,
+  record Rig(ServerLevel level, Station home, Station source, Station warehouse,
       Station recipientSite, Lumberton runner, Lumberton recipient,
       BlockPos chest, IItemHandler stock, LogisticsNetwork network) {
     void refresh() {
@@ -46,7 +46,7 @@ public final class RunnerSupplyGameTests {
     return site;
   }
 
-  private static Lumberton worker(ServerLevel level, Station home, Station site) {
+  static Lumberton worker(ServerLevel level, Station home, Station site) {
     Lumberton worker = Automatons.LUMBERTON.get().create(level);
     worker.owner = home.owner; worker.homeId = home.identity; worker.home = home.getBlockPos();
     worker.homeDimension = level.dimension().location().toString();
@@ -60,7 +60,7 @@ public final class RunnerSupplyGameTests {
     return worker;
   }
 
-  private static Rig rig(GameTestHelper h, WorksitePurpose purpose) {
+  static Rig rig(GameTestHelper h, WorksitePurpose purpose) {
     var level = h.getLevel();
     h.setBlock(new BlockPos(3, 3, 3), Automatons.PEDESTAL.get());
     Station home = (Station) level.getBlockEntity(h.absolutePos(new BlockPos(3, 3, 3)));
@@ -81,7 +81,7 @@ public final class RunnerSupplyGameTests {
     return new LogisticsNetwork.Endpoint(r.source.identity, r.chest, null);
   }
 
-  private static void standAt(Rig r, BlockPos target) {
+  static void standAt(Rig r, BlockPos target) {
     BlockPos feet = target.north();
     r.level.setBlock(feet.below(), Blocks.STONE.defaultBlockState(), 2);
     r.level.setBlock(feet, Blocks.AIR.defaultBlockState(), 2);

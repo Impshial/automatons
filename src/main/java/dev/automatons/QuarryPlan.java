@@ -9,10 +9,6 @@ import net.minecraft.world.level.block.*;
 
 /** A fixed footprint, one complete horizontal layer at a time, with expiring cell leases. */
 public final class QuarryPlan {
-  static final int CAVE_MIN_HEIGHT = 3;
-  static final int VOID_RECHECK_TICKS = 20;
-  private static final String VOID_WARNING = "Void detected at ";
-  private long nextVoidCheck = Long.MIN_VALUE;
   private long nextRefillCheck = Long.MIN_VALUE;
   private final Map<Integer, BlockPos> refilled = new HashMap<>();
 
@@ -51,7 +47,9 @@ public final class QuarryPlan {
     for (int height = highest; height >= Math.max(y(), bottomY); height--) {
       BlockPos p = column.atY(height);
       var state = chunk.getBlockState(p);
-      if (!state.isAir() && !ignored(state) && !mine.supports.contains(p.asLong())
+      if (!state.isAir()
+          && !ignored(state)
+          && !mine.supports.contains(p.asLong())
           && state.getDestroySpeed(level, p) >= 0) return p;
     }
     return null;
@@ -130,7 +128,6 @@ public final class QuarryPlan {
   public UUID extensionWorker;
   public long extensionUntil;
   public final BitSet done = new BitSet(225), unbreakable = new BitSet(225);
-  public final Set<Long> acknowledged = new HashSet<>(), discoveries = new HashSet<>();
   public final Set<Long> plugs = new HashSet<>();
   private final Map<Integer, UUID> claims = new HashMap<>();
   private final Map<Integer, Long> expires = new HashMap<>();
@@ -321,100 +318,55 @@ public final class QuarryPlan {
     rowExpires.clear();
   }
 
-  public void acknowledge(ServerLevel level) {
-    ArrayDeque<BlockPos> todo = new ArrayDeque<>();
-    discoveries.forEach(p -> todo.add(BlockPos.of(p)));
-    int budget = 4096;
-    while (!todo.isEmpty() && budget-- > 0) {
-      BlockPos p = todo.removeFirst();
-      if (!level.hasChunkAt(p)
-          || p.getY() > topY
-          || p.getY() < level.getMinBuildHeight()
-          || !level.getBlockState(p).isAir()
-          || !acknowledged.add(p.asLong())) continue;
-      for (Direction d : Direction.values()) {
-        BlockPos n = p.relative(d);
-        if (n.getX() >= minimum.getX() - 16
-            && n.getX() <= maximum.getX() + 16
-            && n.getZ() >= minimum.getZ() - 16
-            && n.getZ() <= maximum.getZ() + 16) todo.addLast(n);
-      }
-    }
-    discoveries.clear();
+  /** Only legacy automatic air warnings migrate; player pauses and other stops remain. */
+  boolean clearLegacyVoidPause(MinePlan mine) {
+    if (!mine.paused || !mine.reason.startsWith("Void detected")) return false;
+    mine.paused = false;
+    mine.reason = "Quarry ready";
+    mine.revision++;
+    return true;
   }
 
-  public String cave(ServerLevel level, MinePlan mine, BlockPos target) {
-    List<BlockPos> cells = new ArrayList<>(List.of(target, target.below()));
-    for (Direction d : Direction.Plane.HORIZONTAL) cells.add(target.relative(d));
-    return inspectVoid(level, mine, cells);
+  static String pauseAction(MinePlan mine) {
+    return !mine.paused
+        ? "Pause Excavation"
+        : mine.reason.equals("Quarry paused") ? "Resume Excavation" : "Clear Warning & Resume";
   }
 
-  /** The warning belongs to the shared quarry, including workers assigned after it paused. */
-  public boolean refreshVoidPause(ServerLevel level, MinePlan mine) {
-    if (!mine.paused
-        || !mine.reason.startsWith(VOID_WARNING)
-        || discoveries.isEmpty()
-        || level.getGameTime() < nextVoidCheck) return false;
-    nextVoidCheck = level.getGameTime() + VOID_RECHECK_TICKS;
-    Set<Long> previous = Set.copyOf(discoveries);
-    String previousReason = mine.reason;
-    String warning =
-        inspectVoid(
-            level,
-            mine,
-            previous.stream()
-                .map(BlockPos::of)
-                .sorted(
-                    Comparator.comparingInt((BlockPos p) -> Math.abs(p.getY() - y()))
-                        .thenComparing(Comparator.naturalOrder()))
-                .toList());
-    // An unloaded repair cannot be confirmed; preserve its saved warning and discoveries.
-    if (warning.equals("Area unloaded")) return false;
-    if (warning.isEmpty()) {
-      mine.paused = false;
-      mine.reason = "Quarry ready";
-      mine.revision++;
-    } else mine.reason = warning;
-    return !mine.paused || !previousReason.equals(mine.reason) || !previous.equals(discoveries);
+  /** A cell owns only its directly adjacent outside wall positions. */
+  List<BlockPos> walls(BlockPos cell) {
+    if (!contains(cell)) return List.of();
+    int dx = cell.getX() == minimum.getX() ? -1 : cell.getX() == maximum.getX() ? 1 : 0;
+    int dz = cell.getZ() == minimum.getZ() ? -1 : cell.getZ() == maximum.getZ() ? 1 : 0;
+    List<BlockPos> result = new ArrayList<>(2);
+    if (dx != 0) result.add(cell.offset(dx, 0, 0));
+    if (dz != 0) result.add(cell.offset(0, 0, dz));
+    return result;
   }
 
-  private String inspectVoid(ServerLevel level, MinePlan mine, Collection<BlockPos> cells) {
-    for (BlockPos p : cells) if (!level.hasChunkAt(p)) return "Area unloaded";
-    Set<Long> current = new HashSet<>(), columns = new HashSet<>();
-    BlockPos found = null;
-    for (BlockPos p : cells) {
-      if (columns.contains(p.atY(0).asLong()) || !unknownAir(level, mine, p)) continue;
-      List<BlockPos> column = new ArrayList<>(List.of(p));
-      // Count the contiguous column in both directions: the first exposed cell can
-      // be at its foot, middle or ceiling. Known excavation and surface sky do not
-      // turn a one-block pocket into a cave. At most five cells are read per seed.
-      for (Direction direction : List.of(Direction.DOWN, Direction.UP)) {
-        for (int distance = 1;
-            distance < CAVE_MIN_HEIGHT && column.size() < CAVE_MIN_HEIGHT;
-            distance++) {
-          BlockPos next = p.relative(direction, distance);
-          if (!unknownAir(level, mine, next)) break;
-          column.add(next);
-        }
-      }
-      if (column.size() >= CAVE_MIN_HEIGHT) {
-        // Keep one three-block witness per column; repeated checks must not grow into a cave scan.
-        columns.add(p.atY(0).asLong());
-        column.forEach(cell -> current.add(cell.asLong()));
-        if (found == null) found = p;
-      }
-    }
-    discoveries.clear();
-    discoveries.addAll(current);
-    return found == null ? "" : VOID_WARNING + found.toShortString() + " — inspect and resume";
+  boolean ring(BlockPos p) {
+    boolean xInside = p.getX() >= minimum.getX() && p.getX() <= maximum.getX();
+    boolean zInside = p.getZ() >= minimum.getZ() && p.getZ() <= maximum.getZ();
+    return zInside && (p.getX() == minimum.getX() - 1 || p.getX() == maximum.getX() + 1)
+        || xInside && (p.getZ() == minimum.getZ() - 1 || p.getZ() == maximum.getZ() + 1);
   }
 
-  private boolean unknownAir(ServerLevel level, MinePlan mine, BlockPos pos) {
-    return pos.getY() <= topY
-        && pos.getY() >= level.getMinBuildHeight()
-        && !mine.passage.contains(pos.asLong())
-        && !acknowledged.contains(pos.asLong())
-        && level.getBlockState(pos).isAir();
+  boolean liningAccess(Station site, BlockPos p) {
+    if (accessCell(site.mine, p) || site.mine.supports.contains(p.asLong())) return true;
+    if (site.project() == null) return false;
+    var layout = new QuarryElevatorLayout(site.project(), (ServerLevel) site.getLevel());
+    return java.util.stream.Stream.of(layout.upper, layout.lower, layout.gates)
+        .flatMap(Collection::stream)
+        .anyMatch(v -> v.getX() == p.getX() && v.getZ() == p.getZ());
+  }
+
+  boolean wallPlacement(Station site, MinePlan.Task task) {
+    return task.placement()
+        && task.activity().equals("Lining quarry wall")
+        && task.place().is(Blocks.COBBLESTONE)
+        && task.pos().getY() == y()
+        && ring(task.pos())
+        && !liningAccess(site, task.pos());
   }
 
   public CompoundTag save() {
@@ -437,8 +389,6 @@ public final class QuarryPlan {
     n.putString("CompletionReason", completionReason);
     n.putLongArray("Done", done.toLongArray());
     n.putLongArray("Unbreakable", unbreakable.toLongArray());
-    n.putLongArray("Acknowledged", acknowledged.stream().mapToLong(Long::longValue).toArray());
-    n.putLongArray("Discoveries", discoveries.stream().mapToLong(Long::longValue).toArray());
     n.putLongArray("Plugs", plugs.stream().mapToLong(Long::longValue).toArray());
     return n;
   }
@@ -462,8 +412,6 @@ public final class QuarryPlan {
     plan.completionReason = n.getString("CompletionReason");
     plan.done.or(BitSet.valueOf(n.getLongArray("Done")));
     plan.unbreakable.or(BitSet.valueOf(n.getLongArray("Unbreakable")));
-    for (long p : n.getLongArray("Acknowledged")) plan.acknowledged.add(p);
-    for (long p : n.getLongArray("Discoveries")) plan.discoveries.add(p);
     for (long p : n.getLongArray("Plugs")) plan.plugs.add(p);
     return plan;
   }

@@ -41,9 +41,10 @@ public final class WorkActions {
         case "design_cancel" -> { menu.endDesign(); Network.snapshot(player,menu.containerId,menu.describe()); }
         case "delete_request" -> {
           if (menu.worker == null
-              || (menu.worker.job() != WorkerJob.RUNNERTON
-                  && menu.worker.job() != WorkerJob.CRAFTERTON)
               || !Objects.equals(menu.worker.owner, player.getUUID())) return;
+          if(RepairRequests.get(player.serverLevel()).dismiss(player.getUUID(),UUID.fromString(action.value))) {
+            Network.snapshot(player,menu.containerId,menu.describe());return;
+          }
           var network = LogisticsNetwork.get(menu.worker);
           network.orders.delete(
               player.serverLevel(), player.getUUID(), UUID.fromString(action.value));

@@ -25,6 +25,8 @@ import net.minecraftforge.network.NetworkHooks;
 
 public class Lumberton extends PathfinderMob implements MenuProvider {
   public final WorkerEnergy energy = new WorkerEnergy(this);
+  public final WorkerShutdown shutdown = new WorkerShutdown(this);
+  public final WorkerModules modules = new WorkerModules(this);
   public final WorkerDoors doors = new WorkerDoors(this);
   public final Threats threats = new Threats(this);
   public final WorkerCombat combat = new WorkerCombat(this);
@@ -40,6 +42,12 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public final HealingVisit healingVisit = new HealingVisit(this);
   private static final EntityDataAccessor<Integer> OPERATING =
       SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.INT);
+  private static final EntityDataAccessor<Integer> MODULE_MASK =
+      SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.INT);
+
+  public int moduleMask() { return entityData.get(MODULE_MASK); }
+  void moduleMask(int value) { entityData.set(MODULE_MASK,value); }
+  public int chargeCapacity() { return modules.chargeCapacity(); }
   private static final EntityDataAccessor<Integer> FISHING_POSE =
       SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.INT);
   private static final EntityDataAccessor<Boolean> COMBAT_EYES =
@@ -69,7 +77,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public void operating(int value) {
-    entityData.set(OPERATING, Math.max(0, Math.min(WorkerEnergy.CAPACITY, value)));
+    entityData.set(OPERATING, Math.max(0, Math.min(chargeCapacity(), value)));
   }
 
   public int serviceReserve() {
@@ -139,6 +147,13 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public String homeDimension = "", totemDimension = "";
   public boolean authorized = true, packing, deploying;
   public UUID machineId;
+  public UUID scooterId;
+  public final WorkerScooter scooter=new WorkerScooter(this);
+  public final Mourning mourning = new Mourning(this);
+  private static final EntityDataAccessor<Boolean> MOURNING =
+      SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.BOOLEAN);
+  public boolean mourningPose() { return entityData.get(MOURNING); }
+  public void mourningPose(boolean value) { entityData.set(MOURNING, value); }
   public final WorkerSpeed speed = new WorkerSpeed(this);
   private static final EntityDataAccessor<Integer> JOB =
       SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.INT);
@@ -169,7 +184,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   @Override
   public boolean isNoAi() {
-    return designerMenu != null || super.isNoAi();
+    return designerMenu != null || operating() == 0 || mourningPose() || super.isNoAi();
   }
 
   private CompoundTag cachedOutfit;
@@ -414,6 +429,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     entityData.define(CHOP_TARGET, Optional.empty());
     entityData.define(ACTION_ITEM, ItemStack.EMPTY);
     entityData.define(SHOW_NAMES, true);
+    entityData.define(MOURNING, false);
     entityData.define(JOB, 1);
     entityData.define(OUTFIT, new CompoundTag());
     entityData.define(APPEARANCE, new CompoundTag());
@@ -421,6 +437,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     entityData.define(ACTIVE, 0);
     entityData.define(STATUS, "Unassigned");
     entityData.define(OPERATING, WorkerEnergy.CAPACITY);
+    entityData.define(MODULE_MASK,0);
     entityData.define(FISHING_POSE, 0);
     entityData.define(COMBAT_EYES, false);
     entityData.define(SERVICE, 0);
@@ -584,6 +601,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public int cargoKeep(ItemStack stack) {
+    if(WorkerScooter.personal(this,stack))return 1;
     if (job() == WorkerJob.CRAFTERTON) return crafting.keep().getOrDefault(stack.getItem(), 0);
     if (WorkerStock.accepts(this, stack))
       return WorkerStock.required(this).getOrDefault(stack.getItem(), 16);
@@ -782,9 +800,17 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   @Override
+  public void setSpeed(float value) {
+    super.setSpeed(value);
+    // Mob.setSpeed also scales forward input; keep the test/module multiplier in
+    // the movement attribute only, preserving each profession's normal pace.
+    if (speed != null) setZza(value / (float) speed.multiplier());
+  }
+
+  @Override
   public void travel(Vec3 input) {
     if (operating() == 0) {
-      super.travel(new Vec3(0, input.y, 0));
+      setDeltaMovement(Vec3.ZERO);
       return;
     }
     if (getVehicle() instanceof QuarryElevator) return;
@@ -795,7 +821,20 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   @Override
+  public boolean isPushable() {
+    return operating() > 0 && !mourning.active() && !mourningPose() && super.isPushable();
+  }
+
+  @Override
+  public void push(net.minecraft.world.entity.Entity other) {
+    if (mourning.active() || mourningPose() || other instanceof Lumberton worker && worker.mourning.active()) return;
+    super.push(other);
+  }
+
+  @Override
   public void move(MoverType type, Vec3 movement) {
+    if (operating() == 0) return;
+    movement = mourning.clip(movement);
     Vec3 allowed = QuarryAccess.clip(this, movement);
     Vec3 shaftSafe = QuarryElevatorAccess.clip(this, allowed);
     if (shaftSafe != allowed) {
@@ -816,6 +855,15 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   @Override
   public void tick() {
+    if (isAlive() && operating() == 0) {
+      shutdown.begin();
+      super.tick();
+      shutdown.hold();
+      if (!level().isClientSide && tickCount % 20 == 0)
+        WorkerIdentity.update(this, "Deployed");
+      return;
+    }
+    shutdown.wake();
     if (!level().isClientSide && designerMenu != null) {
       if (designerMenu.designValid()) {
         getNavigation().stop();
@@ -840,11 +888,21 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       return;
     }
     if (QuarryElevatorAccess.tickRide(this)) return;
+    if (scooter.tick()) {
+      if (!level().isClientSide) energy.passiveTick();
+      return;
+    }
     if (!level().isClientSide) {
       running.updatePace();
       mining.motionTick();
       worksiteAccess.motionTick();
       doors.tick();
+    }
+    if (!level().isClientSide && isAlive() && !packing && !super.isNoAi() && mourning.tick()) {
+      energy.passiveTick();
+      combat.endTick();
+      if (tickCount % 20 == 0) WorkerIdentity.update(this, "Deployed");
+      return;
     }
     if (!level().isClientSide && isAlive() && !packing) {
       if (tickCount % 20 == 0) Assignments.validate(this);
@@ -982,6 +1040,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public boolean inReach(BlockPos p) {
+    if (excavator()) return visibleWorkTarget(getEyePosition(),p);
     if (job() >= 2 || p.equals(fallObstruction)
         ? getEyePosition().distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
@@ -990,6 +1049,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   private boolean reachesFrom(Vec3 feet, BlockPos p) {
+    if(excavator())return visibleWorkTarget(feet.add(0,getEyeHeight(),0),p);
     if (job() >= 2 || p.equals(fallObstruction)
         ? feet.add(0, getEyeHeight(), 0).distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
@@ -997,10 +1057,11 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     return visibleWorkTarget(feet.add(0, getEyeHeight(), 0), p);
   }
 
-  private boolean visibleWorkTarget(Vec3 eye, BlockPos p) {
-    int points = level().getBlockEntity(p) instanceof Reservoir ? 2 : 1;
+  boolean visibleWorkTarget(Vec3 eye, BlockPos p) {
+    boolean falling = excavator() && level() instanceof ServerLevel l && MiningRules.fallingRisk(l,p);
+    int points = level().getBlockEntity(p) instanceof Reservoir || falling ? 2 : 1;
     for (int i = 0; i < points; i++) {
-      Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : .45, 0);
+      Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : falling ? .49 : .45, 0);
       if (eye.distanceToSqr(aim) > Math.pow(Balance.MINING_REACH.get(), 2)) continue;
       var hit =
           level()
@@ -1136,6 +1197,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public boolean travelTo(BlockPos p, String moving, String arrived) {
+    if(scooter.offer(p))return false;
     if (!worksiteAccess.canRoute(p) && PathTravel.follow(this, p, moving)) return false;
     if (job() == WorkerJob.LUMBERTON
         && owner != null
@@ -1678,6 +1740,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   private void brain() {
     ServerLevel l = (ServerLevel) level();
+    RepairRequests.observe(this);
     wantsJob = false;
     showActionItem(Items.AIR);
     if (escapeFallingTimber()) return;
@@ -2418,6 +2481,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     // A transient editor lease must never become persisted NoAI on save/unload.
     n.putBoolean("NoAI", super.isNoAi());
     n.put("Energy", energy.save());
+    n.put("Shutdown", shutdown.save());
+    n.put("WorkerModules", modules.serializeNBT());
     n.put("Guarding", guarding.save());
     n.put("GuardEmergency", emergency.save());
     n.put("GuardTowerVisit", towerVisit.save());
@@ -2445,6 +2510,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     n.put("OriginalAppearance", originalAppearance());
     n.putBoolean("Authorized", authorized);
     if (machineId != null) n.putUUID("Machine", machineId);
+    if (scooterId != null) n.putUUID("Scooter", scooterId);
+    n.put("ScooterTravel",scooter.save());
     n.putBoolean("ShowNames", showNames());
     n.putInt("DataVersion", 2);
     n.put("Tools", tools.serializeNBT());
@@ -2463,7 +2530,9 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   @Override
   public void readAdditionalSaveData(CompoundTag n) {
     super.readAdditionalSaveData(n);
+    modules.load(n.getCompound("WorkerModules"));
     energy.load(n.getCompound("Energy"));
+    shutdown.load(n.getCompound("Shutdown"));
     guarding.load(n.getCompound("Guarding"));
     emergency.load(n.getCompound("GuardEmergency"));
     towerVisit.load(n.getCompound("GuardTowerVisit"));
@@ -2497,14 +2566,18 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     else refreshOutfit();
     authorized = !n.contains("Authorized") || n.getBoolean("Authorized");
     machineId = n.hasUUID("Machine") ? n.getUUID("Machine") : null;
+    scooterId = n.hasUUID("Scooter") ? n.getUUID("Scooter") : null;
+    scooter.load(n.getCompound("ScooterTravel"));
     showNames(!n.contains("ShowNames") || n.getBoolean("ShowNames"));
     tools.deserializeNBT(n.getCompound("Tools"));
     CompoundTag savedCargo = n.getCompound("Cargo").copy();
     // Never truncate a legacy inventory when the configured capacity is reduced.
-    savedCargo.putInt("Size", Math.max(Inventories.cargoSlots(job()), savedCargo.getInt("Size")));
+    savedCargo.putInt("Size", Math.max(modules.cargoSlots(job()), savedCargo.getInt("Size")));
     cargo.deserializeNBT(savedCargo);
     mining.load(n.getCompound("Mining"));
     speed.load(n);
+    modules.apply();
+    if (modules.has(WorkerModuleItem.Kind.HEALTH) && n.contains("Health")) setHealth(n.getFloat("Health"));
     elevatorExit = n.contains("ElevatorExit") ? BlockPos.of(n.getLong("ElevatorExit")) : null;
     forestryAccess.load(n.getCompound("ForestryAccess"));
     entityData.set(ACTIVE, Math.min(2, Math.max(0, n.getInt("Active"))));

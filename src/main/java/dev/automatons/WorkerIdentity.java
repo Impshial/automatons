@@ -20,6 +20,7 @@ public final class WorkerIdentity {
     if (w.home != null) n.putLong("Home", w.home.asLong());
     n.putString("HomeDimension", w.homeDimension);
     if (w.totemId != null) n.putUUID("TotemId", w.totemId);
+    if (w.scooterId != null) n.putUUID("Scooter", w.scooterId);
     if (w.totem != null) n.putLong("Totem", w.totem.asLong());
     n.putString("TotemDimension", w.totemDimension);
     n.putInt("Job", w.job());
@@ -29,6 +30,8 @@ public final class WorkerIdentity {
     n.put("OriginalAppearance", w.originalAppearance());
     n.putBoolean("Armored", w.isGuard());
     n.put("Energy", w.energy.save());
+    n.put("WorkerModules",w.modules.serializeNBT());
+    n.putInt("ChargeCapacity",w.chargeCapacity());
     n.put("Guarding", w.guarding.save());
     n.put("GuardEmergency", w.emergency.save());
     n.put("GuardTowerVisit", w.towerVisit.save());
@@ -52,17 +55,20 @@ public final class WorkerIdentity {
     w.home = n.contains("Home") ? BlockPos.of(n.getLong("Home")) : null;
     w.homeDimension = n.getString("HomeDimension");
     w.totemId = n.hasUUID("TotemId") ? n.getUUID("TotemId") : null;
+    w.scooterId = n.hasUUID("Scooter") ? n.getUUID("Scooter") : null;
     w.totem = n.contains("Totem") ? BlockPos.of(n.getLong("Totem")) : null;
     w.totemDimension = n.getString("TotemDimension");
     w.appearance(n.getCompound("Appearance"));
     w.originalAppearance(n.contains("OriginalAppearance", 10) ? n.getCompound("OriginalAppearance") : w.appearance());
     w.outfits.load(n.getCompound("Outfits"));
+    w.modules.load(n.getCompound("WorkerModules"));
     w.setJob(n.getInt("Job"));
     w.energy.load(n.getCompound("Energy"));
     w.guarding.load(n.getCompound("Guarding"));
     w.luminaService.load(n.getCompound("LuminaService"));
     if (w.isGuard() && n.contains("Attributes"))
       w.getAttributes().load(n.getList("Attributes", 10));
+    w.modules.apply();
     w.setHealth(Math.max(.1f, Math.min(w.getMaxHealth(), n.getFloat("Health"))));
     GuardHealth.migrate(w, n);
     w.emergency.load(n.getCompound("GuardEmergency"));

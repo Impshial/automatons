@@ -21,7 +21,7 @@ public final class Landscaping {
   public Landscaping(Lumberton w){this.w=w;}
   public CompoundTag save(){var n=new CompoundTag();if(routeId!=null)n.putUUID("Route",routeId);if(breaking!=null)n.putLong("Breaking",breaking.asLong());n.putInt("Progress",breakTicks);if(decorationTarget!=null)n.putLong("Decoration",decorationTarget.asLong());return n;}
   public void load(CompoundTag n){routeId=n.hasUUID("Route")?n.getUUID("Route"):null;breaking=n.contains("Breaking")?BlockPos.of(n.getLong("Breaking")):null;breakTicks=n.getInt("Progress");decorationTarget=n.contains("Decoration")?BlockPos.of(n.getLong("Decoration")):null;}
-  public Map<Item,Integer> supplies(){return Map.of(Items.DIRT,64,Items.OAK_PLANKS,64,Items.OAK_FENCE,32);}
+  public Map<Item,Integer> supplies(){return Map.of(Items.DIRT,64,Items.OAK_PLANKS,64,Items.OAK_FENCE,32,Items.COBBLESTONE_STAIRS,32,Items.OAK_STAIRS,32);}
   public boolean needsShovel(){for(int i=0;i<w.tools.getSlots();i++)if(Inventories.shovel(w.tools.getStackInSlot(i)))return false;return true;}
   public boolean needsPick(){for(int i=0;i<w.tools.getSlots();i++)if(Inventories.pick(w.tools.getStackInSlot(i)))return false;return true;}
   public void tick(Station site) {
@@ -29,7 +29,7 @@ public final class Landscaping {
     String planning=PathNetworkPlanning.tick(w);
     TownPaths.Route route=routeId==null?null:paths.routes.get(routeId);
     if(route!=null&&(!Objects.equals(route.owner,w.owner)||!Objects.equals(route.home,w.homeId)||route.complete))route=null;
-    if(route==null)route=paths.routes.values().stream().filter(r->!r.complete&&Objects.equals(r.owner,w.owner)&&Objects.equals(r.home,w.homeId))
+    if(route==null)route=paths.routes.values().stream().filter(r->!r.designated&&!r.complete&&Objects.equals(r.owner,w.owner)&&Objects.equals(r.home,w.homeId))
         .filter(r->r.worker==null||r.worker.equals(w.getUUID())||r.lease<level.getGameTime()).findFirst().orElse(null);
     if(route==null) {
       if(!planning.isEmpty()){w.state(planning);return;}
@@ -67,6 +67,10 @@ public final class Landscaping {
     }
     for(BlockPos floor:step.floors()) {
       BlockState current=level.getBlockState(floor);
+      if(step.stair!=null && step.walking().contains(floor.above())) {
+        if(!PathStairs.matches(current,step.stair)){stair(site,floor,current,step.stair);return;}
+        continue;
+      }
       if(step.bridge) {
         if(!current.is(Blocks.OAK_PLANKS)){place(site,floor,Blocks.OAK_PLANKS.defaultBlockState(),Items.OAK_PLANKS);return;}
       } else if(!current.is(Blocks.DIRT_PATH)&&!WorldData.get(level).buildingProtected(level,floor)
@@ -133,6 +137,35 @@ public final class Landscaping {
     ServerLevel l=(ServerLevel)w.level();
     if(!Permissions.allowed(l,p,w.owner,Permissions.Action.PROCESS)){w.state("Protected bridge cell");return;}
     if(MiningRules.place(w,p,block)){w.cargo.extractItem(slot(item),1,false);worked();}else w.state("Bridge placement blocked");
+  }
+  private void stair(Station site,BlockPos p,BlockState original,BlockState desired) {
+    ServerLevel level=(ServerLevel)w.level();
+    var data=WorldData.get(level);
+    if(data.buildingProtected(level,p)||data.placedBlocks.contains(p.asLong())
+        ||(!original.isAir()&&!PathRules.replacement(original)&&!original.is(Blocks.DIRT_PATH)
+            &&!original.is(BlockTags.PLANKS))) {w.state("Path stair position occupied");return;}
+    Item item=desired.getBlock().asItem();
+    if(!material(site,item)||!reach(p,"Building path stairs"))return;
+    if(!original.isAir()) {
+      int selected=-1;
+      for(int i=0;i<w.tools.getSlots();i++) {
+        var tool=w.tools.getStackInSlot(i);
+        if((original.is(BlockTags.MINEABLE_WITH_SHOVEL)?Inventories.shovel(tool):Inventories.pick(tool))
+            &&MiningRules.capable(tool,original)){selected=i;break;}
+      }
+      if(selected<0){w.state("Waiting for "+MiningRules.requiredTool(original));return;}
+      w.activateTool(selected);
+    }
+    if(!Permissions.allowed(level,p,w.owner,Permissions.Action.CUT)
+        ||!Permissions.allowed(level,p,w.owner,Permissions.Action.PROCESS)
+        ||(!original.isAir()&&MiningRules.breakPermission(w,p,original)<0)){w.state("Protected path stair position");return;}
+    var drops=Block.getDrops(original,level,p,null,w,w.activeTool());
+    if(!Inventories.fits(w.cargo,drops)){w.state("Unload path-clearing cargo");return;}
+    level.setBlock(p,Blocks.AIR.defaultBlockState(),2);
+    if(!MiningRules.place(w,p,desired)){level.setBlock(p,original,3);w.state("Path stair placement denied");return;}
+    w.cargo.extractItem(slot(item),1,false);
+    for(var drop:drops)Inventories.insert(w.cargo,drop,false);
+    data.placedBlocks.remove(p.asLong());w.wear(1);worked();
   }
   public static BlockPos treeRoot(ServerLevel level,BlockPos at) {
     for(int radius=0;radius<=3;radius++)for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++) {

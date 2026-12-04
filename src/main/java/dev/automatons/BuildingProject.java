@@ -21,6 +21,11 @@ public final class BuildingProject {
   public final Set<Integer> completedStands = new HashSet<>();
   public BlockPos anchor;
   public Direction front = Direction.NORTH;
+  public BridgePlan bridge;
+
+  public void bridge(BridgePlan plan) {
+    bridge=plan;template=null;order=null;structuralCells=null;chestLocations=null;
+  }
   public boolean approved, ready, paused;
   public String reason = "Choose warehouse orientation";
   public final Map<Long, BlockState> original = new LinkedHashMap<>();
@@ -152,6 +157,7 @@ public final class BuildingProject {
 
   /** Clear the whole blueprint volume before the first new placement, including omitted air. */
   public boolean clearSite(Lumberton worker, Station station) {
+    if(bridge!=null)return validate(worker,station);
     if ((siteCleared || ready) && !trees.active()) return true;
     ServerLevel level = (ServerLevel) worker.level();
     issue = new CompoundTag();
@@ -213,6 +219,7 @@ public final class BuildingProject {
   }
 
   public BuildingTemplate template(ServerLevel l) {
+    if(bridge!=null)return template=bridge.template();
     if (template == null)
       template =
           BuildingTemplate.load(
@@ -282,6 +289,10 @@ public final class BuildingProject {
   }
 
   public boolean reserve(ServerLevel l) {
+    if(purpose==WorksitePurpose.BRIDGE) {
+      if(bridge==null)return fail("Place a new Totem to choose both bridge banks");
+      String issue=bridge.validate(l,owner);if(!issue.isEmpty())return fail(issue);
+    }
     var conflicts = BuildConflicts.find(l, this);
     if (!conflicts.isEmpty()) return fail("Overlaps " + conflicts.get(0).name());
     String waterIssue = new SiteLayout(this, l).waterIssue();
@@ -771,6 +782,9 @@ public final class BuildingProject {
         return;
       }
       if (!now.isAir() && now.getFluidState().isEmpty()) {
+        if(bridge!=null&&!PathRules.replacement(now)&&!PathRules.small(now)) {
+          blocked(w,p,"Bridge plan obstructed","Remove the changed block or cancel this project.");return;
+        }
         clearObstacle(w, p, now);
         return;
       }
@@ -904,6 +918,7 @@ public final class BuildingProject {
       return;
     }
     ready = true;
+    if(bridge!=null)bridge.registerPath(l,this);
     reason = purpose.label + " ready";
     if (purpose == WorksitePurpose.QUARRY) QuarryElevator.initialize(s);
     TownAdvancements.construction(w, this);
@@ -1084,6 +1099,7 @@ public final class BuildingProject {
 
   /** Keep one safe spot within four blocks of the supply chest, regardless of target cell. */
   private boolean outsideStance(Lumberton w, BlockPos target) {
+    if(bridge!=null)return bridge.approach(w,target);
     ServerLevel l = (ServerLevel) w.level();
     WorkPosition work = position(w);
     AABB site = bounds(l);
@@ -1252,6 +1268,7 @@ public final class BuildingProject {
     n.put("ConstructionSupply", supplies.save());
     n.put("TreeCleanup", trees.save());
     n.putInt("Purpose", purpose.ordinal());
+    if(bridge!=null)n.put("Bridge",bridge.save());
     n.putLong("Created", created);
     n.putLong("Generation", generation);
     if (builder != null) n.putUUID("Builder", builder);
@@ -1305,6 +1322,7 @@ public final class BuildingProject {
     p.owner = n.getUUID("Owner");
     p.totem = n.getUUID("Totem");
     p.anchor = BlockPos.of(n.getLong("Anchor"));
+    if(n.contains("Bridge"))p.bridge=BridgePlan.load(n.getCompound("Bridge"));
     p.front = Direction.from2DDataValue(n.getInt("Front"));
     p.approved = n.getBoolean("Approved");
     p.ready = n.getBoolean("Ready");

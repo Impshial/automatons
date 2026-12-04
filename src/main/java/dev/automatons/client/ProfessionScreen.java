@@ -474,7 +474,6 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         () -> editable() && !data().getBoolean("Authorized"),
         "");
     button(188, imageHeight - 35, 160, "Change Home…", () -> action(3));
-    if (data().getInt("Job") == WorkerJob.CRAFTERTON || data().getInt("Job") == WorkerJob.RUNNERTON)
       button(
           12,
           137,
@@ -657,7 +656,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             188,
             114,
             160,
-            () -> data().getBoolean("MinePaused") ? "Resume after checking" : "Pause excavation",
+            () -> data().getString("QuarryPauseAction"),
             () -> action(data().getBoolean("MinePaused") ? 32 : 33),
             this::editable,
             "");
@@ -670,6 +669,11 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   @Override
   public void containerTick() {
     super.containerTick();
+    if (menu.worker != null && data().contains("CargoCapacity")) {
+      int capacity = data().getInt("CargoCapacity");
+      if (capacity > 0 && capacity <= menu.ownSlots-5 && menu.worker.cargo.getSlots()!=capacity)
+        Inventories.resize(menu.worker.cargo,capacity);
+    }
     int purpose = data().getInt("Purpose"),
         confirmation = data().getInt("PendingProfession"),
         job = data().getInt("Job");
@@ -817,6 +821,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private void renderWorker(GuiGraphics g) {
     if (tab == 1) {
       text(g, "Equipment", 26, 46, 140);
+      text(g, "Upgrades", 170, 46, 68);
       text(g, "Cargo", 8, 79, 160);
       return;
     }
@@ -857,7 +862,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         g,
         "Charge",
         data().getInt("Operating") / 1000f,
-        WorkerEnergy.CAPACITY / 1000f,
+        (data().contains("ChargeCapacity") ? data().getInt("ChargeCapacity") : WorkerEnergy.CAPACITY) / 1000f,
         188,
         112,
         160,

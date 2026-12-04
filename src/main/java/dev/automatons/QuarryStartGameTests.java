@@ -30,22 +30,22 @@ public final class QuarryStartGameTests {
     partial(h, Direction.WEST);
   }
 
-  @GameTest(template = "empty", timeoutTicks = 2400)
+  @GameTest(template = "empty", timeoutTicks = 12000)
   public static void lower_landing_ahead_of_saved_layer_mines_and_returns_north(GameTestHelper h) {
     recoveredFloor(h, Direction.NORTH);
   }
 
-  @GameTest(template = "empty", timeoutTicks = 2400)
+  @GameTest(template = "empty", timeoutTicks = 12000)
   public static void lower_landing_ahead_of_saved_layer_mines_and_returns_south(GameTestHelper h) {
     recoveredFloor(h, Direction.SOUTH);
   }
 
-  @GameTest(template = "empty", timeoutTicks = 2400)
+  @GameTest(template = "empty", timeoutTicks = 12000)
   public static void lower_landing_ahead_of_saved_layer_mines_and_returns_east(GameTestHelper h) {
     recoveredFloor(h, Direction.EAST);
   }
 
-  @GameTest(template = "empty", timeoutTicks = 2400)
+  @GameTest(template = "empty", timeoutTicks = 12000)
   public static void lower_landing_ahead_of_saved_layer_mines_and_returns_west(GameTestHelper h) {
     recoveredFloor(h, Direction.WEST);
   }
@@ -74,8 +74,11 @@ public final class QuarryStartGameTests {
         1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SHOVEL));
     worker.cargo.setStackInSlot(
         0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 16));
-    worker.cargo.setStackInSlot(
-        1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32));
+    // The 203 unfinished air cells now need paid footing before the next pass mines it.
+    for (int slot = 1; slot <= 4; slot++)
+      worker.cargo.setStackInSlot(
+          slot,
+          new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
     var saved = new net.minecraft.nbt.CompoundTag();
     worker.addAdditionalSaveData(saved);
     worker.readAdditionalSaveData(saved);
@@ -108,14 +111,18 @@ public final class QuarryStartGameTests {
             h.assertTrue(
                 !r.layout().column(worker.blockPosition()), "Ordinary walking entered the shaft");
           int cobble = worker.mining.carried(net.minecraft.world.item.Items.COBBLESTONE);
-          if (!recalled[0] && cobble >= 35) {
+          if (!recalled[0] && cobble >= 259) {
             h.assertTrue(
                 checkedFloor[0] && site.mine.quarry.layer == 8,
                 "Worker did not finish checking both cleared layers before mining");
-            h.assertTrue(cobble == 35, "Mined stone duplicated drops");
+            h.assertTrue(cobble == 259, "Mined stone duplicated drops");
             h.assertTrue(
-                worker.tools.getStackInSlot(0).getDamageValue() >= 3,
-                "Three stone drops were not backed by actual tool use");
+                worker.tools.getStackInSlot(0).getDamageValue() >= 206,
+                "Recovered footing and three stone drops were not backed by actual tool use");
+            // Reproduce recall after the doorway is lowered, regardless of where the new
+            // lining pass left the worker. These fixture edits are not worker-mined drops.
+            for (BlockPos entrance : r.layout().lower.subList(0, 2))
+              h.getLevel().setBlock(entrance.atY(floor), Blocks.AIR.defaultBlockState(), 18);
             recalled[0] = true;
             site.recalled = true;
           }
@@ -125,7 +132,7 @@ public final class QuarryStartGameTests {
               && worker.getY() >= r.layout().top + .8
               && !r.layout().column(worker.blockPosition())) {
             h.assertTrue(
-                worker.mining.carried(net.minecraft.world.item.Items.COBBLESTONE) == 35,
+                worker.mining.carried(net.minecraft.world.item.Items.COBBLESTONE) == 259,
                 "Return trip lost cargo");
             h.assertTrue(
                 site.mine.quarry.elevatorDepth == 9,

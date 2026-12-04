@@ -66,10 +66,14 @@ public final class PathRules {
     for(BlockPos floor:step.floors()) {
       if(!permit(floor)||!allowedArea(floor.above(),corridor))return false;
       var state=level.getBlockState(floor);
+      boolean plannedStair=step.stair!=null && step.walking().contains(floor.above());
+      boolean missingStair=plannedStair && state.isAir()
+          && level.getBlockState(floor.below()).isFaceSturdy(level,floor.below(),Direction.UP);
       if(step.bridge) {
-        if(!(state.isAir()||state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)||state.is(Blocks.OAK_PLANKS))) {reason="Bridge deck obstructed";return false;}
-      } else if(dangerous(state)||state.getCollisionShape(level,floor).isEmpty()||!state.getFluidState().isEmpty()
-          || state.is(BlockTags.LEAVES)||state.getBlock() instanceof FenceBlock||state.getBlock() instanceof WallBlock) return false;
+        if(!(state.isAir()||state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)||state.is(Blocks.OAK_PLANKS)
+            ||plannedStair&&PathStairs.matches(state,step.stair))) {reason="Bridge deck obstructed";return false;}
+      } else if(!missingStair && (dangerous(state)||state.getCollisionShape(level,floor).isEmpty()||!state.getFluidState().isEmpty()
+          || state.is(BlockTags.LEAVES)||state.getBlock() instanceof FenceBlock||state.getBlock() instanceof WallBlock)) return false;
       if(!step.bridge && replacement(state) && !WorldData.get(level).buildingProtected(level,floor)
           && !WorldData.get(level).placedBlocks.contains(floor.asLong())
           && !Permissions.allowed(level,floor,owner,Permissions.Action.CUT)) {reason="Protected area";return false;}
@@ -92,14 +96,30 @@ public final class PathRules {
   public static boolean dangerous(BlockState s) { return s.is(Blocks.MAGMA_BLOCK)||s.is(Blocks.CACTUS)||s.is(Blocks.CAMPFIRE)||s.is(Blocks.SOUL_CAMPFIRE)||s.is(TownContent.CAMPFIRE.get())||s.is(Blocks.SWEET_BERRY_BUSH); }
   public static boolean usable(ServerLevel level,TownPaths.Step s) {
     for(BlockPos p:s.walking()) {
+      if(s.stair!=null && !PathStairs.matches(level.getBlockState(p.below()),s.stair))return false;
       if(!level.hasChunkAt(p)||dangerous(level.getBlockState(p.below()))||!level.getFluidState(p).isEmpty()||level.getBlockState(p.below()).getCollisionShape(level,p.below()).isEmpty())return false;
       // A 1.4-wide, 2.5-high Guard must fit, centered between the two walking columns.
       Vec3 center=Vec3.atBottomCenterOf(p).add(s.side.getStepX()*.5,0,s.side.getStepZ()*.5);
-      if(p.equals(s.feet)&&level.getBlockCollisions(null,new AABB(center.x-.7,center.y,center.z-.7,center.x+.7,center.y+2.5,center.z+.7)).iterator().hasNext())return false;
+      if(p.equals(s.feet)&&!stairClearance(level,new AABB(center.x-.7,center.y,center.z-.7,center.x+.7,center.y+2.5,center.z+.7)))return false;
     }
     if(s.bridge) {
-      for(BlockPos floor:s.floors())if(!level.getBlockState(floor).is(Blocks.OAK_PLANKS))return false;
-      if(!level.getBlockState(s.feet.relative(s.side,-1)).is(Blocks.OAK_FENCE)||!level.getBlockState(s.feet.relative(s.side,2)).is(Blocks.OAK_FENCE))return false;
+      for(BlockPos floor:s.floors())if(!(s.stair!=null&&s.walking().contains(floor.above())
+          ?PathStairs.matches(level.getBlockState(floor),s.stair):level.getBlockState(floor).is(s.deck.getBlock())))return false;
+      if(!level.getBlockState(s.feet.relative(s.side,-1)).is(Blocks.OAK_FENCE)||!level.getBlockState(s.feet.relative(s.side,s.width)).is(Blocks.OAK_FENCE))return false;
+    }
+    return true;
+  }
+  private static boolean stairClearance(ServerLevel level,AABB body) {
+    for(var pos:BlockPos.betweenClosed(BlockPos.containing(body.minX,body.minY,body.minZ),
+        BlockPos.containing(body.maxX,body.maxY,body.maxZ))) {
+      var block=level.getBlockState(pos);
+      // The navigation solver handles the half-step under the leading edge of a wide rider.
+      // It is footing, not a headroom obstruction; stairs above foot height still obstruct.
+      if(pos.getY()<=body.minY&&block.getBlock() instanceof StairBlock
+          &&block.getValue(StairBlock.HALF)==net.minecraft.world.level.block.state.properties.Half.BOTTOM)continue;
+      if(net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(
+          net.minecraft.world.phys.shapes.Shapes.create(body),block.getCollisionShape(level,pos).move(pos.getX(),pos.getY(),pos.getZ()),
+          net.minecraft.world.phys.shapes.BooleanOp.AND))return false;
     }
     return true;
   }

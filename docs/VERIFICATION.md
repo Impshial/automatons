@@ -1,3 +1,47 @@
+# Release verification - 0.18.1
+
+All **58 required Forge GameTests passed** in a fresh disposable world with `-PmourningRegression`: 13 grave/mourning tests plus 45 movement, coordination, Runner rescue and module tests. The normal Gradle build and reobfuscation succeed. Logs: `build/0181-final.log` and `build/0181-build.log`.
+
+Actual deaths leave the original supporting block and surrounding terrain intact, preserve exact tool/cargo/module contents, and cannot duplicate recovery. Blocked placement retains the inventory through journal reload and retries only in empty, supported space. Four marker directions pass chest-opening and ordinary-stone mining-time checks with bare hand, wooden/diamond pickaxe and iron axe.
+
+Real navigation tests exercise multiple visitors, a delayed visitor, an obstructing wall and a wide Guard. Each visitor completes exactly 500 ticks after its own arrival; crowd positions remain unchanged. Separate tests verify cancellation before morning departure, during travel, and during silence, including immediate pose/eye reset. Audience and countdown persistence, unloaded recipients and test-speed independence are covered.
+
+The packaged-client review exercises visible head bowing and closed eyes on workers and Guards, a chest opening beneath the marker, marker removal, and four marker rotations. Final evidence and hashes are retained in the 0.18.1 release manifest. The initial camera review exposed a wide-entity endpoint mismatch; arrival now uses Minecraft's entity-width offset and has a dedicated regression test. Subsequent camera-only changes do not alter gameplay classes.
+
+Asset validation, packaged-resource validation, handbook validation and all six installer tests pass. These are controlled temporary-world checks, not a manual settlement playthrough or dedicated-server multiplayer soak. The full legacy suite was not rerun. See [0.18.1-GRAVES-AND-MOURNING.md](0.18.1-GRAVES-AND-MOURNING.md) for behavior and search limits.
+
+# Release verification - 0.18.0
+
+All **136 required Forge GameTests passed**: 34 with `-PinfrastructureTests` and 102 with `-PinfrastructureRegression`, in fresh disposable worlds. The final runs include the corrected physical movement multiplier. Java 17, Forge 47.4.10 and the normal offline build/reobfuscation tasks are used.
+
+Feature tests cover single-claim Runner rescue, personal-spare preservation, bottle/glass conservation, cancellation after manual recharge, zero-charge position/facing lock and wake-up. Monster tests cover conditional hostility, vanilla Witch potion damage, Slime attacks and Piglin Brain targeting. Custom nonstandard monster AI may require a separate integration.
+
+Module checks exercise both slot orders, save/pack/reassignment, independent removal, overflow rejection, cargo repacking, and no free health or charge from repeated swaps. Physical walking displacement is measured at 1x, 1.5x, command-setting-2's 2x, and setting 1 restored with the module. Real quarry cuts are timed at the first three rates. This exposed Minecraft's compounded attribute/forward-input scaling; the final implementation applies the multiplier once while retaining the profession's normal pace.
+
+Bridge tests cover frozen/released-click confirmation, bank heights, width/material geometry, clear water span, unique material counts and existing-block credit, plus real Builder completion on equal and unequal banks. Repair requests preserve saved progress, share claims and consume actual stock. Landscaper checks place supplied stairs across multiple lanes and consecutive changes. Recipe checks cover crafting-table and Crafterton planner outputs, empty-Tank constraints and the pair of Wheels.
+
+Scooter tests cover persistent fuel, paint and identity, one-rider ownership/assignment, fixed vehicle speed, coasting/collision and physical worker deployment/parking/retrieval, including full cargo and reload. Scripted modpack client review captures the right-hand gauge at empty/half/full, ignition off/on, dye with partial fuel, seated/moving/coasting player, ordinary worker and Guard, both module examples, actual module swaps and full-cargo removal rejection, wide unequal-bank bridge, frozen preview and zero-charge pose. The release gate requires all 17 captures and completion from the exact packaged JAR hash.
+
+Gravel checks cover two workers clearing a full gravel layer, a terrace, retreat selection and a fixture reconstructed from saved corner geometry. Workers retain normal reach, yield for falling blocks, conserve drops and avoid damage. The exact reported stall was not reproduced in that geometry fixture. Fixes unify retreat clearance, abandon a blocked cached route after 60 ticks, finish short clear approaches and accept an exposed upper gravel face. The wider suite covers quarry lining, storage, elevators, movement and Minington access. The missing-top-rung timeout was independently reproduced using the issued 0.17.9 source, then corrected using the ladder's actual collision shape.
+
+Resources, packaged assets, handbook links/content and six handbook-installer tests pass. Versioned evidence includes final test logs, earlier diagnostic failures, 17 client captures, release hashes, source archive and installation state. The external guide includes the new systems and recipes.
+
+These checks do not constitute a manual settlement playthrough or a dedicated-server multiplayer soak. Audio assets are packaged and the sound hooks exercised, but motor sound has not received a subjective listening review. Custom third-party rider renderers may require integration. The full legacy suite was not rerun; its previously reproduced failures remain documented in [0.17.8-LEGACY-TESTS.md](0.17.8-LEGACY-TESTS.md). See [0.18.0-TOWN-INFRASTRUCTURE.md](0.18.0-TOWN-INFRASTRUCTURE.md) for behavior and controls.
+
+# Release verification - 0.17.9
+
+All **94 required Forge GameTests passed**: 23 with `-PquarryLiningTests` and 71 with `-PquarryRevisionRegression`. Both ran in fresh disposable worlds using Java 17 and `./gradlew.bat --offline -Dnet.minecraftforge.gradle.check.certs=false runGameTestServer`, followed by the normal `build` task.
+
+Actual workers mine and line active cells over two layers, preserve natural rock and use exact Cobblestone/Dirt costs. Four corner orientations retain the two adjacent side walls while omitting diagonal blocks. Tests cover safe footing, shortage after a cut, reload, shared claims, denied placement, unloaded boundaries, minimum build height, fluids and upper refills without old-floor construction. Legacy automatic void pauses clear without changing saved progress; deliberate pauses and unrelated warnings remain.
+
+Cargo checks cover old nine-slot saves, default 18-slot and configured 12-slot inventories, slots 10 and 18, compatible partial stacks, packing/deployment and rejection of mining drops that cannot all fit. A real storage trip unloads both rows and resumes the intact target exactly once. Split Torch/Cobblestone chest supplies and the existing rotated shack-chest regressions pass.
+
+Two riders disembark onto supported ground one block below the lower deck, and the empty elevator returns to the surface. Other checks excavate beneath a lower docked platform and change the lower stop during disembarking; the platform waits for the exit step to finish before adjusting. Four saved-floor recovery fixtures now provide enough filler for the newly required work and explicitly lower the entrance before testing recall, rather than depending on which cells were mined first.
+
+The release gate requires successful compilation/reobfuscation, resource and handbook validation, exact packaged assets, and a successful isolated client review of the exact release JAR. The review checks two cargo rows, shift-clicking and reopening, all three quarry Settings actions, and the cleared Overview reason. Seven screenshots, command logs, artifact hashes and installation status are retained in the release evidence and manifest.
+
+These are scripted checks, not a manual playthrough of the player's settlement. The full legacy suite was not rerun; its previously reproduced failures remain documented in [0.17.8-LEGACY-TESTS.md](0.17.8-LEGACY-TESTS.md). See [0.17.9-QUARRY-LINING.md](0.17.9-QUARRY-LINING.md).
+
 # Release verification - 0.17.8
 
 All **81 required Forge GameTests passed** with `-PquarryRevisionRegression`. Commands are exercised through Minecraft's dispatcher from a server source without a player: collective Quarryton/Lumberton/Minington speeds have no aim, distance or line-of-sight selection. Coverage includes all five rates, all professions for named commands, quoted/accented names, duplicate-name autocomplete, permissions, invalid values, individual/group override order, unloaded/new workers and entity/portable/world persistence.

@@ -57,6 +57,7 @@ public final class WorkerFishingHook extends FishingHook {
     try { return NIBBLE.getInt(this) > 0; }
     catch (IllegalAccessException error) { throw new IllegalStateException("Cannot read vanilla fishing bite state", error); }
   }
+  private double speedFraction;
   @Override public void tick() {
     if (level().isClientSide) { baseTick(); return; }
     Lumberton worker = worker();
@@ -65,10 +66,13 @@ public final class WorkerFishingHook extends FishingHook {
     actor.setPos(worker.position()); actor.setItemInHand(InteractionHand.MAIN_HAND, worker.activeTool().copy()); actor.fishing = this;
     super.tick();
     if (worker.speed.multiplier() > 1 && isInWater() && !bitingNow()) {
+      speedFraction += worker.speed.multiplier() - 1;
+      int extra = (int)speedFraction;
+      speedFraction -= extra;
       try {
         for (var timer : List.of(LURED, HOOKED)) {
           int remaining = timer.getInt(this);
-          if (remaining > 0) timer.setInt(this, Math.max(1, remaining - worker.speed.multiplier() + 1));
+          if (remaining > 0) timer.setInt(this, Math.max(1, remaining - extra));
         }
       } catch (IllegalAccessException error) {
         throw new IllegalStateException("Cannot update vanilla fishing wait", error);

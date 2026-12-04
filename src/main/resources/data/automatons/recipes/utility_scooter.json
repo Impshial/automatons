@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":[" SB","TBE","W W"],"key":{"S":{"item":"automatons:operator_station"},"B":{"item":"minecraft:iron_bars"},"T":{"type":"automatons:empty_tank"},"E":{"item":"automatons:lumina_engine"},"W":{"item":"automatons:wheel"}},"result":{"item":"automatons:utility_scooter","count":1}}

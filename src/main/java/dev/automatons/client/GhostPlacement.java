@@ -27,6 +27,11 @@ public final class GhostPlacement {
   static Direction front;
   static WorksitePurpose purpose = WorksitePurpose.UNCONFIGURED;
   static BuildingTemplate template;
+  static BridgePlan bridge;
+  private static BlockPos endpoint;
+  private static int bridgeWidth=3;
+  private static boolean bridgeWood=true;
+  private static net.minecraft.nbt.ListTag bridgeBill=new net.minecraft.nbt.ListTag();
   static String reason = "", dimension = "";
   static boolean frozen;
   private static boolean chooseNetwork;
@@ -67,6 +72,11 @@ public final class GhostPlacement {
       anchor = BlockPos.of(n.getLong("Anchor"));
       front = Direction.from3DDataValue(n.getInt("Front"));
       reason = n.getString("Reason");
+      if(n.contains("Bridge")) {
+        bridge=BridgePlan.load(n.getCompound("Bridge"));endpoint=bridge.end;
+        bridgeWidth=bridge.width;bridgeWood=bridge.wood;bridgeBill=n.getList("BridgeBill",10);
+        template=bridge.template();front=bridge.direction;
+      }
     }
     frozen = n.getBoolean("Frozen");
     dimension = n.getString("Dimension");
@@ -74,14 +84,14 @@ public final class GhostPlacement {
     if (selected != purpose || fresh) {
       purpose = selected;
       template =
-          selected == WorksitePurpose.UNCONFIGURED || mc.level == null
+          selected == WorksitePurpose.BRIDGE&&bridge!=null?bridge.template():selected == WorksitePurpose.UNCONFIGURED || mc.level == null
               ? null
               : BuildingTemplate.load(mc.level, selected.blueprint);
     }
     if (changedStage || n.getLong("Sequence") >= sequence) pending = false;
     if (purpose == WorksitePurpose.UNCONFIGURED) {
       if (!(mc.screen instanceof Selector) || changedStage) mc.setScreen(new Selector());
-    } else if (mc.screen instanceof Selector) {
+    } else if (mc.screen instanceof Selector||mc.screen instanceof BridgeOptions) {
       suppressOpening = true;
       mc.setScreen(null);
       suppressOpening = false;
@@ -94,7 +104,9 @@ public final class GhostPlacement {
     if (!active()) return;
     Network.CHANNEL.sendToServer(
         new TotemPlacement.Action(
-            token, ++sequence, revision, operation, selected, anchor, front, reposition));
+            token, ++sequence, revision, operation, selected,
+            purpose==WorksitePurpose.BRIDGE&&operation==TotemPlacement.MOVE&&endpoint!=null?endpoint:anchor,
+            front, reposition,bridgeWidth,bridgeWood));
     if (operation == TotemPlacement.MOVE) movedAt = sequence;
   }
 
@@ -110,12 +122,13 @@ public final class GhostPlacement {
     }
     token = null;
     template = null;
+    bridge=null;endpoint=null;bridgeBill=new net.minecraft.nbt.ListTag();
     purpose = WorksitePurpose.UNCONFIGURED;
     frozen = pending = released = false;
     sentAnchor = null;
     sentFront = null;
     var mc = Minecraft.getInstance();
-    if (mc.screen instanceof Selector) {
+    if (mc.screen instanceof Selector||mc.screen instanceof BridgeOptions) {
       suppressOpening = true;
       mc.setScreen(null);
       suppressOpening = false;
@@ -126,7 +139,7 @@ public final class GhostPlacement {
   private static void move() {
     if (frozen || purpose == WorksitePurpose.UNCONFIGURED) return;
     send(TotemPlacement.MOVE, 0, false);
-    sentAnchor = anchor;
+    sentAnchor = purpose==WorksitePurpose.BRIDGE?endpoint:anchor;
     sentFront = front;
     reason = "Checking placement…";
   }
@@ -158,19 +171,27 @@ public final class GhostPlacement {
           mc.level.clip(
               new ClipContext(
                   eye,
-                  eye.add(mc.player.getLookAngle().scale(TotemPlacement.AIM_RANGE)),
+                  eye.add(mc.player.getLookAngle().scale(purpose==WorksitePurpose.BRIDGE?BridgePlan.MAX_SPAN:TotemPlacement.AIM_RANGE)),
                   ClipContext.Block.OUTLINE,
-                  ClipContext.Fluid.NONE,
+                  purpose==WorksitePurpose.BRIDGE?ClipContext.Fluid.ANY:ClipContext.Fluid.NONE,
                   mc.player));
       if (hit.getType() == HitResult.Type.BLOCK) {
         BlockPos target = hit.getBlockPos();
-        anchor =
+        if(purpose==WorksitePurpose.BRIDGE) {
+          var aim=target.above();
+          if(!mc.level.getFluidState(target).isEmpty())aim=aim.atY(anchor.getY());
+          var next=BridgePlan.create(anchor,aim,bridgeWidth,bridgeWood);
+          if(bridge==null||!next.end.equals(bridge.end)||next.direction!=bridge.direction) {
+            bridge=next;endpoint=next.end;template=bridge.template();front=bridge.direction;
+          }
+        } else anchor =
             (mc.level.getBlockState(target).canBeReplaced()
                     ? target
                     : target.relative(hit.getDirection()))
                 .above(template == null ? 0 : template.placementLift());
       }
-      if (++ticks % 3 == 0 && (!anchor.equals(sentAnchor) || front != sentFront)) move();
+      var candidate=purpose==WorksitePurpose.BRIDGE?endpoint:anchor;
+      if (++ticks % 3 == 0 && candidate!=null&&(!candidate.equals(sentAnchor) || front != sentFront)) move();
     }
   }
 
@@ -192,7 +213,7 @@ public final class GhostPlacement {
     released = false;
     var player = Minecraft.getInstance().player;
     if (!frozen) move();
-    else if (player == null || !TotemPlacement.hitsTotem(player, anchor)) return;
+    else if (player == null || purpose!=WorksitePurpose.BRIDGE&&!TotemPlacement.hitsTotem(player, anchor)) return;
     pending = true;
     send(TotemPlacement.PRESS, 0, player != null && player.isShiftKeyDown());
   }
@@ -207,6 +228,10 @@ public final class GhostPlacement {
   @SubscribeEvent
   public static void key(InputEvent.Key e) {
     if (!active() || Minecraft.getInstance().screen != null || pending || frozen) return;
+    if(purpose==WorksitePurpose.BRIDGE) {
+      if(e.getKey()==GLFW.GLFW_KEY_B&&e.getAction()==GLFW.GLFW_PRESS)Minecraft.getInstance().setScreen(new BridgeOptions());
+      return;
+    }
     if (e.getKey() == GLFW.GLFW_KEY_R
         && e.getAction() == GLFW.GLFW_PRESS
         && purpose != WorksitePurpose.UNCONFIGURED) {
@@ -217,7 +242,7 @@ public final class GhostPlacement {
 
   @SubscribeEvent(priority = EventPriority.HIGHEST)
   public static void opening(ScreenEvent.Opening e) {
-    if (!active() || suppressOpening || e.getNewScreen() instanceof Selector) return;
+    if (!active() || suppressOpening || e.getNewScreen() instanceof Selector||e.getNewScreen() instanceof BridgeOptions) return;
     if (e.getNewScreen() instanceof PauseScreen) {
       e.setCanceled(true);
       cancel();
@@ -235,13 +260,13 @@ public final class GhostPlacement {
     if (!active() || template == null || mc.screen != null) return;
     GuiGraphics g = e.getGuiGraphics();
     String controls =
-        frozen
+        purpose==WorksitePurpose.BRIDGE?(frozen?"Right-click: Confirm · Shift + Right-click: Reposition · Esc: Cancel":"Aim across water · Right-click: Freeze · B: Bridge options · Esc: Cancel"):frozen
             ? "Right-click Totem: Confirm · Shift + Right-click Totem: Reposition · Esc: Cancel"
             : "R: Rotate · Right-click: Freeze · Esc: Cancel";
     int width = Math.min(mc.getWindow().getGuiScaledWidth() - 16, 400);
     var lines = mc.font.split(Component.literal(controls), width - 16);
     int x = (mc.getWindow().getGuiScaledWidth() - width) / 2;
-    int height = 40 + lines.size() * 10;
+    int height = 40 + lines.size() * 10+(bridge==null?0:14+bridgeBill.size()*10);
     int top = Math.max(8, mc.getWindow().getGuiScaledHeight() - height - 65);
     VanillaGui.panel(g, x, top, width, height);
     g.drawString(
@@ -255,7 +280,7 @@ public final class GhostPlacement {
         pending
             ? "Waiting for server…"
             : reason.isEmpty()
-                ? frozen ? "Frozen — inspect, then click the Totem" : "Placement available"
+                ? frozen ? (bridge==null?"Frozen — inspect, then click the Totem":"Frozen — inspect, then right-click to confirm") : "Placement available"
                 : reason;
     g.drawString(
         mc.font,
@@ -268,6 +293,13 @@ public final class GhostPlacement {
     for (var line : lines) {
       g.drawString(mc.font, line, x + 8, y, 0x303030, false);
       y += 10;
+    }
+    if(bridge!=null) {
+      g.drawString(mc.font,"Clear width: "+bridge.width+" · Total: "+(bridge.width+2)+" · Span: "+(bridge.length+1),x+8,y+2,0x303030,false);y+=14;
+      for(var tag:bridgeBill) {var row=(CompoundTag)tag;
+        var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(row.getString("Item")));
+        g.drawString(mc.font,row.getInt("Count")+" × "+item.getDescription().getString(),x+8,y,0x303030,false);y+=10;
+      }
     }
   }
 
@@ -304,6 +336,7 @@ public final class GhostPlacement {
                       Component.literal(option.label),
                       button -> {
                         if (pending) return;
+                        if(option==WorksitePurpose.BRIDGE){Minecraft.getInstance().setScreen(new BridgeOptions());return;}
                         pending = true;
                         send(TotemPlacement.SELECT, option.ordinal(), false);
                         children()
@@ -353,5 +386,19 @@ public final class GhostPlacement {
           false);
       super.render(g, mouseX, mouseY, partialTick);
     }
+  }
+
+  static final class BridgeOptions extends Screen {
+    BridgeOptions(){super(Component.literal("Bridge"));}
+    @Override protected void init() {
+      int x=width/2-120,y=height/2-65;
+      addRenderableWidget(Button.builder(Component.literal(bridgeWood?"Material: Wood":"Material: Cobblestone"),b->{bridgeWood=!bridgeWood;b.setMessage(Component.literal(bridgeWood?"Material: Wood":"Material: Cobblestone"));}).bounds(x,y+30,240,20).build());
+      addRenderableWidget(Button.builder(Component.literal("Clear width: "+bridgeWidth),b->{bridgeWidth=bridgeWidth==5?3:bridgeWidth+1;b.setMessage(Component.literal("Clear width: "+bridgeWidth));}).bounds(x,y+55,240,20).build());
+      addRenderableWidget(Button.builder(Component.literal("Place"),b->{if(pending)return;pending=true;send(purpose==WorksitePurpose.BRIDGE?TotemPlacement.BRIDGE_OPTIONS:TotemPlacement.SELECT,WorksitePurpose.BRIDGE.ordinal(),false);}).bounds(x,y+85,115,20).build());
+      addRenderableWidget(Button.builder(Component.literal("Cancel"),b->cancel()).bounds(x+125,y+85,115,20).build());
+    }
+    @Override public boolean isPauseScreen(){return false;}
+    @Override public void onClose(){cancel();}
+    @Override public void render(GuiGraphics g,int mx,int my,float tick){renderBackground(g);VanillaGui.panel(g,width/2-130,height/2-75,260,130);g.drawString(font,title,width/2-120,height/2-65,0x303030,false);super.render(g,mx,my,tick);}
   }
 }

@@ -44,7 +44,7 @@ public final class WorkerEnergy {
 
   public boolean feed(Player player, InteractionHand hand) {
     if (!worker.owns(player)
-        || worker.operating() >= CAPACITY
+        || worker.operating() >= worker.chargeCapacity()
         || !fullBottle(player.getItemInHand(hand))) return false;
     if (!worker.level().isClientSide) {
       player.setItemInHand(hand, new ItemStack(Items.GLASS_BOTTLE));
@@ -53,6 +53,24 @@ public final class WorkerEnergy {
           && player.getUUID().equals(worker.owner)) TownAdvancements.award(server, "recharge");
       worker.state("Recharged");
     }
+    return true;
+  }
+
+  static int bottleSlot(Lumberton worker) {
+    for (int i = 0; i < worker.cargo.getSlots(); i++)
+      if (fullBottle(worker.cargo.getStackInSlot(i))) return i;
+    return -1;
+  }
+
+  /** Replace the consumed bottle in its own slot, even when the cargo hold is full. */
+  static boolean rescue(Lumberton target, Lumberton carrier, int slot) {
+    if (target.operating() != 0 || slot < 0
+        || !fullBottle(carrier.cargo.getStackInSlot(slot))) return false;
+    carrier.cargo.setStackInSlot(slot, new ItemStack(Items.GLASS_BOTTLE));
+    target.operating(target.operating() + 250_000);
+    target.shutdown.wake();
+    target.state("Recharged");
+    TownAdvancements.award(target, "recharge");
     return true;
   }
 
@@ -107,8 +125,8 @@ public final class WorkerEnergy {
     }
     if (worker.operating() == 0) {
       worker.getNavigation().stop();
-      worker.setDeltaMovement(0, worker.getDeltaMovement().y, 0);
-      worker.state("Powered down — needs a full Luminall bottle");
+      worker.setDeltaMovement(Vec3.ZERO);
+      worker.state("Waiting for a Runnerton");
       return true;
     }
     if (worker.threats.tick()) {

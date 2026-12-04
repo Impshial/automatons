@@ -460,14 +460,12 @@ public final class ExpansionGameTests {
           q.bottomY == h.getLevel().getMinBuildHeight(), "Default bottom is not dimension-aware");
       q.finish(0, false);
       q.finish(17, true);
-      q.discoveries.add(q.cell(mine, 40).asLong());
       var loaded = MinePlan.load(mine.save());
       h.assertTrue(
           loaded.quarry.done.cardinality() == 2
               && loaded.quarry.unbreakable.get(17)
-              && !loaded.quarry.complete
-              && loaded.quarry.discoveries.equals(q.discoveries),
-          "Partial quarry incorrectly completed or lost its alert on reload");
+              && !loaded.quarry.complete,
+          "Partial quarry incorrectly completed or lost its progress on reload");
       h.assertTrue(
           !QuarryPlan.FILLERS.contains(Items.DIAMOND_BLOCK)
               && !QuarryPlan.FILLERS.contains(Items.IRON_ORE)
@@ -579,8 +577,7 @@ public final class ExpansionGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)
-  public static void quarry_claims_recover_and_new_caves_require_a_fresh_acknowledgement(
-      GameTestHelper h) {
+  public static void quarry_claims_recover_and_legacy_void_pauses_resume(GameTestHelper h) {
     var level = h.getLevel();
     BlockPos anchor = h.absolutePos(new BlockPos(1, 1, 1));
     level.setBlock(anchor, Automatons.TOTEM.get().defaultBlockState(), 3);
@@ -618,25 +615,12 @@ public final class ExpansionGameTests {
       level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
     for (int depth = 1; depth <= 3; depth++)
       level.setBlock(cell.below(depth), Blocks.AIR.defaultBlockState(), 2);
+    mine.paused = true;
+    mine.reason = "Void detected at " + cell.toShortString();
+    MinePlan restored = MinePlan.load(mine.save());
     h.assertTrue(
-        q.cave(level, mine, cell).startsWith("Void detected"),
-        "Unexplored void did not pause excavation");
-    q.acknowledge(level);
-    h.assertTrue(
-        q.cave(level, mine, cell).isEmpty() && q.done.isEmpty(),
-        "Acknowledgement skipped excavation or retained the same warning");
-    for (int depth = 0; depth < 3; depth++)
-      level.setBlock(cell.east().below(depth), Blocks.AIR.defaultBlockState(), 2);
-    h.assertTrue(
-        q.cave(level, mine, cell).startsWith("Void detected"),
-        "An earlier acknowledgement approved a newly exposed void");
-    q.plugs.add(cell.asLong());
-    QuarryPlan restored = QuarryPlan.load(q.save());
-    h.assertTrue(
-        restored.plugs.contains(cell.asLong())
-            && restored.discoveries.equals(q.discoveries)
-            && restored.acknowledged.equals(q.acknowledged),
-        "Reload lost containment or cave state");
+        !restored.paused && restored.quarry.done.isEmpty(),
+        "Legacy air pause did not resume the unfinished cell");
     second.discard();
     h.succeed();
   }
@@ -1944,6 +1928,7 @@ public final class ExpansionGameTests {
   public static void actual_death_keeps_exact_items_and_only_one_grave(GameTestHelper h) {
     var level = h.getLevel();
     BlockPos pos = h.absolutePos(new BlockPos(8, 3, 8));
+    level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
     Lumberton worker = Automatons.LUMBERTON.get().create(level);
     worker.owner = UUID.randomUUID();
     worker.setNoAi(true);
@@ -2002,11 +1987,11 @@ public final class ExpansionGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)
-  public static void blocked_grave_retains_items_across_reload_and_lava_keeps_location(
+  public static void blocked_grave_retains_items_across_reload_without_replacing_lava(
       GameTestHelper h) {
     var level = h.getLevel();
-    BlockPos pos = h.absolutePos(new BlockPos(9, 4, 9));
-    for (BlockPos p : BlockPos.betweenClosed(pos.offset(-3, -2, -3), pos.offset(3, 2, 3)))
+    BlockPos pos = h.absolutePos(new BlockPos(20, 12, 20));
+    for (BlockPos p : BlockPos.betweenClosed(pos.offset(-9, -9, -9), pos.offset(9, 10, 9)))
       level.setBlock(p, Blocks.BEDROCK.defaultBlockState(), 2);
     Lumberton worker = Automatons.GUARDINGTON.get().create(level);
     worker.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + .5);
@@ -2021,11 +2006,15 @@ public final class ExpansionGameTests {
     level.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2);
     level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 2);
     restored.retry(level);
+    h.assertTrue(restored.pendingCount() == 1 && level.getBlockState(pos).is(Blocks.LAVA),
+        "Recovery replaced a nonempty lava block");
+    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+    restored.retry(level);
     h.assertTrue(
         restored.pendingCount() == 0
             && level.getBlockEntity(pos)
                 instanceof net.minecraft.world.level.block.entity.ChestBlockEntity,
-        "Lava recovery moved away from death position");
+        "Recovery did not use the cleared safe position");
     var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(pos);
     int emeralds = 0, torso = 0;
     for (int i = 0; i < 27; i++) {
@@ -2047,7 +2036,8 @@ public final class ExpansionGameTests {
     h.assertTrue(restored.operating() == 199000, "Partial energy interval reset on reload");
     restored.operating(1000);
     restored.setHealth(7);
-    var oldPartial = LuminallBottle.create(250); oldPartial.getOrCreateTag().putInt("Amount", 249);
+    var oldPartial = LuminallBottle.create(250);
+    oldPartial.getOrCreateTag().putInt("Amount", 249);
     restored.cargo.setStackInSlot(0, oldPartial);
     h.assertTrue(!restored.energy.drink(false), "Worker consumed a partial bottle");
     restored.cargo.setStackInSlot(0, LuminallBottle.create(250));

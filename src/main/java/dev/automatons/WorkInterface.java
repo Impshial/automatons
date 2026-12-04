@@ -38,6 +38,8 @@ public final class WorkInterface {
     n.putInt("PendingProfession", menu.pendingProfession);
     if (menu.worker != null) {
       Lumberton w = menu.worker;
+      n.putInt("ChargeCapacity",w.chargeCapacity());
+      n.putInt("CargoCapacity",w.cargo.getSlots());
       n.putString("Name", w.getDisplayName().getString());
       Station site = w.isGuard() ? w.guarding.assigned() : w.station();
       n.putString(
@@ -148,6 +150,8 @@ public final class WorkInterface {
     n.putInt("RawShards", stock.getOrDefault(Automatons.LUMITE_SHARD.get(), 0));
     n.putInt("InfusedShards", stock.getOrDefault(Automatons.INFUSED_LUMITE.get(), 0));
     if (s.farm != null) n.putBoolean("BoneMeal", s.farm.boneMeal);
+    n.putString(
+        "QuarryPauseAction", s.mine == null ? "Pause Excavation" : QuarryPlan.pauseAction(s.mine));
     n.putInt("DimensionBottom", level.getMinBuildHeight());
     n.putInt("QuarryBottom", s.quarryBottom == null ? level.getMinBuildHeight() : s.quarryBottom);
     if (s.mine != null && s.mine.quarry != null) {

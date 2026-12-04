@@ -65,7 +65,10 @@ public final class CraftingPlan {
   }
 
   public static boolean ordinary(ItemStack stack) {
-    return !stack.hasTag()
+    return (!stack.hasTag() || EmptyTankIngredient.empty(stack)
+            && stack.getTag().getAllKeys().equals(Set.of("BlockEntityTag"))
+            || stack.getTag().getAllKeys().equals(Set.of("Damage"))
+            && stack.getTag().getInt("Damage") == 0)
         && !stack.isDamaged()
         && !stack.isEnchanted()
         && !stack.hasCustomHoverName();

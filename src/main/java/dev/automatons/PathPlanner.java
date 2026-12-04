@@ -73,6 +73,7 @@ public final class PathPlanner {
     Collections.reverse(reverse);List<TownPaths.Step> path=new ArrayList<>();
     if(!reverse.isEmpty())path.add(new TownPaths.Step(start,reverse.get(0).get(0).side,false));
     for(var edge:reverse)path.addAll(edge);
+    if(!PathStairs.plan(rules.level,path)){done=true;issue="Path needs more room between opposite slopes";return;}
     for(var step:path)if(!rules.step(step,corridor)){done=true;issue=rules.reason;return;}
     if(!compatibleFootprints(path)){done=true;issue="Bridge approach conflicts with railing";return;}
     result=List.copyOf(path);done=true;issue="";

@@ -64,6 +64,7 @@ public final class Running {
     LogisticsNetwork network = LogisticsNetwork.get(w);
     network.refresh(l);
     LogisticsNetwork.Parcel parcel = network.parcels.get(w.getUUID());
+    if (parcel == null && l.getGameTime() >= nextClaim) parcel = network.claimRescue(w);
     if (parcel == null && looseCargo()) {
       depositUnreserved(network);
       return;
@@ -79,6 +80,10 @@ public final class Running {
     }
     idleTarget = null;
     parcel.touched = l.getGameTime();
+    if (parcel.request.contains(":rescue:") && !parcel.returning) {
+      rescue(network, parcel);
+      return;
+    }
     if (parcel.outstanding() == 0 && parcel.picked > 0) {
       network.complete(w);
       return;
@@ -101,6 +106,57 @@ public final class Running {
     if (parcel.outstanding() == 0) pickup(network, parcel, demand);
     else deliver(network, parcel, demand);
     data.setDirty();
+  }
+
+  private void rescue(LogisticsNetwork network, LogisticsNetwork.Parcel parcel) {
+    ServerLevel level = (ServerLevel) w.level();
+    var entity = level.getEntity(parcel.destination.worker());
+    if (!(entity instanceof Lumberton target) || !target.isAlive() || !network.member(target)
+        || target.packing || target.operating() != 0) {
+      if (parcel.outstanding() > 0) parcel.returning = true;
+      else network.release(w);
+      network.changed(level);
+      return;
+    }
+    String status = "Recharging " + target.getName().getString();
+    int own = WorkerEnergy.bottleSlot(target);
+    if (own < 0 && parcel.outstanding() == 0) {
+      if (parcel.source.worker() != null) { network.release(w); return; }
+      // Direct application does not require free space in the recipient's inventory.
+      if (!network.pickupSourceAllowed(level, parcel.source, parcel.item)
+          || network.pickupAllowance(level, parcel) == 0) { network.release(w); return; }
+      if (!travel(network, parcel.source, parcel.item, status)) return;
+      var stock = network.handler(level, parcel.source, parcel.item);
+      if (stock == null) return;
+      parcel.rescueReserve = WorkerEnergy.bottleSlot(w) >= 0 ? 1 : 0;
+      for (int slot = 0; slot < stock.getSlots(); slot++)
+        if (WorkerEnergy.fullBottle(stock.getStackInSlot(slot))) {
+          parcel.picked = BuildingProject.move(stock, slot, w.cargo, 1);
+          break;
+        }
+      network.changed(level);
+      return;
+    }
+    if (!travel(network, parcel.destination, parcel.item, status)) return;
+    // Recheck at handoff. A personal Runner spare is never the source of a rescue.
+    own = WorkerEnergy.bottleSlot(target);
+    if (own >= 0) {
+      if (WorkerEnergy.rescue(target, target, own)) {
+        if (parcel.outstanding() > 0) parcel.returning = true;
+        else network.complete(w);
+      }
+    } else if (parcel.outstanding() > 0) {
+      int bottles = 0;
+      for (int slot = 0; slot < w.cargo.getSlots(); slot++)
+        if (WorkerEnergy.fullBottle(w.cargo.getStackInSlot(slot))) bottles++;
+      if (bottles <= parcel.rescueReserve) { network.release(w); return; }
+      int fetched = WorkerEnergy.bottleSlot(w);
+      if (WorkerEnergy.rescue(target, w, fetched)) {
+        parcel.delivered++;
+        network.complete(w);
+      }
+    }
+    network.changed(level);
   }
 
   private void pickup(

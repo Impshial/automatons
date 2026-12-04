@@ -349,6 +349,8 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
     float walk = Mth.cos(limb * .6662f) * .55f * amount;
     rightLeg.xRot = walk;
     leftLeg.xRot = -walk;
+    rightLeg.yRot = leftLeg.yRot = rightLeg.zRot = leftLeg.zRot = 0;
+    rightLeg.yScale = leftLeg.yScale = rightArm.yScale = leftArm.yScale = 1;
     rightArm.xRot = -walk * .7f;
     leftArm.xRot = walk * .7f;
     rightArm.zRot = .015f + Mth.cos(age * .07f) * .01f;
@@ -367,7 +369,16 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
       rightLeg.xRot = leftLeg.xRot = -1.25f;
       rightArm.xRot = leftArm.xRot = -.6f;
     }
-    if (w.chopTarget() != null) {
+    if (w.getVehicle() instanceof Scooter) {
+      rightLeg.xRot = leftLeg.xRot = armored?-.65f:-.3f;
+      rightLeg.yScale = leftLeg.yScale = armored?1:1.25f;
+      rightLeg.yRot = .31415927f; leftLeg.yRot = -.31415927f;
+      rightLeg.zRot = .07853982f; leftLeg.zRot = -.07853982f;
+      rightArm.xRot = leftArm.xRot = armored?-.74f:-1.05f;
+      rightArm.yScale = leftArm.yScale = armored?.8f:1;
+      rightArm.zRot = leftArm.zRot = 0;
+      root.getChild("fishing_chair").visible = false;
+    } else if (w.chopTarget() != null) {
       float swing = .5f + .5f * Mth.sin(age * .65f);
       rightArm.xRot = -.45f - swing * 1.65f;
       body.yRot = -swing * .06f;
@@ -375,9 +386,17 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
       leftArm.xRot -= .12f;
       rightArm.xRot -= .12f;
     }
+    if (w.mourningPose()) {
+      head.xRot = 30 * Mth.DEG_TO_RAD;
+      head.yRot = body.yRot = 0;
+      leftArm.xRot = rightArm.xRot = 0;
+      leftArm.zRot = rightArm.zRot = 0;
+      leftLeg.xRot = rightLeg.xRot = 0;
+      root.getChild("fishing_chair").visible = false;
+    }
     if (w.operating() == 0) {
-      head.xRot = .65f;
-      head.yRot = 0;
+      head.xRot = w.getXRot() * Mth.DEG_TO_RAD;
+      head.yRot = Mth.wrapDegrees(w.yHeadRot - w.yBodyRot) * Mth.DEG_TO_RAD;
       body.yRot = 0;
       leftArm.xRot = rightArm.xRot = .04f;
       leftArm.zRot = -.025f;

@@ -110,6 +110,7 @@ public final class GhostRenderer {
     var lines = buffers.getBuffer(RenderType.lines());
     LevelRenderer.renderLineBox(pose, lines, bounds, 1, invalid ? .15f : .85f, invalid ? .15f : .25f, 1);
     LevelRenderer.renderLineBox(pose, lines, new AABB(anchor).inflate(.015), 1, invalid ? .2f : 1, invalid ? .2f : 1, 1);
+    if(GhostPlacement.bridge!=null)LevelRenderer.renderLineBox(pose,lines,new AABB(GhostPlacement.bridge.end).inflate(.02),invalid?1:.2f,invalid?.2f:1,.2f,1);
     buffers.endBatch(); pose.popPose();
   }
 

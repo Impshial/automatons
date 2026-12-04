@@ -51,10 +51,16 @@ public final class Inventories {
   }
 
   public static int cargoSlots(int job) {
-    return Math.min(9, Balance.CARGO.get()) * (job == WorkerJob.RUNNERTON ? 2 : 1);
+    return Balance.CARGO.get() * (job == WorkerJob.RUNNERTON || job == WorkerJob.QUARRYTON ? 2 : 1);
   }
 
   /** Commit a shrink only after a complete metadata-preserving packing simulation. */
+  public static boolean canResize(ItemStackHandler inventory, int size) {
+    var copy = new ItemStackHandler(inventory.getSlots());
+    copy.deserializeNBT(inventory.serializeNBT());
+    return resize(copy, size);
+  }
+
   public static boolean resize(ItemStackHandler inventory, int size) {
     if (inventory.getSlots() == size) return true;
     ItemStackHandler packed = new ItemStackHandler(size);

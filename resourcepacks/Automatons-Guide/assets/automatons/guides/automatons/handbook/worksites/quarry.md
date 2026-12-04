@@ -14,7 +14,7 @@ Choose **Quarry** at a Totem. The plan includes the surface building and wooden 
 
 The surface building retains its two doors and sixteen chest blocks. A fixed log-and-plank elevator housing sits beside it. The former ladder opening is sealed with cobblestone and fence. The moving deck is two blocks wide and three deep; four Quarrytons share its interior standing area.
 
-The upper entrance faces the building's side approach. The lower entrance faces the pit. Both rotate with the building. After each complete mining layer, Quarrytons excavate one six-block layer beneath the bottom stop. The platform returns to the upper entrance after drop-off and answers calls from workers below automatically.
+The upper entrance faces the building's side approach. The lower entrance faces the pit. Both rotate with the building. After each complete mining layer, Quarrytons excavate one six-block layer beneath the bottom stop. The platform returns to the upper entrance after drop-off and answers calls from workers below automatically. Riders can step down onto supported ground one block below the deck while the next shaft layer remains unexcavated. Workers can excavate beneath a lower docked platform without sending it to the top first.
 
 The fenced pit and elevator are **Quarryton-only**. Other workers can visit the surface hut and storage. The elevator's six planks are included once in the material bill below; Builders do not replace them while the platform is below ground.
 

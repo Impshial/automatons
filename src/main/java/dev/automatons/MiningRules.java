@@ -117,22 +117,12 @@ public final class MiningRules {
 
   public static boolean safeFallingStance(Lumberton w, BlockPos p, Vec3 feet) {
     double dx = feet.x - p.getX() - .5, dz = feet.z - p.getZ() - .5;
-    if (dx * dx + dz * dz < 4
-        || feet.add(0, w.getEyeHeight(), 0).distanceToSqr(Vec3.atCenterOf(p))
-            > Math.pow(Balance.MINING_REACH.get(), 2)) return false;
+    if (dx * dx + dz * dz < 4) return false;
     var l = (ServerLevel) w.level();
     BlockPos footing = BlockPos.containing(feet);
     if (!supported(l, footing)
         || !l.noCollision(w, w.getDimensions(Pose.STANDING).makeBoundingBox(feet))) return false;
-    var hit =
-        l.clip(
-            new net.minecraft.world.level.ClipContext(
-                feet.add(0, w.getEyeHeight(), 0),
-                Vec3.atCenterOf(p),
-                net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                net.minecraft.world.level.ClipContext.Fluid.NONE,
-                w));
-    return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(p);
+    return w.visibleWorkTarget(feet.add(0,w.getEyeHeight(),0),p);
   }
 
   public static String hazard(Lumberton w, Station s, MinePlan.Task task) {
@@ -140,7 +130,9 @@ public final class MiningRules {
     BlockPos p = task.pos();
     if (!l.hasChunkAt(p) || !l.hasChunkAt(p.above()) || !l.hasChunkAt(p.below()))
       return "Area unloaded";
-    if (l.isOutsideBuildHeight(p) || !MinePlan.inBounds(s, p)) return "Outside mining range";
+    boolean wall = s.mine.quarry != null && s.mine.quarry.wallPlacement(s, task);
+    if (l.isOutsideBuildHeight(p) || !MinePlan.inBounds(s, p) && !wall)
+      return "Outside mining range";
     if (WorldData.get(l).protectedAt(p)) return "Protected area";
     if (WorldData.get(l).buildings.values().stream()
         .anyMatch(project -> project.approved && project.structure(l, p)))
@@ -196,6 +188,10 @@ public final class MiningRules {
       // Torches have no collision and can be placed beside a worker's feet, as in vanilla.
       if (task.placement() && (task.place().is(Blocks.TORCH) || task.place().is(Blocks.WALL_TORCH)))
         continue;
+      // A miner can replace a rung beside its body without vacating the whole shaft cell.
+      if (task.placement() && task.place().is(Blocks.LADDER)
+          && task.place().getCollisionShape(l, p).toAabbs().stream()
+              .noneMatch(shape -> shape.move(p).intersects(e.getBoundingBox()))) continue;
       boolean cling =
           e == w
               && w.onClimbable()

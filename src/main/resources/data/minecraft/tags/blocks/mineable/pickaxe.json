@@ -15,6 +15,7 @@
     "automatons:operator_station",
     "automatons:pedestal",
     "automatons:tank",
-    "automatons:creative_luminall_tank"
+    "automatons:creative_luminall_tank",
+    "automatons:gravestone"
   ]
 }

@@ -85,6 +85,15 @@ if '--elevator-host' in sys.argv:jvm.extend(['-Dautomatons.quarryElevatorReview=
 if '--elevator-observer' in sys.argv:jvm.append('-Dautomatons.elevatorObserver='+str(Path(sys.argv[sys.argv.index('--elevator-observer')+1]).resolve()))
 if '--outfit-host' in sys.argv:jvm.extend(['-Dautomatons.outfitReview=true','-Dautomatons.outfitHost=true'])
 if '--outfit-observer' in sys.argv:jvm.append('-Dautomatons.outfitObserver='+str(Path(sys.argv[sys.argv.index('--outfit-observer')+1]).resolve()))
+if '--quarry-lining-review' in sys.argv:
+    assert '--isolated' in sys.argv, 'Quarry review requires a disposable instance'
+    jvm.append('-Dautomatons.quarryLiningReview=true')
+if '--mourning-review' in sys.argv:
+    assert '--isolated' in sys.argv, 'Mourning review requires a disposable instance'
+    jvm.append('-Dautomatons.mourningReview=true')
+if '--infrastructure-review' in sys.argv:
+    assert '--isolated' in sys.argv, 'Infrastructure review requires a disposable instance'
+    jvm.append('-Dautomatons.infrastructureReview=true')
 if '--character-review' in sys.argv:jvm.append('-Dautomatons.characterReview=true')
 if '--guard-update-review' in sys.argv:jvm.append('-Dautomatons.guardUpdateReview=true')
 if '--character-reload' in sys.argv:jvm.extend(['-Dautomatons.characterReview=true','-Dautomatons.characterReload=true'])
@@ -197,6 +206,9 @@ try:
         if '--range-settings-review' in sys.argv and 'RANGE_SETTINGS_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Range and Farm settings review did not complete.',flush=True)
+        if '--quarry-lining-review' in sys.argv and 'QUARRY_LINING_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if '--mourning-review' in sys.argv and 'MOURNING_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if '--infrastructure-review' in sys.argv and 'INFRASTRUCTURE_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--quarry-elevator-review' in sys.argv and 'QUARRY_ELEVATOR_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--elevator-host' in sys.argv and any(marker not in LOG.read_text(encoding='utf-8',errors='replace') for marker in ['QUARRY_ELEVATOR_REVIEW_COMPLETE', 'ELEVATOR_MULTIPLAYER_COMPLETE', 'ELEVATOR_RENDER_COMPLETE']): result=1
         if '--elevator-observer' in sys.argv and any(marker not in LOG.read_text(encoding='utf-8',errors='replace') for marker in ['ELEVATOR_OBSERVER_COMPLETE', 'ELEVATOR_RENDER_COMPLETE']): result=1

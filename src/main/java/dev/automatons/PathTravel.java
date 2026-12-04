@@ -85,6 +85,7 @@ public final class PathTravel {
   }
   public static boolean incompleteBridge(Lumberton w,BlockPos p) {
     if(w.job()==WorkerJob.LANDSCAPER||!(w.level() instanceof ServerLevel l))return false;
+    if(w.job()==WorkerJob.BUILDINGTON&&RepairRequests.get(l).bridgeAccess(w,p))return false;
     var columns=TownPaths.get(l).incompleteBridgeColumns;
     return columns.contains(p.asLong())||columns.contains(p.above().asLong())||columns.contains(p.below().asLong());
   }

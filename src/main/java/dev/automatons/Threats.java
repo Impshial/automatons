@@ -10,7 +10,7 @@ import net.minecraft.world.phys.*;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-/** Exact vanilla types; neutral daylight spiders and unrelated monsters keep their behavior. */
+/** Shared monster classification and profession danger detection. */
 public final class Threats {
   private static final Map<Mob, Long> playerAttackers = new WeakHashMap<>();
 
@@ -25,8 +25,7 @@ public final class Threats {
   /** Guards defend against all hostile types, including modded mobs and recent player attackers. */
   public static boolean guardTarget(Lumberton guard, Entity entity) {
     if (!(entity instanceof Mob mob) || mob instanceof Lumberton || !mob.isAlive()) return false;
-    return mob instanceof net.minecraft.world.entity.monster.Enemy
-        || mob.getType().getCategory() == MobCategory.MONSTER
+    return supported(mob)
         || mob.getTarget() instanceof net.minecraft.world.entity.player.Player
         || mob.getTarget() instanceof Lumberton
         || playerAttackers.getOrDefault(mob, 0L) > mob.level().getGameTime()
@@ -45,18 +44,12 @@ public final class Threats {
   }
 
   public static boolean supported(Entity entity) {
-    EntityType<?> type = entity.getType();
-    return type == EntityType.ZOMBIE
-        || type == EntityType.SKELETON
-        || type == EntityType.SPIDER
-        || type == EntityType.CAVE_SPIDER;
+    return !(entity instanceof Lumberton) && (entity instanceof net.minecraft.world.entity.monster.Enemy
+        || entity.getType().getCategory() == MobCategory.MONSTER);
   }
 
   public static boolean aggressive(Mob mob) {
-    return supported(mob)
-        && (mob.getType() != EntityType.SPIDER && mob.getType() != EntityType.CAVE_SPIDER
-            || mob.getTarget() instanceof Lumberton
-            || mob.getLightLevelDependentMagicValue() < .5f);
+    return supported(mob) && HostileWorkerAI.aggressive(mob, null);
   }
 
   @SubscribeEvent
@@ -64,21 +57,13 @@ public final class Threats {
     if (!(event.getLevel() instanceof ServerLevel)
         || !(event.getEntity() instanceof Mob mob)
         || !supported(mob)) return;
-    mob.targetSelector.addGoal(
-        3,
-        new NearestAttackableTargetGoal<Lumberton>(
-            mob, Lumberton.class, 10, true, false, target -> target.isAlive() && aggressive(mob)) {
-          @Override
-          public boolean canContinueToUse() {
-            if ((mob.getType() == EntityType.SPIDER || mob.getType() == EntityType.CAVE_SPIDER)
-                && mob.getLightLevelDependentMagicValue() >= .5f
-                && mob.getRandom().nextInt(100) == 0) {
-              mob.setTarget(null);
-              return false;
-            }
-            return super.canContinueToUse();
-          }
-        });
+    HostileWorkerAI.install(mob);
+  }
+
+  @SubscribeEvent
+  public static void nativeAttackTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+    if (event.getEntity() instanceof Mob mob && mob.level() instanceof ServerLevel
+        && supported(mob) && !mob.isNoAi() && mob.isAlive()) HostileWorkerAI.tick(mob);
   }
 
   private final Lumberton worker;
@@ -113,7 +98,8 @@ public final class Threats {
             m ->
                 m.isAlive()
                     && (worker.isGuard() ? guardTarget(worker, m)
-                        : m.getTarget() == worker || aggressive(m) && worker.hasLineOfSight(m)))
+                        : m.getTarget() == worker || supported(m)
+                            && HostileWorkerAI.aggressive(m, worker) && worker.hasLineOfSight(m)))
         .stream()
         .min(Comparator.comparingDouble(worker::distanceToSqr))
         .orElse(null);

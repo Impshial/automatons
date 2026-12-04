@@ -69,6 +69,8 @@ public final class BuildingTemplate {
   }
 
   public static BuildingTemplate load(net.minecraft.world.level.Level level, String name) {
+    if (name.equals("bridge"))
+      return BridgePlan.create(BlockPos.ZERO, new BlockPos(0, 0, -13), 3, true).template();
     try (InputStream in =
         BuildingTemplate.class.getResourceAsStream(
             "/data/automatons/buildings/" + name + ".json")) {
@@ -140,6 +142,7 @@ public final class BuildingTemplate {
   }
 
   public Rotation rotationFor(Direction front) {
+    if (metadata.has("world_axes")) return Rotation.NONE;
     return rotation(metadata.has("default_front") ? front.getOpposite() : front);
   }
 
@@ -228,6 +231,8 @@ public final class BuildingTemplate {
 
   /** Build upward from the foundation; attach lights and door after their supports exist. */
   public List<Cell> placements() {
+    if (metadata.has("world_axes")) return cells.stream()
+        .filter(c -> !c.state.isAir() && !c.state.is(Automatons.TOTEM.get())).toList();
     return cells.stream()
         .filter(c -> !c.state.isAir() && !c.state.is(Automatons.TOTEM.get()))
         .sorted(
@@ -242,5 +247,15 @@ public final class BuildingTemplate {
                     })
                 .thenComparingLong(c -> c.local.asLong()))
         .toList();
+  }
+
+  /** A generated plan already contains its final orientation and construction order. */
+  static BuildingTemplate generated(BlockPos origin, Map<BlockPos, BlockState> blocks) {
+    int x=origin.getX(),y=origin.getY(),z=origin.getZ(),xx=x,yy=y,zz=z;
+    for (var p:blocks.keySet()) { x=Math.min(x,p.getX()); y=Math.min(y,p.getY()); z=Math.min(z,p.getZ());
+      xx=Math.max(xx,p.getX()); yy=Math.max(yy,p.getY()); zz=Math.max(zz,p.getZ()); }
+    var min=new BlockPos(x,y,z);var meta=new JsonObject();meta.addProperty("world_axes",true);
+    List<Cell> cells=new ArrayList<>();blocks.forEach((p,s)->cells.add(new Cell(p.subtract(min),s)));
+    return new BuildingTemplate(cells,origin.subtract(min),new BlockPos(xx-x+1,yy-y+1,zz-z+1),List.of(),meta);
   }
 }

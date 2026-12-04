@@ -1,0 +1,248 @@
+package dev.automatons;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.gametest.*;
+
+@GameTestHolder("automatons_quarry_lining")
+@PrefixGameTestTemplate(false)
+public final class QuarryLiningGameTests {
+  static QuarryElevatorGameTests.Rig rig(GameTestHelper h, Direction front, int index) {
+    var r = QuarryElevatorGameTests.rig(h, front, 3);
+    select(h, r.site(), index);
+    return r;
+  }
+
+  static void select(GameTestHelper h, Station s, int index) {
+    var q = s.mine.quarry;
+    for (int i = 0; i < 225; i++)
+      h.getLevel().setBlock(q.cell(s.mine, i), Blocks.AIR.defaultBlockState(), 18);
+    q.done.set(0, 225);
+    q.done.clear(index);
+    q.elevatorDepth = q.layer + 1;
+    var layout = new QuarryElevatorLayout(s.project(), h.getLevel());
+    for (var column : layout.floor)
+      for (int y = layout.top; y >= q.y() - 1; y--)
+        h.getLevel().setBlock(column.atY(y), Blocks.AIR.defaultBlockState(), 18);
+  }
+
+  static Lumberton worker(GameTestHelper h, QuarryElevatorGameTests.Rig r, BlockPos target) {
+    var w = QuarryElevatorGameTests.worker(h, r, 0);
+    var q = r.site().mine.quarry;
+    BlockPos beside = target.relative(r.site().mine.forward.getClockWise());
+    if (!q.contains(beside)) beside = target.relative(r.site().mine.forward.getCounterClockWise());
+    w.setPos(Vec3.atBottomCenterOf(beside));
+    w.cargo.setStackInSlot(0, new ItemStack(Items.TORCH, 16));
+    w.setNoAi(false);
+    return w;
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 800)
+  public static void mineshaft_ceiling_is_mined_then_floored_only_when_exposed(GameTestHelper h) {
+    var r = rig(h, Direction.SOUTH, 112);
+    var s = r.site();
+    var q = s.mine.quarry;
+    BlockPos p = q.cell(s.mine, 112);
+    h.getLevel().setBlock(p, Blocks.STONE.defaultBlockState(), 18);
+    h.getLevel().setBlock(p.below(), Blocks.STONE.defaultBlockState(), 18);
+    h.getLevel().setBlock(p.below(2), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    var w = worker(h, r, p);
+    int[] stage = {0};
+    h.onEachTick(
+        () -> {
+          h.assertTrue(!s.mine.paused && w.getHealth() == 30, "Cave paused or injured worker");
+          if (!s.mine.quarry.done.get(112)) return;
+          if (stage[0]++ == 0) {
+            h.assertTrue(
+                h.getLevel().getBlockState(p.below(2)).isAir(),
+                "Probed or filled below solid ceiling");
+            h.assertTrue(w.mining.carried(Items.COBBLESTONE) == 1, "First cut drop lost");
+            q.next();
+            select(h, s, 112);
+            h.getLevel().setBlock(p.below(), Blocks.STONE.defaultBlockState(), 18);
+            w.setPos(Vec3.atBottomCenterOf(p.east().below()));
+          } else {
+            h.assertTrue(
+                h.getLevel().getBlockState(p.below()).isAir(), "Finished interior was filled");
+            h.assertTrue(
+                h.getLevel().getBlockState(p.below(2)).is(Blocks.COBBLESTONE),
+                "Missing immediate floor");
+            h.assertTrue(
+                w.mining.carried(Items.COBBLESTONE) == 1
+                    && w.tools.getStackInSlot(0).getDamageValue() == 2,
+                "Cut/fill cost or tool wear duplicated");
+            w.setNoAi(true);
+            h.succeed();
+          }
+        });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 500)
+  public static void already_air_cell_uses_dirt_and_survives_reload(GameTestHelper h) {
+    var r = rig(h, Direction.SOUTH, 112);
+    var s = r.site();
+    var p = s.mine.quarry.cell(s.mine, 112);
+    h.getLevel().setBlock(p.below(), Blocks.AIR.defaultBlockState(), 18);
+    var w = worker(h, r, p);
+    boolean[] reloaded = {false};
+    h.onEachTick(
+        () -> {
+          if (!reloaded[0] && w.status().contains("cobblestone or dirt")) {
+            h.assertTrue(!s.mine.quarry.done.get(112), "Shortage completed cell");
+            s.mine = MinePlan.load(s.mine.save());
+            w.mining.release();
+            w.cargo.setStackInSlot(1, new ItemStack(Items.DIRT, 2));
+            reloaded[0] = true;
+          }
+          if (s.mine.quarry.done.get(112)) {
+            h.assertTrue(
+                reloaded[0] && h.getLevel().getBlockState(p.below()).is(Blocks.DIRT),
+                "Reload/fallback failed reloaded="
+                    + reloaded[0]
+                    + " floor="
+                    + h.getLevel().getBlockState(p.below())
+                    + " "
+                    + w.mining.diagnostic());
+            h.assertTrue(
+                w.mining.carried(Items.DIRT) == 1
+                    && w.tools.getStackInSlot(0).getDamageValue() == 0,
+                "Air work charged twice");
+            w.setNoAi(true);
+            h.succeed();
+          }
+        });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 800)
+  public static void corner_north_two_layers(GameTestHelper h) {
+    corner(h, Direction.NORTH);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 800)
+  public static void corner_east_two_layers(GameTestHelper h) {
+    corner(h, Direction.EAST);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 800)
+  public static void corner_south_two_layers(GameTestHelper h) {
+    corner(h, Direction.SOUTH);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 800)
+  public static void corner_west_two_layers(GameTestHelper h) {
+    corner(h, Direction.WEST);
+  }
+
+  private static void corner(GameTestHelper h, Direction front) {
+    var r = rig(h, front, 224);
+    var s = r.site();
+    var q = s.mine.quarry;
+    var p = q.cell(s.mine, 224);
+    var walls = q.walls(p);
+    h.assertTrue(walls.size() == 2, "Corner must own only its two sides");
+    Set<BlockPos> ring = new HashSet<>();
+    for (int i = 0; i < 225; i++) ring.addAll(q.walls(q.cell(s.mine, i)));
+    h.assertTrue(ring.size() == 60, "Outside walls must omit the four diagonal corners");
+    for (var wall : ring)
+      for (int d = 0; d < 2; d++)
+        h.getLevel().setBlock(wall.below(d), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    h.getLevel().setBlock(p.below(), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    h.getLevel().setBlock(p.below(2), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    var natural = walls.get(0);
+    h.getLevel().setBlock(natural, Blocks.STONE.defaultBlockState(), 18);
+    var w = worker(h, r, p);
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 12));
+    w.cargo.setStackInSlot(2, new ItemStack(Items.DIRT, 4));
+    int[] stage = {0};
+    h.onEachTick(
+        () -> {
+          if (h.getTick() % 100 == 0)
+            System.out.println(
+                "CORNER "
+                    + front
+                    + " stage="
+                    + stage[0]
+                    + " walls="
+                    + walls.stream().map(x -> h.getLevel().getBlockState(x).toString()).toList()
+                    + " "
+                    + w.mining.diagnostic());
+          if (!q.done.get(224)) return;
+          if (stage[0]++ == 0) {
+            h.assertTrue(
+                h.getLevel().getBlockState(natural).is(Blocks.STONE), "Natural wall replaced");
+            for (var wall : walls)
+              h.assertTrue(!h.getLevel().getBlockState(wall).isAir(), "Incomplete corner");
+            h.assertTrue(
+                w.mining.carried(Items.COBBLESTONE) == 10 && w.mining.carried(Items.DIRT) == 4,
+                "Priority/cost wrong");
+            for (var wall : ring)
+              if (!walls.contains(wall))
+                h.assertTrue(h.getLevel().getBlockState(wall).isAir(), "Unworked edge prebuilt");
+            q.next();
+            select(h, s, 224);
+            // Restore the previously paid footing as the next mining target.
+            h.getLevel().setBlock(p.below(), Blocks.COBBLESTONE.defaultBlockState(), 18);
+            w.setPos(Vec3.atBottomCenterOf(p.relative(front.getCounterClockWise()).below()));
+          } else {
+            for (var wall : walls)
+              h.assertTrue(!h.getLevel().getBlockState(wall).isAir(), "Upper wall was mined");
+            h.assertTrue(
+                h.getLevel().getBlockState(p.below()).isAir()
+                    && h.getLevel().getBlockState(p.below(2)).is(Blocks.COBBLESTONE),
+                "Old floor did not become next cut");
+            h.assertTrue(
+                w.mining.carried(Items.COBBLESTONE) == 8,
+                "Second layer duplicated or lost material");
+            w.setNoAi(true);
+            h.succeed();
+          }
+        });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void wall_permission_excludes_excavation_and_elevator_routes(GameTestHelper h) {
+    var r = rig(h, Direction.SOUTH, 224);
+    var s = r.site();
+    var q = s.mine.quarry;
+    var p = q.cell(s.mine, 224);
+    var w = worker(h, r, p);
+    w.setNoAi(true);
+    var wall = q.walls(p).get(0);
+    h.getLevel().setBlock(wall, Blocks.AIR.defaultBlockState(), 18);
+    var task =
+        new MinePlan.Task(wall, Blocks.COBBLESTONE.defaultBlockState(), "Lining quarry wall");
+    h.assertTrue(MiningRules.hazard(w, s, task) == null, "Authorized ring placement blocked");
+    h.assertTrue(
+        "Outside mining range"
+            .equals(MiningRules.hazard(w, s, new MinePlan.Task(wall, null, "Quarrying"))),
+        "Ring excavatable");
+    h.assertTrue(
+        !q.wallPlacement(s, new MinePlan.Task(wall.above(), task.place(), task.activity())),
+        "Wrong layer allowed");
+    var ring = new HashSet<BlockPos>();
+    for (int i = 0; i < 225; i++) ring.addAll(q.walls(q.cell(s.mine, i)));
+    boolean intersection = false;
+    for (var cell : ring)
+      if (q.liningAccess(s, cell)) {
+        intersection = true;
+        h.assertTrue(
+            !q.wallPlacement(s, new MinePlan.Task(cell, task.place(), task.activity())),
+            "Elevator route walled off");
+      }
+    h.assertTrue(intersection, "Fixture did not exercise actual elevator intersection");
+    var data = WorldData.get(h.getLevel());
+    long chunk = new net.minecraft.world.level.ChunkPos(wall).toLong();
+    data.protection.put(chunk, s.owner);
+    try {
+      h.assertTrue(
+          "Protected area".equals(MiningRules.hazard(w, s, task)), "Protected wall filled");
+    } finally {
+      data.protection.remove(chunk);
+    }
+    h.succeed();
+  }
+}

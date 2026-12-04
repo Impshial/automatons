@@ -51,7 +51,7 @@ They close doors after entering and leaving, allowing nearby Automatons through 
 
 Zombies, Skeletons, Spiders and Cave Spiders can attack workers during the day too. Workers can take shelter when threatened; [Guardingtons](../professions/guardington.md) defend them.
 
-When an Automaton dies, look for a gravestone and recovery chest. The chest contains their tools, cargo and **three to five body parts**, with a small chance of recovering all six. The torso always survives. Use the surviving parts to help assemble a replacement.
+When an Automaton dies, look for a gravestone and recovery chest. The chest contains their tools, cargo, installed upgrade modules and **three to five body parts**, with a small chance of recovering all six. The torso always survives. Use the surviving parts to help assemble a replacement.
 
 To move a worker safely, use the Wand's **Wrench** mode to [pack them](wand.md). Their name, home, profession and charge are preserved, but their tools and cargo drop separately. Pick those up before leaving.
 
@@ -64,3 +64,7 @@ Automatons share door access. A used door stays open for at least two seconds af
 ## Appearance
 
 Use [Character Designer](character-designer.md) for pending body and eye choices at the Pedestal, or uniform colors and accessories on an assigned ordinary worker.
+
+The recovery chest is placed in two empty blocks above stable ground, with the gravestone on its lid. Existing terrain is preserved. If no safe space is available nearby, the belongings remain in recovery storage until placement can be retried. The chest opens with the gravestone in place, and the gravestone mines like ordinary stone.
+
+After a daytime death, the surviving Automatons from that home pedestal visit the grave. After a nighttime death, they visit the next morning. Each chooses a reachable place near the grave, faces it, bows its head and closes its eyes for 500 game ticks (about 25 real seconds at normal speed). Each resumes work independently. Test speed settings do not shorten this wait. Breaking the gravestone cancels all pending and active visits immediately.

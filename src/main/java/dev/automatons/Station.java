@@ -130,6 +130,10 @@ public class Station extends BlockEntity implements MenuProvider {
   }
 
   public boolean configure(WorksitePurpose value) {
+    return configure(value,null);
+  }
+
+  public boolean configure(WorksitePurpose value,BridgePlan bridge) {
     if (!(level instanceof ServerLevel l)
         || !isTotem()
         || owner == null
@@ -142,6 +146,10 @@ public class Station extends BlockEntity implements MenuProvider {
     plan.anchor = worldPosition;
     plan.front = orientation;
     plan.purpose = value;
+    if(value==WorksitePurpose.BRIDGE) {
+      if(bridge==null){setupIssue="Place a new Totem to choose both bridge banks";return false;}
+      plan.bridge(bridge);plan.front=bridge.direction;
+    }
     plan.created = l.getGameTime();
     setupConflicts = BuildConflicts.find(l, plan);
     if (!plan.reserve(l)) {

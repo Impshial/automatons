@@ -78,6 +78,7 @@ public final class Building {
       w.state("Assign to a Builder Totem");
       return;
     }
+    if (RepairRequests.get(l).tick(w,supply)) return;
     BuildingProject p = assignment(supply);
     if (handingOff) return;
     if (p == null) {

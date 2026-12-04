@@ -12,6 +12,8 @@ public final class BuildingEntrances {
     public BlockPos outside() { return door.relative(outward); }
   }
   public static List<Entrance> of(BuildingProject project, ServerLevel level) {
+    if(project.bridge!=null)return List.of(new Entrance(project.bridge.start,project.bridge.direction.getOpposite(),true),
+        new Entrance(project.bridge.end,project.bridge.direction,true));
     var t = project.template(level);
     List<Entrance> result = new ArrayList<>();
     if (t.worksite().has("entrances")) {

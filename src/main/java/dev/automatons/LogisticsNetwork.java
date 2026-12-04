@@ -60,7 +60,7 @@ public final class LogisticsNetwork {
     public String request;
     public Endpoint source, destination;
     public ItemStack item = ItemStack.EMPTY;
-    public int quantity, picked, delivered;
+    public int quantity, picked, delivered, rescueReserve;
     public long touched;
     public Phase phase = Phase.RESERVED;
     public boolean returning;
@@ -83,6 +83,7 @@ public final class LogisticsNetwork {
       n.putInt("Quantity", quantity);
       n.putInt("Picked", picked);
       n.putInt("Delivered", delivered);
+      n.putInt("RescueReserve", rescueReserve);
       n.putLong("Touched", touched);
       n.putString("Phase", phase.name());
       n.putBoolean("Returning", returning);
@@ -103,6 +104,7 @@ public final class LogisticsNetwork {
       p.quantity = n.getInt("Quantity");
       p.picked = n.getInt("Picked");
       p.delivered = n.getInt("Delivered");
+      p.rescueReserve = n.getInt("RescueReserve");
       p.touched = n.getLong("Touched");
       try {
         p.phase = Phase.valueOf(n.getString("Phase"));
@@ -254,6 +256,8 @@ public final class LogisticsNetwork {
     Map<String, Demand> previous = new HashMap<>(demands);
     Map<String, Demand> next = new LinkedHashMap<>();
     for (Lumberton w : workers) {
+      if (w.operating() == 0)
+        demand(next, w, "rescue", Luminall.BOTTLE.get(), 1, -10, l);
       Station supplySite = WorkerStock.site(w);
       if (supplySite != null) stations.put(supplySite.identity, supplySite);
       if (!w.authorized || supplySite == null) continue;
@@ -654,6 +658,9 @@ public final class LogisticsNetwork {
   }
 
   public int neededNow(ServerLevel l, Demand d) {
+    if (d != null && d.kind.equals("rescue"))
+      return l.getEntity(d.worker) instanceof Lumberton w && w.isAlive() && member(w)
+          && !w.packing && w.operating() == 0 ? 1 : 0;
     if (d != null && d.kind.equals("stock"))
       return Math.max(0, d.quantity - orders.localStock(l, d.totem, d.item));
     if (d != null && d.kind.equals("craft_input")) return orders.inputNeed(l, d);
@@ -963,6 +970,8 @@ public final class LogisticsNetwork {
     refresh(l);
     if (!member(runner) || parcels.containsKey(runner.getUUID()))
       return parcels.get(runner.getUUID());
+    Parcel rescue = claimRescue(runner);
+    if (rescue != null) return rescue;
     if (++dispatches % 4 == 0) {
       Parcel collection = collect(runner);
       if (collection != null) return collection;
@@ -971,7 +980,7 @@ public final class LogisticsNetwork {
         demands.values().stream()
             .filter(
                 d ->
-                    d.source == null
+                    d.source == null && !d.kind.equals("rescue")
                         && (d.worker != null || siteEnergy(d) || d.kind.equals("stock")))
             .filter(
                 d ->
@@ -1028,6 +1037,31 @@ public final class LogisticsNetwork {
       }
     }
     return collect(runner);
+  }
+
+  /** Rescue claims share the saved parcel identity and source reservation machinery. */
+  Parcel claimRescue(Lumberton runner) {
+    ServerLevel level = (ServerLevel) runner.level();
+    if (parcels.containsKey(runner.getUUID()) || !member(runner)) return null;
+    for (Demand d : demands.values().stream()
+        .filter(v -> v.kind.equals("rescue") && neededNow(level, v) > 0)
+        .sorted(Comparator.comparingLong(v -> v.born)).toList()) {
+      if (parcels.values().stream().anyMatch(p -> p.request.equals(d.id)
+          && !p.returning && activeVisit(level, p))) continue;
+      var target = (Lumberton) level.getEntity(d.worker);
+      Endpoint to = new Endpoint(d.totem, null, d.worker);
+      int own = WorkerEnergy.bottleSlot(target);
+      if (own >= 0) return reserve(runner, d.id, to, to, target.cargo.getStackInSlot(own), 1);
+      for (Report report : reports.values()) {
+        if (!report.loaded || !report.supply || !bottleSource(level, report.endpoint)) continue;
+        for (ItemStack bottle : report.contents)
+          if (WorkerEnergy.fullBottle(bottle)
+              && available(level, report, bottle, null, true) > 0
+              && Inventories.insert(runner.cargo, bottle.copyWithCount(1), true).isEmpty())
+            return reserve(runner, d.id, report.endpoint, to, bottle, 1);
+      }
+    }
+    return null;
   }
 
   public int availableForCrafting(ServerLevel level, Report report, ItemStack item) {

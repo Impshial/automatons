@@ -13,7 +13,7 @@ final class JobEquipment {
   private record Chest(Container container, ItemStackHandler after) {}
 
   static ItemStackHandler pack(Lumberton worker, int next) {
-    ItemStackHandler cargo = new ItemStackHandler(Inventories.cargoSlots(next));
+    ItemStackHandler cargo = new ItemStackHandler(worker.modules.cargoSlots(next));
     List<ItemStack> overflow = new ArrayList<>();
     for (int i = 0; i < worker.cargo.getSlots(); i++) {
       ItemStack rest = Inventories.insert(cargo, worker.cargo.getStackInSlot(i), false);

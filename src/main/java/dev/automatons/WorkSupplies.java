@@ -81,6 +81,7 @@ public final class WorkSupplies {
       if (h == null) continue;
       for (int slot = 0; slot < w.cargo.getSlots(); slot++) {
         ItemStack stack = w.cargo.getStackInSlot(slot);
+        if(WorkerScooter.personal(w,stack))continue;
         int excess = w.mining.carried(stack.getItem()) - keep.getOrDefault(stack.getItem(), 0);
         if (stack.isEmpty() || excess <= 0 || !Storage.accepts(h, stack) || !w.canReach(p))
           continue;

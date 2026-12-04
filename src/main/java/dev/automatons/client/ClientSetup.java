@@ -65,12 +65,19 @@ public final class ClientSetup {
     e.registerEntityRenderer(Automatons.TIMBER.get(), TimberRenderer::new);
     e.registerEntityRenderer(Automatons.QUARRY_ELEVATOR.get(), QuarryElevatorRenderer::new);
     e.registerEntityRenderer(MachineParts.ENTITY.get(), MachineRenderer::new);
+    e.registerEntityRenderer(ScooterContent.ENTITY.get(), ScooterRenderer::new);
     e.registerBlockEntityRenderer(Automatons.STATION.get(), TotemRenderer::new);
   }
 
   @SubscribeEvent
   public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
     e.registerLayerDefinition(LumbertonModel.LAYER, LumbertonModel::layer);
+  }
+
+  @SubscribeEvent
+  public static void scooterRiders(EntityRenderersEvent.AddLayers e) {
+    ScooterClient.riders.clear();
+    for(String skin:e.getSkins())ScooterClient.riders.put(skin,new ScooterPlayerRenderer(e.getContext(),skin.equals("slim")));
   }
 
   public static void receive(Network.ClientData message) {

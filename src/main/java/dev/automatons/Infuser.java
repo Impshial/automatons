@@ -198,7 +198,7 @@ public final class Infuser extends BlockEntity {
         shards[i] = LumiteShardItem.charge(shards[i], 1);
         // Testing rates accelerate only this wizard's paid work, not other donors or tanks.
         Lumberton wizard = wizard(i);
-        int rate = wizard == null ? 1 : wizard.speed.multiplier();
+        int rate = wizard == null ? 1 : wizard.speed.paidWorkUnits();
         for (int extra = 1; extra < rate && shards[i].is(Automatons.LUMITE_SHARD.get()); extra++) {
           if (!wizardPayment(wizard)) break;
           shards[i] = LumiteShardItem.charge(shards[i], 1);

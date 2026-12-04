@@ -16,15 +16,60 @@ import net.minecraftforge.registries.RegistryObject;
 
 /** A durable recovery journal owns the inventory before any grave blocks are placed. */
 public final class Graves extends SavedData {
-  public static final RegistryObject<Block> STONE = Automatons.BLOCKS.register("gravestone", () -> new Block(
-      Block.Properties.copy(Blocks.STONE).strength(1.5f).noLootTable()) {
-    @Override public VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level,
-        BlockPos pos, CollisionContext context) { return Block.box(3, 0, 5, 13, 13, 11); }
-  });
+  public static final RegistryObject<Block> STONE = Automatons.BLOCKS.register("gravestone", GravestoneBlock::new);
   public static void register() { Automatons.ITEMS.register("gravestone", () -> new BlockItem(STONE.get(), new Item.Properties())); }
   private final Map<UUID, CompoundTag> pending = new LinkedHashMap<>();
   private final Set<UUID> completed = new HashSet<>();
   private int retryCursor;
+  final Map<UUID, List<Visit>> visits = new LinkedHashMap<>();
+
+  /** A separate countdown per visitor; an unloaded worker does not consume its silence time. */
+  static final class Visit {
+    final BlockPos grave;
+    final long morning;
+    BlockPos spot;
+    int remaining = 500;
+    boolean arrived;
+    Visit(BlockPos grave, long morning) { this.grave = grave; this.morning = morning; }
+  }
+
+  Visit next(Lumberton worker) {
+    var queue = visits.get(worker.getUUID());
+    if (queue == null) return null;
+    for (Visit visit : queue)
+      if (visit.morning < 0 || !Threats.afterDusk((ServerLevel) worker.level())
+          && worker.level().getDayTime() >= visit.morning) return visit;
+    return null;
+  }
+
+  void finish(UUID worker, Visit visit) {
+    var queue = visits.get(worker);
+    if (queue != null) { queue.remove(visit); if (queue.isEmpty()) visits.remove(worker); setDirty(); }
+  }
+
+  public void cancel(ServerLevel level, BlockPos grave) {
+    var affected = new ArrayList<UUID>();
+    visits.forEach((id, queue) -> { if (queue.removeIf(v -> v.grave.equals(grave))) affected.add(id); });
+    visits.entrySet().removeIf(e -> e.getValue().isEmpty());
+    if (!affected.isEmpty()) setDirty();
+    for (UUID id : affected)
+      if (level.getEntity(id) instanceof Lumberton worker) worker.mourning.cancel(grave);
+  }
+
+  private void schedule(CompoundTag record, BlockPos grave) {
+    for (Tag value : record.getList("Audience", Tag.TAG_INT_ARRAY)) {
+      UUID id = NbtUtils.loadUUID(value);
+      var queue = visits.computeIfAbsent(id, key -> new ArrayList<>());
+      if (queue.stream().noneMatch(v -> v.grave.equals(grave)))
+        queue.add(new Visit(grave, record.contains("Morning") ? record.getLong("Morning") : -1));
+    }
+  }
+
+  private static boolean sameTown(Lumberton dead, CompoundTag worker) {
+    return dead.homeId != null && worker.hasUUID("HomeId") && dead.homeId.equals(worker.getUUID("HomeId"))
+        && dead.owner != null && worker.hasUUID("Owner") && dead.owner.equals(worker.getUUID("Owner"))
+        && dead.homeDimension.equals(worker.getString("HomeDimension"));
+  }
   public static Graves get(ServerLevel level) {
     return level.getDataStorage().computeIfAbsent(Graves::load, Graves::new, "automatons_graves");
   }
@@ -41,9 +86,24 @@ public final class Graves extends SavedData {
     if (worker.owner != null) record.putUUID("Owner", worker.owner);
     record.putString("Name", worker.getDisplayName().getString());
     record.putLong("Death", worker.blockPosition().asLong());
+    record.putLong("Support", BlockPos.containing(worker.getX(), worker.getY() - .01, worker.getZ()).asLong());
+    record.putString("Facing", worker.getDirection().getName());
+    var level = (ServerLevel) worker.level();
+    if (Threats.afterDusk(level)) record.putLong("Morning", (Math.floorDiv(level.getDayTime(), 24000) + 1) * 24000);
+    var audience = new LinkedHashSet<UUID>();
+    Ledger.get(level.getServer()).workers.forEach((other, data) -> {
+      if (!other.equals(id) && data.getString("State").equals("Deployed") && sameTown(worker, data)) audience.add(other);
+    });
+    // Include newly deployed workers before their next ledger refresh.
+    for (var entity : level.getAllEntities())
+      if (entity instanceof Lumberton other && other != worker && other.isAlive()
+          && sameTown(worker, WorkerIdentity.portable(other))) audience.add(other.getUUID());
+    ListTag recipients = new ListTag(); audience.forEach(other -> recipients.add(NbtUtils.createUUID(other)));
+    record.put("Audience", recipients);
     ListTag stacks = new ListTag();
     for (int i = 0; i < worker.tools.getSlots(); i++) saveStack(stacks, worker.tools.getStackInSlot(i));
     for (int i = 0; i < worker.cargo.getSlots(); i++) saveStack(stacks, worker.cargo.getStackInSlot(i));
+    for (int i = 0; i < worker.modules.getSlots(); i++) saveStack(stacks, worker.modules.getStackInSlot(i));
     for (var slot : net.minecraft.world.entity.EquipmentSlot.values())
       if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND) saveStack(stacks, worker.getItemBySlot(slot));
     boolean armored = worker.isGuard();
@@ -65,6 +125,8 @@ public final class Graves extends SavedData {
     for (int i = 0; i < worker.cargo.getSlots(); i++) worker.cargo.setStackInSlot(i, ItemStack.EMPTY);
     for (var slot : net.minecraft.world.entity.EquipmentSlot.values())
       if (slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND) worker.setItemSlot(slot, ItemStack.EMPTY);
+    for (int i = 0; i < worker.modules.getSlots(); i++) worker.modules.setStackInSlot(i, ItemStack.EMPTY);
+    visits.remove(id);
     place((ServerLevel)worker.level(), id, record);
   }
 
@@ -74,18 +136,35 @@ public final class Graves extends SavedData {
 
   public int pendingCount() { return pending.size(); }
 
-  private static boolean replaceable(ServerLevel level, BlockPos pos) {
-    return level.hasChunkAt(pos) && !level.isOutsideBuildHeight(pos)
-        && !level.getBlockState(pos).is(Blocks.BEDROCK)
-        && level.getBlockState(pos).getDestroySpeed(level, pos) >= 0
-        && !level.getBlockState(pos).hasBlockEntity();
+  private static boolean empty(ServerLevel level, BlockPos pos) {
+    return level.hasChunkAt(pos) && !level.isOutsideBuildHeight(pos) && level.getBlockState(pos).isAir()
+        && level.getFluidState(pos).isEmpty();
   }
 
   private static boolean valid(ServerLevel level, BlockPos chest) {
-    if (!replaceable(level, chest) || !replaceable(level, chest.above())) return false;
+    BlockPos support = chest.below();
+    if (!empty(level, chest) || !empty(level, chest.above()) || !level.hasChunkAt(support)) return false;
+    BlockState floor = level.getBlockState(support);
+    if (floor.getBlock() instanceof FallingBlock || !floor.getFluidState().isEmpty()
+        || !floor.isFaceSturdy(level, support, Direction.UP)) return false;
+    if (!level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+        new net.minecraft.world.phys.AABB(chest).expandTowards(0, 1, 0), e -> e.isAlive()).isEmpty()) return false;
     for (Direction side : Direction.Plane.HORIZONTAL)
       if (level.hasChunkAt(chest.relative(side)) && level.getBlockState(chest.relative(side)).is(Blocks.CHEST)) return false;
     return true;
+  }
+
+  private static BlockPos findSpot(ServerLevel level, CompoundTag record) {
+    BlockPos death = BlockPos.of(record.getLong("Death"));
+    BlockPos preferred = record.contains("Support") ? BlockPos.of(record.getLong("Support")).above() : death;
+    if (valid(level, preferred)) return preferred;
+    // Bounded, loaded terrain only. A failed search remains in the durable retry journal.
+    var candidates = new ArrayList<BlockPos>();
+    for (BlockPos p : BlockPos.betweenClosed(death.offset(-8, -8, -8), death.offset(8, 8, 8)))
+      candidates.add(p.immutable());
+    candidates.sort(Comparator.comparingDouble(p -> p.distSqr(death)));
+    for (BlockPos candidate : candidates) if (valid(level, candidate)) return candidate;
+    return null;
   }
 
   public void retry(ServerLevel level) {
@@ -111,42 +190,57 @@ public final class Graves extends SavedData {
           && existing.getPersistentData().hasUUID("AutomatonsGrave")
           && id.equals(existing.getPersistentData().getUUID("AutomatonsGrave"))) {
         // The chest commit won an interrupted save; never replenish a recovered chest.
+        if (level.getBlockState(previous.above()).is(STONE.get())) schedule(record, previous.above());
         completed.add(id); pending.remove(id); setDirty(); return;
       }
     }
-    List<BlockPos> candidates = new ArrayList<>(List.of(death, death.below()));
-    for (int radius = 1; radius <= 3; radius++)
-      for (int y = -1; y <= 1; y++)
-        for (int x = -radius; x <= radius; x++)
-          for (int z = -radius; z <= radius; z++)
-            if (Math.max(Math.abs(x), Math.abs(z)) == radius) candidates.add(death.offset(x, y, z));
-    for (BlockPos candidate : candidates) if (valid(level, candidate)) { target = candidate; break; }
+    target = findSpot(level, record);
     if (target == null) { record.putString("Deferred", "No safe grave position nearby"); setDirty(); return; }
     record.putLong("Target", target.asLong()); setDirty();
     BlockState lower = level.getBlockState(target), upper = level.getBlockState(target.above());
-    if (!level.setBlock(target, Blocks.CHEST.defaultBlockState(), 2)) return;
+    Direction facing = Direction.byName(record.getString("Facing"));
+    if (facing == null || facing.getAxis() == Direction.Axis.Y) facing = Direction.NORTH;
+    BlockState marker = STONE.get().defaultBlockState().setValue(GravestoneBlock.FACING, facing);
+    if (!level.setBlock(target, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, facing), 2)) return;
     if (!(level.getBlockEntity(target) instanceof ChestBlockEntity chest)
-        || !level.setBlock(target.above(), STONE.get().defaultBlockState(), 2)) {
+        || !level.setBlock(target.above(), marker, 2)) {
       level.setBlock(target, lower, 2); level.setBlock(target.above(), upper, 2); return;
     }
     for (int i = 0; i < 27; i++) chest.setItem(i, inventory.getStackInSlot(i).copy());
     chest.setCustomName(Component.literal(record.getString("Name") + "'s belongings"));
     chest.getPersistentData().putUUID("AutomatonsGrave", id);
     chest.setChanged();
+    schedule(record, target.above());
     completed.add(id); pending.remove(id); setDirty();
     level.sendBlockUpdated(target, lower, level.getBlockState(target), 3);
-    level.sendBlockUpdated(target.above(), upper, STONE.get().defaultBlockState(), 3);
+    level.sendBlockUpdated(target.above(), upper, marker, 3);
   }
 
   @Override public CompoundTag save(CompoundTag tag) {
     ListTag records = new ListTag(); pending.values().forEach(p -> records.add(p.copy())); tag.put("Pending", records);
     ListTag done = new ListTag(); completed.forEach(id -> { CompoundTag n = new CompoundTag(); n.putUUID("Worker", id); done.add(n); });
-    tag.put("Completed", done); return tag;
+    tag.put("Completed", done);
+    ListTag appointments = new ListTag();
+    visits.forEach((worker, queue) -> queue.forEach(visit -> {
+      CompoundTag v = new CompoundTag(); v.putUUID("Visitor", worker); v.putLong("Grave", visit.grave.asLong());
+      v.putLong("Morning", visit.morning); v.putInt("Remaining", visit.remaining); v.putBoolean("Arrived", visit.arrived);
+      if (visit.spot != null) v.putLong("Spot", visit.spot.asLong());
+      appointments.add(v);
+    }));
+    tag.put("Visits", appointments); return tag;
   }
   public static Graves load(CompoundTag tag) {
     Graves graves = new Graves();
     for (Tag value : tag.getList("Pending", 10)) { CompoundTag record = (CompoundTag)value; graves.pending.put(record.getUUID("Worker"), record.copy()); }
     for (Tag value : tag.getList("Completed", 10)) graves.completed.add(((CompoundTag)value).getUUID("Worker"));
+    for (Tag value : tag.getList("Visits", 10)) {
+      CompoundTag v = (CompoundTag) value;
+      Visit visit = new Visit(BlockPos.of(v.getLong("Grave")), v.getLong("Morning"));
+      visit.remaining = Math.max(1, Math.min(500, v.getInt("Remaining")));
+      visit.arrived = v.getBoolean("Arrived");
+      visit.spot = v.contains("Spot") ? BlockPos.of(v.getLong("Spot")) : null;
+      graves.visits.computeIfAbsent(v.getUUID("Visitor"), key -> new ArrayList<>()).add(visit);
+    }
     return graves;
   }
 }

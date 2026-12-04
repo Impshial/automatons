@@ -54,7 +54,7 @@ final class WorkerAppearanceLayer extends RenderLayer<Lumberton, LumbertonModel>
       int color = w.combatEyes() ? 0xf379ba : WorkerDyes.eyes(n);
       for (int side : new int[] {-1, 1}) {
         float x = side < 0 ? -gap / 2 - 2 : gap / 2;
-        boolean closed = blink || w.face() == 3;
+        boolean closed = w.mourningPose() || blink || w.face() == 3;
         String[] mask = EyeArtwork.mask(shape, h, side < 0, closed);
         float visible = closed ? 1 : h, dy = visible / mask.length, dx = 2f / mask[0].length();
         for (int row = 0; row < mask.length; row++)
@@ -73,7 +73,7 @@ final class WorkerAppearanceLayer extends RenderLayer<Lumberton, LumbertonModel>
                 light,
                 overlay);
           }
-        if (!blink && w.operating() > 0 && w.face() != 0)
+        if (!closed && w.operating() > 0 && w.face() != 0)
           quad(
               pose,
               out,

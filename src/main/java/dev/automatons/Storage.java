@@ -277,8 +277,14 @@ public final class Storage {
           }
           break;
         }
-        for (var need : w.mining.reserve().entrySet()) {
-          int missing = need.getValue() - w.mining.carried(need.getKey());
+        Map<Item, Integer> supplies = new LinkedHashMap<>(w.mining.reserve());
+        // Either material can supply a quarry floor. Try cobblestone before its dirt substitute.
+        if (w.job() == WorkerJob.QUARRYTON) supplies.put(Items.DIRT, 32);
+        for (var need : supplies.entrySet()) {
+          int limit = need.getValue();
+          if (w.job() == WorkerJob.QUARRYTON && need.getKey() == Items.DIRT)
+            limit = Math.max(0, 32 - w.mining.carried(Items.COBBLESTONE));
+          int missing = limit - w.mining.carried(need.getKey());
           for (int i = 0; i < h.getSlots() && missing > 0; i++) {
             ItemStack preview = h.extractItem(i, missing, true);
             if (!preview.is(need.getKey())) continue;
@@ -290,7 +296,7 @@ public final class Storage {
               rest = h.insertItem(i, rest, false);
               if (!rest.isEmpty()) w.spawnAtLocation(rest);
             }
-            missing = need.getValue() - w.mining.carried(need.getKey());
+            missing = limit - w.mining.carried(need.getKey());
           }
         }
       }

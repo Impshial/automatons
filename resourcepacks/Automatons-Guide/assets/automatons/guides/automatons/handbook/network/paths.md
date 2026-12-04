@@ -17,3 +17,7 @@ Paths do not replace mine ladders, tower access, fishing positions or shelter mo
 A building's working area allows one designated entrance corridor, not branching roads through the job area. Lumbertons keep that corridor clear of new saplings. Protected land and overlapping workspaces must satisfy every applicable restriction.
 
 Incomplete bridges are closed to general traffic. Workers check cached route sections against the world; damaged sections are reported for repair. Unloaded chunks are unavailable information, not proof that a building has been removed.
+
+At one-block elevation changes, Landscapers place supplied stairs across every walking lane. Consecutive slopes work in both directions. Dirt routes use cobblestone stairs; timber approaches use matching wooden stairs where available. Existing matching stairs are reused.
+
+Players can also designate a [bridge between two banks](bridges.md). Builders construct these from the approved preview; the automatic short Landscaper crossings remain available.

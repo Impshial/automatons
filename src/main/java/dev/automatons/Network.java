@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Network {
   public static final SimpleChannel CHANNEL =
       NetworkRegistry.newSimpleChannel(
-          Automatons.id("main"), () -> "16", "16"::equals, "16"::equals);
+          Automatons.id("main"), () -> "17", "17"::equals, "17"::equals);
 
   public static void pickup(LuminaOrb orb, net.minecraft.world.entity.player.Player player) {
     CompoundTag n = new CompoundTag();
@@ -37,6 +37,7 @@ public final class Network {
 
   public static void init() {
     MachineActions.register();
+    ScooterActions.register();
     QuarryElevatorActions.register();
     WorkActions.register();
     AppearanceActions.register();

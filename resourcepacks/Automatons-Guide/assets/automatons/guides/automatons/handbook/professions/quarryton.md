@@ -47,13 +47,25 @@ A partially excavated layer can have floor cells one block apart in height. Work
 
 When a boarding approach reaches a lower floor, the closest eligible Quarryton clears any remaining block in the other entrance lane and the full six-cell platform footprint to that surface. Those blocks produce normal drops and use the worker's tools. The next stop becomes available only when all six cells and the walk-on landing are clear. Interrupted excavation resumes from the remaining cells. Travel and passenger positions are saved.
 
-Keep both entrances and the shaft clear. **Elevator landing blocked** means the approach needs solid footing and headroom. **Elevator travel blocked** means something obstructs the moving deck or its passengers. A blocked extension leaves the previous stop available. Quarrytons stop at dusk and retreat from attacks using the elevator; Guards remain outside the pit.
+Keep both entrances and the shaft clear. **Elevator landing blocked** means the approach needs solid footing and headroom. **Elevator travel blocked** means something obstructs the moving deck or its passengers. A blocked extension leaves the previous stop available. Shaft excavation does not require the elevator to return to the top first. If the deck arrives one block above supported quarry ground, riders step down and the empty elevator returns to the top. Quarrytons stop at dusk and retreat from attacks using the elevator; Guards remain outside the pit.
 
-Quarrytons plug reachable water and lava with their filler blocks. **Void detected at X, Y, Z â€” inspect and resume** means there are **at least three vertically connected, unexplored air blocks** beside or beneath the work face. One- or two-block pockets do not trigger this warning. Air above the quarry's original surface, recorded excavation and already acknowledged openings do not count toward the threshold. The opening may be a gap or shaft rather than a cave.
+## Cave floors and walls
 
-The quarry rechecks a saved void warning once per second while workers are active, including after reload or assignment of a new worker. Filling the opening so it no longer contains three unexplored vertical air blocks clears that warning and resumes work. If another recorded void remains, the warning updates to its current position. Unloaded areas retain the pause.
+After clearing a cell, a Quarryton fills air immediately beneath it with one carried Cobblestone, or Dirt if no Cobblestone is available. It works from supported ground. Solid ground needs no filler; deeper air does not cause a warning or a trip to the surface.
 
-To accept an opening you have inspected, choose **Resume after checking** in the Quarry Totem's Settings. An explicit player pause stays paused until resumed. Fluid, protection and safe-access checks apply independently of the void threshold.
+At the pit boundary, the worker also fills air directly outside that cell at the current layer height. Existing rock stays in place. The four diagonal corner blocks are omitted, and elevator entrances and access routes remain clear. The next layer can mine the temporary floor normally; the outside walls remain.
+
+A cell is complete when its floor and required wall blocks are ready. After restocking or reloading, the worker checks those blocks and finishes any missing placement. **Needs cobblestone or dirt** means the next patch needs material. Supplies may be split between any of the quarry chests. Other workers can continue on their own cells.
+
+Old automatic **Void detected** pauses clear when the quarry loads, preserving its layer and completed cells. Deliberate pauses stay paused. Water, lava, protected blocks and unsafe access still use their existing safety checks.
+
+The Settings button shows **Pause Excavation** while active, **Resume Excavation** after a player pause, or **Clear Warning & Resume** after a warning stops excavation. Resuming clears the old reason; any unresolved problem is reported again. The Overview work toggle is separate.
+
+## Cargo
+
+Quarrytons have twice the configured base cargo capacity: **18 slots** at the default of nine, separate from their three equipment slots. A base of six gives 12 cargo slots. Existing workers gain the added space when loaded. Workers use both rows before unloading, and compatible partial stacks remain usable even when every slot is occupied.
+
+If all drops from the next block will not fit, the worker leaves it intact, unloads output from both rows, and returns to finish the cut. Reassignment to a smaller inventory cannot discard overflow.
 
 They place spaced torches on permanent outside walls as they descend, instead of covering temporary floors with lights. Old floor torches are recovered when they obstruct excavation. Keep torches stocked.
 

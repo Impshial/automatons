@@ -138,6 +138,12 @@ public final class VisualSmoke {
       return;
     }
     if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
+    if (Boolean.getBoolean("automatons.quarryLiningReview")) {
+      QuarryLiningReview.tick();
+      return;
+    }
+    if(Boolean.getBoolean("automatons.mourningReview")){MourningReview.tick();return;}
+    if(Boolean.getBoolean("automatons.infrastructureReview")){InfrastructureReview.tick();return;}
     if (Boolean.getBoolean("automatons.guardUpdateReview")) {
       GuardUpdateReview.tick();
       return;

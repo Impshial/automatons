@@ -53,6 +53,8 @@ Building plans use **oak** in place of spruce and dark oak. Existing parts of ol
 
 ## Following the job
 
+Buildingtons also construct [designated bridges and repair missing infrastructure](../network/bridges.md). Bridge construction advances along supported positions rather than using a single bank-side staging point. Repair requests appear in the shared **Requests** list with materials and location in **Details**.
+
 Open the Buildington's screen to see their current project and its **Build List**. The Totem and home Pedestal also show construction materials.
 
 If work stops, check **Details**. It points you to the blocked route, conflicting block or chest that needs more space. When storage is full, make room for the listed items.

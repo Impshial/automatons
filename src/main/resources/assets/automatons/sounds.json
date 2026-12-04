@@ -18,5 +18,35 @@
         "pitch": 0.7
       }
     ]
+  },
+  "scooter_start": {
+    "subtitle": "subtitles.automatons.scooter_start",
+    "sounds": [
+      {
+        "name": "automatons:scooter_start",
+        "attenuation_distance": 8,
+        "preload": true
+      }
+    ]
+  },
+  "scooter_run": {
+    "subtitle": "subtitles.automatons.scooter_run",
+    "sounds": [
+      {
+        "name": "automatons:scooter_run",
+        "attenuation_distance": 8,
+        "preload": true
+      }
+    ]
+  },
+  "scooter_coast": {
+    "subtitle": "subtitles.automatons.scooter_coast",
+    "sounds": [
+      {
+        "name": "automatons:scooter_coast",
+        "attenuation_distance": 8,
+        "preload": true
+      }
+    ]
   }
 }

@@ -17,7 +17,7 @@ import com.mojang.authlib.GameProfile;
 @GameTestHolder("automatons_landscape")
 @PrefixGameTestTemplate(false)
 public final class TownExpansionGameTests {
-  private record Rig(Station home,Station site,Lumberton worker) {}
+  record Rig(Station home,Station site,Lumberton worker) {}
   static void ground(GameTestHelper h) {for(int x=0;x<32;x++)for(int z=0;z<32;z++)h.setBlock(new BlockPos(x,0,z),Blocks.GRASS_BLOCK);}
   static Rig rig(GameTestHelper h,WorksitePurpose purpose,int job) {
     ground(h);h.setBlock(new BlockPos(1,1,1),Automatons.PEDESTAL.get());h.setBlock(new BlockPos(6,1,6),Automatons.TOTEM.get());

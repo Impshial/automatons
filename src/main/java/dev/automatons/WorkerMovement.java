@@ -39,7 +39,9 @@ public final class WorkerMovement {
     if (shape.isEmpty() || !level.getFluidState(feet.below()).isEmpty()) return null;
     double top =
         shape.toAabbs().stream()
-            .filter(box -> box.minX <= .2 && box.maxX >= .8 && box.minZ <= .2 && box.maxZ >= .8)
+            // A stair's upper tread supports only part of the foot area. Requiring one
+            // box to cover the entire area chooses the lower tread inside the riser.
+            .filter(box -> box.minX < .8 && box.maxX > .2 && box.minZ < .8 && box.maxZ > .2)
             .mapToDouble(box -> box.maxY)
             .max()
             .orElse(0);
@@ -53,6 +55,7 @@ public final class WorkerMovement {
   }
 
   public static boolean walk(Lumberton worker, BlockPos feet, String activity) {
+    if(worker.scooter.offer(feet))return false;
     if (QuarryAccess.forbiddenFeet(worker, feet)) { QuarryAccess.stop(worker); return false; }
     if (worker.isGuard() && worker.guarding.forbidden(feet)) return false;
     if (!worker.isGuard() && worker.worksiteAccess.travel(feet)) return false;

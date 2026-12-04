@@ -50,7 +50,10 @@ public final class QuarryElevatorAccess {
 
   /** Only the docked elevator controller may walk a miner onto or off its supported deck. */
   static void step(Lumberton worker, QuarryElevator lift, Vec3 movement) {
-    if (lift == null || lift.moving() || Math.abs(worker.getY() - lift.getY() - 1) > .2) return;
+    if (lift == null
+        || lift.moving()
+        || Math.abs(worker.getY() - lift.getY() - 1) > (worker.elevatorExit == null ? .2 : 1.2))
+      return;
     stopMotion(worker);
     worker.elevatorStep = true;
     try {
@@ -148,10 +151,6 @@ public final class QuarryElevatorAccess {
     var layout = new QuarryElevatorLayout(station.project(), level);
     if (lift == null) {
       worker.state("Quarry elevator unavailable");
-      return false;
-    }
-    if (!lift.atUpper() || !lift.getPassengers().isEmpty()) {
-      worker.state("Waiting for elevator to clear excavation");
       return false;
     }
     int desired = layout.lowerFloor(level, quarry);

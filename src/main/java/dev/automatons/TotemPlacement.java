@@ -25,7 +25,7 @@ import net.minecraftforge.network.*;
 @Mod.EventBusSubscriber(modid = Automatons.ID)
 public final class TotemPlacement {
   static final String ESCROW = "AutomatonsTotemPlacement";
-  public static final int SELECT = 0, MOVE = 1, PRESS = 2, RELEASE = 3, CANCEL = 4, NETWORK = 5;
+  public static final int SELECT = 0, MOVE = 1, PRESS = 2, RELEASE = 3, CANCEL = 4, NETWORK = 5, BRIDGE_OPTIONS=6;
   public static final double AIM_RANGE = 32;
   private static final Map<UUID, Session> sessions = new HashMap<>();
 
@@ -36,6 +36,9 @@ public final class TotemPlacement {
     public List<UUID> networks = List.of();
     public BlockPos anchor;
     public Direction front;
+    public BlockPos endpoint;
+    public int bridgeWidth=3;
+    public boolean bridgeWood=true;
     public WorksitePurpose purpose = WorksitePurpose.UNCONFIGURED;
     public boolean frozen, armed;
     public int revision;
@@ -62,6 +65,10 @@ public final class TotemPlacement {
       plan.anchor = anchor;
       plan.front = front;
       plan.home = home;
+      if(purpose==WorksitePurpose.BRIDGE&&plan.bridge==null) {
+        plan.bridge(BridgePlan.create(anchor,endpoint==null?anchor.relative(front,8):endpoint,bridgeWidth,bridgeWood));
+        plan.front=plan.bridge.direction;
+      }
       return plan;
     }
   }
@@ -74,7 +81,10 @@ public final class TotemPlacement {
       int purpose,
       BlockPos anchor,
       Direction front,
-      boolean reposition) {
+      boolean reposition, int bridgeWidth, boolean bridgeWood) {
+    public Action(UUID token,long sequence,int revision,int operation,int purpose,BlockPos anchor,Direction front,boolean reposition) {
+      this(token,sequence,revision,operation,purpose,anchor,front,reposition,3,true);
+    }
     static void encode(Action a, FriendlyByteBuf b) {
       b.writeUUID(a.token);
       b.writeLong(a.sequence);
@@ -84,6 +94,7 @@ public final class TotemPlacement {
       b.writeBlockPos(a.anchor);
       b.writeEnum(a.front);
       b.writeBoolean(a.reposition);
+      b.writeVarInt(a.bridgeWidth);b.writeBoolean(a.bridgeWood);
     }
 
     static Action decode(FriendlyByteBuf b) {
@@ -95,7 +106,7 @@ public final class TotemPlacement {
           b.readVarInt(),
           b.readBlockPos(),
           b.readEnum(Direction.class),
-          b.readBoolean());
+          b.readBoolean(),b.readVarInt(),b.readBoolean());
     }
   }
 
@@ -116,7 +127,7 @@ public final class TotemPlacement {
         Optional.of(NetworkDirection.PLAY_TO_SERVER));
   }
 
-  static Session session(ServerPlayer player) {
+  public static Session session(ServerPlayer player) {
     return sessions.get(player.getUUID());
   }
 
@@ -218,6 +229,7 @@ public final class TotemPlacement {
       WorksitePurpose purpose = WorksitePurpose.of(a.purpose);
       if (purpose == WorksitePurpose.UNCONFIGURED) return;
       s.purpose = purpose;
+      s.bridgeWidth=Math.max(3,Math.min(5,a.bridgeWidth));s.bridgeWood=a.bridgeWood;
       s.revision++;
       s.armed = false;
       s.reason = validate(player, s);
@@ -225,12 +237,20 @@ public final class TotemPlacement {
       return;
     }
     if (s.purpose == WorksitePurpose.UNCONFIGURED) return;
+    if(a.operation==BRIDGE_OPTIONS&&s.purpose==WorksitePurpose.BRIDGE&&!s.frozen) {
+      s.bridgeWidth=Math.max(3,Math.min(5,a.bridgeWidth));s.bridgeWood=a.bridgeWood;s.plan=null;
+      s.revision++;s.armed=false;s.reason=validate(player,s);send(player,s);return;
+    }
     if (a.operation == MOVE && !s.frozen) {
+      double range=s.purpose==WorksitePurpose.BRIDGE?BridgePlan.MAX_SPAN:AIM_RANGE;
       if (a.front.getAxis().isVertical()
-          || player.distanceToSqr(Vec3.atCenterOf(a.anchor)) > (AIM_RANGE + 2) * (AIM_RANGE + 2))
+          || player.distanceToSqr(Vec3.atCenterOf(a.anchor)) > (range + 2) * (range + 2))
         return;
-      s.anchor = a.anchor.immutable();
-      s.front = a.front;
+      if(s.purpose==WorksitePurpose.BRIDGE) {
+        if(Math.abs(a.anchor.getX()-s.anchor.getX())>BridgePlan.MAX_SPAN+1
+            ||Math.abs(a.anchor.getZ()-s.anchor.getZ())>BridgePlan.MAX_SPAN+1)return;
+        s.endpoint=a.anchor.immutable();s.plan=null;
+      } else {s.anchor = a.anchor.immutable();s.front = a.front;}
       s.placementDenied = false;
       s.reason = validate(player, s);
       send(player, s);
@@ -245,7 +265,7 @@ public final class TotemPlacement {
       send(player, s);
       return;
     }
-    if (!hitsTotem(player, s.anchor)) {
+    if (s.purpose!=WorksitePurpose.BRIDGE&&!hitsTotem(player, s.anchor)) {
       send(player, s);
       return;
     }
@@ -286,6 +306,10 @@ public final class TotemPlacement {
     String networkIssue = PedestalNetworks.totemIssue(level, player.getUUID(), s.anchor, s.home);
     if (!networkIssue.isEmpty()) return networkIssue;
     BuildingProject plan = s.plan(player);
+    if(plan.bridge!=null) {
+      String bridgeIssue=plan.bridge.validate(level,player.getUUID());
+      if(!bridgeIssue.isEmpty())return bridgeIssue;
+    }
     var area = plan.bounds(level);
     if (area.minY < level.getMinBuildHeight() || area.maxY > level.getMaxBuildHeight())
       return "Outside build height";
@@ -350,7 +374,7 @@ public final class TotemPlacement {
     ItemStack item = ItemStack.of(persistent(player).getCompound(ESCROW).getCompound("Item"));
     if (item.hasCustomHoverName()) station.customName = item.getHoverName().getString();
     // configure() repeats the existing reservation checks in the same server tick as commit.
-    if (!station.configure(s.purpose)) {
+    if (!station.configure(s.purpose,s.plan(player).bridge)) {
       s.reason = station.setupIssue;
       level.setBlock(s.anchor, old, 3);
       send(player, s);
@@ -417,6 +441,14 @@ public final class TotemPlacement {
     n.putBoolean("Frozen", s.frozen);
     n.putString("Reason", s.reason);
     n.putString("Dimension", s.dimension);
+    if(s.purpose==WorksitePurpose.BRIDGE) {
+      var bridge=s.plan(player).bridge;
+      var b=new CompoundTag();b.putLong("Anchor",s.anchor.asLong());b.putLong("End",bridge.end.asLong());
+      b.putInt("Width",s.bridgeWidth);b.putBoolean("Wood",s.bridgeWood);n.put("Bridge",b);
+      var bill=new net.minecraft.nbt.ListTag();s.plan(player).remaining(player.serverLevel()).forEach((item,count)->{
+        var row=new CompoundTag();row.putString("Item",net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());row.putInt("Count",count);bill.add(row);
+      });n.put("BridgeBill",bill);
+    }
     n.putBoolean("ChooseNetwork", s.home == null);
     net.minecraft.nbt.ListTag choices = new net.minecraft.nbt.ListTag();
     for (UUID id : s.networks) {

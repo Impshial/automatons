@@ -1,7 +1,20 @@
 {
   "variants": {
-    "": {
-      "model": "automatons:block/gravestone"
+    "facing=north": {
+      "model": "automatons:block/gravestone",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "automatons:block/gravestone",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "automatons:block/gravestone",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "automatons:block/gravestone",
+      "y": 270
     }
   }
 }

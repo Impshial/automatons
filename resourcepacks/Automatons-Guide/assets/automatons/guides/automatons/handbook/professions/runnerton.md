@@ -54,6 +54,10 @@ Buildingtons request missing materials and equipment automatically. Runnertons b
 
 ## Separate requests
 
+Loaded workers at zero charge create an emergency recharge request ahead of routine hauling. One Runnerton claims the rescue. It uses the stopped worker's full bottle if available; otherwise it collects one from eligible Wizard stock, keeping its own spare reserved. At the worker, it rechecks the request, consumes one full bottle, restores 250 operating charge and returns one Glass Bottle. A manual recharge cancels an obsolete rescue without consuming another bottle.
+
+An uncharged worker remains still and shows **Waiting for a Runnerton**. The Runner must be able to reach it; forbidden quarry areas and unloaded routes still restrict access. The stopped worker remains vulnerable to hostile mobs.
+
 One Runnerton reserves each request. Other Runnertons choose another building instead of duplicating that delivery or following the same collection trip. A collection visit covers the building's available mixed output. Shared warehouse storage can still serve separate deliveries.
 
 ## Keep deliveries moving

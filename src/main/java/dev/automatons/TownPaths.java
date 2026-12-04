@@ -13,19 +13,23 @@ public final class TownPaths extends SavedData {
     public final BlockPos feet;
     public final Direction side;
     public final boolean bridge;
+    public net.minecraft.world.level.block.state.BlockState stair;
+    public int width=2;
+    public net.minecraft.world.level.block.state.BlockState deck=net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
     public Step(BlockPos p, Direction side, boolean bridge) { this.feet = p.immutable(); this.side = side; this.bridge = bridge; }
-    public List<BlockPos> walking() { return List.of(feet, feet.relative(side)); }
+    public List<BlockPos> walking() { return java.util.stream.IntStream.range(0,width).mapToObj(i->feet.relative(side,i)).toList(); }
     public List<BlockPos> floors() {
-      return bridge ? List.of(feet.relative(side, -1).below(), feet.below(), feet.relative(side).below(), feet.relative(side, 2).below())
+      return bridge ? java.util.stream.IntStream.range(-1,width+1).mapToObj(i->feet.relative(side,i).below()).toList()
           : walking().stream().map(BlockPos::below).toList();
     }
-    CompoundTag save() { var n = new CompoundTag(); n.putLong("Feet", feet.asLong()); n.putInt("Side", side.get3DDataValue()); n.putBoolean("Bridge", bridge); return n; }
-    static Step load(CompoundTag n) { return new Step(BlockPos.of(n.getLong("Feet")), Direction.from3DDataValue(n.getInt("Side")), n.getBoolean("Bridge")); }
+    CompoundTag save() { var n = new CompoundTag(); n.putLong("Feet", feet.asLong()); n.putInt("Side", side.get3DDataValue()); n.putBoolean("Bridge", bridge);n.putInt("Width",width);n.put("Deck",NbtUtils.writeBlockState(deck)); if(stair!=null)n.put("Stair",NbtUtils.writeBlockState(stair)); return n; }
+    static Step load(CompoundTag n) { var s=new Step(BlockPos.of(n.getLong("Feet")), Direction.from3DDataValue(n.getInt("Side")), n.getBoolean("Bridge"));s.width=n.contains("Width")?Math.max(2,Math.min(5,n.getInt("Width"))):2;if(n.contains("Deck"))s.deck=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),n.getCompound("Deck")); if(n.contains("Stair"))s.stair=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),n.getCompound("Stair")); return s; }
   }
   public static final class Route {
     public UUID id = UUID.randomUUID(), owner, home, building, worker;
     public final List<Step> steps = new ArrayList<>();
     public boolean complete;
+    public boolean designated;
     public long lease;
     public String issue = "";
     public int cursor;
@@ -33,11 +37,13 @@ public final class TownPaths extends SavedData {
       var n = new CompoundTag(); n.putUUID("Id", id); n.putUUID("Owner", owner); n.putUUID("Home", home); n.putUUID("Building", building);
       if (worker != null) n.putUUID("Worker", worker);
       n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
+      n.putBoolean("Designated",designated);
       ListTag list = new ListTag(); for (Step s : steps) list.add(s.save()); n.put("Steps", list); return n;
     }
     static Route load(CompoundTag n) {
       Route r = new Route(); r.id=n.getUUID("Id"); r.owner=n.getUUID("Owner"); r.home=n.getUUID("Home"); r.building=n.getUUID("Building");
       r.worker=n.hasUUID("Worker")?n.getUUID("Worker"):null; r.complete=n.getBoolean("Complete"); r.cursor=n.getInt("Cursor"); r.issue=n.getString("Issue");
+      r.designated=n.getBoolean("Designated");
       for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag)); return r;
     }
   }

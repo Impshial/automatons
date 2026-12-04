@@ -118,6 +118,26 @@ final class CraftProduction {
     return result;
   }
 
+  private static boolean fetchInput(
+      Lumberton w, List<Store> stores, ItemStack input, int target, NetworkOrders orders) {
+    int carried = CraftingPlan.contents(w.cargo).stream()
+        .filter(s -> ItemStack.isSameItemSameTags(s, input)).mapToInt(ItemStack::getCount).sum();
+    int needed = target - carried;
+    if (needed <= 0) return false;
+    int available = inventory(w, stores, orders).stream()
+        .filter(s -> ItemStack.isSameItemSameTags(s, input)).mapToInt(ItemStack::getCount).sum() - carried;
+    if (available <= 0) return false;
+    for (Store store : stores)
+      for (int slot = 0; slot < store.items.getSlots(); slot++)
+        if (ItemStack.isSameItemSameTags(store.items.getStackInSlot(slot), input)
+            && Storage.accepts(w.cargo, input) && w.canReach(store.pos)) {
+          if (w.travelTo(store.pos, "Collecting workshop supplies", "Collecting workshop supplies"))
+            BuildingProject.move(store.items, slot, w.cargo, Math.min(needed, available));
+          return true;
+        }
+    return false;
+  }
+
   static void tick(Lumberton w, Station site) {
     ServerLevel level = (ServerLevel) w.level();
     LogisticsNetwork network = LogisticsNetwork.get(w);
@@ -353,10 +373,11 @@ final class CraftProduction {
       var step = plan.step();
       w.crafting.goal(order.output);
       w.crafting.requested.putAll(step.ingredients());
-      for (var input : step.ingredients().entrySet())
-        if (w.mining.carried(input.getKey()) < input.getValue()
-            && fetch(w, stores, input.getKey(), input.getValue(), orders)) {
-          order.status = claim.status = "Collecting " + label(input.getKey());
+      for (var input : step.inputs())
+        if (!input.isEmpty() && fetchInput(w, stores, input,
+            step.inputs().stream().filter(s -> ItemStack.isSameItemSameTags(s, input))
+                .mapToInt(ItemStack::getCount).sum() * step.batches(), orders)) {
+          order.status = claim.status = "Collecting " + label(input.getItem());
           network.changed(level);
           return;
         }

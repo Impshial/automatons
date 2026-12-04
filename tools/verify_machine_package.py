@@ -10,7 +10,7 @@ with zipfile.ZipFile(jar) as z:
     resources=root/'src/main/resources'
     count=0
     for p in resources.rglob('*'):
-        if p.is_file() and p.suffix in ['.png','.json','.nbt']:
+        if p.is_file() and p.suffix in ['.png','.json','.nbt','.ogg']:
             rel=p.relative_to(resources).as_posix()
             if rel.startswith('assets/automatons/guides/'):continue
             assert z.read(rel)==p.read_bytes(),rel
@@ -21,6 +21,6 @@ with zipfile.ZipFile(jar) as z:
         assert any(op['source']=='MachineFuelThirds' for op in loot['pools'][0]['entries'][0]['functions'][0]['ops'])
     tank=json.loads(z.read('data/automatons/loot_tables/blocks/tank.json'))
     assert not tank['pools'][0]['entries'][0].get('functions'),'Ordinary Tank drops must be empty'
-    for name in ['MachineItem','LuminaDrain','FluidSpill']:
+    for name in ['MachineItem','LuminaDrain','FluidSpill','Scooter','ScooterItem','WorkerModules','BridgePlan','RepairRequests','WorkerShutdown']:
         assert f'dev/automatons/{name}.class' in names
 print(f'PASS: {version} JAR matches {count} authored assets/data/structures; portable/fluid classes present; handbook external; ordinary Tank loot empty.')
