@@ -16,7 +16,7 @@ public final class ForestryAccess {
   private UUID constructionId;
   private final LinkedHashMap<BlockPos, BlockState> placed = new LinkedHashMap<>();
   private boolean cleaning;
-  private int stuck;
+  private int stuck, recoveryTicks;
 
   public ForestryAccess(Lumberton worker) {
     this.worker = worker;
@@ -43,9 +43,13 @@ public final class ForestryAccess {
     return stack.is(Items.DIRT) || stack.is(net.minecraft.tags.ItemTags.PLANKS);
   }
 
+  private boolean material(ItemStack stack) {
+    return worker.job() == WorkerJob.QUARRYTON ? stack.is(Items.COBBLESTONE) : buildingBlock(stack);
+  }
+
   private int material() {
     for (int i = 0; i < worker.cargo.getSlots(); i++)
-      if (buildingBlock(worker.cargo.getStackInSlot(i))) return i;
+      if (material(worker.cargo.getStackInSlot(i))) return i;
     return -1;
   }
 
@@ -64,6 +68,10 @@ public final class ForestryAccess {
         construction != null
             && (construction.clearingArea(level()).inflate(2, 0, 2).contains(Vec3.atCenterOf(p))
                 || construction.trees.accessArea(p));
+    MinePlan mine = s == null ? null : s.mine;
+    boolean quarryArea = worker.job() == WorkerJob.QUARRYTON && mine != null && mine.quarry != null
+        && mine.quarry.contains(p) && !mine.quarry.accessCell(mine, p)
+        && p.getY() >= mine.quarry.y() && p.getY() <= mine.quarry.topY + 1;
     boolean structure = data.buildingProtected(level(), p);
     if (buildArea) {
       BuildingProject clearingProject = construction;
@@ -76,16 +84,16 @@ public final class ForestryAccess {
                               && !placed.containsKey(p)
                               && clearingProject.preserveDuringClearing(level(), p));
     }
-    return (buildArea || s != null && TreeFinder.within(s, p) || placed.containsKey(p))
+    return (quarryArea || buildArea || worker.job() != WorkerJob.QUARRYTON && s != null && TreeFinder.within(s, p) || placed.containsKey(p))
         && level().hasChunkAt(p)
         && !level().isOutsideBuildHeight(p)
         && level().getFluidState(p).isEmpty()
         && !data.protectedAt(p)
-        && !data.mineProtected(p, null)
+        && !data.mineProtected(p, quarryArea ? mine.id : null)
         && !structure
         && !data.farmProtected(p)
         && (buildArea || !SiteLayout.protectedBed(level(), p))
-        && (buildArea
+        && (buildArea || quarryArea
             ? MiningRules.breakPermission(worker, p, level().getBlockState(p)) >= 0
             : Permissions.allowed(level(), p, worker.owner, Permissions.Action.CUT));
   }
@@ -117,7 +125,7 @@ public final class ForestryAccess {
         }
         int blocks = 0;
         for (int i = 0; i < worker.cargo.getSlots(); i++)
-          if (buildingBlock(worker.cargo.getStackInSlot(i)))
+          if (material(worker.cargo.getStackInSlot(i)))
             blocks += worker.cargo.getStackInSlot(i).getCount();
         if (clear
             && level().getBlockState(feet).isAir()
@@ -156,8 +164,8 @@ public final class ForestryAccess {
       if (horizontal < 2 && Math.abs(worker.getY() - next.getY()) < .3) {
         worker.getNavigation().stop();
         worker.getMoveControl().setWantedPosition(feet.x, feet.y, feet.z, 1);
-      } else if (worker.job() == WorkerJob.BUILDINGTON)
-        WorkerMovement.walkGround(worker, next, "Approaching construction climbing position");
+      } else if (worker.job() == WorkerJob.BUILDINGTON || worker.job() == WorkerJob.QUARRYTON)
+        WorkerMovement.walkGround(worker, next, "Approaching climbing position");
       else
         worker.travelTo(
             next,
@@ -168,6 +176,7 @@ public final class ForestryAccess {
       return true;
     }
     worker.getNavigation().stop();
+    ((WorkerMoveControl) worker.getMoveControl()).stop();
     worker.state("Building temporary climbing blocks");
     if (worker.job() == WorkerJob.BUILDINGTON && worker.building.active() != null) {
       for (int up = 1; up <= 3; up++) {
@@ -193,6 +202,10 @@ public final class ForestryAccess {
       if (MiningRules.place(worker, next, state)) {
         worker.cargo.extractItem(slot, 1, false);
         placed.put(next, state);
+        if (worker.job() == WorkerJob.QUARRYTON && worker.station() != null) {
+          worker.station().mine.supports.add(next.asLong());
+          worker.station().changed();
+        }
         stuck = 0;
       }
     }
@@ -213,14 +226,14 @@ public final class ForestryAccess {
     }
     BlockState state = placed.get(p);
     if (!level().getBlockState(p).equals(state)) {
-      placed.remove(p);
+      forget(p);
       return true;
     }
     if (!safe(p)) {
       worker.state("Climbing block recovery protected");
       return true;
     }
-    if (ForestryHelp.needsPickaxe(state)) {
+    if (ForestryHelp.needsPickaxe(state) && worker.job() != WorkerJob.QUARRYTON) {
       ForestryHelp.request(worker, p, null);
       worker.state("Waiting for Minington to recover stone support");
       return true;
@@ -245,6 +258,13 @@ public final class ForestryAccess {
       worker.state("Climbing block recovery protected");
       return true;
     }
+    if (worker.job() == WorkerJob.QUARRYTON) {
+      if (MiningRules.select(worker, state) < 0) {
+        worker.state("Needs pickaxe to recover climbing blocks");
+        return true;
+      }
+      if (++recoveryTicks < worker.speed.duration(MiningRules.duration(worker.activeTool(), state, level(), p, worker.station()))) return true;
+    }
     var drops = Block.getDrops(state, level(), p, null, worker, worker.activeTool());
     if (level().setBlock(p, Blocks.AIR.defaultBlockState(), 3)) {
       for (ItemStack drop : drops) {
@@ -252,10 +272,21 @@ public final class ForestryAccess {
         if (!rest.isEmpty()) Block.popResource(level(), p, rest);
       }
       level().levelEvent(2001, p, Block.getId(state));
-      placed.remove(p);
+      if (worker.job() == WorkerJob.QUARRYTON) worker.wear(1);
+      forget(p);
       worker.state("Recovering climbing blocks");
     }
     return true;
+  }
+
+  private void forget(BlockPos p) {
+    placed.remove(p);
+    recoveryTicks = 0;
+    Station site = worker.station();
+    if (worker.job() == WorkerJob.QUARRYTON && site != null && site.mine != null) {
+      site.mine.supports.remove(p.asLong());
+      site.changed();
+    }
   }
 
   public CompoundTag save() {

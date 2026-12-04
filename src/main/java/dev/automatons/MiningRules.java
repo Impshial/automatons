@@ -159,11 +159,14 @@ public final class MiningRules {
     if (state.hasBlockEntity()) return "Container or machine excluded";
     if (!plugging && !l.getFluidState(p).isEmpty()) return "Fluid ahead";
     if (!task.placement() && !state.isAir() && !state.canBeReplaced()) {
-      boolean ownPlug =
+      // Ordinary placed blocks inside the pit are excavation, regardless of material.
+      // Authored structures, containers, claims and access supports remain protected.
+      boolean quarryFill =
           s.mine.quarry != null
-              && s.mine.quarry.plugs.contains(p.asLong())
-              && QuarryPlan.FILLERS.contains(state.getBlock().asItem());
-      if (!state.is(TERRAIN) && !ownPlug) return "Structure excluded";
+              && p.getY() <= s.mine.quarry.topY + 1
+              && (s.mine.quarry.contains(p)
+                  || QuarryPlan.FILLERS.contains(state.getBlock().asItem()));
+      if (!state.is(TERRAIN) && !quarryFill) return "Structure excluded";
       if (state.getDestroySpeed(l, p) < 0) return "Unbreakable terrain";
       boolean extendingShaft =
           s.mine.strip != null

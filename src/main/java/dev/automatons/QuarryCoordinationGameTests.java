@@ -136,6 +136,10 @@ public final class QuarryCoordinationGameTests {
       worker.setNoAi(false);
       workers.add(worker);
     }
+    // Test an explicit return, not normal work in a completed quarry. Normal work now
+    // correctly removes these player-added upper blocks before returning to the surface.
+    workers.forEach(w -> w.mining.tick(r.site()));
+    r.site().recalled = true;
     h.getLevel().setDayTime(6000);
     Set<UUID> rode = new HashSet<>(), returned = new HashSet<>();
     h.onEachTick(

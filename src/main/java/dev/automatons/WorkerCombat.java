@@ -136,7 +136,7 @@ public final class WorkerCombat {
         draw = worker.tickCount;
         return;
       }
-      if (worker.tickCount - draw < 20) return;
+      if (worker.tickCount - draw < worker.speed.duration(20)) return;
       ItemStack arrows = worker.cargo.getStackInSlot(ammo), weapon = worker.activeTool();
       AbstractArrow arrow = ProjectileUtil.getMobArrow(worker, arrows.copyWithCount(1), 1);
       arrow = ((BowItem) weapon.getItem()).customArrow(arrow);
@@ -156,7 +156,7 @@ public final class WorkerCombat {
         if (infinity) arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         else worker.cargo.extractItem(ammo, 1, false);
         worker.wear(1);
-        cooldown = worker.tickCount + 20;
+        cooldown = worker.tickCount + worker.speed.duration(20);
         worker.playSound(net.minecraft.sounds.SoundEvents.ARROW_SHOOT, 1, 1);
       }
       worker.stopUsingItem();
@@ -190,7 +190,7 @@ public final class WorkerCombat {
     stopMoving();
     worker.state(activity);
     if (worker.tickCount < cooldown) return;
-    cooldown = worker.tickCount + 20;
+    cooldown = worker.tickCount + worker.speed.duration(20);
     worker.swing(InteractionHand.MAIN_HAND);
     if (sword >= 0) {
       if (worker.doHurtTarget(target)) worker.wear(1);

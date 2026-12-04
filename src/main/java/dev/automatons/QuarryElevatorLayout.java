@@ -55,14 +55,14 @@ public final class QuarryElevatorLayout {
     return (atUpper ? upper : lower).stream().map(p -> p.atY(floorY + 1)).toList();
   }
 
-  /** Deck base Y derived from both solid boarding cells, never a layer counter. */
-  public int lowerFloor(ServerLevel level, QuarryPlan quarry) {
-    int result = Integer.MIN_VALUE;
+  /** Actual supported entrance positions; excavation may leave them one layer apart. */
+  public List<BlockPos> lowerLandings(ServerLevel level, QuarryPlan quarry) {
+    List<BlockPos> result = new ArrayList<>();
     for (BlockPos approach : lower.subList(0, 2)) {
       int surface = Integer.MIN_VALUE;
       for (int y = top; y >= Math.max(level.getMinBuildHeight(), quarry.y() - 2); y--) {
         BlockPos block = approach.atY(y);
-        if (!level.hasChunkAt(block)) return Integer.MIN_VALUE;
+        if (!level.hasChunkAt(block)) return List.of();
         if (MiningRules.supported(level, block.above())
             && level.getBlockState(block.above()).getCollisionShape(level, block.above()).isEmpty()
             && level
@@ -73,10 +73,17 @@ public final class QuarryElevatorLayout {
           break;
         }
       }
-      if (surface == Integer.MIN_VALUE || result != Integer.MIN_VALUE && surface != result)
-        return Integer.MIN_VALUE;
-      result = surface;
+      if (surface == Integer.MIN_VALUE) return List.of();
+      result.add(approach.atY(surface + 1));
     }
     return result;
+  }
+
+  /** Lower the remaining entrance block with the well, rather than stranding the lower lane. */
+  public int lowerFloor(ServerLevel level, QuarryPlan quarry) {
+    return lowerLandings(level, quarry).stream()
+        .mapToInt(p -> p.getY() - 1)
+        .min()
+        .orElse(Integer.MIN_VALUE);
   }
 }

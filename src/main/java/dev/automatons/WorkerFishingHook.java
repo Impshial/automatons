@@ -28,6 +28,8 @@ public final class WorkerFishingHook extends FishingHook {
   private static final EntityDataAccessor<Integer> WORKER = SynchedEntityData.defineId(WorkerFishingHook.class, EntityDataSerializers.INT);
   // Forge resolves this stable SRG name to nibble in the development mappings.
   private static final java.lang.reflect.Field NIBBLE = ObfuscationReflectionHelper.findField(FishingHook.class, "f_37089_");
+  private static final java.lang.reflect.Field LURED = ObfuscationReflectionHelper.findField(FishingHook.class, "f_37090_");
+  private static final java.lang.reflect.Field HOOKED = ObfuscationReflectionHelper.findField(FishingHook.class, "f_37091_");
   private FakePlayer actor;
   private ItemStack castRod = ItemStack.EMPTY;
   private boolean reeled;
@@ -62,6 +64,16 @@ public final class WorkerFishingHook extends FishingHook {
         || actor == null || !ItemStack.isSameItemSameTags(worker.activeTool(), castRod) || tickCount > 1600) { discard(); return; }
     actor.setPos(worker.position()); actor.setItemInHand(InteractionHand.MAIN_HAND, worker.activeTool().copy()); actor.fishing = this;
     super.tick();
+    if (worker.speed.multiplier() > 1 && isInWater() && !bitingNow()) {
+      try {
+        for (var timer : List.of(LURED, HOOKED)) {
+          int remaining = timer.getInt(this);
+          if (remaining > 0) timer.setInt(this, Math.max(1, remaining - worker.speed.multiplier() + 1));
+        }
+      } catch (IllegalAccessException error) {
+        throw new IllegalStateException("Cannot update vanilla fishing wait", error);
+      }
+    }
   }
   @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean teleport) {
     setPos(x, y, z); setYRot(yaw); setXRot(pitch);

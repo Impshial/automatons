@@ -843,7 +843,7 @@ public final class QuarryElevator extends Entity {
         && (w.getY() >= station().mine.quarry.y() - .2
             || w.getY() >= lowerY() + 1 - .2
                 && MiningRules.supported((ServerLevel) level(), w.blockPosition()))
-        && w.getY() <= station().mine.quarry.y() + 1.2) {
+        && (w.getY() <= station().mine.quarry.y() + 1.2 || station().mine.quarry.hasRefills())) {
       // Cut and uncut work surfaces are valid. A lower, supported landing is also valid
       // when terrain was cleared ahead of the saved layer; resume checking those cells
       // instead of sending a miner already in the pit back to the upper boarding queue.
@@ -884,7 +884,8 @@ public final class QuarryElevator extends Entity {
             .min(Comparator.comparingDouble(p -> w.distanceToSqr(Vec3.atBottomCenterOf(p))))
             .orElseThrow();
     if (calls.containsKey(w.getUUID())) calls.put(w.getUUID(), new Call(up, level().getGameTime()));
-    if (!seats.containsKey(w.getUUID()) && !approachLanding(w, wait)) {
+    if (!seats.containsKey(w.getUUID())
+        && !approachLanding(w, wait, "Walking to quarry elevator")) {
       return true;
     }
     calls.put(w.getUUID(), new Call(up, level().getGameTime()));
@@ -916,7 +917,7 @@ public final class QuarryElevator extends Entity {
               .filter(p -> safe(p, w))
               .min(Comparator.comparingDouble(p -> w.distanceToSqr(Vec3.atBottomCenterOf(p))))
               .orElse(null);
-      if (entry != null) WorkerMovement.walk(w, entry, "Walking around elevator obstruction");
+      if (entry != null) approachLanding(w, entry, "Walking to elevator entrance");
       else {
         QuarryElevatorAccess.stopMotion(w);
         w.state("Elevator entrance blocked");
@@ -954,38 +955,41 @@ public final class QuarryElevator extends Entity {
   }
 
   private boolean clearBoardingPath(Lumberton worker, Vec3 destination) {
-    return !level()
-        .getBlockCollisions(
-            worker,
-            worker
-                .getBoundingBox()
-                .expandTowards(destination.subtract(worker.position()))
-                .deflate(.001))
-        .iterator()
-        .hasNext();
+    Vec3 delta = destination.subtract(worker.position());
+    int steps = Math.max(1, (int) Math.ceil(delta.length() / .2));
+    // Sweep the body along the route, not the entire diagonal bounding rectangle.
+    for (int i = 0; i < steps; i++) {
+      AABB segment =
+          worker
+              .getBoundingBox()
+              .move(delta.scale((double) i / steps))
+              .expandTowards(delta.scale(1.0 / steps))
+              .deflate(.001);
+      if (level().getBlockCollisions(worker, segment).iterator().hasNext()) return false;
+    }
+    return true;
   }
 
-  private boolean approachLanding(Lumberton worker, BlockPos landing) {
-    Vec3 delta = Vec3.atBottomCenterOf(landing).subtract(worker.position());
-    if (Math.abs(delta.y) <= .2
-        && delta.horizontalDistanceSqr() <= 1.3
-        && clearBoardingPath(worker, Vec3.atBottomCenterOf(landing))) return true;
-    // Navigation can finish at the edge of a one-block drop. Complete the supported
-    // horizontal step outside the shaft and let ordinary gravity reach the landing.
-    // Boarding is not claimed until the feet actually match the platform's height.
-    if (delta.y >= -1.05 && delta.y < -.2 && delta.horizontalDistanceSqr() < 2.25) {
+  boolean approachLanding(Lumberton worker, BlockPos landing, String activity) {
+    Vec3 point = Vec3.atBottomCenterOf(landing);
+    Vec3 delta = point.subtract(worker.position());
+    if (Math.abs(delta.y) <= .2 && delta.horizontalDistanceSqr() <= .0025) return true;
+    // Finish a short step outside the well, including a one-block drop. Preserve gravity.
+    Vec3 horizontal = new Vec3(delta.x, 0, delta.z);
+    if (delta.y >= -1.05
+        && delta.y <= .2
+        && delta.horizontalDistanceSqr() < 2.25
+        && clearBoardingPath(worker, worker.position().add(horizontal))) {
       worker.getNavigation().stop();
       ((WorkerMoveControl) worker.getMoveControl()).stop();
-      // The work brain runs every tick: clearing vertical motion here would erase
-      // the gravity calculated for the next tick and leave the miner suspended.
+      worker.setNoGravity(false);
       worker.setDeltaMovement(0, worker.getDeltaMovement().y, 0);
-      Vec3 horizontal = new Vec3(delta.x, 0, delta.z);
       if (horizontal.lengthSqr() > .0001)
         worker.move(
             net.minecraft.world.entity.MoverType.SELF,
             horizontal.normalize().scale(Math.min(.1, horizontal.length())));
-      worker.state("Stepping onto quarry elevator landing");
-    } else WorkerMovement.walk(worker, landing, "Walking to quarry elevator");
+      worker.state(activity);
+    } else WorkerMovement.walk(worker, landing, activity);
     return false;
   }
 

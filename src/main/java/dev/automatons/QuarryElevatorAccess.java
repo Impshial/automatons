@@ -197,7 +197,11 @@ public final class QuarryElevatorAccess {
       worker.state("Elevator reached minimum depth");
       return false;
     }
-    BlockPos work = layout.lower.get(0).atY(desired + 1);
+    BlockPos work =
+        layout.lowerLandings(level, quarry).stream()
+            .filter(p -> p.getY() == desired + 1)
+            .min(Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atBottomCenterOf(p))))
+            .orElseThrow();
     // The first layer can be mined safely from the upper side landing. Deeper extensions
     // are serviced by a Quarryton already on the pit floor, never by stepping into the well.
     if (next >= layout.top - 2
@@ -208,21 +212,17 @@ public final class QuarryElevatorAccess {
       worker.state("Elevator lower landing blocked");
       return false;
     }
-    Vec3 approach = Vec3.atBottomCenterOf(work).subtract(worker.position());
-    if (Math.abs(approach.y) > .2 || approach.horizontalDistanceSqr() > .49) {
-      // Vanilla's endpoint tolerance can stop a worker straddling the old and newly
-      // mined floor. Finish the short supported step before reaching into the well.
-      if (approach.y >= -1.05 && approach.y < -.2 && approach.horizontalDistanceSqr() < 2.25) {
-        worker.getNavigation().stop();
-        ((WorkerMoveControl) worker.getMoveControl()).stop();
-        Vec3 horizontal = new Vec3(approach.x, 0, approach.z);
-        if (horizontal.lengthSqr() > .0001)
-          worker.move(
-              MoverType.SELF, horizontal.normalize().scale(Math.min(.1, horizontal.length())));
-        worker.state("Stepping onto elevator excavation landing");
-      } else WorkerMovement.walk(worker, work, "Walking to elevator excavation");
-      return false;
-    }
+    if (!lift.approachLanding(worker, work, "Walking to elevator excavation")) return false;
+    // Complete the other entrance lane using normal tools/drops before lowering the deck.
+    for (BlockPos entrance : layout.lower.subList(0, 2))
+      for (int y = current; y > desired; y--) {
+        BlockPos cell = entrance.atY(y);
+        if (!level.getBlockState(cell).isAir()) {
+          worker.mining.elevatorCut(station, cell);
+          station.changed();
+          return false;
+        }
+      }
     final BlockPos stance = work;
     for (int digY = current - 1; digY >= desired; digY--)
       for (BlockPos column :

@@ -120,10 +120,20 @@ public final class Infuser extends BlockEntity {
 
   private boolean payment(int corner, ServerPlayer player) {
     if (eligible(corner, player) && -Lumina.addThirds(player, -1) == 1) return true;
-    if (donors[corner] != null
-        && ((ServerLevel) level).getEntity(donors[corner]) instanceof Lumberton wizard
-        && wizard.luminaService.available()
-        && wizard.distanceToSqr(shardPosition(corner)) <= 16) {
+    if (wizardPayment(wizard(corner))) return true;
+    return fluidPayment(corner);
+  }
+
+  private Lumberton wizard(int corner) {
+    return donors[corner] != null
+            && ((ServerLevel) level).getEntity(donors[corner]) instanceof Lumberton wizard
+            && wizard.luminaService.available()
+            && wizard.distanceToSqr(shardPosition(corner)) <= 16
+        ? wizard : null;
+  }
+
+  private boolean wizardPayment(Lumberton wizard) {
+    if (wizard != null) {
       int credit = wizardCredit.getOrDefault(wizard.getUUID(), 0), cost = (1000 - credit + 2) / 3;
       if (wizard.serviceReserve() >= cost) {
         wizard.serviceReserve(wizard.serviceReserve() - cost);
@@ -131,7 +141,7 @@ public final class Infuser extends BlockEntity {
         return true;
       }
     }
-    return fluidPayment(corner);
+    return false;
   }
 
   private void completed(int corner, ServerPlayer player) {
@@ -186,6 +196,13 @@ public final class Infuser extends BlockEntity {
         int i = selected;
         nextCorner = (i + 1) % 4;
         shards[i] = LumiteShardItem.charge(shards[i], 1);
+        // Testing rates accelerate only this wizard's paid work, not other donors or tanks.
+        Lumberton wizard = wizard(i);
+        int rate = wizard == null ? 1 : wizard.speed.multiplier();
+        for (int extra = 1; extra < rate && shards[i].is(Automatons.LUMITE_SHARD.get()); extra++) {
+          if (!wizardPayment(wizard)) break;
+          shards[i] = LumiteShardItem.charge(shards[i], 1);
+        }
         lastTransfer[i] = level.getGameTime();
         transferring[i] = shards[i].is(Automatons.LUMITE_SHARD.get());
         if (!transferring[i]) completed(i, player);

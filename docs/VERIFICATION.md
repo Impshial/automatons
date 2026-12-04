@@ -1,3 +1,33 @@
+# Release verification - 0.17.8
+
+All **81 required Forge GameTests passed** with `-PquarryRevisionRegression`. Commands are exercised through Minecraft's dispatcher from a server source without a player: collective Quarryton/Lumberton/Minington speeds have no aim, distance or line-of-sight selection. Coverage includes all five rates, all professions for named commands, quoted/accented names, duplicate-name autocomplete, permissions, invalid values, individual/group override order, unloaded/new workers and entity/portable/world persistence.
+
+Actual workers teleport into supported indoor totem space while preserving identity, inventory, charge and assignments. Tests reject missing and blocked destinations. A Quarryton climbs with carried Cobblestone, reloads its support journal, mines a high Deepslate refill and recovers the exact support count without falling damage. Torch variants are ignored in refill and current-layer cleanup. Faster fishing produces ordinary loot and actual rod wear; faster Wizard infusion preserves charge accounting; an operator cuts faster while retaining the falling-block wait. Existing quarry/elevator, floor, storage, tool and coordination regressions pass.
+
+A broader worksite/forestry/courier/infusion run completed **174 tests: 153 passed, 21 failed**. Every failing scenario also reproduced against the released 0.17.7 source in an isolated baseline build. All 318 original Java files in that build match the release archive byte-for-byte. The failures are documented, not fixed or assumed harmless; see [the legacy comparison](0.17.8-LEGACY-TESTS.md). The final build also includes test-isolation cleanup and clearer teleport error text after the release suite.
+
+Resource and handbook validation passed. The release gate requires successful build/reobfuscation, matching packaged resources, all 81 release tests, the complete legacy comparison, and unchanged client renderer/screen classes compared with 0.17.7. Hashes and installation status are recorded in the release manifest. No manual player-world or visual/audio playthrough is claimed. See [0.17.8-WORKER-COMMANDS.md](0.17.8-WORKER-COMMANDS.md).
+
+# Release verification - 0.17.7
+
+All **75 required Forge GameTests passed** with `-PquarryRevisionRegression`, including nine new refill, entrance and command scenarios. Upper restored blocks are mined top-down with exact item/tool accounting. Completed-cell and completed-plan rechecks survive reload without rewinding progress, and shared claims prevent duplicate work. A completed quarry also mines a refill at test speed 5 through the normal transaction path.
+
+In each of four building orientations, two actual workers begin at unequal entrance heights, clear the remaining entrance block and six well blocks, then approach from opposite stone corners, board and return to the surface. The tests require all seven dirt drops, no health loss and no uncontrolled shaft entry. Explicit recall tests still route around other remaining terrain. Prior row-footing, pickaxe/shovel, storage, void-warning, saved-floor, occupancy, construction and elevator safety scenarios passed.
+
+The real `/automatons quarryspeed` command was exercised for all five rates, one-worker targeting, reset, entity reload, portable identity, old-save defaults, profession changes, invalid integers, permissions and a blocked line of sight. The presets are 1x, 2x, 4x, 8x and 16x; default behavior is unchanged.
+
+The release gate requires a successful build/reobfuscation, resource and handbook validation, matching packaged resources and unchanged client classes compared with 0.17.6. Output hashes and installation status are recorded in the release manifest. These are automated Forge scenarios, not a manual playthrough; no new visual/audio check or full legacy-suite run was performed. The player's save was inspected read-only. See [0.17.7-QUARRY-RECHECK.md](0.17.7-QUARRY-RECHECK.md).
+
+# Release verification - 0.17.6
+
+All **66 required Forge GameTests passed**. New regressions cover fresh Quarrytons mining player Cobblestone and Cobbled Deepslate after a plan reload, with exact drops and pickaxe wear. The existing standard fill list is accepted while registered structures, containers, protected chunks, reserved supports, above-quarry structures and Minington exclusions remain enforced.
+
+Four movement scenarios reproduce the supplied video's isolated 15-block row. Workers begin on top of the first target, move beside the row and mine all 15 stone blocks from adjacent footing. Each orientation recorded **one turn greater than 120 degrees over the entire row**, with 15 actual cobblestone drops and no health loss. Mining also stops pending movement input. This is automated motion measurement, not a new manual client playthrough.
+
+Previous void revalidation, saved-floor recovery, chest supply, pickaxe/shovel replacement, nearest elevator excavation, occupied-cell coordination, shaft exclusion, shared elevator trips, full construction, full-layer drop accounting and Guard Tower checks passed in the same run. The release gate requires compilation/reobfuscation, resource and handbook validation, exact packaged-resource agreement and unchanged client classes compared with 0.17.5.
+
+The user's video was inspected. No player save was changed. No new visual/audio playthrough or full legacy-suite run was performed. Artifact hashes and installation status are recorded in the release manifest. See [0.17.6-QUARRY-FILL.md](0.17.6-QUARRY-FILL.md).
+
 # Release verification - 0.17.5
 
 All **43 required Forge GameTests passed**. Four new scenarios reproduce a worker and quarry plan reload with the physical lower landing two layers ahead of saved mining progress. At each building rotation, the worker rides down, checks the two cleared layers without another descent request, mines three actual stone blocks, then answers recall. Recall completes the six real shaft cuts needed for the lowered entrance and the worker physically rides back up. Health stays at 30; exactly three cobblestone and six dirt drops are retained; mining uses real tools; ordinary walking stays outside the shaft. The tests also verify the **Checking cleared quarry layer** activity.

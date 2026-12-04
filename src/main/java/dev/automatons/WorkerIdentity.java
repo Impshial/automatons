@@ -23,6 +23,7 @@ public final class WorkerIdentity {
     if (w.totem != null) n.putLong("Totem", w.totem.asLong());
     n.putString("TotemDimension", w.totemDimension);
     n.putInt("Job", w.job());
+    w.speed.save(n);
     n.put("Outfits", w.outfits.save());
     n.put("Appearance", w.appearance());
     n.put("OriginalAppearance", w.originalAppearance());
@@ -70,6 +71,7 @@ public final class WorkerIdentity {
     w.showNames(!n.contains("ShowNames") || n.getBoolean("ShowNames"));
     w.forestryAccess.load(n.getCompound("ForestryAccess"));
     w.forestryAccess.finish();
+    w.speed.load(n);
     w.authorized = false;
   }
 

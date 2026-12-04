@@ -388,7 +388,7 @@ public final class Ranching {
           worker.wear(1);
           worker.swing(InteractionHand.MAIN_HAND);
           release();
-          nextAction = level.getGameTime() + 20;
+          nextAction = level.getGameTime() + worker.speed.duration(20);
         }
         return;
       }
@@ -405,7 +405,7 @@ public final class Ranching {
             && worker.distanceToSqr(target) <= 9) {
           milk(worker, site, cow, tank);
           release();
-          nextAction = level.getGameTime() + 20;
+          nextAction = level.getGameTime() + worker.speed.duration(20);
         }
         return;
       }
@@ -447,7 +447,7 @@ public final class Ranching {
           return;
         }
     }
-    nextAction = level.getGameTime() + 20;
+    nextAction = level.getGameTime() + worker.speed.duration(20);
     worker.state(
         stock.isEmpty()
             ? "Bring sheep, cows, chickens or pigs into pasture"
@@ -551,7 +551,7 @@ public final class Ranching {
     collectUntil = level.getGameTime() + 100;
     site.ranch.handling = null;
     site.changed();
-    nextAction = level.getGameTime() + 40;
+    nextAction = level.getGameTime() + worker.speed.duration(40);
     worker.state(target.isAlive() ? "Ranch dispatch blocked" : "Collecting ranch products");
   }
 }

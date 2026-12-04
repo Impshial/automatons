@@ -86,6 +86,12 @@ public final class TestingCommands {
         .getDispatcher()
         .register(
             Commands.literal("automatons")
+                .then(WorkerTestCommands.speed())
+                .then(WorkerTestCommands.teleport())
+                .then(WorkerTestCommands.professionSpeed("setlumberspeed", WorkerJob.LUMBERTON))
+                .then(WorkerTestCommands.professionSpeed("setminingspeed", WorkerJob.MININGTON))
+                .then(WorkerTestCommands.professionSpeed("quarryspeed", WorkerJob.QUARRYTON))
+                .then(WorkerTestCommands.professionSpeed("setquarryspeed", WorkerJob.QUARRYTON))
                 .then(
                     Commands.literal("kit")
                         .requires(source -> source.hasPermission(2))

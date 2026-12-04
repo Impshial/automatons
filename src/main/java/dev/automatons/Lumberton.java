@@ -139,6 +139,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public String homeDimension = "", totemDimension = "";
   public boolean authorized = true, packing, deploying;
   public UUID machineId;
+  public final WorkerSpeed speed = new WorkerSpeed(this);
   private static final EntityDataAccessor<Integer> JOB =
       SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.INT);
   private static final EntityDataAccessor<CompoundTag> OUTFIT =
@@ -451,6 +452,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       if (!Inventories.tool(next, tools.getStackInSlot(i)))
         tools.setStackInSlot(i, ItemStack.EMPTY);
     entityData.set(JOB, next);
+    speed.updateMovement();
     refreshOutfit();
     replantAt = null;
     suspendWork();
@@ -862,9 +864,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         && isAlive()
         && !packing
         && !isNoAi()
-        && (job() >= 2 || tickCount % 5 == 0)) {
-      getAttribute(Attributes.MOVEMENT_SPEED)
-          .setBaseValue(job() == 3 ? Balance.RUNNER_WALK.get() : Balance.WALK.get());
+        && (job() >= 2 || tickCount % speed.duration(5) == 0)) {
+      speed.updateMovement();
       if (tickCount % 20 == 0) recoverStalledNavigation();
       brain();
       OpportunisticFlowers.tick(this);
@@ -1032,6 +1033,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         for (int dy = job() >= 2 ? -5 : -1; dy <= 1; dy++) {
           if (dx == 0 && dz == 0 && job() < 2) continue;
           BlockPos q = p.offset(dx, dy, dz);
+          if (job() == WorkerJob.QUARRYTON && q.below().equals(p)) continue;
           Vec3 feet = WorkerMovement.standingPoint(this, q);
           if (feet == null) continue;
           AABB box = getDimensions(Pose.STANDING).makeBoundingBox(feet);
@@ -1047,6 +1049,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
           if (level().noCollision(this, box) && !Timber.blocksWorker(level(), box))
             candidates.add(q);
         }
+    if (job() == WorkerJob.QUARRYTON) {
+      var beside = candidates.stream().filter(q -> mining.besideQuarryRow(p, q)).toList();
+      if (!beside.isEmpty()) candidates = new ArrayList<>(beside);
+    }
     candidates.sort(
         Comparator.comparingDouble((BlockPos q) -> distanceToSqr(Vec3.atBottomCenterOf(q)))
             .thenComparingLong(BlockPos::asLong));
@@ -1925,7 +1931,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
           Inventories.duration(
               activeTool(), Balance.PROCESS.get(), s.tier("speed"), s.tier("efficiency"));
       if (timber.processingTicks < duration) {
-        timber.processingTicks += 5;
+        timber.processingTicks += speed.duration(5) * speed.multiplier();
         impact(target, timber.processingTicks, duration);
       }
       if (timber.processingTicks >= duration) timber.process(next, this, s);
@@ -2003,7 +2009,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         clearPending();
         return;
       }
-      workTicks += 5;
+      workTicks += speed.duration(5) * speed.multiplier();
       impact(pendingAction, workTicks, 20);
       if (workTicks >= 20) {
         var leaf = l.getBlockState(pendingAction);
@@ -2040,7 +2046,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       int duration =
           Inventories.duration(
               activeTool(), Balance.PROCESS.get(), s.tier("speed"), s.tier("efficiency"));
-      workTicks += 5;
+      workTicks += speed.duration(5) * speed.multiplier();
       impact(pendingAction, workTicks, duration);
       if (workTicks >= duration) {
         var state = l.getBlockState(pendingAction);
@@ -2095,7 +2101,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
             * pending.baseCount();
     if (workTicks < duration) {
       landingBlockedSince = -1;
-      workTicks += 5;
+      workTicks += speed.duration(5) * speed.multiplier();
       impact(pendingAction, workTicks, duration);
     }
     if (workTicks >= duration && WorldEvents.conversionBudget()) {
@@ -2331,7 +2337,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     }
     BlockState block = l.getBlockState(target);
     int duration = MiningRules.duration(activeTool(), block, l, target, station);
-    fallClearTicks += 5;
+    fallClearTicks += speed.duration(5) * speed.multiplier();
     impact(target, fallClearTicks, duration);
     if (fallClearTicks >= duration) {
       if (MiningRules.breakPermission(this, target, block) < 0) {
@@ -2433,6 +2439,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     n.putString("HomeDimension", homeDimension);
     n.putString("TotemDimension", totemDimension);
     n.putInt("Job", job());
+    speed.save(n);
     n.put("Outfits", outfits.save());
     n.put("Appearance", appearance());
     n.put("OriginalAppearance", originalAppearance());
@@ -2497,6 +2504,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     savedCargo.putInt("Size", Math.max(Inventories.cargoSlots(job()), savedCargo.getInt("Size")));
     cargo.deserializeNBT(savedCargo);
     mining.load(n.getCompound("Mining"));
+    speed.load(n);
     elevatorExit = n.contains("ElevatorExit") ? BlockPos.of(n.getLong("ElevatorExit")) : null;
     forestryAccess.load(n.getCompound("ForestryAccess"));
     entityData.set(ACTIVE, Math.min(2, Math.max(0, n.getInt("Active"))));

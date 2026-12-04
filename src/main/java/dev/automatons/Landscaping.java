@@ -77,7 +77,7 @@ public final class Landscaping {
     if(step.bridge) for(BlockPos rail:List.of(step.feet.relative(step.side,-1),step.feet.relative(step.side,2))) {
       if(!level.getBlockState(rail).is(Blocks.OAK_FENCE)){place(site,rail,Blocks.OAK_FENCE.defaultBlockState(),Items.OAK_FENCE);return;}
     }
-    route.cursor++;paths.setDirty();nextAction=level.getGameTime()+TownBalance.LANDSCAPE_WORK_TICKS;
+    route.cursor++;paths.setDirty();nextAction=level.getGameTime()+w.speed.duration(TownBalance.LANDSCAPE_WORK_TICKS);
   }
   private Map<Item,Integer> keep(){var m=new HashMap<>(supplies());m.put(Luminall.BOTTLE.get(),1);for(int i=0;i<w.cargo.getSlots();i++){var s=w.cargo.getStackInSlot(i);if(decoration(s))m.put(s.getItem(),16);}return m;}
   private int slot(Item item){for(int i=0;i<w.cargo.getSlots();i++)if(w.cargo.getStackInSlot(i).is(item))return i;return -1;}
@@ -86,7 +86,7 @@ public final class Landscaping {
     // Vanilla travelTo finds a supported stance; never stand on the unbuilt bridge target.
     return w.travelTo(p,action,action)&&WorkerMovement.standingPoint(w,w.blockPosition())!=null;
   }
-  private void worked(){w.swing(InteractionHand.MAIN_HAND);nextAction=w.level().getGameTime()+TownBalance.LANDSCAPE_WORK_TICKS;}
+  private void worked(){w.swing(InteractionHand.MAIN_HAND);nextAction=w.level().getGameTime()+w.speed.duration(TownBalance.LANDSCAPE_WORK_TICKS);}
   private void clear(BlockPos p,BlockState state) {
     ServerLevel l=(ServerLevel)w.level();
     if(!reach(p,"Clearing path vegetation"))return;
@@ -110,7 +110,7 @@ public final class Landscaping {
     if(!Permissions.allowed(l,p,w.owner,Permissions.Action.CUT)||MiningRules.breakPermission(w,p,original)<0){w.state("Protected path surface");return;}
     if(!soil) {
       if(!p.equals(breaking)){breaking=p;breakTicks=0;}
-      if(++breakTicks<MiningRules.duration(w.activeTool(),original,l,p,site)){w.swing(InteractionHand.MAIN_HAND);return;}
+      if(++breakTicks<w.speed.duration(MiningRules.duration(w.activeTool(),original,l,p,site))){w.swing(InteractionHand.MAIN_HAND);return;}
       var drops=Block.getDrops(original,l,p,null,w,w.activeTool());
       if(!Inventories.fits(w.cargo,drops)){w.state("Unload path-clearing cargo");return;}
       // The supplied dirt is reserved before removing anything. A cancelled placement restores

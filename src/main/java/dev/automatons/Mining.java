@@ -17,6 +17,10 @@ import net.minecraft.world.phys.*;
 /** Job-specific work; lifecycle, real inventory and surface navigation remain on the worker. */
 public final class Mining {
   private final Lumberton w;
+  int miningDuration(int normal) {
+    return w.speed.duration(normal);
+  }
+
   private MinePlan access;
   private BlockPos target;
   private Vec3 travelAnchor;
@@ -400,8 +404,7 @@ public final class Mining {
   }
 
   void clearWorkPosition(BlockPos block) {
-    if (servicing || w.isPassenger() || w.elevatorExit != null || w.packing || !w.authorized)
-      return;
+    if (w.isPassenger() || w.elevatorExit != null || w.packing || !w.authorized) return;
     Station site = w.station();
     if (site == null
         || site.mine == null
@@ -794,12 +797,7 @@ public final class Mining {
       serviceTick(s);
       return;
     }
-    if (yieldBlock != null && m.quarry != null) {
-      if (level().getGameTime() < yieldBlockUntil
-          && w.getBoundingBox().move(0, -.1, 0).intersects(new AABB(yieldBlock))
-          && retreat(s, yieldBlock)) return;
-      yieldBlock = null;
-    }
+    if (m.quarry != null && yieldWorkPosition(s)) return;
     if (missingQuarryPickaxe()) {
       service(s, "Needs capable tool", 1);
       return;
@@ -981,7 +979,8 @@ public final class Mining {
       reason(s, "Elevator platform incomplete", 16);
       return;
     }
-    if (quarry.complete) {
+    quarry.refreshRefills(level(), mine, false);
+    if (quarry.complete && !quarry.hasRefills()) {
       if (hasOutput()) {
         service(s, "Cargo full", Lumberton.CARGO);
         return;
@@ -989,7 +988,8 @@ public final class Mining {
       if (!returnToSurface()) reason(s, quarry.completionReason, 0);
       return;
     }
-    if (quarry.y() < Math.max(level().getMinBuildHeight(), quarry.bottomY)) {
+    if (!quarry.hasRefills()
+        && quarry.y() < Math.max(level().getMinBuildHeight(), quarry.bottomY)) {
       quarry.complete = true;
       quarry.completionReason = "Quarry stopped at bottom Y " + quarry.bottomY;
       if (quarry.excavatedAny && quarry.bottomY <= level().getMinBuildHeight())
@@ -1005,8 +1005,25 @@ public final class Mining {
       service(s, "Needs torches", 64);
       return;
     }
+    if (quarry.hasRefills()) {
+      if (!w.forestryAccess.active() && QuarryElevatorAccess.travel(w, false)) return;
+      BlockPos refill = quarry.claimRefill(w, s);
+      if (refill == null) {
+        QuarryElevatorAccess.stopMotion(w);
+        reason(s, "Waiting for upper quarry blocks", 0);
+      } else if (!quarryFluid(s, refill)
+          && execute(s, new MinePlan.Task(refill, null, "Quarrying"))) {
+        quarry.finishRefill(refill);
+        w.forestryAccess.finish();
+        mine.exposed(refill);
+        changed(s);
+      }
+      return;
+    }
     if (quarry.done.cardinality() == 225) {
       if (!QuarryElevatorAccess.extend(w, s)) return;
+      quarry.refreshRefills(level(), mine, true);
+      if (quarry.hasRefills()) return;
       if (quarry.excavatedLayer) TownAdvancements.award(w, "quarry");
       quarry.next();
       mine.release(w.getUUID());
@@ -1026,8 +1043,14 @@ public final class Mining {
       return;
     }
     BlockPos target = quarry.cell(mine, cell);
+    if (quarry.refilledAbove(level(), mine, cell)) return;
     if (quarryFluid(s, target)) return;
     var state = level().getBlockState(target);
+    if (QuarryPlan.ignored(state)) {
+      quarry.finish(cell, false);
+      changed(s);
+      return;
+    }
     if (state.getDestroySpeed(level(), target) < 0) {
       quarry.finish(cell, true);
       changed(s);
@@ -1600,7 +1623,8 @@ public final class Mining {
           && retreat(s, p)) return false;
       if (hazard.equals("Occupied work position")
           && s.mine.quarry != null
-          && task.activity().equals("Quarrying")) {
+          && (task.activity().equals("Quarrying")
+              || task.activity().equals("Extending quarry elevator"))) {
         s.mine.quarry.defer(w, p);
         progress = 0;
         staged = null;
@@ -1659,6 +1683,8 @@ public final class Mining {
       return false;
     }
     if (!w.inReach(p)) {
+      if (s.mine.quarry != null && p.getY() > w.getY() + 2
+          && w.forestryAccess.approach(p)) return false;
       if (routeToWork(p)) return false;
       if (!w.travelTo(p, "Travelling", task.activity())) {
         // Long, healthy return trips are not blocked paths. Time only a lack of movement;
@@ -1719,11 +1745,12 @@ public final class Mining {
       reason(s, "Placement denied or unsupported", 16);
       return false;
     }
-    int duration = MiningRules.duration(w.activeTool(), state, level(), p, s);
+    int duration = miningDuration(MiningRules.duration(w.activeTool(), state, level(), p, s));
     if (s.mine.stage == MinePlan.Stage.ARCH && Construction.soft(state))
       duration = Math.min(4, duration);
     reason(s, "Mining", 0);
     w.getNavigation().stop();
+    ((WorkerMoveControl) w.getMoveControl()).stop();
     progress++;
     w.workVisual(p, progress, duration);
     if (progress % 20 == 0 || progress == 1) {
@@ -1897,6 +1924,17 @@ public final class Mining {
     reason(s, "Fluid ahead: returning to platform", 0);
   }
 
+  /** Prefer the neighboring row so walking does not occupy the next excavation cell. */
+  boolean besideQuarryRow(BlockPos block, BlockPos feet) {
+    return access != null
+        && access.quarry != null
+        && access.quarry.contains(block)
+        && block.getY() == access.quarry.y()
+        && (feet.getX() - block.getX()) * access.forward.getStepX()
+                + (feet.getZ() - block.getZ()) * access.forward.getStepZ()
+            != 0;
+  }
+
   private boolean retreat(Station s, BlockPos target) {
     MinePlan m = s.mine;
     List<BlockPos> candidates = new ArrayList<>();
@@ -1908,7 +1946,9 @@ public final class Mining {
             BlockPos feet = new BlockPos(target.getX() + dx, feetY + dy, target.getZ() + dz);
             if (m.quarry.contains(feet) && !m.quarry.accessCell(m, feet)) candidates.add(feet);
           }
-      candidates.sort(Comparator.comparingDouble(p -> w.distanceToSqr(Vec3.atBottomCenterOf(p))));
+      candidates.sort(
+          Comparator.<BlockPos>comparingInt(p -> besideQuarryRow(target, p) ? 0 : 1)
+              .thenComparingDouble(p -> w.distanceToSqr(Vec3.atBottomCenterOf(p))));
     }
     if (m.strip != null) {
       int feetY = (int) Math.round(w.getY());
@@ -2397,10 +2437,27 @@ public final class Mining {
     return true;
   }
 
+  private boolean yieldWorkPosition(Station site) {
+    if (yieldBlock == null) return false;
+    if (level().getGameTime() < yieldBlockUntil
+        && w.getBoundingBox().move(0, -.1, 0).intersects(new AABB(yieldBlock))
+        && retreat(site, yieldBlock)) return true;
+    yieldBlock = null;
+    return false;
+  }
+
   public boolean returnToSurface() {
+    if (w.job() == WorkerJob.QUARRYTON && w.forestryAccess.active()) {
+      w.forestryAccess.finish();
+      return w.forestryAccess.cleanup();
+    }
     refreshAccess();
     if (access == null || access.entrance == null) return false;
-    if (access.quarry != null) return QuarryElevatorAccess.travel(w, true);
+    if (access.quarry != null) {
+      Station site = w.station();
+      if (site != null && yieldWorkPosition(site)) return true;
+      return QuarryElevatorAccess.travel(w, true);
+    }
     if (climb < 0) {
       climb = 0;
       exiting = false;

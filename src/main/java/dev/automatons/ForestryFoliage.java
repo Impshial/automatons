@@ -78,7 +78,7 @@ public final class ForestryFoliage {
     worker.getNavigation().stop();
     worker.state("Clearing leaves blocking timber");
     worker.getLookControl().setLookAt(Vec3.atCenterOf(leaf));
-    work += 5;
+    work += worker.speed.duration(5) * worker.speed.multiplier();
     worker.impact(leaf, work, 20);
     if (work < 20) return true;
     var state = level.getBlockState(leaf);

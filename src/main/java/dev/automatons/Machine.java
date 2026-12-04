@@ -396,7 +396,10 @@ public final class Machine extends Entity implements MenuProvider {
       return false;
     }
     if (!plan.cuts().isEmpty()) {
-      if (++workTicks < MachineRules.BREAK_TICKS) {
+      int delay = hasPilot()
+          ? ((Lumberton) getFirstPassenger()).speed.duration(MachineRules.BREAK_TICKS)
+          : MachineRules.BREAK_TICKS;
+      if (++workTicks < delay) {
         status = "Working";
         return false;
       }

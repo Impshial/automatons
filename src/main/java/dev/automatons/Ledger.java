@@ -17,6 +17,9 @@ public final class Ledger extends SavedData {
   public boolean quarryUpgrade0170;
   public final Set<UUID> quarryRecall0170 = new HashSet<>();
   private boolean namesReconciled;
+  public record TestSpeed(int setting, long revision) {}
+  public final Map<Integer, TestSpeed> testSpeeds = new HashMap<>();
+  public long speedRevision;
 
   public static Ledger get(MinecraftServer server) {
     Ledger ledger =
@@ -37,6 +40,12 @@ public final class Ledger extends SavedData {
 
   public static Ledger load(CompoundTag n) {
     Ledger data = new Ledger();
+    data.speedRevision = n.getLong("SpeedRevision");
+    for (Tag value : n.getList("TestSpeeds", 10)) {
+      CompoundTag speed = (CompoundTag) value;
+      data.testSpeeds.put(speed.getInt("Job"), new TestSpeed(
+          Math.max(1, Math.min(5, speed.getInt("Setting"))), speed.getLong("Revision")));
+    }
     data.quarryUpgrade0170 = n.getBoolean("QuarryUpgrade0170");
     for (Tag v : n.getList("QuarryRecall0170", Tag.TAG_INT_ARRAY))
       data.quarryRecall0170.add(NbtUtils.loadUUID(v));
@@ -91,6 +100,16 @@ public final class Ledger extends SavedData {
   @Override
   public CompoundTag save(CompoundTag n) {
     n.putInt("Version", 4);
+    n.putLong("SpeedRevision", speedRevision);
+    ListTag speeds = new ListTag();
+    testSpeeds.forEach((job, rate) -> {
+      CompoundTag speed = new CompoundTag();
+      speed.putInt("Job", job);
+      speed.putInt("Setting", rate.setting());
+      speed.putLong("Revision", rate.revision());
+      speeds.add(speed);
+    });
+    n.put("TestSpeeds", speeds);
     n.putBoolean("QuarryUpgrade0170", quarryUpgrade0170);
     ListTag recalls = new ListTag();
     quarryRecall0170.forEach(id -> recalls.add(NbtUtils.createUUID(id)));

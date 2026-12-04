@@ -13,6 +13,113 @@ public final class QuarryPlan {
   static final int VOID_RECHECK_TICKS = 20;
   private static final String VOID_WARNING = "Void detected at ";
   private long nextVoidCheck = Long.MIN_VALUE;
+  private long nextRefillCheck = Long.MIN_VALUE;
+  private final Map<Integer, BlockPos> refilled = new HashMap<>();
+
+  /** Native heightmaps make the usual open-pit check one lookup per column, once a second. */
+  void refreshRefills(ServerLevel level, MinePlan mine, boolean force) {
+    if (!force && level.getGameTime() < nextRefillCheck) return;
+    nextRefillCheck = level.getGameTime() + 20;
+    boolean previouslyEmpty = refilled.isEmpty();
+    for (int i = 0; i < 225; i++) {
+      BlockPos p = highest(level, mine, i);
+      if (p != null && (p.getY() > y() || done.get(i) && !unbreakable.get(i))) refilled.put(i, p);
+      else if (level.hasChunkAt(cell(mine, i))) refilled.remove(i);
+    }
+    if (previouslyEmpty && !refilled.isEmpty()) {
+      claims.clear();
+      rows.clear();
+    }
+  }
+
+  static boolean ignored(net.minecraft.world.level.block.state.BlockState state) {
+    return state.getBlock() instanceof net.minecraft.world.level.block.TorchBlock;
+  }
+
+  private BlockPos highest(ServerLevel level, MinePlan mine, int index) {
+    BlockPos column = cell(mine, index);
+    if (!level.hasChunkAt(column)) return null;
+    var chunk = level.getChunkAt(column);
+    int highest =
+        Math.min(
+            topY + 1,
+            chunk.getHeight(
+                net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+                column.getX(),
+                column.getZ()));
+    // A roof outside the excavation is not part of the pit. Bound any fallback to its depth.
+    for (int height = highest; height >= Math.max(y(), bottomY); height--) {
+      BlockPos p = column.atY(height);
+      var state = chunk.getBlockState(p);
+      if (!state.isAir() && !ignored(state) && !mine.supports.contains(p.asLong())
+          && state.getDestroySpeed(level, p) >= 0) return p;
+    }
+    return null;
+  }
+
+  boolean hasRefills() {
+    return !refilled.isEmpty();
+  }
+
+  /** Do not cut beneath a block added since the last shared sweep. */
+  boolean refilledAbove(ServerLevel level, MinePlan mine, int index) {
+    BlockPos p = highest(level, mine, index);
+    if (p == null || p.getY() <= y()) return false;
+    refilled.put(index, p);
+    return true;
+  }
+
+  BlockPos claimRefill(Lumberton worker, Station site) {
+    long now = worker.level().getGameTime();
+    var level = (ServerLevel) worker.level();
+    claims
+        .keySet()
+        .removeIf(
+            i ->
+                expires.getOrDefault(i, 0L) <= now
+                    || !site.workers.contains(claims.get(i))
+                    || !(level.getEntity(claims.get(i)) instanceof Lumberton live)
+                    || !live.isAlive());
+    int highest =
+        refilled.values().stream().mapToInt(BlockPos::getY).max().orElse(Integer.MIN_VALUE);
+    var choices =
+        refilled.entrySet().stream()
+            .filter(e -> e.getValue().getY() == highest)
+            .sorted(
+                Comparator.<Map.Entry<Integer, BlockPos>>comparingInt(
+                        e -> worker.getUUID().equals(claims.get(e.getKey())) ? 0 : 1)
+                    .thenComparingDouble(
+                        e ->
+                            worker.distanceToSqr(
+                                net.minecraft.world.phys.Vec3.atCenterOf(e.getValue()))))
+            .toList();
+    for (var entry : choices) {
+      UUID owner = claims.get(entry.getKey());
+      if (owner != null && !owner.equals(worker.getUUID())) continue;
+      if (occupied(worker, entry.getValue())) {
+        requestClear(worker, entry.getValue());
+        continue;
+      }
+      release(worker.getUUID());
+      claims.put(entry.getKey(), worker.getUUID());
+      expires.put(entry.getKey(), now + 100);
+      return entry.getValue();
+    }
+    return null;
+  }
+
+  void finishRefill(BlockPos p) {
+    refilled
+        .entrySet()
+        .removeIf(
+            e -> {
+              if (!e.getValue().equals(p)) return false;
+              claims.remove(e.getKey());
+              return true;
+            });
+    nextRefillCheck = Long.MIN_VALUE;
+  }
+
   public BlockPos minimum, maximum;
   public int topY, layer, bottomY;
   public boolean complete, excavatedLayer, excavatedAny;

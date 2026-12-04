@@ -1,5 +1,5 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Current version **0.17.5** lets Quarrytons resume work when the elevator's supported lower floor is ahead of the saved mining layer. Workers check already-cleared layers, continue mining and keep normal elevator return trips.
+Current version **0.17.8** adds collective profession speeds, named worker speed controls and teleporting to assigned totems. Quarrytons can build temporary cobblestone climbing supports and leave torches out of quarry cleanup.
 
 Version **0.10.0** expands the existing six professions to thirteen. It adds Hunterton, Crafterton, Fisherton, Rancherton, Quarryton, Luminariton and the armored Guardington, using the supplied building schematics. Runnerton is the courier's current name.
 
@@ -40,8 +40,8 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.17.5.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.17.7.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 
-The 0.17.5 release gate is `tools/package_quarry_floor_recovery.py`. See `docs/0.17.5-QUARRY-FLOOR.md` for changes and verification.
+The 0.17.7 release gate is `tools/package_quarry_recheck.py`. See `docs/0.17.7-QUARRY-RECHECK.md` for changes and verification.

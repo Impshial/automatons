@@ -141,7 +141,7 @@ public final class Fishing {
       if (bobber.bitingNow()) {
         bobber.reel();
         hook = null;
-        nextCast = level.getGameTime() + 40;
+        nextCast = level.getGameTime() + worker.speed.duration(40);
         worker.state("Reeling in catch");
       } else worker.state("Fishing");
       return;
@@ -182,7 +182,7 @@ public final class Fishing {
     WorkerFishingHook bobber = WorkerFishingHook.cast(worker, cast);
     if (level.addFreshEntity(bobber)) {
       hook = bobber.getUUID();
-      nextCast = level.getGameTime() + 20;
+      nextCast = level.getGameTime() + worker.speed.duration(20);
       worker.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
     } else bobber.discard();
   }

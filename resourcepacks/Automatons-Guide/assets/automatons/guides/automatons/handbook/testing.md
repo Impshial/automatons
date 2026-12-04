@@ -59,3 +59,35 @@ Only one sweep can run at a time. After completion or cancellation, `/automatons
 Large worlds take longer. The job reads region metadata asynchronously, holds at most one temporary chunk read ticket, and limits work each tick. You receive a completion message if you are online; status remains available afterward.
 
 With JourneyMap installed, the **Ore Regen On/Off** button on the right, above the Automaton button, shows completed chunks in cyan. It only controls the visible fullscreen map overlay; it has no effect on the sweep. Coverage includes any completed pass, survives reloads, and gradually recovers saved 0.14.6 receipts. See [JourneyMap](network/journeymap.md) for coverage details.
+
+## Worker test speed
+
+These commands do not require aiming, line of sight, or a nearby selected worker.
+
+| Command | Applies to |
+| --- | --- |
+| `/automatons setquarryspeed <1-5>` | All Quarrytons |
+| `/automatons quarryspeed <1-5>` | Alias for `setquarryspeed` |
+| `/automatons setlumberspeed <1-5>` | All Lumbertons |
+| `/automatons setminingspeed <1-5>` | All Miningtons |
+| `/automatons setspeed <name> <1-5>` | One named automaton, any profession |
+
+| Setting | Walking and work rate |
+| --- | --- |
+| `1` | Normal (1×) |
+| `2` | 2× |
+| `3` | 4× |
+| `4` | 8× |
+| `5` | 16× |
+
+For example, `/automatons setquarryspeed 5` speeds up all Quarrytons. `/automatons setspeed Paloma 1` then restores normal speed for Paloma alone. Another collective command reapplies the setting to the whole profession. Collective settings apply across dimensions and also to workers created or loaded later. Settings survive saving, loading and packing workers.
+
+Press Tab to complete an automaton's name. Names with spaces use quotes, for example `/automatons setspeed "Paloma the Miner" 3`. Duplicate names have an ID in their autocomplete entries. Named commands list loaded workers across all server dimensions; an unloaded worker must be loaded before selecting it by name.
+
+Work speed covers mining, chopping, building, planting, harvesting, crafting actions, fishing waits, animal care, courier scheduling, landscaping, combat actions, Wizard services and an Operatorton's cutting work. Materials, tools, durability, drops and energy costs still apply. Each action takes at least one tick. World growth, furnace processing, Machine travel, elevator travel, boarding and safety waits keep their normal timing.
+
+## Teleport to a totem
+
+Use `/automatons tp <name>` to move a loaded automaton to clear indoor floor space beside its assigned totem. Press Tab to select its name. This works for every profession; Guards use their assigned protection totem. Inventory, identity and speed settings are retained.
+
+The destination building must be complete and loaded, with clear standing room. The command reports a missing totem or blocked destination instead of placing the worker in solid blocks or outside. A worker without an assigned totem needs an assignment first.

@@ -45,7 +45,7 @@ If recall or a storage trip interrupts mining just after the elevator entrance i
 
 A partially excavated layer can have floor cells one block apart in height. Workers already on that layer continue quarrying without taking an unnecessary elevator trip. To board for a return trip, they step onto a clear landing at the platform's walking height first. Unmined blocks are not valid waiting positions at the lower height. Workers walk around or step over remaining terrain to reach an actual entrance before boarding.
 
-When both boarding approaches reach a lower floor, the closest eligible Quarryton reserves and clears the full six-cell footprint to that surface. Those blocks produce normal drops and use the worker's tools. The next stop becomes available only when all six cells and the walk-on landing are clear. Interrupted excavation resumes from the remaining cells. Travel and passenger positions are saved.
+When a boarding approach reaches a lower floor, the closest eligible Quarryton clears any remaining block in the other entrance lane and the full six-cell platform footprint to that surface. Those blocks produce normal drops and use the worker's tools. The next stop becomes available only when all six cells and the walk-on landing are clear. Interrupted excavation resumes from the remaining cells. Travel and passenger positions are saved.
 
 Keep both entrances and the shaft clear. **Elevator landing blocked** means the approach needs solid footing and headroom. **Elevator travel blocked** means something obstructs the moving deck or its passengers. A blocked extension leaves the previous stop available. Quarrytons stop at dusk and retreat from attacks using the elevator; Guards remain outside the pit.
 
@@ -82,3 +82,21 @@ The two oak gates are included in the Builder's material bill. They travel with 
 On the first world opening in this version, existing completed elevator quarries receive a saved Builder upgrade job. Their Quarrytons return once to safe space beside the linked Pedestal, retaining tools, cargo, charge and assignment. Supply **two Oak Fence Gates** in Builder storage. A Builder visits the quarry, installs the gates and clears the necessary six-cell shaft footprint so the bottom deck is flush with the actual pit floor. Existing matching gates are reused.
 
 The world-wide discovery runs once. Unfinished work survives saves and resumes without repeating the recall or charging again for installed gates. Missing materials, protected ground, blocked approaches and unloaded areas report a waiting reason. Minington ladders are unchanged.
+
+Quarrytons can mine ordinary fill placed by the player inside the pit or elevator excavation: Cobblestone, Dirt, Cobbled Deepslate, Deepslate, Tuff, Andesite, Diorite, Granite and Stone. Registered building structures, containers, protected areas and reserved access supports remain excluded. Minington rules are unchanged.
+
+When clearing a row, workers prefer supported footing beside it. They use the existing walking routes and move aside if the next block is under their feet, rather than repeatedly advancing along the top of the row and turning back.
+
+## Blocks added to cleared levels
+
+Quarrytons recheck the pit once per second and before advancing to another layer. Blocks added to already cleared levels are mined from the highest level down before deeper work resumes. This includes blocks placed by players, commands, falling material or other mods, and works after reloading or reaching the selected bottom height. Workers retain their layer progress.
+
+Ordinary placed blocks inside the pit, including stone, planks and logs, can be mined. Registered buildings, containers, machines, protected areas and reserved access supports remain protected; bedrock remains unbreakable. Normal tool requirements, access, mining time and drops still apply.
+
+## Temporary climbing blocks
+
+Quarrytons can use carried Cobblestone to reach high blocks inside the quarry pit. They jump and place real blocks beneath themselves, then recover those supports after mining. Climbing requires enough Cobblestone and a pickaxe for recovery. Temporary supports remain reserved while in use, including after a reload. Ordinary walking still cannot enter an empty elevator shaft.
+
+Quarry cleanup ignores standing and wall torches, including Soul and Redstone Torches. Torches can still drop if their supporting block is mined.
+
+See [Testing Commands](../testing.md) for collective and named speed controls and teleporting a worker to its totem.

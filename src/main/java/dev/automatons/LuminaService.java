@@ -71,7 +71,7 @@ public final class LuminaService {
   public boolean healNearby() {
     if (!available() || worker.serviceReserve() <= 0) return false;
     ServerLevel level = (ServerLevel) worker.level();
-    if (lastHeal != Long.MIN_VALUE && level.getGameTime() - lastHeal < 20) return false;
+    if (lastHeal != Long.MIN_VALUE && level.getGameTime() - lastHeal < worker.speed.duration(20)) return false;
     lastHeal = level.getGameTime();
     List<Lumberton> recipients =
         new ArrayList<>(
@@ -225,7 +225,7 @@ public final class LuminaService {
       taskCursor = (taskCursor + 1) % 4;
       taskUntil = level.getGameTime() + TownBalance.WIZARD_TASK_TICKS;
     }
-    nextTask = level.getGameTime() + 20;
+    nextTask = level.getGameTime() + worker.speed.duration(20);
     WorkerMovement.walk(
         worker,
         layout.feature("healing_position"),
@@ -271,7 +271,7 @@ public final class LuminaService {
           || !worker.canReach(pos)) continue;
       if (worker.travelTo(pos, "Bottling stored Luminall", "Bottling stored Luminall")) {
         bottle(worker, source, bottle);
-        nextTask = worker.level().getGameTime() + 20;
+        nextTask = worker.level().getGameTime() + worker.speed.duration(20);
       }
       return true;
     }
@@ -330,7 +330,7 @@ public final class LuminaService {
         if (worker.travelTo(pos, "Replanting collector bed", "Replanting collector bed")) {
           plant(worker, layout, pos, slot);
           plantCursor = (index + 1) % cells.size();
-          nextTask = level.getGameTime() + 10;
+          nextTask = level.getGameTime() + worker.speed.duration(10);
         }
         return true;
       }

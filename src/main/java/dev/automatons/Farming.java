@@ -173,7 +173,7 @@ public final class Farming {
       return;
     }
     if (l.getGameTime() < nextAction) return;
-    nextAction = l.getGameTime() + Math.max(4, 10 - 2 * s.tier("speed"));
+    nextAction = l.getGameTime() + w.speed.duration(Math.max(4, 10 - 2 * s.tier("speed")));
     if (WorldData.get(l).protectedAt(p) || WorldData.get(l).buildingProtected(l, p)) {
       state(f, "Field protected", 0);
       release();

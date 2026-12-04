@@ -70,7 +70,7 @@ public final class Running {
     }
     if (parcel == null && l.getGameTime() >= nextClaim) {
       // An empty queue does not warrant rescanning every source/recipe on every movement tick.
-      nextClaim = l.getGameTime() + 40 + Math.floorMod(w.getUUID().hashCode(), 10);
+      nextClaim = l.getGameTime() + w.speed.duration(40 + Math.floorMod(w.getUUID().hashCode(), 10));
       parcel = network.claim(w);
     }
     if (parcel == null) {

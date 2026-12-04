@@ -1002,7 +1002,7 @@ public final class BuildingProject {
   }
 
   void worked(Lumberton worker) {
-    position(worker).nextBuildAction = worker.level().getGameTime() + 4;
+    position(worker).nextBuildAction = worker.level().getGameTime() + worker.speed.duration(4);
   }
 
   boolean actionReady(Lumberton worker) {

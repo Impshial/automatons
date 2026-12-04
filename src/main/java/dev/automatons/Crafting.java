@@ -86,7 +86,7 @@ public final class Crafting {
 
   public void tick(Station site) {
     if (worker.level().getGameTime() < nextTick) return;
-    nextTick = worker.level().getGameTime() + 10;
+    nextTick = worker.level().getGameTime() + worker.speed.duration(10);
     CraftProduction.tick(worker, site);
   }
 
