@@ -11,6 +11,73 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_gravel")
 @PrefixGameTestTemplate(false)
 public final class QuarryGravelGameTests {
+  @GameTest(template = "empty", timeoutTicks = 1000)
+  public static void descent_waits_for_nearest_workers_excavation(GameTestHelper h) {
+    var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 3);
+    var q = r.site().mine.quarry;
+    var lift = QuarryElevator.get(r.site());
+    for (int i = 0; i < 225; i++)
+      h.getLevel().setBlock(q.cell(r.site().mine, i), Blocks.AIR.defaultBlockState(), 18);
+    var rider = QuarryElevatorGameTests.worker(h, r, 0);
+    var far = QuarryElevatorGameTests.worker(h, r, 1);
+    var near = QuarryElevatorGameTests.worker(h, r, 2);
+    var entrance = r.layout().lower.get(0).atY(q.y());
+    far.setPos(Vec3.atBottomCenterOf(entrance.south(6)));
+    near.setPos(Vec3.atBottomCenterOf(entrance));
+    near.speed.set(5);
+    boolean[] requested = {false};
+    h.onEachTick(() -> {
+      if (!rider.isPassenger() && !requested[0]) lift.travel(rider, false);
+      if (q.extensionWorker != null) {
+        requested[0] = true;
+        h.assertTrue(q.extensionWorker.equals(near.getUUID()), "Descent did not select nearest worker");
+        h.assertTrue(lift.atUpper() && !lift.moving(), "Lift descended before excavation finished");
+        near.mining.tick(r.site());
+      }
+      if (q.elevatorDepth < 4)
+        h.assertTrue(lift.atUpper() && !lift.moving(), "Lift left its upper stop with unfinished shaft");
+      if (requested[0] && lift.atLower()) {
+        h.assertTrue(q.elevatorDepth == 4, "Lift descended to the stale stop");
+        for (var cell : r.layout().floor)
+          h.assertTrue(h.getLevel().getBlockState(cell.atY(lift.lowerY())).isAir(), "Unexcavated deck cell");
+        rider.discard(); near.discard(); far.discard(); h.succeed();
+      }
+    });
+  }
+  @GameTest(template = "empty", timeoutTicks = 1400)
+  public static void full_cargo_returns_through_unfinished_gravel_elevator_access(GameTestHelper h) {
+    var r=QuarryElevatorGameTests.rig(h,Direction.SOUTH,3);
+    var level=h.getLevel();var q=r.site().mine.quarry;var lift=QuarryElevator.get(r.site());
+    for(int i=0;i<225;i++)level.setBlock(q.cell(r.site().mine,i),Blocks.AIR.defaultBlockState(),18);
+    q.done.set(0,225);
+    var cuts=r.layout().floor.stream().map(p->p.atY(lift.lowerY()-1)).toList();
+    for(var pos:cuts)level.setBlock(pos,Blocks.GRAVEL.defaultBlockState(),3);
+    var w=QuarryElevatorGameTests.worker(h,r,0);
+    for(int i=1;i<w.cargo.getSlots();i++)w.cargo.setStackInSlot(i,new ItemStack(Items.DIAMOND,64));
+    var original=w.cargo.serializeNBT();
+    w.setPos(Vec3.atBottomCenterOf(r.layout().lower.get(0).atY(q.y())));
+    w.speed.set(5);w.setOnGround(true);
+    var saved=w.mining.save();saved.putBoolean("Servicing",true);saved.putString("Reason","Cargo full");
+    w.mining.load(saved);w.setNoAi(false);
+    int[] lastRemaining={cuts.size()};
+    h.onEachTick(()->{
+      int remaining=(int)cuts.stream().filter(p->level.getBlockState(p).is(Blocks.GRAVEL)).count();
+      h.assertTrue(lastRemaining[0]-remaining<=1,"Multiple access blocks were cut in one tick");
+      lastRemaining[0]=remaining;
+      if(h.getTick()%200==0)System.out.println("FULL_CARGO_EXIT "+h.getTick()+" "+w.status()+" "+w.position());
+      if(w.getY()>=r.layout().top+1-.2&&!w.isPassenger()&&w.elevatorExit==null) {
+        w.setNoAi(true);
+        h.assertTrue(q.elevatorDepth==4&&remaining==0,"Worker escaped without finishing the required access");
+        h.assertTrue(w.cargo.serializeNBT().equals(original),"Access repair consumed or discarded existing cargo");
+        int drops=level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(r.site().getBlockPos()).inflate(40),
+            e->e.getPersistentData().hasUUID("AutomatonMine")&&e.getPersistentData().getUUID("AutomatonMine").equals(r.site().mine.id))
+            .stream().mapToInt(e->e.getItem().getCount()).sum();
+        h.assertTrue(drops==cuts.size(),"Access overflow was lost or duplicated: "+drops);
+        w.discard();h.succeed();
+      }
+    });
+  }
   @GameTest(template = "empty", timeoutTicks = 2400)
   public static void full_gravel_layer_is_mined_from_exposed_top_faces(GameTestHelper h) {
     var r = QuarryLiningGameTests.rig(h,Direction.SOUTH,112);

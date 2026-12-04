@@ -20,8 +20,16 @@ public final class Graves extends SavedData {
   public static void register() { Automatons.ITEMS.register("gravestone", () -> new BlockItem(STONE.get(), new Item.Properties())); }
   private final Map<UUID, CompoundTag> pending = new LinkedHashMap<>();
   private final Set<UUID> completed = new HashSet<>();
+  private final Set<Long> played = new HashSet<>();
+  final Map<Long, Funeral> funerals = new LinkedHashMap<>();
   private int retryCursor;
   final Map<UUID, List<Visit>> visits = new LinkedHashMap<>();
+
+  static final class Funeral {
+    final UUID town;
+    long soundUntil;
+    Funeral(UUID town) { this.town = town; }
+  }
 
   /** A separate countdown per visitor; an unloaded worker does not consume its silence time. */
   static final class Visit {
@@ -36,9 +44,17 @@ public final class Graves extends SavedData {
   Visit next(Lumberton worker) {
     var queue = visits.get(worker.getUUID());
     if (queue == null) return null;
+    // Older saves only contained individual visits. Reconstruct their town queue once.
+    for (Visit visit : queue) if (!funerals.containsKey(visit.grave.asLong()) && worker.homeId != null) {
+      funerals.put(visit.grave.asLong(), new Funeral(worker.homeId));
+      setDirty();
+    }
+    Long first = null;
+    for (var entry : funerals.entrySet())
+      if (entry.getValue().town.equals(worker.homeId)) { first = entry.getKey(); break; }
     for (Visit visit : queue)
-      if (visit.morning < 0 || !Threats.afterDusk((ServerLevel) worker.level())
-          && worker.level().getDayTime() >= visit.morning) return visit;
+      if ((first == null || first == visit.grave.asLong()) && (visit.morning < 0
+          || !Threats.afterDusk((ServerLevel) worker.level()) && worker.level().getDayTime() >= visit.morning)) return visit;
     return null;
   }
 
@@ -48,6 +64,11 @@ public final class Graves extends SavedData {
   }
 
   public void cancel(ServerLevel level, BlockPos grave) {
+    if (funerals.remove(grave.asLong()) != null) setDirty();
+    if (played.remove(grave.asLong())) {
+      sound(level, grave, false);
+      setDirty();
+    }
     var affected = new ArrayList<UUID>();
     visits.forEach((id, queue) -> { if (queue.removeIf(v -> v.grave.equals(grave))) affected.add(id); });
     visits.entrySet().removeIf(e -> e.getValue().isEmpty());
@@ -56,7 +77,26 @@ public final class Graves extends SavedData {
       if (level.getEntity(id) instanceof Lumberton worker) worker.mourning.cancel(grave);
   }
 
+  /** The performance belongs to the grave, not to any visitor's shorter countdown. */
+  void firstBow(ServerLevel level, BlockPos grave) {
+    if (!played.add(grave.asLong())) return;
+    Funeral funeral = funerals.get(grave.asLong());
+    if (funeral != null) funeral.soundUntil = level.getGameTime() + 800;
+    setDirty();
+    sound(level, grave, true);
+  }
+
+  private static void sound(ServerLevel level, BlockPos grave, boolean start) {
+    CompoundTag data = new CompoundTag();
+    data.putString("Dimension", level.dimension().location().toString());
+    data.putLong("Grave", grave.asLong());
+    data.putBoolean("Start", start);
+    Network.CHANNEL.send(net.minecraftforge.network.PacketDistributor.DIMENSION.with(level::dimension),
+        new Network.ClientData(13, 0, data));
+  }
+
   private void schedule(CompoundTag record, BlockPos grave) {
+    if (record.hasUUID("Town")) funerals.putIfAbsent(grave.asLong(), new Funeral(record.getUUID("Town")));
     for (Tag value : record.getList("Audience", Tag.TAG_INT_ARRAY)) {
       UUID id = NbtUtils.loadUUID(value);
       var queue = visits.computeIfAbsent(id, key -> new ArrayList<>());
@@ -83,6 +123,7 @@ public final class Graves extends SavedData {
     if (completed.contains(id) || pending.containsKey(id)) return;
     CompoundTag record = new CompoundTag();
     record.putUUID("Worker", id);
+    if (worker.homeId != null) record.putUUID("Town", worker.homeId);
     if (worker.owner != null) record.putUUID("Owner", worker.owner);
     record.putString("Name", worker.getDisplayName().getString());
     record.putLong("Death", worker.blockPosition().asLong());
@@ -168,11 +209,19 @@ public final class Graves extends SavedData {
   }
 
   public void retry(ServerLevel level) {
+    advance(level);
     var entries = new ArrayList<>(pending.entrySet());
     for (int i = 0; i < Math.min(8, entries.size()); i++) {
       var entry = entries.get(Math.floorMod(retryCursor++, entries.size()));
       place(level, entry.getKey(), entry.getValue());
     }
+  }
+
+  void advance(ServerLevel level) {
+    var waiting = new HashSet<Long>();
+    visits.values().forEach(queue -> queue.forEach(visit -> waiting.add(visit.grave.asLong())));
+    if (funerals.entrySet().removeIf(entry -> !waiting.contains(entry.getKey())
+        && level.getGameTime() >= entry.getValue().soundUntil)) setDirty();
   }
 
   private void place(ServerLevel level, UUID id, CompoundTag record) {
@@ -217,6 +266,13 @@ public final class Graves extends SavedData {
   }
 
   @Override public CompoundTag save(CompoundTag tag) {
+    tag.putLongArray("Played", played.stream().mapToLong(Long::longValue).toArray());
+    ListTag ceremonies = new ListTag();
+    funerals.forEach((grave, funeral) -> {
+      CompoundTag f = new CompoundTag(); f.putLong("Grave", grave); f.putUUID("Town", funeral.town);
+      f.putLong("SoundUntil", funeral.soundUntil); ceremonies.add(f);
+    });
+    tag.put("Funerals", ceremonies);
     ListTag records = new ListTag(); pending.values().forEach(p -> records.add(p.copy())); tag.put("Pending", records);
     ListTag done = new ListTag(); completed.forEach(id -> { CompoundTag n = new CompoundTag(); n.putUUID("Worker", id); done.add(n); });
     tag.put("Completed", done);
@@ -231,6 +287,11 @@ public final class Graves extends SavedData {
   }
   public static Graves load(CompoundTag tag) {
     Graves graves = new Graves();
+    for (long pos : tag.getLongArray("Played")) graves.played.add(pos);
+    for (Tag value : tag.getList("Funerals", Tag.TAG_COMPOUND)) {
+      CompoundTag f = (CompoundTag) value; Funeral funeral = new Funeral(f.getUUID("Town"));
+      funeral.soundUntil = f.getLong("SoundUntil"); graves.funerals.put(f.getLong("Grave"), funeral);
+    }
     for (Tag value : tag.getList("Pending", 10)) { CompoundTag record = (CompoundTag)value; graves.pending.put(record.getUUID("Worker"), record.copy()); }
     for (Tag value : tag.getList("Completed", 10)) graves.completed.add(((CompoundTag)value).getUUID("Worker"));
     for (Tag value : tag.getList("Visits", 10)) {
@@ -238,6 +299,8 @@ public final class Graves extends SavedData {
       Visit visit = new Visit(BlockPos.of(v.getLong("Grave")), v.getLong("Morning"));
       visit.remaining = Math.max(1, Math.min(500, v.getInt("Remaining")));
       visit.arrived = v.getBoolean("Arrived");
+      // Existing in-progress funerals must not start another performance after loading.
+      if (visit.arrived) graves.played.add(visit.grave.asLong());
       visit.spot = v.contains("Spot") ? BlockPos.of(v.getLong("Spot")) : null;
       graves.visits.computeIfAbsent(v.getUUID("Visitor"), key -> new ArrayList<>()).add(visit);
     }

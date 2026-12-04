@@ -115,8 +115,10 @@ public final class RepairRequests extends SavedData {
     if(now<r.nextAction)return true;
     var cell=r.missing.entrySet().iterator().next();var pos=cell.getKey();var state=cell.getValue();
     if(!level.hasChunkAt(pos)){status(w,r,"Repair area unloaded");return true;}
-    if(WorldData.get(level).protectedAt(pos)||!Permissions.allowed(level,pos,w.owner,Permissions.Action.PROCESS)) {
-      status(w,r,"Repair position protected");return true;
+    // Restoring a recorded missing block is placement, not destructive work. PROCESS rejects
+    // the very building cells we repair. Claim mods still veto MiningRules.place below.
+    if(WorldData.get(level).protectedAt(pos)) {
+      status(w,r,"Repair blocked by protected chunk");return true;
     }
     if(!WorkSupplies.tool(w,supply)){status(w,r,"Waiting for a Hammer");return true;}
     var cost=cost(state);

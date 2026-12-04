@@ -69,7 +69,7 @@ for lib in libs.values():
 if missing:raise SystemExit('Missing installed libraries:\n'+'\n'.join(missing))
 classpath.append((INSTALL/'versions/1.20.1/1.20.1.jar').as_posix())
 variables={'natives_directory':NATIVES.as_posix(),'launcher_name':'AutomatonsSmoke','launcher_version':'1','classpath':';'.join(classpath),'library_directory':(INSTALL/'libraries').as_posix(),'classpath_separator':';','version_name':'forge-47.4.10','auth_player_name':'AutomatonsTest','game_directory':INSTANCE.as_posix(),'assets_root':(INSTALL/'assets').as_posix(),'assets_index_name':BASE['assetIndex']['id'],'auth_uuid':'f37d81b70e384c42bbebfeac507a9124','auth_access_token':'0','clientid':'0','auth_xuid':'0','user_type':'legacy','version_type':'release'}
-if '--outfit-observer' in sys.argv or '--elevator-observer' in sys.argv:
+if any(a in sys.argv for a in ['--outfit-observer','--elevator-observer','--mourning-audio-observer']):
     variables['auth_player_name']='OutfitObserver'
     variables['auth_uuid']='a8d6d17c60fc44648f3f12acdf35471a'
 
@@ -88,6 +88,15 @@ if '--outfit-observer' in sys.argv:jvm.append('-Dautomatons.outfitObserver='+str
 if '--quarry-lining-review' in sys.argv:
     assert '--isolated' in sys.argv, 'Quarry review requires a disposable instance'
     jvm.append('-Dautomatons.quarryLiningReview=true')
+if '--worker-menu-review' in sys.argv:
+    assert '--isolated' in sys.argv, 'Worker menu review requires a disposable instance'
+    jvm.append('-Dautomatons.workerMenuReview=true')
+if '--survival-recovery-review' in sys.argv:
+    assert '--isolated' in sys.argv and '--world-copy' in sys.argv, 'Recovery review requires a copied world'
+    jvm.append('-Dautomatons.survivalRecoveryReview=true')
+if '--mourning-audio-review' in sys.argv or '--mourning-audio-observer' in sys.argv:
+    assert '--isolated' in sys.argv, 'Mourning audio review requires a disposable instance'
+    jvm.append('-Dautomatons.mourningAudioReview=true' if '--mourning-audio-review' in sys.argv else '-Dautomatons.mourningAudioObserver='+str(Path(sys.argv[sys.argv.index('--mourning-audio-observer')+1]).resolve()))
 if '--mourning-review' in sys.argv:
     assert '--isolated' in sys.argv, 'Mourning review requires a disposable instance'
     jvm.append('-Dautomatons.mourningReview=true')
@@ -159,6 +168,9 @@ try:
         previous=Path(sys.argv[sys.argv.index('--outfit-reload')+1])
         shutil.copytree(previous/'saves/Automatons Lab',lab)
         shutil.copy2(previous/'outfit-expectations.json',INSTANCE/'outfit-expectations.json')
+    elif '--world-copy' in sys.argv:
+        assert '--isolated' in sys.argv, 'Existing-world review requires a disposable instance'
+        shutil.copytree(Path(sys.argv[sys.argv.index('--world-copy')+1]),lab,ignore=shutil.ignore_patterns('session.lock'))
     elif not lab.exists():shutil.copytree(PROJECT/'run/saves/Automatons Lab',lab)
     # Review the new default without inheriting the old lab world's display setting.
     lab_config=lab/'serverconfig/automatons-server.toml'
@@ -173,7 +185,7 @@ try:
         process=subprocess.Popen([str(JAVA),'@'+str(argfile)],cwd=INSTANCE,stdout=log,stderr=subprocess.STDOUT)
         print('Instance client PID',process.pid,flush=True)
         try:
-            result=process.wait(timeout=600 if '--worksite-review' in sys.argv or '--elevator-host' in sys.argv or '--elevator-observer' in sys.argv else 360)
+            result=process.wait(timeout=600 if any(a in sys.argv for a in ['--worksite-review','--elevator-host','--elevator-observer','--mourning-audio-review','--mourning-audio-observer']) else 360)
         except subprocess.TimeoutExpired:
             # Only terminate the test process started above, never another Minecraft session.
             process.terminate()
@@ -207,6 +219,9 @@ try:
             result=1
             print('Range and Farm settings review did not complete.',flush=True)
         if '--quarry-lining-review' in sys.argv and 'QUARRY_LINING_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if '--worker-menu-review' in sys.argv and 'WORKER_MENU_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if '--survival-recovery-review' in sys.argv and 'SURVIVAL_RECOVERY_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if any(a in sys.argv for a in ['--mourning-audio-review','--mourning-audio-observer']) and 'MOURNING_AUDIO_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--mourning-review' in sys.argv and 'MOURNING_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--infrastructure-review' in sys.argv and 'INFRASTRUCTURE_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--quarry-elevator-review' in sys.argv and 'QUARRY_ELEVATOR_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1

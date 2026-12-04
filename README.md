@@ -1,5 +1,5 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Current version **0.18.1** fixes grave placement and adds independent, cancellable visits to graves. It includes the 0.18.0 town infrastructure and 0.17.9 quarry changes.
+Current version **0.18.3** adds one funeral queue per town and one positional bagpipe recording per grave. Each worker keeps its own 500-tick silence; the next funeral waits for all visits and the 40-second recording to finish. Removing the gravestone cancels its visits and sound. Includes the 0.18.2 quarry crash, elevator, and Builder fixes.
 
 Version **0.10.0** expands the existing six professions to thirteen. It adds Hunterton, Crafterton, Fisherton, Rancherton, Quarryton, Luminariton and the armored Guardington, using the supplied building schematics. Runnerton is the courier's current name.
 

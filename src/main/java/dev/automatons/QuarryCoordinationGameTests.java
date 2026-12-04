@@ -206,6 +206,10 @@ public final class QuarryCoordinationGameTests {
     var q = r.site().mine.quarry;
     q.layer = 1;
     q.elevatorDepth = 1;
+    // Keep real excavation outstanding. An already clear shaft can now publish its stop
+    // without making the replacement worker walk to an otherwise unnecessary landing.
+    for (var column : r.layout().floor)
+      h.getLevel().setBlock(column.below(2), Blocks.STONE.defaultBlockState(), 18);
     var far = QuarryElevatorGameTests.worker(h, r, 0);
     var near = QuarryElevatorGameTests.worker(h, r, 1);
     near.setPos(Vec3.atBottomCenterOf(r.layout().lower.get(0).atY(r.layout().top - 1)));

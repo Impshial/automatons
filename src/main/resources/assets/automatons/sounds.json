@@ -1,4 +1,8 @@
 {
+  "mourning_bagpipes": {
+    "subtitle": "subtitles.automatons.mourning_bagpipes",
+    "sounds": [{"name": "automatons:mourning/bagpipes", "stream": true, "attenuation_distance": 32}]
+  },
   "guard_burst": {
     "subtitle": "subtitles.automatons.guard_burst",
     "sounds": [

@@ -140,7 +140,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                                 : (data().getInt("Job") == WorkerJob.CRAFTERTON
                                         || data().getInt("Job") == WorkerJob.RUNNERTON)
                                     ? 230
-                                    : data().getInt("Job") == WorkerJob.LUMINARITON ? 218 : 198
+                                    : data().getInt("Job") == WorkerJob.LUMINARITON ? 240 : 218
                     : tab == 1 && !choosing && purpose() != WorksitePurpose.UNCONFIGURED
                         ? Math.max(
                             170,
@@ -474,15 +474,20 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         () -> editable() && !data().getBoolean("Authorized"),
         "");
     button(188, imageHeight - 35, 160, "Change Home…", () -> action(3));
-      button(
-          12,
-          137,
-          160,
-          "Requests",
-          () -> {
-            requestsPopup = true;
-            requestScroll = detailScroll = 0;
-          });
+    int requestsY = switch (data().getInt("Job")) {
+      case WorkerJob.GUARDINGTON -> 195;
+      case WorkerJob.LUMINARITON -> 159;
+      default -> 137;
+    };
+    button(
+        12,
+        requestsY,
+        160,
+        "Requests",
+        () -> {
+          requestsPopup = true;
+          requestScroll = detailScroll = 0;
+        });
     if (data().getInt("Job") == WorkerJob.CRAFTERTON)
       button(
           188,
@@ -495,9 +500,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           });
     if (data().getInt("Job") == WorkerJob.BUILDINGTON)
       button(
-          264,
-          134,
-          84,
+          188,
+          137,
+          160,
           () -> "Build List",
           () -> {
             buildPopup = true;
@@ -873,9 +878,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           g,
           building.isEmpty() ? "No construction project assigned" : "Project: " + building,
           12,
-          139,
-          244);
-      if (!building.isEmpty()) text(g, data().getString("BuildingLocation"), 12, 157, 336);
+          159,
+          336);
+      if (!building.isEmpty()) text(g, data().getString("BuildingLocation"), 12, 171, 336);
     }
     if (data().getInt("Job") == WorkerJob.LUMINARITON)
       bar(

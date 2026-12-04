@@ -168,7 +168,9 @@ public final class Mining {
     serviceReason = reason;
     serviceFlags = flags;
     w.alerts = 0;
-    serviceTick(s);
+    // Transition only. Returning can require another access cut; running the service inline
+    // re-entered this method until stack overflow when that cut also found full cargo.
+    w.state(reason);
   }
 
   public Map<Item, Integer> reserve() {
@@ -809,6 +811,11 @@ public final class Mining {
       w.state(exiting ? "Leaving ladder" : climb > 0 ? "Climbing up" : "Climbing down");
       return;
     }
+    if (m.quarry != null && w.getUUID().equals(m.quarry.extensionWorker)
+        && level().getGameTime() < m.quarry.extensionUntil && availableForElevator(true)) {
+      QuarryElevatorAccess.extend(w, s, true);
+      return;
+    }
     if (servicing) {
       serviceTick(s);
       return;
@@ -1128,7 +1135,7 @@ public final class Mining {
   }
 
   boolean elevatorCut(Station station, BlockPos cell) {
-    return execute(station, new MinePlan.Task(cell, null, "Extending quarry elevator"));
+    return execute(station, new MinePlan.Task(cell, null, "Extending quarry elevator"), true);
   }
 
   private void pauseStrip(Station s, String message) {
@@ -1631,6 +1638,10 @@ public final class Mining {
   }
 
   private boolean execute(Station s, MinePlan.Task task) {
+    return execute(s, task, false);
+  }
+
+  private boolean execute(Station s, MinePlan.Task task, boolean elevatorAccess) {
     BlockPos p = task.pos();
     if (!level().hasChunkAt(p)) {
       reason(s, "Area unloaded", 0);
@@ -1821,7 +1832,9 @@ public final class Mining {
         || !(s.mine.stage == MinePlan.Stage.ARCH && Construction.soft(state))
             && !MiningRules.capable(w.activeTool(), state)) return false;
     if (staged == null) staged = Block.getDrops(state, level(), p, null, w, w.activeTool());
-    if (!Inventories.fits(w.cargo, staged)) {
+    // Access must remain repairable on an unload trip. Its overflow uses the ordinary
+    // owned ground drops below; normal quarry production still stops when cargo is full.
+    if (!elevatorAccess && !Inventories.fits(w.cargo, staged)) {
       service(s, "Cargo full", Lumberton.CARGO);
       return false;
     }

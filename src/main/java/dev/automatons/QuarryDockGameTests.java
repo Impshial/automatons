@@ -52,7 +52,7 @@ public final class QuarryDockGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 1200)
-  public static void two_riders_step_down_one_block_and_empty_lift_returns_to_top(
+  public static void already_descending_riders_step_down_and_empty_lift_returns_to_top(
       GameTestHelper h) {
     dropExit(h, false);
   }
@@ -66,14 +66,20 @@ public final class QuarryDockGameTests {
     var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 3);
     var lift = QuarryElevator.get(r.site());
     var q = r.site().mine.quarry;
-    for (int i = 0; i < 225; i++)
-      h.getLevel().setBlock(q.cell(r.site().mine, i), Blocks.AIR.defaultBlockState(), 18);
     var workers =
         List.of(QuarryElevatorGameTests.worker(h, r, 0), QuarryElevatorGameTests.worker(h, r, 1));
     Set<UUID> rode = new HashSet<>(), exited = new HashSet<>();
     boolean[] lowered = {false};
+    boolean[] floorMined = {false};
     h.onEachTick(
         () -> {
+          // A new descent now requires a finished shaft. Retain safe dismount coverage
+          // for a landing mined after departure (or a saved trip already in progress).
+          if (!floorMined[0] && lift.moving() && !lift.ascending()) {
+            for (int i = 0; i < 225; i++)
+              h.getLevel().setBlock(q.cell(r.site().mine, i), Blocks.AIR.defaultBlockState(), 18);
+            floorMined[0] = true;
+          }
           for (int i = 0; i < workers.size(); i++) {
             var w = workers.get(i);
             if (w.isPassenger()) rode.add(w.getUUID());

@@ -502,6 +502,21 @@ public final class QuarryElevator extends Entity {
 
   private void depart(boolean up) {
     if (project() != null && project().elevatorUpgrade) return;
+    if (!up) {
+      Station site = station();
+      if (site == null || site.mine == null || site.mine.quarry == null) return;
+      int floor = layout.lowerFloor((ServerLevel) level(), site.mine.quarry);
+      if (floor == Integer.MIN_VALUE || floor < lowerY()) {
+        blockedReason = "Waiting for shaft excavation";
+        if (floor != Integer.MIN_VALUE) QuarryElevatorAccess.requestExtension(site, layout, floor);
+        return;
+      }
+      // Check the complete route before leaving, not just the next movement increment.
+      if (!clearTravel(lowerY())) {
+        blockedReason = "Elevator shaft blocked";
+        return;
+      }
+    }
     if (up && !thresholdClear()) {
       blockedReason = "Clear elevator gate threshold";
       return;

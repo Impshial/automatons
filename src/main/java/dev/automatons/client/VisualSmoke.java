@@ -121,6 +121,7 @@ public final class VisualSmoke {
     if (!Boolean.getBoolean("automatons.visualSmoke") || e.phase != TickEvent.Phase.END) return;
     var mc = Minecraft.getInstance();
     mc.options.pauseOnLostFocus = false;
+    if (System.getProperty("automatons.mourningAudioObserver") != null) { MourningAudioReview.tick(); return; }
     if (Boolean.getBoolean("automatons.elevatorHost")
         || System.getProperty("automatons.elevatorObserver") != null)
       ElevatorMultiplayerReview.positioned();
@@ -138,10 +139,13 @@ public final class VisualSmoke {
       return;
     }
     if (mc.level == null || mc.player == null || mc.getSingleplayerServer() == null) return;
+    if (Boolean.getBoolean("automatons.mourningAudioReview")) { MourningAudioReview.tick(); return; }
     if (Boolean.getBoolean("automatons.quarryLiningReview")) {
       QuarryLiningReview.tick();
       return;
     }
+    if(Boolean.getBoolean("automatons.workerMenuReview")){WorkerMenuReview.tick();return;}
+    if(Boolean.getBoolean("automatons.survivalRecoveryReview")){SurvivalRecoveryReview.tick();return;}
     if(Boolean.getBoolean("automatons.mourningReview")){MourningReview.tick();return;}
     if(Boolean.getBoolean("automatons.infrastructureReview")){InfrastructureReview.tick();return;}
     if (Boolean.getBoolean("automatons.guardUpdateReview")) {

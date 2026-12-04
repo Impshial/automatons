@@ -16,6 +16,7 @@ public final class TownContent {
   public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, Automatons.ID);
   public static final RegistryObject<SoundEvent> BURST_SOUND = SOUNDS.register("guard_burst", () -> SoundEvent.createVariableRangeEvent(Automatons.id("guard_burst")));
   public static final RegistryObject<SoundEvent> WISP_SOUND = SOUNDS.register("ashwisp", () -> SoundEvent.createVariableRangeEvent(Automatons.id("ashwisp")));
+  public static final RegistryObject<SoundEvent> MOURNING_SOUND = SOUNDS.register("mourning_bagpipes", () -> SoundEvent.createVariableRangeEvent(Automatons.id("mourning_bagpipes")));
   public static final RegistryObject<Block> LAMP = Automatons.BLOCKS.register("lumina_lamp", () -> new LuminaLampBlock());
   public static final RegistryObject<Block> LANTERN = Automatons.BLOCKS.register("lumina_lantern", () -> new LanternBlock(BlockBehaviour.Properties.copy(Blocks.LANTERN).lightLevel(s -> TownBalance.LIGHT_LEVEL)));
   public static final RegistryObject<Block> CAMPFIRE = Automatons.BLOCKS.register("lumina_campfire", LuminaCampfireBlock::new);

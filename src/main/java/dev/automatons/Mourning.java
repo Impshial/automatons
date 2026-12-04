@@ -161,6 +161,7 @@ public final class Mourning {
     active.spot = w.blockPosition();
     stop();
     pose();
+    journal.firstBow((ServerLevel) w.level(), active.grave);
     journal.setDirty();
   }
 

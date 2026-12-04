@@ -15,6 +15,95 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_mourning")
 @PrefixGameTestTemplate(false)
 public final class MourningGameTests {
+  @GameTest(template="empty", timeoutTicks=850)
+  public static void town_queue_waits_for_visits_and_full_recording_across_reload(GameTestHelper h) {
+    BlockPos p=floor(h);var l=h.getLevel();l.setDayTime(6000);UUID town=UUID.randomUUID(),owner=UUID.randomUUID();
+    var a=worker(h,p.east(3),town,owner,false);
+    var first=worker(h,p,town,owner,false);var second=worker(h,p.north(7),town,owner,false);
+    die(h,first);die(h,second);var journal=Graves.get(l);pose(h,a);
+    for(int t=0;t<500;t++)a.mourning.tick();
+    h.assertTrue(journal.next(a)==null,"Second funeral started while first recording was playing");
+    var reload=Graves.load(journal.save(new CompoundTag()));reload.advance(l);
+    h.assertTrue(reload.next(a)==null,"Reload bypassed audio wait");
+    UUID otherTown=UUID.randomUUID();var b=worker(h,p.west(6),otherTown,owner,false);
+    var other=worker(h,p.south(7),otherTown,owner,false);die(h,other);
+    h.assertTrue(journal.next(b)!=null,"Different town was blocked by funeral queue");
+    h.runAtTickTime(820,()->{
+      reload.advance(l);
+      h.assertTrue(reload.next(a)!=null&&reload.next(a).grave.equals(p.north(7).above()),"Next funeral did not begin after visitors and audio finished");
+      done(h,a,b);
+    });
+  }
+
+  @GameTest(template="empty", timeoutTicks=40)
+  public static void audio_end_does_not_skip_visitor_and_removing_active_grave_releases_next(GameTestHelper h) {
+    BlockPos p=floor(h);var l=h.getLevel();l.setDayTime(6000);UUID town=UUID.randomUUID(),owner=UUID.randomUUID();
+    var a=worker(h,p.east(3),town,owner,false);var first=worker(h,p,town,owner,false);var second=worker(h,p.north(7),town,owner,false);
+    die(h,first);die(h,second);var journal=Graves.get(l);pose(h,a);
+    journal.funerals.get(p.above().asLong()).soundUntil=l.getGameTime();journal.advance(l);
+    h.assertTrue(journal.next(a).grave.equals(p.above()),"Audio end skipped an unfinished mourner");
+    l.removeBlock(p.above(),false);
+    h.assertTrue(!a.mourningPose()&&journal.next(a).grave.equals(p.north(7).above()),"Removal did not cancel current funeral and release next");
+    done(h,a);
+  }
+
+  @GameTest(template="empty", timeoutTicks=40)
+  public static void grave_preserves_inventory_block_and_chooses_nearest_low_ceiling_alternative(GameTestHelper h) {
+    BlockPos p=floor(h);var l=h.getLevel();
+    l.setBlock(p.below(),Blocks.BARREL.defaultBlockState(),2);
+    var barrel=(net.minecraft.world.level.block.entity.BarrelBlockEntity)l.getBlockEntity(p.below());
+    barrel.setItem(0,new ItemStack(Items.DIAMOND,13));
+    var before=barrel.saveWithFullMetadata();
+    var dead=worker(h,p,UUID.randomUUID(),UUID.randomUUID(),false);die(h,dead);
+    h.assertTrue(l.getBlockEntity(p) instanceof ChestBlockEntity && before.equals(barrel.saveWithFullMetadata()),
+        "Grave damaged its inventory-bearing support");
+    BlockPos cramped=p.east(8);
+    l.setBlock(cramped.above(),Blocks.GOLD_BLOCK.defaultBlockState(),2);
+    var second=worker(h,cramped,UUID.randomUUID(),UUID.randomUUID(),false);die(h,second);
+    h.assertTrue(l.getBlockState(cramped).isAir() && l.getBlockState(cramped.above()).is(Blocks.GOLD_BLOCK),
+        "Grave replaced low ceiling");
+    h.assertTrue(java.util.stream.Stream.of(Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST)
+        .anyMatch(d->l.getBlockEntity(cramped.relative(d)) instanceof ChestBlockEntity),
+        "Grave did not use nearest adjacent safe block");
+    h.succeed();
+  }
+
+  @GameTest(template="empty", timeoutTicks=40)
+  public static void performance_survives_last_visit_and_reload_but_removal_resets_only_that_grave(GameTestHelper h) {
+    BlockPos p=floor(h);var l=h.getLevel();l.setDayTime(6000);UUID town=UUID.randomUUID(),owner=UUID.randomUUID();
+    var dead=worker(h,p,town,owner,false);var a=worker(h,p.east(3),town,owner,false);
+    var b=worker(h,p.west(3),town,owner,false);die(h,dead);
+    var journal=Graves.get(l);
+    h.assertTrue(Arrays.stream(journal.save(new CompoundTag()).getLongArray("Played")).noneMatch(v->v==p.above().asLong()),
+        "Recording started before first bow");
+    pose(h,a);pose(h,b);
+    for(int t=0;t<500;t++){a.mourning.tick();b.mourning.tick();}
+    h.assertTrue(journal.next(a)==null && journal.next(b)==null,"Visitors failed to finish independently of audio");
+    var loaded=Graves.load(journal.save(new CompoundTag()));
+    loaded.firstBow(l,p.above());
+    h.assertTrue(Arrays.stream(loaded.save(new CompoundTag()).getLongArray("Played")).filter(v->v==p.above().asLong()).count()==1,
+        "Reload lost one-performance state");
+    BlockPos other=p.above().north(8);loaded.firstBow(l,other);
+    loaded.cancel(l,p.above());
+    var played=loaded.save(new CompoundTag()).getLongArray("Played");
+    h.assertTrue(Arrays.stream(played).noneMatch(v->v==p.above().asLong()) && Arrays.stream(played).anyMatch(v->v==other.asLong()),
+        "Removal after all visitors finished did not isolate the correct grave");
+    done(h,a,b);
+  }
+
+  @GameTest(template="empty", timeoutTicks=60)
+  public static void powered_down_worker_keeps_visit_pending_until_woken(GameTestHelper h) {
+    BlockPos p=floor(h);var l=h.getLevel();l.setDayTime(6000);UUID town=UUID.randomUUID(),owner=UUID.randomUUID();
+    var dead=worker(h,p,town,owner,false);var a=worker(h,p.east(3),town,owner,false);
+    a.operating(0);a.setNoAi(false);die(h,dead);
+    h.runAtTickTime(15,()->{
+      var visit=Graves.get(l).next(a);
+      h.assertTrue(visit!=null && !visit.arrived && visit.remaining==500 && !a.mourningPose(),"Shutdown consumed visit");
+      a.operating(200_000);a.setOnGround(true);visit.spot=a.blockPosition();
+    });
+    h.runAtTickTime(20,()->{h.assertTrue(a.mourningPose(),"Waking did not resume pending visit");done(h,a);});
+  }
+
   @GameTest(template="empty", timeoutTicks=40)
   public static void legacy_exact_death_recovery(GameTestHelper h) {
     ExpansionGameTests.actual_death_keeps_exact_items_and_only_one_grave(h);

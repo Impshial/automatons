@@ -246,5 +246,6 @@
   "subtitles.automatons.scooter_run": "Scooter motor",
   "subtitles.automatons.scooter_coast": "Scooter coasts",
   "entity.automatons.utility_scooter": "Utility Scooter",
-  "item.automatons.utility_scooter": "Utility Scooter"
+  "item.automatons.utility_scooter": "Utility Scooter",
+  "subtitles.automatons.mourning_bagpipes": "Bagpipes play"
 }

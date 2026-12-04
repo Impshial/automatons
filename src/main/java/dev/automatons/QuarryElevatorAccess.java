@@ -143,6 +143,33 @@ public final class QuarryElevatorAccess {
     return extend(worker, station, false);
   }
 
+  /** Queue work on the worker's next tick; never run mining from the elevator tick. */
+  static void requestExtension(Station station, QuarryElevatorLayout layout, int desired) {
+    selectWorker(station, layout, desired, true);
+  }
+
+  private static Lumberton selectWorker(
+      Station station, QuarryElevatorLayout layout, int desired, boolean returning) {
+    var level = (ServerLevel) station.getLevel();
+    var quarry = station.mine.quarry;
+    int next = layout.top - quarry.elevatorDepth - 1;
+    Lumberton selected = quarry.extensionWorker == null ? null
+        : level.getEntity(quarry.extensionWorker) instanceof Lumberton live ? live : null;
+    if (selected == null || level.getGameTime() >= quarry.extensionUntil
+        || !canExtend(selected, station, layout, next, returning)) {
+      Vec3 destination = layout.center(desired + 1);
+      selected = station.workers.stream().map(level::getEntity)
+          .filter(e -> e instanceof Lumberton).map(e -> (Lumberton) e)
+          .filter(w -> canExtend(w, station, layout, next, returning))
+          .min(Comparator.<Lumberton>comparingDouble(w -> w.distanceToSqr(destination))
+              .thenComparing(Lumberton::getUUID)).orElse(null);
+      quarry.extensionWorker = selected == null ? null : selected.getUUID();
+      quarry.extensionUntil = level.getGameTime() + 80;
+      station.setChanged();
+    }
+    return selected;
+  }
+
   static boolean extend(Lumberton worker, Station station, boolean returning) {
     var level = (ServerLevel) worker.level();
     var mine = station.mine;
@@ -161,28 +188,7 @@ public final class QuarryElevatorAccess {
     }
     if (desired >= current) return true;
     // Election is independent of entity tick order; retain a progressing worker's lease.
-    Lumberton selected =
-        quarry.extensionWorker == null
-            ? null
-            : level.getEntity(quarry.extensionWorker) instanceof Lumberton live ? live : null;
-    if (selected == null
-        || level.getGameTime() >= quarry.extensionUntil
-        || !canExtend(selected, station, layout, current - 1, returning)) {
-      Vec3 destination = layout.center(desired + 1);
-      selected =
-          station.workers.stream()
-              .map(level::getEntity)
-              .filter(e -> e instanceof Lumberton)
-              .map(e -> (Lumberton) e)
-              .filter(w -> canExtend(w, station, layout, current - 1, returning))
-              .min(
-                  Comparator.<Lumberton>comparingDouble(w -> w.distanceToSqr(destination))
-                      .thenComparing(Lumberton::getUUID))
-              .orElse(null);
-      quarry.extensionWorker = selected == null ? null : selected.getUUID();
-      quarry.extensionUntil = level.getGameTime() + 80;
-      station.setChanged();
-    }
+    Lumberton selected = selectWorker(station, layout, desired, returning);
     if (selected != worker) {
       worker.state(
           selected == null
@@ -211,14 +217,12 @@ public final class QuarryElevatorAccess {
       worker.state("Elevator lower landing blocked");
       return false;
     }
-    if (!lift.approachLanding(worker, work, "Walking to elevator excavation")) return false;
     // Complete the other entrance lane using normal tools/drops before lowering the deck.
     for (BlockPos entrance : layout.lower.subList(0, 2))
       for (int y = current; y > desired; y--) {
         BlockPos cell = entrance.atY(y);
         if (!level.getBlockState(cell).isAir()) {
-          worker.mining.elevatorCut(station, cell);
-          station.changed();
+          cutFromLanding(worker, station, lift, work, cell);
           return false;
         }
       }
@@ -238,8 +242,7 @@ public final class QuarryElevatorAccess {
           return false;
         }
         if (level.getBlockState(cell).isAir()) continue;
-        worker.mining.elevatorCut(station, cell);
-        station.changed();
+        cutFromLanding(worker, station, lift, work, cell);
         return false;
       }
     // All six cells and a supported, clear walk-on landing must be ready together.
@@ -256,6 +259,17 @@ public final class QuarryElevatorAccess {
     station.changed();
     WorldData.get(level).setDirty();
     return true;
+  }
+
+  private static void cutFromLanding(
+      Lumberton worker, Station site, QuarryElevator lift, BlockPos landing, BlockPos cell) {
+    // Ordinary cuts need a reachable face. Gravel chooses its own safe stance; forcing
+    // the worker back to the landing each tick cancels that retreat and stalls the cut.
+    if ((worker.distanceToSqr(Vec3.atBottomCenterOf(landing)) > 16
+            || !MiningRules.fallingRisk((ServerLevel) worker.level(), cell) && !worker.inReach(cell))
+        && !lift.approachLanding(worker, landing, "Walking to elevator excavation")) return;
+    worker.mining.elevatorCut(site, cell);
+    site.changed();
   }
 
   private static boolean canExtend(
