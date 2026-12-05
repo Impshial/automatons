@@ -1,3 +1,9 @@
+# Release verification - 0.18.8
+
+All **six required Forge GameTests passed** with `-PscooterTests` in the disposable `build/scooter-short-trips-20261205` world. Existing physical scooter trips, full-cargo parking and retrieval, save/reload, fuel, movement and recipe checks pass. These tests do not separately exercise the new 12-block deployment boundary. Log: `build/scooter-short-trips-20261205.log`.
+
+The 0.18.8 release build and reobfuscation pass. All 477 packaged authored resources match their sources; asset validation, handbook validation (59 pages), and all six handbook installer tests pass. The full legacy suite and packaged client replay were not repeated. The cumulative regression checklist is an unchecked test plan, not evidence that its cases passed. See [0.18.8-SCOOTER-TRIPS.md](0.18.8-SCOOTER-TRIPS.md).
+
 # Release verification - 0.18.7
 
 All **26 required Forge GameTests passed** with `-PstorageBridgeTests` in the disposable `build/0187-tests-final` world. The new regressions verify real Runner pickup and delivery into the added tier of a completed blueprint-11 warehouse, long diagonal bridge supply-return movement with the original bounded search, and construction-chest recovery followed by bridge Totem/project/route/repair removal. A worker then crosses the finished bridge using ordinary navigation without registration. Existing construction, geometry, reservation and building-repair cases pass. Log: `build/0187-tests-final.log`.

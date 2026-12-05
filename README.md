@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Current version **0.18.7** lets older warehouses use the added chest tier, fixes long bridge supply-return routes, and removes completed bridge Totems and construction records after supply cleanup. Finished bridges are ordinary world blocks.
+Current version **0.18.8** lowers the minimum scooter trip distance from 24 to 12 blocks, so workers use their assigned, fueled scooters for shorter routine trips. Includes a [cumulative regression checklist through 0.18.7](docs/REGRESSION-CHECKLIST-0.18.7.md).
+
+Version **0.18.7** lets older warehouses use the added chest tier, fixes long bridge supply-return routes, and removes completed bridge Totems and construction records after supply cleanup. Finished bridges are ordinary world blocks.
 
 Version **0.18.6** fixes funeral queues blocked by clock resets. Nighttime visits become eligible at daylight and retain that eligibility across later nights and reloads.
 
@@ -46,7 +48,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.18.7.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.18.8.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

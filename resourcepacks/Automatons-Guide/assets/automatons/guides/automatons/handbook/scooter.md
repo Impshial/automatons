@@ -24,7 +24,7 @@ Select an owned Automaton with the Wand's assignment mode, then use the Wand on 
 
 Sneak-use the Wand's pickup mode, or sneak-hit the stopped, empty scooter, to pack it. Fuel, paint and assignment are preserved. Give the packed item to the assigned worker's cargo.
 
-On suitable loaded trips of at least 24 blocks, the worker deploys and rides the scooter, parks near the destination and finishes on foot. It stows the scooter only after stopping. Full cargo leaves the scooter parked; the worker returns within reach to retrieve it when space becomes available. Assigned scooters stay in cargo during ordinary unloading.
+On suitable loaded trips of at least 12 blocks, the worker deploys and rides the scooter, parks near the destination and finishes on foot. It stows the scooter only after stopping. Full cargo leaves the scooter parked; the worker returns within reach to retrieve it when space becomes available. Assigned scooters stay in cargo during ordinary unloading.
 
 ## Recipes
 

@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A carried vehicle is transferred atomically; a parked one is retrieved on foot. */
 public final class WorkerScooter {
+  private static final int MIN_TRIP_DISTANCE=12;
   private final Lumberton w;
   private BlockPos parked;
   private long retry,approachingSince;
@@ -53,7 +54,7 @@ public final class WorkerScooter {
   public boolean offer(BlockPos target) {
     if(!(w.level() instanceof ServerLevel l)||w.owner==null||w.isPassenger()||PathTravel.emergency(w)
         ||w.mourning.active()||!w.authorized||w.operating()==0||l.getGameTime()<retry
-        ||w.distanceToSqr(Vec3.atCenterOf(target))<24*24||Math.abs(w.getY()-target.getY())>6)return false;
+        ||w.distanceToSqr(Vec3.atCenterOf(target))<MIN_TRIP_DISTANCE*MIN_TRIP_DISTANCE||Math.abs(w.getY()-target.getY())>6)return false;
     retry=l.getGameTime()+100;
     int slot=-1;for(int i=0;i<w.cargo.getSlots();i++)if(personal(w,w.cargo.getStackInSlot(i))&&ScooterItem.vehicle(w.cargo.getStackInSlot(i)).getInt("Fuel")>0){slot=i;break;}
     if(slot<0)return false;
