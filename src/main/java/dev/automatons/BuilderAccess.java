@@ -97,7 +97,7 @@ public final class BuilderAccess {
     Set<BlockPos> goals = new HashSet<>();
     for (Direction direction : Direction.Plane.HORIZONTAL)
       for (int dy = -1; dy <= 0; dy++) goals.add(chest.relative(direction).offset(0, dy, 0));
-    return clear(project, goals);
+    return clear(project, goals, true);
   }
 
   public boolean advance(BuildingProject project) {
@@ -163,6 +163,10 @@ public final class BuilderAccess {
   }
 
   public boolean clear(BuildingProject project, Set<BlockPos> goals) {
+    return clear(project, goals, false);
+  }
+
+  private boolean clear(BuildingProject project, Set<BlockPos> goals, boolean allowProgress) {
     if (active() && advance(project)) return true;
     ServerLevel level = (ServerLevel) worker.level();
     if (level.getGameTime() < nextPlan) return false;
@@ -179,17 +183,20 @@ public final class BuilderAccess {
     Map<BlockPos, BlockPos> before = new HashMap<>();
     open.add(new Node(start, 0));
     costs.put(start, 0);
+    BlockPos reached = null, closest = start;
+    double startDistance = distance(start, goals), closestDistance = startDistance;
     int visited = 0;
     while (!open.isEmpty() && visited++ < 1800) {
       Node node = open.remove();
       if (node.cost != costs.get(node.pos)) continue;
+      double distance = distance(node.pos, goals);
+      if (distance < closestDistance) {
+        closest = node.pos;
+        closestDistance = distance;
+      }
       if (!node.pos.equals(start) && goals.contains(node.pos)) {
-        BlockPos p = node.pos;
-        while (!p.equals(start)) {
-          route.addFirst(p);
-          p = before.get(p);
-        }
-        return advance(project);
+        reached = node.pos;
+        break;
       }
       for (Direction direction : Direction.Plane.HORIZONTAL)
         for (int dy : new int[] {0, 1, -1}) {
@@ -206,6 +213,15 @@ public final class BuilderAccess {
           open.add(new Node(next, total));
         }
     }
+    // Long supply trips can exceed this search's radius. Walk a verified segment,
+    // then plan again from there; keep the same per-search radius and node budget.
+    if (reached == null && allowProgress && startDistance > 32 * 32
+        && closest.distSqr(start) >= 16 && closestDistance < startDistance - 16)
+      reached = closest;
+    if (reached != null) {
+      for (BlockPos p = reached; !p.equals(start); p = before.get(p)) route.addFirst(p);
+      return advance(project);
+    }
     // A rejected search branch may be a perfectly valid part of the building.
     // Report the unreachable destination, not the first solid block encountered.
     project.blocked(
@@ -214,5 +230,11 @@ public final class BuilderAccess {
         "No safe construction access route",
         "No supported route to this work position was found. Check access steps, gaps and headroom.");
     return false;
+  }
+
+  private static double distance(BlockPos pos, Set<BlockPos> goals) {
+    double nearest = Double.POSITIVE_INFINITY;
+    for (BlockPos goal : goals) nearest = Math.min(nearest, pos.distSqr(goal));
+    return nearest;
   }
 }

@@ -638,6 +638,7 @@ public final class ConstructionSupply {
           level.levelEvent(2001, chest, Block.getId(old));
           chest = null;
           changed(level);
+          WorksiteCleanup.finishBridge(level, project);
         }
       }
       return;

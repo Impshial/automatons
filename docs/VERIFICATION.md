@@ -1,3 +1,9 @@
+# Release verification - 0.18.7
+
+All **26 required Forge GameTests passed** with `-PstorageBridgeTests` in the disposable `build/0187-tests-final` world. The new regressions verify real Runner pickup and delivery into the added tier of a completed blueprint-11 warehouse, long diagonal bridge supply-return movement with the original bounded search, and construction-chest recovery followed by bridge Totem/project/route/repair removal. A worker then crosses the finished bridge using ordinary navigation without registration. Existing construction, geometry, reservation and building-repair cases pass. Log: `build/0187-tests-final.log`.
+
+The release build passes, all 477 packaged authored resources match their sources, and asset/handbook validation plus all six handbook installer tests pass. The full legacy suite and packaged modpack client replay were not repeated; the live Survival save and installed JAR were not changed. See [0.18.7-BRIDGE-AND-STORAGE.md](0.18.7-BRIDGE-AND-STORAGE.md).
+
 # Release verification - 0.18.3
 
 All **63 required Forge GameTests passed** with `-PmourningRegression` in `build/gametest-0183-queue`: 18 grave/mourning cases and 45 rescue, module, movement, and coordination regressions. Added cases preserve an inventory-bearing support block, select the nearest safe alternative beneath a low ceiling, retain powered-down appointments, and verify one funeral per town. The queue waits for both unfinished visits and the recording deadline, survives saved-data reload, releases on gravestone removal, and allows different towns to mourn independently. Log: `build/0183-queue.log`.

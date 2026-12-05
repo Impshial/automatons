@@ -31,8 +31,10 @@ public final class WorksiteCleanup {
 
   public static void scan(ServerLevel level) {
     WorldData data = WorldData.get(level);
-    for (BuildingProject project : new ArrayList<>(data.buildings.values()))
+    for (BuildingProject project : new ArrayList<>(data.buildings.values())) {
       if (missing(level, project.anchor, project.totem)) removeSite(level, project.totem, null);
+      else finishBridge(level, project);
+    }
     for (MinePlan mine : new ArrayList<>(data.mines.values())) {
       if (mine.sourceAnchor == null) migrateQuarry(level, mine);
       if (missing(level, mine.sourceAnchor, mine.sourceTotem)) {
@@ -71,11 +73,28 @@ public final class WorksiteCleanup {
     station.mine.sourceAnchor = station.getBlockPos();
   }
 
+  /** Construction supplies are recovered first; the finished bridge is ordinary terrain. */
+  static void finishBridge(ServerLevel level, BuildingProject project) {
+    if (project.purpose != WorksitePurpose.BRIDGE || !project.ready
+        || project.supplies.chest != null || !level.hasChunkAt(project.anchor)) return;
+    if (level.getBlockEntity(project.anchor) instanceof Station station
+        && station.identity.equals(project.totem)) level.removeBlock(project.anchor, false);
+    else removeSite(level, project.totem, null);
+  }
+
   public static void removeSite(ServerLevel level, UUID identity, MinePlan knownMine) {
     WorldData data = WorldData.get(level);
     data.siteLinks.remove(identity);
     BuildingProject project = data.buildings.remove(identity);
     if (project != null) {
+      if (project.purpose == WorksitePurpose.BRIDGE) {
+        var paths = TownPaths.get(level);
+        paths.corridors.remove(project.id);
+        paths.routes.values().removeIf(route -> project.id.equals(route.building));
+        paths.index();
+        paths.setDirty();
+        RepairRequests.get(level).forget(project.id);
+      }
       // Releasing a cleanup journal does not fell its remaining tree or consume its cargo.
       data.release(project.id);
       project.supplies.abandon(level);

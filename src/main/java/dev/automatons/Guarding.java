@@ -137,6 +137,7 @@ public final class Guarding {
         || !worker.owner.equals(station.owner)
         || station.logisticsHome != null && !station.logisticsHome.equals(worker.homeId))
       return "Choose a totem in your own network";
+    if (station.purpose == WorksitePurpose.BRIDGE) return "Bridges do not accept guard assignments";
     clear();
     site = station.identity;
     sitePos = station.getBlockPos();

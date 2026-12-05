@@ -35,7 +35,7 @@ Workers request the supplies they need: replacement tools, torches, arrows, Lumi
 
 They also collect surplus output from production sites. Bulk collection leaves tools, torches, saplings and other reserved supplies at the site. Specific requests can move those supplies, except for the Builder's Workshop materials described below.
 
-Runnertons use the storage positions provided by building plans, registered mine depots and construction chests. A nearby chest discovered by a Totem's range scan is **not** courier stock. They do not access your player inventory or personal base chests. Both halves of a double chest must belong to the worksite. The first Builder's Workshop can still use its designated entrance staging area.
+Runnertons use the storage positions provided by building plans, registered mine depots and construction chests. A nearby chest discovered by a Totem's range scan is **not** courier stock. They do not access your player inventory or personal base chests. Both halves of a double chest must belong to the worksite. Older warehouses can use the four extra double chests in the current three-tier layout when you add them; this does not reopen construction or require rebuilding the warehouse. The first Builder's Workshop can still use its designated entrance staging area.
 
 Cancelled bottle deliveries return their carried bottles to Wizard storage. If that storage is unavailable, the courier keeps the bottles safely. Its own spare recharge bottle stays in its backpack.
 

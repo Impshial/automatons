@@ -17,7 +17,7 @@ public final class PathNetworkPlanning {
     State state=STATES.computeIfAbsent(level,k->new HashMap<>()).computeIfAbsent(w.homeId,k->new State());
     if(state.tick==level.getGameTime())return state.issue;state.tick=level.getGameTime();
     List<BuildingProject> buildings=WorldData.get(level).buildings.values().stream()
-        .filter(b->b.ready&&!b.paused&&Objects.equals(b.owner,w.owner)&&Objects.equals(b.home,w.homeId))
+        .filter(b->b.ready&&b.purpose!=WorksitePurpose.BRIDGE&&!b.paused&&Objects.equals(b.owner,w.owner)&&Objects.equals(b.home,w.homeId))
         .sorted(Comparator.comparingLong((BuildingProject b)->b.created).thenComparing(b->b.id)).toList();
     PathRules rules=new PathRules(level,w.owner,w.homeId);
     if(state.planner!=null) {

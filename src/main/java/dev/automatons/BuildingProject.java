@@ -92,6 +92,7 @@ public final class BuildingProject {
   private List<BlockPos> chestLocations;
   private BlockPos chestAnchor;
   private Direction chestFront;
+  private boolean chestExpansion;
   private List<BuildingTemplate.Cell> order;
   private int verifyCursor;
 
@@ -322,25 +323,35 @@ public final class BuildingProject {
   public List<BlockPos> chests(ServerLevel l) {
     // These are blueprint coordinates, not inventory contents. Logistics queries them for every
     // candidate item; walking thousands of schematic cells each time stalls the whole server.
-    if (chestLocations == null || !Objects.equals(chestAnchor, anchor) || chestFront != front) {
-      var t = template(l);
+    boolean expansion = warehouseExpansion();
+    if (chestLocations == null || !Objects.equals(chestAnchor, anchor) || chestFront != front
+        || chestExpansion != expansion) {
+      var t = expansion ? BuildingTemplate.load(l, "warehouse") : template(l);
       List<BlockPos> positions = new ArrayList<>();
       for (var cell : t.cells)
         if (cell.state().is(Blocks.CHEST)) positions.add(t.world(anchor, front, cell.local()));
       chestLocations = List.copyOf(positions);
       chestAnchor = anchor;
       chestFront = front;
+      chestExpansion = expansion;
     }
     return chestLocations;
   }
 
+  private boolean warehouseExpansion() {
+    // Old approvals keep their construction bill, but may use the added storage tier.
+    return ready && purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 12;
+  }
+
   public IItemHandler handler(ServerLevel l, BlockPos p) {
-    if (!ready || !l.hasChunkAt(p) || !completed.contains(p.asLong()) || !chests(l).contains(p))
+    if (!ready || !l.hasChunkAt(p) || !chests(l).contains(p)
+        || !warehouseExpansion() && !completed.contains(p.asLong()))
       return null;
     BlockState s = l.getBlockState(p);
     if (!s.is(Blocks.CHEST) || s.getValue(ChestBlock.TYPE) == ChestType.SINGLE) return null;
     BlockPos other = p.relative(ChestBlock.getConnectedDirection(s));
-    if (!l.hasChunkAt(other) || !chests(l).contains(other) || !completed.contains(other.asLong()))
+    if (!l.hasChunkAt(other) || !chests(l).contains(other)
+        || !warehouseExpansion() && !completed.contains(other.asLong()))
       return null;
     var container = ChestBlock.getContainer((ChestBlock) Blocks.CHEST, s, l, p, false);
     return container == null || container.getContainerSize() != 54
@@ -919,7 +930,6 @@ public final class BuildingProject {
       return;
     }
     ready = true;
-    if(bridge!=null)bridge.registerPath(l,this);
     reason = purpose.label + " ready";
     if (purpose == WorksitePurpose.QUARRY) QuarryElevator.initialize(s);
     TownAdvancements.construction(w, this);
@@ -941,6 +951,7 @@ public final class BuildingProject {
     dirty(l);
     s.refreshStorage();
     s.changed();
+    WorksiteCleanup.finishBridge(l, this);
   }
 
   boolean removableChest(ServerLevel level, BlockPos pos) {

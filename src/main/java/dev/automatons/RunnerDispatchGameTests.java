@@ -30,6 +30,49 @@ public final class RunnerDispatchGameTests {
     h.succeed();
   }
 
+  @GameTest(template = "mine_test", timeoutTicks = 80)
+  public static void legacy_warehouse_runner_uses_added_tier_without_reopening_construction(GameTestHelper h) {
+    var r=rig(h);var level=h.getLevel();var tag=r.anchor().project().save();tag.putInt("BlueprintVersion",11);
+    var p=BuildingProject.load(tag);WorldData.get(level).buildings.put(p.totem,p);
+    p.ready=false;
+    var original=p.chests(level);h.assertTrue(original.size()==16,"Old construction now requires an extra row");
+    p.completed.clear();original.forEach(at->p.completed.add(at.asLong()));
+    p.ready=true;
+    var added=p.chests(level).stream().filter(at->!original.contains(at)).toList();
+    h.assertTrue(added.size()==8,"Storage cache did not add the four new chest pairs");
+    for(var at:original.stream().map(pos->Storage.canonical(level,pos)).distinct().toList()) {
+      var stock=p.handler(level,at);
+      for(int slot=0;slot<stock.getSlots();slot++)stock.insertItem(slot,new ItemStack(Items.STONE,64),false);
+    }
+    h.assertTrue(p.remaining(level).isEmpty()&&p.ready,"Storage upgrade reopened construction");
+    var unrelated=r.anchor().getBlockPos().south(7);level.setBlock(unrelated,Blocks.CHEST.defaultBlockState(),3);
+    h.assertTrue(p.handler(level,unrelated)==null,"Unrelated chest became warehouse storage");
+    var site=output(h,r);var source=site.project().chests(level).get(0);
+    var stock=Storage.handler(level,source,site);
+    stock.insertItem(0,new ItemStack(Items.IRON_ORE,64),false);stock.insertItem(1,new ItemStack(Items.IRON_ORE,64),false);
+    var network=LogisticsNetwork.get(r.runner());scan(h,network);var parcel=network.claim(r.runner());
+    h.assertTrue(parcel!=null&&added.stream().anyMatch(at->Storage.canonical(level,at).equals(parcel.destination.pos())),
+        "Runner did not choose extra tier after old tiers filled");
+    var w=r.runner();w.moveTo(Vec3.atBottomCenterOf(source.north()));w.setOnGround(true);w.running.tick(r.anchor());
+    h.assertTrue(w.mining.carried(Items.IRON_ORE)==128,"Runner did not pick up the reserved load");
+    var destination=parcel.destination.pos();
+    var facing=level.getBlockState(destination).getValue(net.minecraft.world.level.block.ChestBlock.FACING);
+    w.moveTo(Vec3.atBottomCenterOf(destination.relative(facing).atY(p.anchor.getY())));w.setOnGround(true);
+    h.assertTrue(w.inReach(destination),"Delivery fixture cannot see chest: "+destination+" from "+w.position());
+    h.onEachTick(()->{
+      w.running.tick(r.anchor());
+      if(w.mining.carried(Items.IRON_ORE)>0){
+        if(h.getTick()==60)h.assertTrue(false,"Delivery stalled: "+w.status()+" at "+w.position()+" destination="+parcel.destination);
+        return;
+      }
+      var delivered=p.handler(level,destination);int count=0;
+      for(int slot=0;slot<delivered.getSlots();slot++)if(delivered.getStackInSlot(slot).is(Items.IRON_ORE))count+=delivered.getStackInSlot(slot).getCount();
+      h.assertTrue(count==128,"Extra tier did not receive the physical cargo");
+      h.assertTrue(BuildingProject.load(p.save()).handler(level,destination)!=null,"Reload forgot added storage");
+      w.discard();h.succeed();
+    });
+  }
+
   private static RunningGameTests.Rig rig(GameTestHelper h) {
     var r = RunningGameTests.rig(h);
     RunningGameTests.built(h, r);

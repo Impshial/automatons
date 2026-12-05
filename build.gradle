@@ -125,6 +125,7 @@ minecraft {
             if (project.hasProperty('infrastructureCombatTests')) property 'forge.enabledGameTestNamespaces', 'automatons_threats,automatons_recipes'
             if (project.hasProperty('infrastructureStairTests')) property 'forge.enabledGameTestNamespaces', 'automatons_threats,automatons_stairs'
             if (project.hasProperty('infrastructureRepairTests')) property 'forge.enabledGameTestNamespaces', 'automatons_threats,automatons_stairs,automatons_repairs'
+            if (project.hasProperty('storageBridgeTests')) property 'forge.enabledGameTestNamespaces', 'automatons_dispatch,automatons_bridges,automatons_repairs'
             if (project.hasProperty('bridgeTests')) property 'forge.enabledGameTestNamespaces', 'automatons_bridges,automatons_repairs'
             if (project.hasProperty('scooterTests')) property 'forge.enabledGameTestNamespaces', 'automatons_scooters,automatons_recipes'
             if (project.hasProperty('infrastructureTests')) property 'forge.enabledGameTestNamespaces', 'automatons_scooters,automatons_recipes,automatons_bridges,automatons_repairs,automatons_stairs,automatons_modules,automatons_rescue,automatons_threats,automatons_gravel'

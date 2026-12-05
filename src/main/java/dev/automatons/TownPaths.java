@@ -84,7 +84,7 @@ public final class TownPaths extends SavedData {
     for(var b:WorldData.get(level).buildings.values()) buildings.add(b.id);
     // Saved project records include unloaded sites. Only confirmed removal invalidates a job.
     boolean changed=corridors.keySet().removeIf(id->!buildings.contains(id));
-    changed |= routes.values().removeIf(r->!r.complete&&!buildings.contains(r.building));
+    changed |= routes.values().removeIf(r->(!r.complete||r.designated)&&!buildings.contains(r.building));
     changed |= trees.values().removeIf(t->!routes.containsKey(t.route)
         || level.hasChunkAt(t.root)&&!level.getBlockState(t.root).is(net.minecraft.tags.BlockTags.LOGS)
             && (t.timber==null || level.hasChunkAt(t.timberPos)&&level.getEntity(t.timber)==null));

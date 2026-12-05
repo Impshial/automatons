@@ -23,6 +23,11 @@ public final class RepairRequests extends SavedData {
   public static RepairRequests get(ServerLevel level) {
     return level.getDataStorage().computeIfAbsent(RepairRequests::load,RepairRequests::new,"automatons_repairs");
   }
+  void forget(UUID id) {
+    requests.remove(id);
+    scanCursors.remove(id);
+    setDirty();
+  }
   void report(ServerLevel level,UUID id,UUID owner,UUID home,String site,boolean route,BlockPos pos,BlockState expected) {
     if(owner==null||home==null||expected.isAir()||!level.hasChunkAt(pos)||!level.getBlockState(pos).isAir())return;
     var r=requests.computeIfAbsent(id,key->{var n=new Request();n.id=id;n.owner=owner;n.home=home;n.site=site;n.route=route;return n;});
@@ -32,7 +37,7 @@ public final class RepairRequests extends SavedData {
     if(w.owner==null||w.homeId==null||(w.tickCount+w.getId())%40!=0)return;
     ServerLevel level=(ServerLevel)w.level();var data=get(level);
     for(var p:WorldData.get(level).buildings.values()) {
-      if(!p.approved||!p.ready||!Objects.equals(p.owner,w.owner)||!Objects.equals(p.home,w.homeId)
+      if(!p.approved||!p.ready||p.purpose==WorksitePurpose.BRIDGE||!Objects.equals(p.owner,w.owner)||!Objects.equals(p.home,w.homeId)
           ||!p.bounds(level).inflate(8).contains(w.position()))continue;
       var t=p.template(level);if(t.cells.isEmpty())continue;
       int cursor=data.scanCursors.getOrDefault(p.id,0);
@@ -42,7 +47,7 @@ public final class RepairRequests extends SavedData {
       data.scanCursors.put(p.id,(cursor+16)%t.cells.size());
     }
     for(var route:TownPaths.get(level).routes.values()) {
-      if(route.designated)continue; // The bridge's recorded project owns its full-width repairs.
+      if(route.designated)continue; // Legacy designated bridge records are retired with their project.
       if(!Objects.equals(route.owner,w.owner)||!Objects.equals(route.home,w.homeId)
           ||!route.complete&&!route.issue.equals("Repairing damaged route"))continue;
       for(var step:route.steps) {
@@ -67,13 +72,13 @@ public final class RepairRequests extends SavedData {
     report(level,p.id,p.owner,p.home,p.purpose.label,false,pos,cell.state().rotate(t.rotationFor(p.front)));
   }
   void checkBuilding(ServerLevel level,BuildingProject p) {
-    if(!p.approved||!p.ready)return;
+    if(!p.approved||!p.ready||p.purpose==WorksitePurpose.BRIDGE)return;
     var t=p.template(level);
     for(var cell:t.cells)checkCell(level,p,t,cell);
   }
   private boolean reconcile(ServerLevel level,Request r) {
     if(r.route?!TownPaths.get(level).routes.containsKey(r.id):WorldData.get(level).buildings.values().stream()
-        .noneMatch(p->p.id.equals(r.id)&&p.approved&&Objects.equals(p.owner,r.owner)&&Objects.equals(p.home,r.home)))return true;
+        .noneMatch(p->p.id.equals(r.id)&&p.approved&&p.purpose!=WorksitePurpose.BRIDGE&&Objects.equals(p.owner,r.owner)&&Objects.equals(p.home,r.home)))return true;
     boolean changed=r.missing.entrySet().removeIf(e->level.hasChunkAt(e.getKey())
         &&!level.getBlockState(e.getKey()).isAir());
     if(changed)setDirty();

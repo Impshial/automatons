@@ -22,14 +22,17 @@ public final class BridgeGameTests {
     return rig(h,width,drop,wood,0);
   }
   private static Rig rig(GameTestHelper h,int width,int drop,boolean wood,int diagonal) {
+    return rig(h,width,drop,wood,diagonal,19);
+  }
+  private static Rig rig(GameTestHelper h,int width,int drop,boolean wood,int diagonal,int span) {
     var level=h.getLevel();var origin=new BlockPos(14000+160*++serial,200,14000);
-    var plan=BridgePlan.create(origin,origin.north(19).east(diagonal).below(drop),width,wood);
+    var plan=BridgePlan.create(origin,origin.north(span).east(diagonal).below(drop),width,wood);
     for(int x=-3;x<=2;x++)for(int z=-3;z<=2;z++)level.setChunkForced((origin.getX()>>4)+x,(origin.getZ()>>4)+z,true);
-    for(int x=-42;x<=35;x++)for(int z=-24;z<=10;z++) {
+    for(int x=-42;x<=35;x++)for(int z=-span-5;z<=10;z++) {
       var p=origin.offset(x,-1,z);
       for(int y=-6;y<=6;y++)level.setBlock(p.above(y),Blocks.AIR.defaultBlockState(),18);
       if(z>=0)level.setBlock(p,Blocks.STONE.defaultBlockState(),18);
-      else if(z<=-19)level.setBlock(p.below(drop),Blocks.STONE.defaultBlockState(),18);
+      else if(z<=-span)level.setBlock(p.below(drop),Blocks.STONE.defaultBlockState(),18);
       else level.setBlock(p.below(Math.max(0,drop+1)),Blocks.WATER.defaultBlockState(),18);
     }
     var player=FakePlayerFactory.get(level,new com.mojang.authlib.GameProfile(UUID.randomUUID(),"BridgeTest"));
@@ -167,6 +170,78 @@ public final class BridgeGameTests {
     h.assertTrue(p.validate(r.level(),r.player().getUUID()).contains("obstructed"),"Actual deck obstruction ignored");
     h.succeed();
   }
+  @GameTest(template="empty",timeoutTicks=1800)
+  public static void long_diagonal_bridge_returns_to_supply_chest_in_bounded_segments(GameTestHelper h) {
+    var r=rig(h,4,1,true,23,34);var level=r.level();var plan=r.plan();
+    level.setBlock(r.origin(),Automatons.TOTEM.get().defaultBlockState(),3);
+    var site=(Station)level.getBlockEntity(r.origin());site.owner=r.player().getUUID();site.logisticsHome=r.home().identity;
+    h.assertTrue(site.configure(WorksitePurpose.BRIDGE,plan),"Fixture bridge rejected: "+site.setupIssue);
+    var p=site.project();
+    plan.blocks.forEach((pos,state)->{if(!pos.equals(p.anchor))level.setBlock(pos,state,3);});
+    var missing=plan.blocks.entrySet().stream().filter(e->e.getValue().is(Blocks.OAK_FENCE)).findFirst().orElseThrow().getKey();
+    level.removeBlock(missing,false);
+    var chest=p.anchor.west(2).south(2);var grass=chest.north();
+    level.setBlock(grass.below(),Blocks.GRASS_BLOCK.defaultBlockState(),3);
+    level.setBlock(grass,Blocks.GRASS.defaultBlockState(),3);
+    level.setBlock(chest,Blocks.CHEST.defaultBlockState(),3);
+    level.getBlockEntity(chest).getPersistentData().putUUID("AutomatonsConstructionChest",p.id);
+    p.supplies.chest=chest;p.supplies.stocked=true;
+    p.supplies.handler(level).insertItem(0,new ItemStack(Items.OAK_FENCE,16),false);
+    var w=Automatons.LUMBERTON.get().create(level);w.owner=site.owner;w.homeId=r.home().identity;
+    w.setJob(WorkerJob.BUILDINGTON);w.moveTo(Vec3.atBottomCenterOf(plan.feet(plan.length-1)));
+    w.packing=true;w.operating(400000);w.speed.set(2);level.addFreshEntity(w);p.claim(w);
+    h.assertTrue(w.building.access.chest(p,chest),"Long return route rejected before first segment: "+w.status());
+    h.onEachTick(()->{
+      p.supplies.refill(w,Items.OAK_FENCE);
+      if(h.getTick()%200==0)System.out.println("BRIDGE_RETURN "+h.getTick()+" "+w.position()+" "+w.status());
+      h.assertTrue(w.getY()>=plan.end.getY()-.1,"Supply return fell off bridge");
+      if(w.mining.carried(Items.OAK_FENCE)>0) {
+        h.assertTrue(w.inReach(chest)&&w.distanceToSqr(Vec3.atBottomCenterOf(plan.end))>30*30,"Supply pickup happened outside normal interaction reach");
+        h.assertTrue(level.getBlockState(grass).is(Blocks.GRASS),"Nonblocking grass was removed");
+        h.assertTrue(w.mining.carried(Items.OAK_FENCE)+p.supplies.count(level,Items.OAK_FENCE)==16,"Supply cargo was lost or duplicated");
+        w.discard();h.succeed();
+      }
+    });
+  }
+
+  @GameTest(template="empty",timeoutTicks=1800)
+  public static void completed_bridge_cleans_up_old_records_and_uses_normal_navigation(GameTestHelper h) {
+    var r=rig(h,4,1,true,7);var level=r.level();var plan=r.plan();
+    level.setBlock(r.origin(),Automatons.TOTEM.get().defaultBlockState(),3);
+    var site=(Station)level.getBlockEntity(r.origin());site.owner=r.player().getUUID();site.logisticsHome=r.home().identity;
+    h.assertTrue(site.configure(WorksitePurpose.BRIDGE,plan),"Fixture bridge rejected");var p=site.project();
+    plan.blocks.forEach((pos,state)->{if(!pos.equals(p.anchor))level.setBlock(pos,state,3);});
+    p.ready=true;
+    var w=Automatons.LUMBERTON.get().create(level);w.owner=site.owner;w.homeId=r.home().identity;
+    h.assertTrue(!Assignments.rejection(w,site).isEmpty(),"Bridge allowed a production assignment");
+    w.setJob(WorkerJob.GUARDINGTON);
+    h.assertTrue(!w.guarding.protect(site).equals("Protection assigned"),"Bridge allowed a guard assignment");
+    w.setJob(WorkerJob.BUILDINGTON);
+    var paths=TownPaths.get(level);var route=new TownPaths.Route();route.id=p.id;route.building=p.id;
+    route.owner=p.owner;route.home=p.home;route.designated=route.complete=true;
+    route.steps.add(new TownPaths.Step(plan.feet(5),plan.side,true));paths.routes.put(p.id,route);
+    var corridor=new TownPaths.Corridor();corridor.building=p.id;corridor.owner=p.owner;corridor.home=p.home;
+    corridor.steps.addAll(route.steps);paths.corridors.put(p.id,corridor);paths.index();
+    var reports=RepairRequests.get(level);var repair=new RepairRequests.Request();repair.id=p.id;reports.requests.put(p.id,repair);
+    var chest=p.anchor.west(3).south(2);level.setBlock(chest,Blocks.CHEST.defaultBlockState(),3);
+    level.getBlockEntity(chest).getPersistentData().putUUID("AutomatonsConstructionChest",p.id);p.supplies.chest=chest;
+    p.supplies.handler(level).insertItem(0,new ItemStack(Items.DIAMOND,7),false);
+    WorksiteCleanup.scan(level);
+    h.assertTrue(site.project()==p&&p.supplies.count(level,Items.DIAMOND)==7,"Completion abandoned the construction chest");
+    w.moveTo(Vec3.atBottomCenterOf(chest.south()));w.packing=true;w.operating(400000);w.speed.set(2);level.addFreshEntity(w);p.claim(w);
+    p.supplies.cleanup(w);
+    h.assertTrue(level.getBlockState(chest).isAir()&&w.mining.carried(Items.DIAMOND)==7&&w.mining.carried(Items.CHEST)==1,"Cleanup lost supplies");
+    h.assertTrue(level.getBlockState(p.anchor).isAir()&&!WorldData.get(level).buildings.containsKey(p.totem),"Bridge retained Totem or project");
+    h.assertTrue(!paths.routes.containsKey(p.id)&&!paths.corridors.containsKey(p.id)&&!reports.requests.containsKey(p.id),"Bridge retained route or repair records");
+    for(var cell:plan.blocks.entrySet())if(!cell.getKey().equals(p.anchor))
+      h.assertTrue(Construction.matches(level.getBlockState(cell.getKey()),cell.getValue()),"Cleanup altered bridge blocks");
+    // No construction or path registration assists this ordinary trip across the finished deck.
+    h.onEachTick(()->{
+      WorkerMovement.walkGround(w,plan.end,"Crossing finished bridge");
+      if(w.distanceToSqr(Vec3.atBottomCenterOf(plan.end))<2.25){w.discard();h.succeed();}
+    });
+  }
+
   private static void buildBridge(GameTestHelper h,int width,int drop,boolean wood) {
     buildBridge(h,width,drop,wood,0);
   }
@@ -232,10 +307,11 @@ public final class BridgeGameTests {
       h.assertTrue(w.getY()>=r.origin().getY()-Math.max(0,drop)-.1,"Builder fell below the landings");
       if(p.ready) {
         h.assertTrue(w.getZ()<r.origin().getZ()-8,"Builder remotely built entire bridge from bank");
-        for(var cell:r.plan().blocks.entrySet())h.assertTrue(Construction.matches(level.getBlockState(cell.getKey()),cell.getValue()),"Finished bridge differs from preview: "+cell.getKey());
+        for(var cell:r.plan().blocks.entrySet())if(!cell.getKey().equals(p.anchor))h.assertTrue(Construction.matches(level.getBlockState(cell.getKey()),cell.getValue()),"Finished bridge differs from preview: "+cell.getKey());
         for(var item:bill.keySet())h.assertTrue(w.mining.carried(item)+(restocking?p.supplies.count(level,item):0)==salvage.getOrDefault(item,0),
             "Bridge material balance differs for "+item+": remaining="+w.mining.carried(item)+", recovered="+salvage.getOrDefault(item,0));
-        h.assertTrue(TownPaths.get(level).routes.get(p.id).complete,"Finished bridge not registered for navigation");
+        h.assertTrue(!TownPaths.get(level).routes.containsKey(p.id),"Finished bridge retained a navigation record");
+        if(!restocking)h.assertTrue(level.getBlockState(p.anchor).isAir()&&!WorldData.get(level).buildings.containsKey(p.totem),"Completed bridge retained its Totem or project");
         w.discard();h.succeed();
       }
     });

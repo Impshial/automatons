@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.*;
 import net.minecraft.world.phys.Vec3;
 
-/** One immutable, oriented block plan, shared by preview, billing, building and repairs. */
+/** One immutable, oriented block plan, shared by preview, billing and construction. */
 public final class BridgePlan {
   public static final int MAX_SPAN=128;
   public final BlockPos anchor,end,start;
@@ -189,19 +189,6 @@ public final class BridgePlan {
       return false;
     }
     return w.travelTo(target,"Walking along bridge construction","Building bridge");
-  }
-  public void registerPath(ServerLevel level,BuildingProject project) {
-    var data=TownPaths.get(level);var corridor=new TownPaths.Corridor();
-    corridor.building=project.id;corridor.owner=project.owner;corridor.home=project.home;
-    var route=new TownPaths.Route();route.id=project.id;route.building=project.id;route.owner=project.owner;route.home=project.home;
-    route.designated=true;route.complete=true;
-    for(int row=0;row<=length;row++) {
-      var step=new TownPaths.Step(feet(row).relative(side,-width/2),side,true);step.width=width;
-      step.deck=(wood?Blocks.OAK_PLANKS:Blocks.COBBLESTONE).defaultBlockState();
-      if(stair(row))step.stair=blocks.get(step.feet.below());
-      corridor.steps.add(step);route.steps.add(step);
-    }
-    data.corridors.put(project.id,corridor);data.routes.put(project.id,route);data.index();data.setDirty();
   }
   public CompoundTag save() {
     var n=new CompoundTag();n.putLong("Anchor",anchor.asLong());n.putLong("End",end.asLong());n.putInt("Width",width);n.putBoolean("Wood",wood);
