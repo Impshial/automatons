@@ -94,6 +94,9 @@ if '--worker-menu-review' in sys.argv:
 if '--survival-recovery-review' in sys.argv:
     assert '--isolated' in sys.argv and '--world-copy' in sys.argv, 'Recovery review requires a copied world'
     jvm.append('-Dautomatons.survivalRecoveryReview=true')
+if '--settlement-recovery-review' in sys.argv:
+    assert '--isolated' in sys.argv and '--world-copy' in sys.argv, 'Settlement review requires a copied world'
+    jvm.append('-Dautomatons.settlementRecoveryReview=true')
 if '--mourning-audio-review' in sys.argv or '--mourning-audio-observer' in sys.argv:
     assert '--isolated' in sys.argv, 'Mourning audio review requires a disposable instance'
     jvm.append('-Dautomatons.mourningAudioReview=true' if '--mourning-audio-review' in sys.argv else '-Dautomatons.mourningAudioObserver='+str(Path(sys.argv[sys.argv.index('--mourning-audio-observer')+1]).resolve()))
@@ -221,6 +224,7 @@ try:
         if '--quarry-lining-review' in sys.argv and 'QUARRY_LINING_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--worker-menu-review' in sys.argv and 'WORKER_MENU_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--survival-recovery-review' in sys.argv and 'SURVIVAL_RECOVERY_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if '--settlement-recovery-review' in sys.argv and any(marker not in LOG.read_text(encoding='utf-8',errors='replace') for marker in ['SETTLEMENT_RECOVERY_COMPLETE', 'SETTLEMENT_PLACEMENT_COMPLETE']): result=1
         if any(a in sys.argv for a in ['--mourning-audio-review','--mourning-audio-observer']) and 'MOURNING_AUDIO_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--mourning-review' in sys.argv and 'MOURNING_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--infrastructure-review' in sys.argv and 'INFRASTRUCTURE_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1

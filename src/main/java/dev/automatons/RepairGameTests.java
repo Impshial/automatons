@@ -12,6 +12,76 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_repairs")
 @PrefixGameTestTemplate(false)
 public final class RepairGameTests {
+  private static BuildingProject intactWorkshop(GameTestHelper h,TownExpansionGameTests.Rig r) {
+    var p=r.site().project();p.approved=true;p.home=r.home().identity;
+    var t=p.template(h.getLevel());
+    for(var cell:t.cells) {
+      var pos=t.world(p.anchor,p.front,cell.local());
+      if(pos.equals(p.anchor))continue;
+      h.getLevel().setBlock(pos,cell.state().rotate(t.rotationFor(p.front)),2);
+      if(!cell.state().isAir())p.completed.add(pos.asLong());
+    }
+    for(int i=0;i<t.frames.size();i++)p.completedFrames.add(i);
+    for(int i=0;i<t.stands.size();i++)p.completedStands.add(i);
+    return p;
+  }
+  private static void checkButton(GameTestHelper h,Station site) {
+    var player=net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        new com.mojang.authlib.GameProfile(site.owner,"RepairCheck"));
+    player.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(site.getBlockPos().south()));
+    var menu=new WorkMenu(1,player.getInventory(),site,null);
+    h.assertTrue(menu.clickMenuButton(player,43),"Repair check button was rejected");
+  }
+  @GameTest(template="empty",timeoutTicks=60)
+  public static void manual_repair_check_preserves_completion_and_queues_only_missing_cells(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.BUILDER,WorkerJob.BUILDINGTON);
+    var p=intactWorkshop(h,r);var level=h.getLevel();var reports=RepairRequests.get(level);
+    checkButton(h,r.site());
+    h.assertTrue(p.ready&&!reports.requests.containsKey(p.id)&&!r.site().getUpdateTag().contains("BuildOutlineMin"),
+        "Checking an intact building reopened construction or created a repair");
+    var t=p.template(level);var cell=t.cells.stream().filter(c->c.state().is(Blocks.OAK_PLANKS)).findFirst().orElseThrow();
+    var pos=t.world(p.anchor,p.front,cell.local());level.removeBlock(pos,false);
+    checkButton(h,r.site());
+    h.assertTrue(p.ready&&p.completed.contains(pos.asLong())&&reports.requests.get(p.id).missing.containsKey(pos),
+        "Missing wall did not enter the repair queue while preserving completed building status");
+    level.setBlock(pos,Blocks.DIAMOND_BLOCK.defaultBlockState(),3);checkButton(h,r.site());
+    h.assertTrue(level.getBlockState(pos).is(Blocks.DIAMOND_BLOCK),"Repair check replaced a player block");
+    r.worker().discard();h.succeed();
+  }
+  @GameTest(template="empty",timeoutTicks=60)
+  public static void legacy_intact_repair_state_recovers_after_reload_without_changing_contents(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.BUILDER,WorkerJob.BUILDINGTON);
+    var p=intactWorkshop(h,r);var level=h.getLevel();
+    var chest=p.handler(level,p.chests(level).get(0));chest.insertItem(0,new ItemStack(Items.DIAMOND,7),false);
+    p.ready=false;p.reason="Repairing warehouse";
+    var restored=BuildingProject.load(p.save());WorldData.get(level).buildings.put(p.totem,restored);
+    h.assertTrue(r.site().getUpdateTag().contains("BuildOutlineMin"),"Fixture is not in the reported state");
+    h.onEachTick(()->{
+      Station.tick(level,r.site().getBlockPos(),r.site().getBlockState(),r.site());
+      if(!restored.ready)return;
+      h.assertTrue(!r.site().getUpdateTag().contains("BuildOutlineMin"),"Recovered workshop still has construction outline");
+      h.assertTrue(chest.getStackInSlot(0).getCount()==7,"Recovery changed chest contents");
+      for(var cell:restored.template(level).cells)if(!cell.state().isAir())
+        h.assertTrue(restored.matchesCell(level,cell),"Recovery changed a building block");
+      r.worker().discard();h.succeed();
+    });
+  }
+  @GameTest(template="empty",timeoutTicks=60)
+  public static void legacy_recovery_does_not_complete_missing_changed_or_unbuilt_cells(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.BUILDER,WorkerJob.BUILDINGTON);
+    var p=intactWorkshop(h,r);var level=h.getLevel();var t=p.template(level);
+    var cell=t.cells.stream().filter(c->c.state().is(Blocks.OAK_PLANKS)).findFirst().orElseThrow();
+    var pos=t.world(p.anchor,p.front,cell.local());var expected=level.getBlockState(pos);
+    p.ready=false;p.reason="Repairing warehouse";level.removeBlock(pos,false);
+    h.assertTrue(!p.recoverRepairCheck(level),"Missing wall was marked complete");
+    level.setBlock(pos,Blocks.DIAMOND_BLOCK.defaultBlockState(),2);
+    h.assertTrue(!p.recoverRepairCheck(level),"Changed wall was marked complete");
+    level.setBlock(pos,expected,2);p.completed.remove(pos.asLong());
+    h.assertTrue(!p.recoverRepairCheck(level),"Unrecorded work was marked complete");
+    p.completed.add(pos.asLong());p.reason="Waiting for materials";
+    h.assertTrue(!p.recoverRepairCheck(level),"Unrelated construction state was changed");
+    r.worker().discard();h.succeed();
+  }
   private static BlockPos missingWorkshopWall(GameTestHelper h,TownExpansionGameTests.Rig r) {
     var level=h.getLevel();var project=r.site().project();project.approved=true;
     var template=project.template(level);

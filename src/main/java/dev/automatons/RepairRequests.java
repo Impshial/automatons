@@ -37,10 +37,7 @@ public final class RepairRequests extends SavedData {
       var t=p.template(level);if(t.cells.isEmpty())continue;
       int cursor=data.scanCursors.getOrDefault(p.id,0);
       for(int i=0;i<16;i++) {
-        var cell=t.cells.get((cursor+i)%t.cells.size());var pos=t.world(p.anchor,p.front,cell.local());
-        if(pos.equals(p.anchor)||cell.state().isAir()||t.terrain.containsKey(cell.local())
-            ||p.movingEquipment(level,pos)||!p.completed.contains(pos.asLong()))continue;
-        data.report(level,p.id,p.owner,p.home,p.purpose.label,false,pos,cell.state().rotate(t.rotationFor(p.front)));
+        data.checkCell(level,p,t,t.cells.get((cursor+i)%t.cells.size()));
       }
       data.scanCursors.put(p.id,(cursor+16)%t.cells.size());
     }
@@ -62,6 +59,17 @@ public final class RepairRequests extends SavedData {
   }
   static ItemStack cost(BlockState state) {
     return state.is(Blocks.DIRT_PATH)?new ItemStack(Items.DIRT):BuildingTemplate.cost(state);
+  }
+  private void checkCell(ServerLevel level,BuildingProject p,BuildingTemplate t,BuildingTemplate.Cell cell) {
+    var pos=t.world(p.anchor,p.front,cell.local());
+    if(pos.equals(p.anchor)||cell.state().isAir()||t.terrain.containsKey(cell.local())
+        ||p.movingEquipment(level,pos)||!p.completed.contains(pos.asLong()))return;
+    report(level,p.id,p.owner,p.home,p.purpose.label,false,pos,cell.state().rotate(t.rotationFor(p.front)));
+  }
+  void checkBuilding(ServerLevel level,BuildingProject p) {
+    if(!p.approved||!p.ready)return;
+    var t=p.template(level);
+    for(var cell:t.cells)checkCell(level,p,t,cell);
   }
   private boolean reconcile(ServerLevel level,Request r) {
     if(r.route?!TownPaths.get(level).routes.containsKey(r.id):WorldData.get(level).buildings.values().stream()

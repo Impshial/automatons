@@ -16,6 +16,8 @@ public final class WorkerCombat {
   private int lastFight = -100;
   private LivingEntity engaged;
   private Mob pursuit;
+  private long reachabilityUntil;
+  private final java.util.Map<net.minecraft.core.BlockPos, Boolean> reachable = new java.util.HashMap<>();
 
   Mob guardTarget() {
     return pursuit != null
@@ -23,6 +25,7 @@ public final class WorkerCombat {
             && !pursuit.isRemoved()
             && worker.distanceToSqr(pursuit) <= 32 * 32
             && Threats.guardTarget(worker, pursuit)
+            && canEngage(pursuit)
         ? pursuit
         : null;
   }
@@ -99,6 +102,25 @@ public final class WorkerCombat {
                 && arrowSlot() >= 0
                 && distance <= 24 * 24
                 && shotClear(target));
+  }
+
+  /** Ignore inaccessible mobs; briefly cache path checks instead of searching every brain tick. */
+  boolean canEngage(LivingEntity target) {
+    if (canAttackFromHere(target)) return true;
+    var pos = target.blockPosition();
+    if (worker.guarding.forbidden(pos)) return false;
+    long now = worker.level().getGameTime();
+    if (now >= reachabilityUntil) {
+      reachable.clear();
+      reachabilityUntil = now + 20;
+    }
+    var known = reachable.get(pos);
+    if (known != null) return known;
+    if (!WorldEvents.pathBudget()) return false;
+    var path = worker.getNavigation().createPath(target, 0);
+    boolean result = path != null && path.canReach();
+    reachable.put(pos.immutable(), result);
+    return result;
   }
 
   public void fight(LivingEntity target) {

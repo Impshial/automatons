@@ -33,7 +33,7 @@ public final class WorkerCoordinationGameTests {
 
   @GameTest(template = "mine_test", timeoutTicks = 60)
   public static void runners_reserve_separate_visits(GameTestHelper h) {
-    RunningGameTests.runner_visits_are_exclusive_across_mixed_output_and_reload(h);
+    RunnerDispatchGameTests.mixed_output_claims_survive_reload_and_pickup_respects_other_runner(h);
   }
 
   @GameTest(template = "empty", timeoutTicks = 160)

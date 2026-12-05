@@ -160,8 +160,9 @@ public final class GuardEmergency {
     }
     if (worker.getHealth() < worker.getMaxHealth() * TownBalance.BURST_REARM
         && worker.healingVisit.tick()) return true;
-    worker.getNavigation().stop();
-    worker.state("No available Guard Tower - needs healing and Luminall");
+    if (worker.operating() <= WorkerEnergy.LOW) return false;
+    var home = WorldData.get((ServerLevel) worker.level()).homes.get(worker.homeId);
+    worker.guarding.tick(home != null && home.recalled());
     return true;
   }
 }

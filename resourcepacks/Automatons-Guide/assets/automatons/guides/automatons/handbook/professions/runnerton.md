@@ -27,6 +27,8 @@ Assign one to a **Warehouse Totem**. All deliveries stay within the same owner's
 
 While waiting for a delivery, an assigned Runnerton returns to the Warehouse Totem. The main Pedestal is the network home: **Call All Home** explicitly recalls workers there. Reopening the world preserves the assigned workplace.
 
+Multiple Runnertons can collect separate loads or deliver different requests at the same building. They reserve quantities and destination space; they do not reserve the whole building. Each explicit request has one assigned courier.
+
 ## What they carry
 
 Workers request the supplies they need: replacement tools, torches, arrows, Luminall Bottles, planting stock, ranch supplies and crafting ingredients. Runnertons collect available worksite stock and deliver it to the waiting site. **Filled Luminall Bottles come only from the Wizard's Tower.** Bottles already delivered to other workers or their storage stay there; Runnertons never gather them as surplus or take them back to supply someone else. Empty Glass Bottles can still be collected and delivered to the Wizard.

@@ -8,13 +8,13 @@ navigation:
 
 # Bridges and repairs
 
-Start Totem placement on the first bank. Select **Bridge**, **Wood** or **Cobblestone**, and a **Clear width** of 3, 4 or 5 blocks. Press **Place**, then aim across the water. The first anchor stays fixed while the block preview follows the opposite bank up to 128 blocks away.
+Start Totem placement on solid ground. Select **Bridge**, **Wood** or **Cobblestone**, and a **Clear width** of 3, 4 or 5 blocks. Press **Place**, then aim at the end landing. The first anchor stays fixed while the block preview stretches to your chosen endpoint, in any horizontal direction, up to 128 blocks away. Diagonal spans follow the block grid and include connected railing corners.
 
-Choose dry ground at or below the starting bank. The bridge rises two blocks on stairs, crosses at that height, then descends to the far bank. A far bank three blocks lower needs five descending steps. The level deck needs two clear blocks between its underside and the water surface.
+Choose solid ground for the end anchor. Bridges can cross water, ravines, ditches or dry land. The deck rises two blocks above the higher landing, with stairs connecting both ends. Landing heights may differ by up to 32 blocks if the span is long enough for the stairs. The deck and walking headroom must be clear; no gap or water is required beneath the deck. Landing edges may overhang. Ordinary water in a deck cell is displaced during construction; containers and other obstructions remain protected.
 
 Right-click once to freeze the preview and material estimate. Walk around to inspect it, then release and right-click again to confirm one project using one Totem. Reposition or cancel with the normal placement controls before confirming. A held click cannot confirm both stages.
 
-The estimate counts the actual deck, stairs, railings and landings. Clear width excludes the two outer rail support blocks: a straight width-three row adds five deck blocks and two fences. Matching blocks already in place are credited. Supply the approved **Build List** to the Builder. Builders advance along supported positions; the crossing opens to town traffic when complete.
+The estimate counts the actual deck, stairs, railings and landings. Clear width excludes the two outer rail support blocks: a straight width-three row adds five deck blocks and two fences. Matching blocks already in place are credited. Supply the approved **Build List** to the Builder. Builders complete the walking surface from the starting bank outward, including its stairs, before adding side decks and railings. Missing materials trigger restocking before the builder advances past a gap. The crossing opens to town traffic when complete.
 
 ## Repairs
 

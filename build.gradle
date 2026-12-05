@@ -113,6 +113,9 @@ minecraft {
 
         gameTestServer {
             if (project.hasProperty('mourningRegression')) property 'forge.enabledGameTestNamespaces', 'automatons_mourning,automatons_rescue,automatons_modules,automatons_movement,automatons_coordination'
+            if (project.hasProperty('dispatchRepairTests')) property 'forge.enabledGameTestNamespaces', 'automatons_dispatch,automatons_repairs,automatons_couriers,automatons_maintenance'
+            if (project.hasProperty('settlementRecoveryTests')) property 'forge.enabledGameTestNamespaces', 'automatons_elevator_safety,automatons_threats'
+            if (project.hasProperty('settlementFixTests')) property 'forge.enabledGameTestNamespaces', 'automatons_dispatch,automatons_repairs,automatons_couriers,automatons_maintenance,automatons_elevator_safety,automatons_threats,automatons_bridges'
             if (project.hasProperty('mourningTests')) property 'forge.enabledGameTestNamespaces', 'automatons_mourning'
             if (project.hasProperty('gravelTests')) property 'forge.enabledGameTestNamespaces', 'automatons_gravel'
             if (project.hasProperty('rescueTests')) property 'forge.enabledGameTestNamespaces', 'automatons_rescue'
@@ -153,6 +156,10 @@ minecraft {
             if (project.hasProperty('quarryFillRegression')) property 'forge.enabledGameTestNamespaces', 'automatons_recovery,automatons_elevator,automatons_elevator_safety,automatons_quarry_storage,automatons_quarry_coordination'
             if (project.hasProperty('quarryStartupRegression')) property 'forge.enabledGameTestNamespaces', 'automatons_quarry_storage,automatons_elevator,automatons_elevator_safety'
             if (project.hasProperty('designerTests')) property 'forge.enabledGameTestNamespaces', 'automatons_designer,automatons_outfits,automatons_pedestal'
+            if (project.hasProperty('workerRecoveryRelease')) property 'forge.enabledGameTestNamespaces', 'automatons_work_recovery,automatons_bridges,automatons_guard_tower,automatons_repairs,automatons_movement'
+            if (project.hasProperty('bridgeRecoveryTests')) property 'forge.enabledGameTestNamespaces', 'automatons_work_recovery,automatons_bridges'
+            if (project.hasProperty('workRecoveryOnly')) property 'forge.enabledGameTestNamespaces', 'automatons_work_recovery'
+            if (project.hasProperty('workRecoveryTests')) property 'forge.enabledGameTestNamespaces', 'automatons_work_recovery,automatons_guard_tower'
             if (project.hasProperty('guardTowerTests')) property 'forge.enabledGameTestNamespaces', 'automatons_guard_tower'
             if (project.hasProperty('workerFixTests')) property 'forge.enabledGameTestNamespaces', 'automatons_worker_fixes,automatons_quarry_floor,automatons_quarry_access,automatons_recovery,automatons_fishing,automatons_focus'
             if (project.hasProperty('testingCommandsTests')) property 'forge.enabledGameTestNamespaces', project.hasProperty('journeyMapTests') ? 'automatons_testing,automatons_map' : 'automatons_testing'

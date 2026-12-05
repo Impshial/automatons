@@ -292,8 +292,9 @@ public final class GuardTowerVisit {
   }
 
   boolean availableTower() {
+    long now = level().getGameTime();
     return WorldData.get(level()).buildings.values().stream()
-        .anyMatch(p -> eligible(worker, p) && valid(p));
+        .anyMatch(p -> rejected.getOrDefault(p.totem, 0L) <= now && eligible(worker, p) && valid(p));
   }
 
   boolean canHealWithCharge() {
@@ -520,12 +521,15 @@ public final class GuardTowerVisit {
     if (tower == null) find();
     p = project();
     if (p == null) {
-      // Existing outdoor/Wizard/charge fallback remains usable. Urgent visits defer fighting.
+      // A failed tower route must not hold patrol during its retry cooldown.
       if (availableTower()) {
         worker.state("Planning route to Guard Tower");
         return true;
       }
-      if (worker.emergency.recovering) return false;
+      if (worker.emergency.recovering) {
+        active = false;
+        return false;
+      }
       if (worker.emergency.retreatFromThreat()) return true;
       if (worker.getHealth() < RETURN_HEALTH && heal()) return true;
       if (worker.operating() < RETURN_ENERGY && worker.energy.drink(false)) return true;
@@ -536,19 +540,15 @@ public final class GuardTowerVisit {
         return true;
       }
       if (worker.getHealth() < RETURN_HEALTH && worker.healingVisit.tick()) return true;
-      if (worker.getHealth() >= RETURN_HEALTH && worker.operating() >= RETURN_ENERGY) {
-        active = false;
-        return false;
-      }
-      if (worker.operating() <= WorkerEnergy.LOW) return false;
-      stop();
-      worker.state("Waiting for a reachable Guard Tower");
-      return true;
+      active = false;
+      return false;
     }
     worker.setTarget(null);
     worker.stopUsingItem();
     long now = level().getGameTime();
-    if (progress == null || worker.position().distanceToSqr(progress) > .25) {
+    Vec3 destination = approach(p, stage == 1 || stage == 3 ? -2 : 2.5);
+    if (progress == null
+        || worker.position().distanceToSqr(destination) + .25 < progress.distanceToSqr(destination)) {
       progress = worker.position();
       stalledSince = now;
     }
@@ -562,6 +562,7 @@ public final class GuardTowerVisit {
     if (stage == 0) {
       if (walk(approach(p, 2.5), "Retreating to Guard Tower")) {
         stage = 1;
+        progress = worker.position();
         stalledSince = now;
       }
       return true;
@@ -596,6 +597,7 @@ public final class GuardTowerVisit {
       }
       if (worker.getHealth() >= RETURN_HEALTH && worker.operating() >= RETURN_ENERGY) {
         stage = 3;
+        progress = worker.position();
         stalledSince = now;
         return true;
       }
@@ -636,6 +638,7 @@ public final class GuardTowerVisit {
       if (!passage(p, false)) return true;
       if (walk(approach(p, -2), "Leaving Guard Tower")) {
         stage = 4;
+        progress = worker.position();
         stalledSince = now;
       }
       return true;

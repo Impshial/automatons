@@ -8,7 +8,7 @@ navigation:
 
 # Quarryton
 
-Quarrytons excavate a **15Ã—15 pit**, one complete layer at a time. Use the Totem's **Settings** to choose a bottom height, or choose **Dig to Bottom**. Bedrock stays in place.
+Quarrytons excavate a **15Ã—15 pit**, one complete layer at a time. Use the Totem's **Settings** to choose a bottom height, or choose **Dig to Bottom**. The entire quarry stops above the highest bedrock beneath the pit or elevator shaft, preserving at least three intact block layers above it. All assigned Quarrytons return to their Totem. This completion persists after reloading; it cannot be restarted by adding blocks to the pit.
 
 <a name="generated-automaton-model-start" />
 
@@ -101,7 +101,7 @@ When clearing a row, workers prefer supported footing beside it. They use the ex
 
 ## Blocks added to cleared levels
 
-Quarrytons recheck the pit once per second and before advancing to another layer. Blocks added to already cleared levels are mined from the highest level down before deeper work resumes. This includes blocks placed by players, commands, falling material or other mods, and works after reloading or reaching the selected bottom height. Workers retain their layer progress.
+Quarrytons recheck the pit once per second and before advancing to another layer. Blocks added to already cleared levels are mined from the highest level down before deeper work resumes. This includes blocks placed by players, commands, falling material or other mods, and works after reloading or reaching the selected bottom height, unless the quarry has completed at its bedrock safety limit. Workers retain their layer progress.
 
 Ordinary placed blocks inside the pit, including stone, planks and logs, can be mined. Registered buildings, containers, machines, protected areas and reserved access supports remain protected; bedrock remains unbreakable. Normal tool requirements, access, mining time and drops still apply.
 

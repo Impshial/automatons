@@ -58,7 +58,7 @@ A same-Network Landscaper can request removal of one specific tree obstructing a
 
 Plaid shirt, cap, suspenders and boots vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
 
-Lumbertons scan up to **25 blocks above and below the Totem**. They also harvest loose and floating logs within that range. Standing trees with missing lower logs can still fall as a whole tree. Player-placed building logs and registered building structures remain protected. Trees grown with bonemeal use the same felling system as naturally grown trees.
+Lumbertons scan up to **25 blocks above and below the Totem**. They also harvest loose and floating logs within that range. Standing trees with missing lower logs can still fall as a whole tree. Player-placed building logs and registered building structures remain protected. Trees grown with bonemeal use the same felling system as naturally grown trees. Acacia trunks and angled branches fall together. Workers search for a standing position within eye-level chopping reach on uneven ground; higher logs require their temporary climbing blocks. If an approach makes no movement for five seconds, the worker releases that tree and tries other work before retrying it.
 
 
 ## Storage and equipment

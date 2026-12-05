@@ -96,6 +96,7 @@ public final class Guarding {
         || !Objects.equals(helpHome, worker.homeId)
         || !(target instanceof Mob attacker)
         || !safeHelpTarget(worker, attacker)
+        || !worker.combat.canEngage(attacker)
         || !(Threats.guardTarget(worker, attacker)
             || caller instanceof Lumberton guard && Threats.guardTarget(guard, attacker))) {
       clearHelp();
@@ -294,7 +295,8 @@ public final class Guarding {
         || attacker instanceof Lumberton
         || !attacker.isAlive()
         || worker.tickCount - worker.getLastHurtByMobTimestamp() > 200
-        || worker.distanceToSqr(attacker) > 24 * 24) return false;
+        || worker.distanceToSqr(attacker) > 24 * 24
+        || !worker.combat.canEngage(attacker)) return false;
     worker.combat.fight(attacker, "Fighting back against " + attacker.getName().getString());
     return true;
   }

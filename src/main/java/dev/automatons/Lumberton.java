@@ -1041,7 +1041,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   public boolean inReach(BlockPos p) {
     if (excavator()) return visibleWorkTarget(getEyePosition(),p);
-    if (job() >= 2 || p.equals(fallObstruction)
+    if (job() >= WorkerJob.LUMBERTON || p.equals(fallObstruction)
         ? getEyePosition().distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
         : distanceToSqr(Vec3.atCenterOf(p)) > 7) return false;
@@ -1050,7 +1050,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   private boolean reachesFrom(Vec3 feet, BlockPos p) {
     if(excavator())return visibleWorkTarget(feet.add(0,getEyeHeight(),0),p);
-    if (job() >= 2 || p.equals(fallObstruction)
+    if (job() >= WorkerJob.LUMBERTON || p.equals(fallObstruction)
         ? feet.add(0, getEyeHeight(), 0).distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
         : feet.distanceToSqr(Vec3.atCenterOf(p)) > 4) return false;
@@ -1091,7 +1091,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     int horizontalReach = job() == 3 ? 3 : 2;
     for (int dx = -horizontalReach; dx <= horizontalReach; dx++)
       for (int dz = -horizontalReach; dz <= horizontalReach; dz++)
-        for (int dy = job() >= 2 ? -5 : -1; dy <= 1; dy++) {
+        for (int dy = job() >= WorkerJob.LUMBERTON ? -5 : -1; dy <= 1; dy++) {
           if (dx == 0 && dz == 0 && job() < 2) continue;
           BlockPos q = p.offset(dx, dy, dz);
           if (job() == WorkerJob.QUARRYTON && q.below().equals(p)) continue;
@@ -1102,7 +1102,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
             continue;
           // A node visible only through an exact block corner is not a usable
           // work stance: navigation has finite arrival tolerance.
-          if (job() >= 2
+          if (job() >= WorkerJob.LUMBERTON
               && (!reachesFrom(feet.add(.12, 0, 0), p)
                   || !reachesFrom(feet.add(-.12, 0, 0), p)
                   || !reachesFrom(feet.add(0, 0, .12), p)
@@ -1199,11 +1199,6 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public boolean travelTo(BlockPos p, String moving, String arrived) {
     if(scooter.offer(p))return false;
     if (!worksiteAccess.canRoute(p) && PathTravel.follow(this, p, moving)) return false;
-    if (job() == WorkerJob.LUMBERTON
-        && owner != null
-        && (level().getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)
-            || level().getBlockState(p).is(net.minecraft.tags.BlockTags.LEAVES))
-        && forestryFoliage.tick(p)) return false;
     if (!p.equals(travelDestination)
         || travelProgress == null
         || position().distanceToSqr(travelProgress) > .25) {
@@ -1211,6 +1206,11 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       travelProgress = position();
       travelProgressAt = level().getGameTime();
     }
+    if (job() == WorkerJob.LUMBERTON
+        && owner != null
+        && (level().getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS)
+            || level().getBlockState(p).is(net.minecraft.tags.BlockTags.LEAVES))
+        && forestryFoliage.tick(p)) return false;
     if (!isGuard() && worksiteAccess.travel(p)) return false;
     if (inReach(p)) {
       navigation.stop();
@@ -1285,6 +1285,14 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     pending = null;
     workTicks = 0;
     if (level() instanceof ServerLevel l) WorldData.get(l).release(getUUID());
+  }
+
+  private void deferTree() {
+    failedTrees.put(pending.root().asLong(), level().getGameTime() + 400);
+    clearPending();
+    resetWorkPath();
+    wantsJob = true;
+    state("Seeking other reachable work");
   }
 
   private void waitForLanding(Station station) {
@@ -2023,19 +2031,14 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       return;
     }
     if (pendingAction != null && travelStalled(pendingAction)) {
-      pendingAction = null;
-      pendingLanding = null;
-      resetWorkPath();
+      deferTree();
+      return;
     }
     if (pendingAction == null) pendingAction = approach(pending);
     if (pendingAction == null) {
       state(pathDeferred ? "Replanning" : "Waiting for reachable work");
       if (!pathDeferred) {
-        failedTrees.put(pending.root().asLong(), l.getGameTime() + 400);
-        clearPending();
-        navigation.stop();
-        wantsJob = true;
-        state("Seeking other reachable work");
+        deferTree();
       }
       return;
     }
@@ -2061,11 +2064,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         return;
       }
       if (!travelTo(pendingAction, "Travelling to obstructing leaves", "Clearing leaves")) {
-        if (travelStalled(pendingAction)) {
-          pendingAction = null;
-          pendingLanding = null;
-          resetWorkPath();
-        }
+        if (travelStalled(pendingAction)) deferTree();
         return;
       }
       if (!Permissions.allowed(l, pendingAction, owner, Permissions.Action.CUT)) {
@@ -2097,11 +2096,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     if (forestryAccess.approach(pendingAction)) return;
     if (!travelTo(pendingAction, "Travelling to tree", "Chopping")) {
       if (blockedSince >= 0 && l.getGameTime() - blockedSince > 160) {
-        failedTrees.put(pending.root().asLong(), l.getGameTime() + 400);
-        clearPending();
-        navigation.stop();
-        wantsJob = true;
-        state("Seeking other reachable work");
+        deferTree();
       }
       return;
     }

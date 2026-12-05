@@ -130,6 +130,18 @@ def enclose_lumber(data):
     return 'Enclosed the existing oak-log frame with oak-plank walls and one front oak door; retained the roof, Totem, chests, lights and display.'
 
 
+def stack_warehouse_chests(data):
+    cells = {(b['x'], b['y'], b['z']): b for b in data['blocks']}
+    for b in data['blocks']:
+        if b['y'] == 1 and b['state'].startswith('minecraft:chest'):
+            middle = cells[(b['x'], 2, b['z'])]
+            assert middle['state'] in ('minecraft:air', b['state'])
+            middle['state'] = b['state']
+    assert sum(b['state'].startswith('minecraft:chest') for b in data['blocks']) == 24
+    data['layout_revision'] = 'three-tier-storage-0.18.4'
+    return 'Four stacks of three double chests, with the existing aisle and top lid clearance retained.'
+
+
 def main(bundle):
     destination = ROOT / 'reference/worksites'
     source = destination / 'source'
@@ -144,6 +156,8 @@ def main(bundle):
         data = decode((source / (name+'.schem')).read_bytes())
         cells = {(b['x'], b['y'], b['z']): b for b in data['blocks']}
         changes = []
+        if key == 'warehouse':
+            changes.append(stack_warehouse_chests(data))
         if key == 'lumber':
             changes.append(enclose_lumber(data))
         if key == 'minehead':

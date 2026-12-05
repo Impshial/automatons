@@ -101,7 +101,9 @@ public final class Threats {
                         : m.getTarget() == worker || supported(m)
                             && HostileWorkerAI.aggressive(m, worker) && worker.hasLineOfSight(m)))
         .stream()
-        .min(Comparator.comparingDouble(worker::distanceToSqr))
+        .sorted(Comparator.comparingDouble(worker::distanceToSqr))
+        .filter(m -> !worker.isGuard() || worker.combat.canEngage(m))
+        .findFirst()
         .orElse(null);
   }
 

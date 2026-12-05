@@ -16,6 +16,68 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_threats")
 @PrefixGameTestTemplate(false)
 public final class WorkerThreatGameTests {
+  @GameTest(template="empty",timeoutTicks=80)
+  public static void unreachable_open_air_mob_is_ignored_and_rechecked_when_access_opens(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.GUARD_TOWER,WorkerJob.GUARDINGTON);
+    var guard=r.worker();guard.setPos(Vec3.atBottomCenterOf(arena(h,6)));guard.setOnGround(true);var level=h.getLevel();var p=guard.blockPosition().east(5);
+    for(var at:BlockPos.betweenClosed(p.offset(-2,-1,-2),p.offset(2,4,2)))
+      level.setBlock(at,Blocks.STONE.defaultBlockState(),18);
+    for(var at:BlockPos.betweenClosed(p.offset(-1,0,-1),p.offset(1,4,1)))level.removeBlock(at,false);
+    var target=mob(h,EntityType.HUSK,p);target.setNoAi(true);
+    h.assertTrue(!guard.guarding.forbidden(p),"Fixture was rejected by area rules instead of pathfinding");
+    h.assertTrue(guard.threats.nearest(24)==null,"Guard selected an unreachable open-air mob");
+    for(var at:BlockPos.betweenClosed(p.offset(-2,0,-1),p.offset(-2,4,1)))level.removeBlock(at,false);
+    h.runAfterDelay(25,()->{
+      h.assertTrue(guard.threats.nearest(24)==target,"Guard ignored the reopened route: "+accessDiagnostic(guard,target));
+      guard.discard();target.discard();h.succeed();
+    });
+  }
+
+  @GameTest(template="empty",timeoutTicks=60)
+  public static void guards_ignore_inaccessible_underground_target_and_select_surface_threat(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.GUARD_TOWER,WorkerJob.GUARDINGTON);
+    var guard=r.worker();guard.setPos(Vec3.atBottomCenterOf(arena(h,7)));guard.setOnGround(true);var level=h.getLevel();var p=guard.blockPosition();
+    var underground=p.below(4);
+    for(var at:BlockPos.betweenClosed(underground.offset(-1,-1,-1),underground.offset(1,2,1)))
+      level.setBlock(at,Blocks.STONE.defaultBlockState(),18);
+    level.removeBlock(underground,false);level.removeBlock(underground.above(),false);
+    var hidden=mob(h,EntityType.HUSK,underground);hidden.setNoAi(true);
+    var visible=mob(h,EntityType.HUSK,p.east(8));visible.setNoAi(true);
+    h.startSequence().thenWaitUntil(()->h.assertTrue(guard.tickCount>0&&visible.tickCount>0,"Waiting for entity chunks")).thenExecute(()->{
+    guard.setNoAi(false);guard.guarding.mode(true);
+    h.assertTrue(guard.guarding.forbidden(underground)&&!guard.combat.canAttackFromHere(hidden),"Fixture mob is not inaccessible");
+    guard.combat.fight(hidden); // Reproduce an already retained bad target.
+    h.assertTrue(guard.combat.guardTarget()==null,"Retained underground target held the guard in combat");
+    h.assertTrue(guard.threats.nearest(24)==visible&&guard.guarding.engage(false),"Blocked nearest mob hid the reachable threat: "+accessDiagnostic(guard,visible));
+    h.assertTrue(guard.combat.guardTarget()==visible,"Guard did not select the surface threat");
+    visible.discard();guard.setLastHurtByMob(hidden);
+    h.assertTrue(!guard.guarding.retaliate()&&!guard.guarding.engage(false),"Blocked attacker prevented normal patrol");
+    guard.discard();hidden.discard();
+    }).thenSucceed();
+  }
+
+  @GameTest(template="empty",timeoutTicks=60)
+  public static void guards_can_still_attack_restricted_target_from_safe_ground(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.GUARD_TOWER,WorkerJob.GUARDINGTON);
+    var guard=r.worker();guard.setPos(Vec3.atBottomCenterOf(arena(h,8)));var level=h.getLevel();var p=guard.blockPosition().east(2);
+    var door=Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.OPEN,true)
+        .setValue(net.minecraft.world.level.block.DoorBlock.FACING,net.minecraft.core.Direction.EAST);
+    level.setBlock(p,door,18);level.setBlock(p.above(),door.setValue(net.minecraft.world.level.block.DoorBlock.HALF,
+        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER),18);
+    var target=mob(h,EntityType.HUSK,p);target.setNoAi(true);
+    h.startSequence().thenWaitUntil(()->h.assertTrue(guard.tickCount>0&&target.tickCount>0,"Waiting for entity chunks")).thenExecute(()->{
+    h.assertTrue(guard.guarding.forbidden(p)&&guard.combat.canAttackFromHere(target),"Fixture is not attackable across restricted entrance");
+    h.assertTrue(guard.threats.nearest(24)==target,"Access filter discarded an enemy within attack reach: "+accessDiagnostic(guard,target));
+    guard.discard();target.discard();
+    }).thenSucceed();
+  }
+
+  private static String accessDiagnostic(Lumberton guard,Mob target) {
+    var path=guard.getNavigation().createPath(target,0);
+    return "ground="+guard.onGround()+" forbidden="+guard.guarding.forbidden(target.blockPosition())
+        +" path="+path+" reached="+(path!=null&&path.canReach())+" nearest="+guard.threats.nearest(24)
+        +" charge="+guard.operating()+" target="+target.blockPosition()+" guard="+guard.blockPosition();
+  }
   private static BlockPos arena(GameTestHelper h,int index) {
     var level=h.getLevel(); level.getServer().setDifficulty(Difficulty.NORMAL,true);
     var p=h.absolutePos(new BlockPos(1200+index*80,150,5));

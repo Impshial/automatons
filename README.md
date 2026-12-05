@@ -1,5 +1,9 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Current version **0.18.3** adds one funeral queue per town and one positional bagpipe recording per grave. Each worker keeps its own 500-tick silence; the next funeral waits for all visits and the 40-second recording to finish. Removing the gravestone cancels its visits and sound. Includes the 0.18.2 quarry crash, elevator, and Builder fixes.
+Current version **0.18.6** fixes funeral queues blocked by clock resets. Nighttime visits become eligible at daylight and retain that eligibility across later nights and reloads.
+
+Version **0.18.5** restores patrol when no Guard Tower is reachable and fixes Lumberton access to elevated logs, blocked-tree retries, and acacia trunk recognition.
+
+Version **0.18.4** fixes completed-building repair checks, concurrent Runner jobs, doorway navigation, stranded elevator passengers, and unreachable guard targets. Bridges follow endpoints in any horizontal direction and can cross water or dry terrain. New warehouses contain twelve double chests. Quarries stop above bedrock and recall their workers. Includes the 0.18.3 funeral queue and positional bagpipe recording.
 
 Version **0.10.0** expands the existing six professions to thirteen. It adds Hunterton, Crafterton, Fisherton, Rancherton, Quarryton, Luminariton and the armored Guardington, using the supplied building schematics. Runnerton is the courier's current name.
 
@@ -40,8 +44,8 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.18.1.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.18.6.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 
-The 0.18.1 release gate is `tools/package_mourning.py`. See `docs/0.18.1-GRAVES-AND-MOURNING.md` for changes and verification. The issued 0.18.0 package and its evidence remain available separately.
+See `docs/0.18.4-SETTLEMENT-FIXES.md` for changes and verification. Earlier versioned releases and evidence remain available separately.

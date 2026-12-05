@@ -115,7 +115,8 @@ public final class RedesignGameTests {
           if (h.getTick() % 200 == 0)
             System.out.println(
                 "FORESTRY_CLIMB " + w[0].diagnostic() + " pillar=" + w[0].forestryAccess.save());
-          if (w[0].getY() > h.absolutePos(log).getY() - 3) climbed[0] = true;
+          if (w[0].getY() > h.absolutePos(log).getY() - 6
+              && w[0].inReach(h.absolutePos(log))) climbed[0] = true;
           if (!reloaded[0] && w[0].getY() > h.absolutePos(new BlockPos(0, 8, 0)).getY()) {
             CompoundTag saved = w[0].saveWithoutId(new CompoundTag());
             w[0].remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);

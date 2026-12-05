@@ -195,6 +195,18 @@ public final class LumbertonNavigation extends GroundPathNavigation {
   @Override
   protected void followThePath() {
     if (mob.getBbWidth() <= 1) {
+      // Forge checks a width-based center here, but Path sends MoveControl to the
+      // block center. Door-panel clearance can leave a narrow mob outside that
+      // mismatched arrival tolerance indefinitely. Use the actual movement target.
+      var next = path.getNextEntityPos(mob);
+      float tolerance = .75f - mob.getBbWidth() / 2;
+      if (Math.abs(mob.getX() - next.x) < tolerance
+          && Math.abs(mob.getZ() - next.z) < tolerance
+          && Math.abs(mob.getY() - next.y) < 1) {
+        path.advance();
+        doStuckDetection(getTempMobPos());
+        return;
+      }
       super.followThePath();
       return;
     }

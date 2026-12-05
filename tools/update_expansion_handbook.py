@@ -120,7 +120,7 @@ Couriers use actual doors, mine ladders and the mage workshop ladder. Full stora
 
 Routine collections wait for at least two items. A stack-sized load can dispatch immediately; smaller loads accumulate for ten seconds unless source storage is full. Requested supplies can dispatch individually. At the source, the runner fills remaining cargo with eligible output, preserving supplies reserved for local work. Mixed loads and their destination space survive reloads.
 
-The warehouse uses eight double chests with a clear center aisle. Builders can start from partial material supplies and couriers can assist construction before their own warehouse is complete.
+The warehouse uses twelve double chests in four three-high stacks with a clear center aisle. Builders can start from partial material supplies and couriers can assist construction before their own warehouse is complete.
 
 [Warehouse](../worksites/warehouse.md).''')
 

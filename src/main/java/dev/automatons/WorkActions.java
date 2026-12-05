@@ -98,8 +98,10 @@ public final class WorkActions {
           menu.station.quarryBottom = action.value.equals("default") ? null : y;
           if (plan != null) {
             plan.bottomY = y;
-            plan.complete = false;
-            plan.completionReason = "";
+            if (!plan.bedrockComplete()) {
+              plan.complete = false;
+              plan.completionReason = "";
+            }
           }
           menu.station.changed();
         }

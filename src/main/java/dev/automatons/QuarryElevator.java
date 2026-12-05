@@ -748,7 +748,17 @@ public final class QuarryElevator extends Entity {
                   || !w.isAlive()
                   || w.elevatorExit == null
                       && !w.getBoundingBox().intersects(getBoundingBox().expandTowards(0, 2, 0)));
-      if (!exiting.isEmpty()) return;
+      if (!exiting.isEmpty()) {
+        // Mining may lower the landing while this trip is in progress. Riders cannot
+        // disembark into the old empty level; carry them to the new cleared stop.
+        // A worker already walking off the deck must finish crossing first.
+        if (!upper && getY() > lowerY() && !landingReady(false, (int) getY())
+            && exiting.stream().allMatch(id -> getPassengers().stream().anyMatch(e -> e.getUUID().equals(id)))) {
+          depart(false);
+          if (moving()) exiting.clear();
+        }
+        return;
+      }
       dockedAt = now;
     }
     // Finish disembarking before following a newly excavated lower stop.

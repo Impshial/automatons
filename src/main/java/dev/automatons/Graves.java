@@ -34,7 +34,7 @@ public final class Graves extends SavedData {
   /** A separate countdown per visitor; an unloaded worker does not consume its silence time. */
   static final class Visit {
     final BlockPos grave;
-    final long morning;
+    long morning;
     BlockPos spot;
     int remaining = 500;
     boolean arrived;
@@ -53,8 +53,14 @@ public final class Graves extends SavedData {
     for (var entry : funerals.entrySet())
       if (entry.getValue().town.equals(worker.homeId)) { first = entry.getKey(); break; }
     for (Visit visit : queue)
-      if ((first == null || first == visit.grave.asLong()) && (visit.morning < 0
-          || !Threats.afterDusk((ServerLevel) worker.level()) && worker.level().getDayTime() >= visit.morning)) return visit;
+      if (first == null || first == visit.grave.asLong()) {
+        if (visit.morning >= 0) {
+          if (Threats.afterDusk((ServerLevel) worker.level())) return null;
+          visit.morning = -1;
+          setDirty();
+        }
+        return visit;
+      }
     return null;
   }
 
@@ -219,7 +225,13 @@ public final class Graves extends SavedData {
 
   void advance(ServerLevel level) {
     var waiting = new HashSet<Long>();
-    visits.values().forEach(queue -> queue.forEach(visit -> waiting.add(visit.grave.asLong())));
+    boolean daylight = !Threats.afterDusk(level);
+    visits.values().forEach(queue -> queue.forEach(visit -> {
+      // Daytime can move backwards with /time set. Observe dawn, not an absolute deadline.
+      // Release queued visitors too, so an earlier funeral cannot make them miss that dawn.
+      if (daylight && visit.morning >= 0) { visit.morning = -1; setDirty(); }
+      waiting.add(visit.grave.asLong());
+    }));
     if (funerals.entrySet().removeIf(entry -> !waiting.contains(entry.getKey())
         && level.getGameTime() >= entry.getValue().soundUntil)) setDirty();
   }

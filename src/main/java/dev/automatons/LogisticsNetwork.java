@@ -952,19 +952,6 @@ public final class LogisticsNetwork {
         || !parcel.freight.isEmpty() || level.getGameTime() - parcel.touched <= 200);
   }
 
-  private boolean deliveryBusy(ServerLevel level, UUID site) {
-    return site != null && parcels.values().stream().anyMatch(p -> activeVisit(level, p)
-        && !p.returning && !p.request.startsWith("collect:")
-        && site.equals(p.destination.totem));
-  }
-
-  private boolean pickupBusy(ServerLevel level, Endpoint source) {
-    return parcels.values().stream().anyMatch(p -> activeVisit(level, p)
-        && (sameInventory(p.source, source)
-            || source.totem != null && source.totem.equals(p.source.totem))
-        && (!p.returning || p.request.startsWith("collect:")));
-  }
-
   public Parcel claim(Lumberton runner) {
     ServerLevel l = (ServerLevel) runner.level();
     refresh(l);
@@ -998,12 +985,10 @@ public final class LogisticsNetwork {
     for (Demand d : ordered) {
       int needed = neededNow(l, d);
       BuildingProject construction = construction(l, d);
-      UUID destinationSite = construction != null && construction.supplies.handler(l) != null ? construction.totem : d.totem;
-      if (needed <= 0 || deliveryBusy(l, destinationSite)) continue;
+      if (needed <= 0) continue;
       for (Report r : reports.values()) {
         if (!r.loaded
             || !r.supply
-            || !r.warehouse && pickupBusy(l, r.endpoint)
             || d.kind.equals("craft_input") && !r.warehouse
             || construction == null && r.supplySites.contains(d.totem)) continue;
         for (ItemStack stack : r.contents)
@@ -1123,7 +1108,8 @@ public final class LogisticsNetwork {
             .toList();
     for (int turn = 0; turn < output.size(); turn++) {
       Report r = output.get(Math.floorMod(collectionTurn + turn, output.size()));
-      if (pickupBusy(l, r.endpoint) || deliveryBusy(l, r.endpoint.totem)) continue;
+      // Reserve quantities and destination space, not the whole building. Other Runners
+      // may collect its remaining stock or deliver a different request at the same time.
       int queued = 0;
       long oldest = l.getGameTime();
       Set<String> counted = new HashSet<>();

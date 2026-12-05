@@ -260,7 +260,7 @@ public final class GhostPlacement {
     if (!active() || template == null || mc.screen != null) return;
     GuiGraphics g = e.getGuiGraphics();
     String controls =
-        purpose==WorksitePurpose.BRIDGE?(frozen?"Right-click: Confirm · Shift + Right-click: Reposition · Esc: Cancel":"Aim across water · Right-click: Freeze · B: Bridge options · Esc: Cancel"):frozen
+        purpose==WorksitePurpose.BRIDGE?(frozen?"Right-click: Confirm · Shift + Right-click: Reposition · Esc: Cancel":"Aim at the end landing · Right-click: Freeze · B: Bridge options · Esc: Cancel"):frozen
             ? "Right-click Totem: Confirm · Shift + Right-click Totem: Reposition · Esc: Cancel"
             : "R: Rotate · Right-click: Freeze · Esc: Cancel";
     int width = Math.min(mc.getWindow().getGuiScaledWidth() - 16, 400);

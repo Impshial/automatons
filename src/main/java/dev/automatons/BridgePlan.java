@@ -26,22 +26,25 @@ public final class BridgePlan {
     this.anchor=anchor.immutable();this.width=width;this.wood=wood;
     int dx=end.getX()-anchor.getX(),dz=end.getZ()-anchor.getZ();
     direction=Math.abs(dx)>Math.abs(dz)?(dx<0?Direction.WEST:Direction.EAST):(dz<0?Direction.NORTH:Direction.SOUTH);
-    side=direction.getClockWise();start=anchor.relative(direction);
-    length=Math.max(0,Math.min(MAX_SPAN,Math.abs(direction.getAxis()==Direction.Axis.X?dx:dz)-1));
-    this.end=start.relative(direction,length).atY(end.getY());
+    side=direction.getClockWise();this.end=end.immutable();
+    length=Math.max(0,Math.max(Math.abs(dx),Math.abs(dz))-1);
+    start=horizontal(0);
     blocks=Collections.unmodifiableMap(saved==null?generate():new LinkedHashMap<>(saved));
   }
   public static BridgePlan create(BlockPos anchor,BlockPos endpoint,int width,boolean wood) {
     return new BridgePlan(anchor,endpoint,Math.max(3,Math.min(5,width)),wood,null);
   }
   public BlockPos feet(int row) {
-    if(row==0)return start;
-    int descent=2+Math.max(0,anchor.getY()-end.getY());
-    int rise=Math.min(2,row);
-    if(row>=length-descent)rise=end.getY()-anchor.getY()+length-row;
-    return start.relative(direction,row).above(rise);
+    int y=Math.min(Math.max(anchor.getY(),end.getY())+2,
+        Math.min(anchor.getY()+row,end.getY()+length-row));
+    return horizontal(row).atY(y);
   }
-  public boolean stair(int row) {return row>0&&row<length&&(row<=2||row>=length-(2+anchor.getY()-end.getY()));}
+  private BlockPos horizontal(int row) {
+    int minor=(end.getX()-anchor.getX())*side.getStepX()+(end.getZ()-anchor.getZ())*side.getStepZ();
+    return anchor.relative(direction,row+1).relative(side,(int)Math.round(minor*(row+1d)/(length+1)));
+  }
+  private int ascent() {return 2+Math.max(0,end.getY()-anchor.getY());}
+  public boolean stair(int row) {return row>0&&row<length&&(row<=ascent()||row>=length-(2+Math.max(0,anchor.getY()-end.getY())));}
   private Map<BlockPos,BlockState> generate() {
     Map<BlockPos,BlockState> result=new LinkedHashMap<>();
     BlockState deck=(wood?Blocks.OAK_PLANKS:Blocks.COBBLESTONE).defaultBlockState();
@@ -49,7 +52,7 @@ public final class BridgePlan {
     for(int row=0;row<=length;row++) {
       BlockPos feet=feet(row);boolean stairs=stair(row);
       BlockState tread=(wood?Blocks.OAK_STAIRS:Blocks.COBBLESTONE_STAIRS).defaultBlockState()
-          .setValue(StairBlock.FACING,row<=2?direction:direction.getOpposite());
+          .setValue(StairBlock.FACING,row<=ascent()?direction:direction.getOpposite());
       for(int col=-1;col<=width;col++) {
         BlockPos p=feet.relative(side,col-width/2);
         result.put(p.below(),stairs&&col>=0&&col<width?tread:deck);
@@ -60,6 +63,19 @@ public final class BridgePlan {
         // A short extra post joins stepped rails at the higher neighbour's rail height.
         if(row>0&&feet(row-1).getY()>feet.getY()||row<length&&feet(row+1).getY()>feet.getY())
           result.put(p.above(),Blocks.OAK_FENCE.defaultBlockState());
+      }
+    }
+    // Adjacent voxel rows can shift sideways by one block. Join their outer
+    // railing corners outside the walking lane, with a deck block under each post.
+    for(int row=1;row<=length;row++)for(int col:List.of(-1,width)) {
+      BlockPos a=feet(row-1).relative(side,col-width/2),b=feet(row).relative(side,col-width/2);
+      if(a.getX()==b.getX()||a.getZ()==b.getZ())continue;
+      int y=Math.max(a.getY(),b.getY());
+      for(var p:List.of(new BlockPos(a.getX(),y,b.getZ()),new BlockPos(b.getX(),y,a.getZ()))) {
+        int r=rowOf(p),offset=(p.getX()-feet(r).getX())*side.getStepX()+(p.getZ()-feet(r).getZ())*side.getStepZ()+width/2;
+        if(offset>=0&&offset<width)continue;
+        result.putIfAbsent(p.below(),deck);result.put(p,Blocks.OAK_FENCE.defaultBlockState());
+        break;
       }
     }
     // Connect fences against the same future blocks used by the Builder, never live terrain.
@@ -75,21 +91,36 @@ public final class BridgePlan {
     result.put(anchor,Automatons.TOTEM.get().defaultBlockState());return result;
   }
   public BuildingTemplate template() {
-    if(template==null)template=BuildingTemplate.generated(anchor,blocks);return template;
+    if(template==null) {
+      // Complete the walking surface from the bank outward before the side decks
+      // and rails. Derive this from geometry so saved, partially built plans use it too.
+      Map<BlockPos,BlockState> ordered=new LinkedHashMap<>();
+      for(int row=0;row<=length;row++)for(int col=0;col<width;col++) {
+        var pos=feet(row).relative(side,col-width/2).below();
+        var state=blocks.get(pos);if(state!=null)ordered.put(pos,state);
+      }
+      blocks.entrySet().stream().sorted(Comparator
+          .comparingInt((Map.Entry<BlockPos,BlockState> e)->rowOf(e.getKey()))
+          .thenComparingInt(e->e.getKey().getY()))
+          .forEach(e->ordered.putIfAbsent(e.getKey(),e.getValue()));
+      template=BuildingTemplate.generated(anchor,ordered);
+    }
+    return template;
   }
   public String geometryIssue() {
-    if(end.getY()>anchor.getY())return "Far bank must be at or below the starting bank";
-    if(anchor.getY()-end.getY()>32)return "Far bank is more than 32 blocks lower";
-    if(length<6+anchor.getY()-end.getY())return "Span is too short for both stair approaches";
+    if(length>=MAX_SPAN)return "Bridge span exceeds 128 blocks";
+    if(Math.abs(anchor.getY()-end.getY())>32)return "Landing heights differ by more than 32 blocks";
+    if(length<6+Math.abs(anchor.getY()-end.getY()))return "Span is too short for both stair approaches";
     return "";
   }
   public String validate(Level level,UUID owner) {
     String issue=geometryIssue();if(!issue.isEmpty())return issue;
-    for(int row:List.of(0,length))for(int col=0;col<width;col++) {
-      var p=feet(row).relative(side,col-width/2);
+    // The Totem is the supported starting anchor. Its first deck row can extend
+    // over the edge; requiring ground under that row rejects every shore-edge aim.
+    for(var p:List.of(anchor,end)) {
       if(!level.hasChunkAt(p))return "Bridge area unloaded";
       if(!level.getFluidState(p.below()).isEmpty()||!level.getBlockState(p.below()).isFaceSturdy(level,p.below(),Direction.UP))
-        return row==0?"Starting landing needs dry, solid ground":"Aim at dry ground on the opposite bank";
+        return (p.equals(anchor)?"Starting anchor":"End anchor")+" needs solid ground at "+p.below().toShortString();
     }
     for(var cell:blocks.entrySet()) {
       var p=cell.getKey();var expected=cell.getValue();
@@ -100,7 +131,7 @@ public final class BridgePlan {
       var actual=level.getBlockState(p);
       if(Construction.matches(actual,expected))continue;
       boolean bankDeck=(rowOf(p)==0||rowOf(p)==length)&&p.getY()==feet(rowOf(p)).getY()-1;
-      if(!actual.isAir()&&!(bankDeck&&PathRules.replacement(actual))&&!PathRules.small(actual))
+      if(!actual.isAir()&&!(bankDeck&&PathRules.replacement(actual))&&!PathRules.small(actual)&&!replacesWater(p,actual))
         return "Bridge obstructed at "+p.toShortString();
     }
     for(int row=0;row<=length;row++)for(int col=0;col<width;col++) {
@@ -109,13 +140,14 @@ public final class BridgePlan {
         var pos=p.above(h);var actual=level.getBlockState(pos);
         if(!blocks.containsKey(pos)&&!actual.isAir()&&!PathRules.small(actual))return "Bridge headroom obstructed at "+pos.toShortString();
       }
-      if(!stair(row)&&row>2&&row<length-2) {
-        // The deck underside is feetY - 1. Both intervening block spaces must be air.
-        for(int down=2;down<=3;down++)if(!level.getBlockState(p.below(down)).isAir())
-          return "Level deck needs two clear blocks above the water or terrain";
-      }
     }
     return "";
+  }
+  boolean replacesWater(BlockPos p,BlockState actual) {
+    // Only deck cells may displace ordinary water, never waterlogged containers.
+    var planned=blocks.get(p);
+    return actual.getBlock() instanceof LiquidBlock&&actual.getFluidState().is(FluidTags.WATER)
+        &&planned!=null&&(planned.is(Blocks.OAK_PLANKS)||planned.is(Blocks.COBBLESTONE)||planned.getBlock() instanceof StairBlock);
   }
   private int rowOf(BlockPos p) {return (p.getX()-start.getX())*direction.getStepX()+(p.getZ()-start.getZ())*direction.getStepZ();}
   private boolean reaches(Lumberton w,Vec3 feet,BlockPos target) {
@@ -148,8 +180,12 @@ public final class BridgePlan {
     stances.sort(Comparator.comparingDouble(p->w.distanceToSqr(Vec3.atBottomCenterOf(p))));
     if(!stances.isEmpty()) {
       var feet=stances.get(0);
-      if(WorkerMovement.walkGround(w,feet,"Walking along bridge construction"))
-        ((WorkerMoveControl)w.getMoveControl()).approach(WorkerMovement.standingPoint(w,feet));
+      var point=WorkerMovement.standingPoint(w,feet);
+      // A route can end on the lower half of a tread. Finish the short approach
+      // with normal stepping/jumping instead of replanning from that half-height.
+      if(WorkerMovement.walkGround(w,feet,"Walking along bridge construction")
+          ||w.getNavigation().isDone()&&w.position().distanceToSqr(point)<2.25)
+        ((WorkerMoveControl)w.getMoveControl()).approach(point);
       return false;
     }
     return w.travelTo(target,"Walking along bridge construction","Building bridge");

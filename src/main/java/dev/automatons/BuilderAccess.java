@@ -62,7 +62,7 @@ public final class BuilderAccess {
     ServerLevel level = (ServerLevel) worker.level();
     if (!level.hasChunkAt(feet)
         || !level.hasChunkAt(feet.above())
-        || !MiningRules.supported(level, feet)) return -1;
+        || !supported(feet)) return -1;
     int cost = 1;
     for (BlockPos pos : List.of(feet, feet.above())) {
       if (empty(pos)) continue;
@@ -70,6 +70,12 @@ public final class BuilderAccess {
       cost += 8;
     }
     return cost;
+  }
+
+  private boolean supported(BlockPos feet) {
+    // Stairs support a worker even though their upper face is not a full cube.
+    return MiningRules.supported((ServerLevel) worker.level(), feet)
+        || WorkerMovement.standingPoint(worker, feet) != null;
   }
 
   public Set<BlockPos> perimeter(BuildingProject project) {
@@ -120,7 +126,7 @@ public final class BuilderAccess {
               + " entities.");
       return true;
     }
-    if (!MiningRules.supported(level, next)) {
+    if (!supported(next)) {
       reset();
       return false;
     }
@@ -173,7 +179,6 @@ public final class BuilderAccess {
     Map<BlockPos, BlockPos> before = new HashMap<>();
     open.add(new Node(start, 0));
     costs.put(start, 0);
-    BlockPos blocked = null;
     int visited = 0;
     while (!open.isEmpty() && visited++ < 1800) {
       Node node = open.remove();
@@ -193,11 +198,7 @@ public final class BuilderAccess {
           int step = cost(project, next);
           // A step up also needs headroom above the previous node.
           if (dy == 1 && !empty(node.pos.above(2))) continue;
-          if (step < 0) {
-            if (blocked == null && level.hasChunkAt(next) && (!empty(next) || !empty(next.above())))
-              blocked = !empty(next) ? next : next.above();
-            continue;
-          }
+          if (step < 0) continue;
           int total = node.cost + step + Math.abs(dy);
           if (total >= costs.getOrDefault(next, Integer.MAX_VALUE)) continue;
           costs.put(next, total);
@@ -205,19 +206,13 @@ public final class BuilderAccess {
           open.add(new Node(next, total));
         }
     }
-    if (blocked != null)
-      project.blocked(
-          worker,
-          blocked,
-          "No safe construction access route",
-          "The route search encountered this obstruction. Move it or provide supported,"
-              + " two-block-high access around the worksite.");
-    else
-      project.blocked(
-          worker,
-          goals.stream().min(Comparator.comparingDouble(p -> p.distSqr(start))).orElse(start),
-          "No supported construction footing",
-          "Provide solid ground and two blocks of headroom outside the planned building.");
+    // A rejected search branch may be a perfectly valid part of the building.
+    // Report the unreachable destination, not the first solid block encountered.
+    project.blocked(
+        worker,
+        goals.stream().min(Comparator.comparingDouble(p -> p.distSqr(start))).orElse(start),
+        "No safe construction access route",
+        "No supported route to this work position was found. Check access steps, gaps and headroom.");
     return false;
   }
 }

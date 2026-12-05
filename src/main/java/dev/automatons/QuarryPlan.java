@@ -9,11 +9,62 @@ import net.minecraft.world.level.block.*;
 
 /** A fixed footprint, one complete horizontal layer at a time, with expiring cell leases. */
 public final class QuarryPlan {
+  private static final int BEDROCK_BUFFER = 3;
+  private int checkedCutY = Integer.MAX_VALUE;
+  private long nextBedrockCheck = Long.MIN_VALUE;
+  public int bedrockY = Integer.MIN_VALUE;
+
+  boolean bedrockComplete() {
+    return bedrockY != Integer.MIN_VALUE;
+  }
+
+  /** Check the next excavation and three intact layers below it, shared by all miners. */
+  boolean canExcavate(Station site, int lowestCutY) {
+    if (bedrockComplete()) return false;
+    var level = (ServerLevel) site.getLevel();
+    if (checkedCutY == lowestCutY && level.getGameTime() < nextBedrockCheck) return true;
+    List<BlockPos> columns = new ArrayList<>(231);
+    for (int i = 0; i < 225; i++) columns.add(cell(site.mine, i));
+    columns.addAll(elevatorFootprint);
+    // Never cache an incomplete survey or force-load a chunk to inspect it.
+    if (columns.stream().anyMatch(p -> !level.hasChunkAt(p))) return false;
+    for (int height = Math.max(y(), lowestCutY);
+        height >= Math.max(level.getMinBuildHeight(), lowestCutY - BEDROCK_BUFFER);
+        height--)
+      for (BlockPos column : columns)
+        if (level.getBlockState(column.atY(height)).is(Blocks.BEDROCK)) {
+          finishAtBedrock(site, height);
+          return false;
+        }
+    checkedCutY = lowestCutY;
+    nextBedrockCheck = level.getGameTime() + 20;
+    return true;
+  }
+
+  void finishAtBedrock(Station site, int height) {
+    if (bedrockComplete()) return;
+    bedrockY = height;
+    complete = true;
+    completionReason = "Quarry complete: bedrock safety limit";
+    refilled.clear();
+    claims.clear();
+    expires.clear();
+    rows.clear();
+    rowExpires.clear();
+    extensionWorker = null;
+    extensionUntil = 0;
+    site.mine.reason = completionReason;
+    site.mine.revision++;
+    site.changed();
+    WorldData.get((ServerLevel) site.getLevel()).setDirty();
+  }
+
   private long nextRefillCheck = Long.MIN_VALUE;
   private final Map<Integer, BlockPos> refilled = new HashMap<>();
 
   /** Native heightmaps make the usual open-pit check one lookup per column, once a second. */
   void refreshRefills(ServerLevel level, MinePlan mine, boolean force) {
+    if (bedrockComplete()) return;
     if (!force && level.getGameTime() < nextRefillCheck) return;
     nextRefillCheck = level.getGameTime() + 20;
     boolean previouslyEmpty = refilled.isEmpty();
@@ -377,6 +428,7 @@ public final class QuarryPlan {
     n.putInt("Layer", layer);
     n.putInt("BottomY", bottomY);
     n.putBoolean("Complete", complete);
+    if (bedrockComplete()) n.putInt("BedrockY", bedrockY);
     n.putBoolean("Recovered", recovered);
     n.putBoolean("FloorAligned", true);
     n.putInt("ElevatorDepth", elevatorDepth);
@@ -401,6 +453,7 @@ public final class QuarryPlan {
     plan.layer = Math.max(0, n.getInt("Layer"));
     plan.bottomY = n.getInt("BottomY");
     plan.complete = n.getBoolean("Complete");
+    if (n.contains("BedrockY")) plan.bedrockY = n.getInt("BedrockY");
     plan.recovered = n.getBoolean("Recovered") && n.getBoolean("FloorAligned");
     plan.elevatorDepth = Math.max(0, n.getInt("ElevatorDepth"));
     plan.elevatorFootprint =

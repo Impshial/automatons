@@ -26,7 +26,7 @@
   },
   "warehouse": {
     "source": "src/main/resources/data/automatons/buildings/warehouse.json",
-    "sha256": "e94f78fd9d6690e9be1d8172ff106bc64dab9b210ef3bfc23e33a46107bdb1e1",
+    "sha256": "8a4da8b47e5ed7b55ffa92016629529afe86762fd700aa47c0be25dab239e39e",
     "size": [
       7,
       6,

@@ -23,7 +23,8 @@
         "quarryton_surface_v2",
         "rancherton_ranch",
         "warehouse",
-        "warehouse_legacy"
+        "warehouse_legacy",
+        "warehouse_v11"
     ],
     "items": [
         "automatons:guard_door",

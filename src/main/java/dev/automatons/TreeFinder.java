@@ -257,6 +257,14 @@ public final class TreeFinder {
     }
     if (logs.size() < 3 || leaves.size() < 4 || roots.isEmpty())
       return new Result(null, "No convincing natural canopy");
+    // An angled branch can have air all the way down to soil. It is not another
+    // trunk. Prefer grounded roots; a severed crown uses only its lowest log level.
+    var grounded = roots.stream().filter(p -> soil(l.getBlockState(p.below()))).toList();
+    if (!mangrove) {
+      int lowest = logs.stream().mapToInt(BlockPos::getY).min().orElse(root.getY());
+      roots.removeIf(p -> grounded.isEmpty() ? p.getY() != lowest : !grounded.contains(p));
+    }
+    if (roots.isEmpty()) return new Result(null, "No rooted trunk");
     roots.sort(
         Comparator.comparingInt((BlockPos p) -> p.getY())
             .thenComparingInt(BlockPos::getX)

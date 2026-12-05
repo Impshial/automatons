@@ -35,6 +35,8 @@ They fight hostile mobs, including **Creepers** and supported modded hostiles. T
 
 When a Guardington is attacked, it calls every available, loaded guard in the same owner's Network to help. Guards already fighting keep their opponent; guards in emergency recovery, without charge, packed, or paused do not join. Responders pursue the attacker using the usual safe outdoor routes and quarry restrictions. Calls survive reloads while the attacker remains available, expire after a minute without renewal, and end when the attacker dies or unloads.
 
+Guards ignore enemies they cannot reach with a complete walking route or attack from their current position. They choose another reachable threat or resume patrol. Blocked routes are checked again, so opening access allows a guard to engage.
+
 Their eyes turn **red during combat** and return to normal afterward. Black eyes mean they have run out of charge.
 
 **Guardingtons normally stay outdoors**, including at dusk. A completed [Guard Tower](../worksites/guard-tower.md) on their own Pedestal Network is the exception during recovery. Patrols avoid indoor spaces, underground mines, quarry pits and the Wizard's raised workshop.
@@ -51,6 +53,8 @@ The guard spends operating charge above a **5% reserve**: with a 400-point capac
 A spherical cloud of 384 glowing white-purple motes and twelve runes reaches full size in six ticks, starts fading after eight ticks (0.4 seconds), and disappears at 24 ticks (1.2 seconds). A luminous white ring expands three chunks (48 blocks) outward in 0.9 seconds and fades away by 1.3 seconds. This ring is visual; damage still reaches 16 blocks. Twelve glowing runes drift outward and fade by 36 ticks; short-lived purple sparks follow the expanding wave. The nearby scene flash lasts two seconds and respects Minecraft's lightning-flash setting. A deep magical rush with low irregular crackle plays once at volume 4 with normal distance attenuation; the Hostile Creatures and Master volume controls apply. Particle settings are respected, with a shared cap of 24 new sparks per tick and eight simultaneous bursts.
 
 The guard immediately retreats toward an available Guard Tower, or uses outdoor safety, bottles and Wizard healing when no tower is available. Retreat overrides retaliation, pursuit, patrol and recall, including while enemies remain nearby. If it has no charge above the reserve it retreats without a burst. A fatal hit remains fatal.
+
+If no Guard Tower can be reached, guards resume patrol after immediate retreat and available healing. They do not wait indefinitely for a tower. Emergency recovery remains active until its rearm thresholds are met.
 
 Recovery survives reloads. Both health and operating charge must reach **50%** before the ability rearms. Rearming does not fire another burst: another downward crossing caused by damage is required.
 

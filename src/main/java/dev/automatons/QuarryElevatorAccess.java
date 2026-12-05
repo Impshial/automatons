@@ -187,6 +187,7 @@ public final class QuarryElevatorAccess {
       return false;
     }
     if (desired >= current) return true;
+    if (!quarry.bedrockComplete() && !quarry.canExcavate(station, desired)) return false;
     // Election is independent of entity tick order; retain a progressing worker's lease.
     Lumberton selected = selectWorker(station, layout, desired, returning);
     if (selected != worker) {
@@ -197,6 +198,21 @@ public final class QuarryElevatorAccess {
       return false;
     }
     quarry.extensionUntil = level.getGameTime() + 80;
+    if (quarry.bedrockComplete()) {
+      // An older quarry may already be one level below its last usable stop. Restore
+      // solid approach blocks with carried supplies instead of trying to cut bedrock.
+      for (BlockPos entrance : layout.lower.subList(0, 2))
+        for (int y = desired + 1; y <= current; y++) {
+          BlockPos cell = entrance.atY(y);
+          if (MiningRules.supported(level, cell.above())) continue;
+          worker.mining.elevatorLanding(station, cell);
+          return false;
+        }
+      quarry.extensionWorker = null;
+      quarry.extensionUntil = 0;
+      station.changed();
+      return true;
+    }
     int next = current - 1;
     if (next < level.getMinBuildHeight()) {
       worker.state("Elevator reached minimum depth");

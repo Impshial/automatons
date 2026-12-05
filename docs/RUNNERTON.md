@@ -3,6 +3,8 @@ Assign an ordinary worker to a Warehouse Totem. Its profession changes automatic
 
 Explicit requests support tools, rods, weapons, arrows, torches, filler, breeding food, shears, buckets, leads, flowers, planting stock, bottles, Luminall containers, fuel, shards and construction materials. Bulk output collection preserves tools, armor, Hammers, torches, saplings, field planting reserves and working supplies. Equipped items and display armor are not loose output.
 
+Multiple Runnertons can collect different loads or deliver different requests at the same building. Claims reserve item quantities and destination capacity, not the entire worksite. A single explicit request still has one courier.
+
 Every extraction/insertion occurs at a real reachable loaded inventory. Ownership, current demand, storage access and reservations are rechecked. Underground depots and the Wizard's Tower use physical access routes. Full destinations preserve cargo; cancelled requests return or reroute real items.
 
 Routine collection waits for at least two eligible items at the source. About 96-item

@@ -146,6 +146,7 @@ public final class VisualSmoke {
     }
     if(Boolean.getBoolean("automatons.workerMenuReview")){WorkerMenuReview.tick();return;}
     if(Boolean.getBoolean("automatons.survivalRecoveryReview")){SurvivalRecoveryReview.tick();return;}
+    if(Boolean.getBoolean("automatons.settlementRecoveryReview")){SettlementRecoveryReview.tick();return;}
     if(Boolean.getBoolean("automatons.mourningReview")){MourningReview.tick();return;}
     if(Boolean.getBoolean("automatons.infrastructureReview")){InfrastructureReview.tick();return;}
     if (Boolean.getBoolean("automatons.guardUpdateReview")) {

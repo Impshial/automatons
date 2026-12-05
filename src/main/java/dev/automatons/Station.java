@@ -438,6 +438,8 @@ public class Station extends BlockEntity implements MenuProvider {
     if (!s.workers.isEmpty() || !s.guards.isEmpty() || s.project() != null && !s.project().ready)
       WorldEvents.requestScan(s);
     if (level.getGameTime() % 20 == 0) {
+      var project = s.project();
+      if (level instanceof ServerLevel server && project != null && project.recoverRepairCheck(server)) s.changed();
       if (s.mine != null) s.changed();
       int flags = 0;
       for (Lumberton w : s.loadedWorkers()) if (w.authorized && w.job() != 0) flags |= w.alerts;

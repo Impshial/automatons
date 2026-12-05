@@ -15,6 +15,45 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_mourning")
 @PrefixGameTestTemplate(false)
 public final class MourningGameTests {
+  @GameTest(template="empty", batch="morning_clock", timeoutTicks=40)
+  public static void saved_night_funeral_releases_after_time_set_day(GameTestHelper h) {
+    BlockPos p=floor(h);var l=h.getLevel();UUID town=UUID.randomUUID(),owner=UUID.randomUUID();
+    var a=worker(h,p.east(3),town,owner,false);
+    var first=worker(h,p,town,owner,false);var second=worker(h,p.north(7),town,owner,false);
+    l.setDayTime(18000);die(h,first);var journal=Graves.get(l);
+    h.assertTrue(journal.next(a)==null,"Night funeral started before morning");
+    l.setDayTime(1000);die(h,second);
+    // Reproduce the saved queue: an older Morning=24000 entry precedes a daytime funeral.
+    var reload=Graves.load(journal.save(new CompoundTag()));
+    var visit=reload.next(a);
+    h.assertTrue(visit!=null && visit.grave.equals(p.above()),
+        "Resetting the clock to day left the town blocked behind an absolute morning timestamp");
+    h.assertTrue(reload.funerals.values().stream().filter(f -> f.town.equals(town)).count()==2,
+        "Clock reset dropped a queued funeral");
+    reload.firstBow(l,visit.grave);reload.finish(a.getUUID(),visit);reload.advance(l);
+    h.assertTrue(reload.next(a)==null,"Next funeral bypassed the bagpipe recording");
+    reload.funerals.get(visit.grave.asLong()).soundUntil=l.getGameTime();reload.advance(l);
+    h.assertTrue(reload.next(a)!=null && reload.next(a).grave.equals(p.north(7).above()),
+        "Later daytime funeral did not follow the released night funeral");
+    l.setDayTime(6000);done(h,a);
+  }
+
+  @GameTest(template="empty", batch="morning_clock", timeoutTicks=40)
+  public static void queued_funeral_remembers_dawn_across_reload_and_later_night(GameTestHelper h) {
+    BlockPos p=floor(h);var l=h.getLevel();UUID town=UUID.randomUUID(),owner=UUID.randomUUID();
+    var a=worker(h,p.east(3),town,owner,false);
+    var first=worker(h,p,town,owner,false);var second=worker(h,p.north(7),town,owner,false);
+    l.setDayTime(6000);die(h,first);l.setDayTime(18000);die(h,second);var journal=Graves.get(l);
+    l.setDayTime(1000);journal.advance(l);
+    var reload=Graves.load(journal.save(new CompoundTag()));
+    l.setDayTime(13000);
+    var firstVisit=reload.next(a);reload.finish(a.getUUID(),firstVisit);reload.advance(l);
+    var next=reload.next(a);
+    h.assertTrue(next!=null && next.grave.equals(p.north(7).above()),
+        "Queued funeral forgot the morning it waited through while an earlier visit was active");
+    l.setDayTime(6000);done(h,a);
+  }
+
   @GameTest(template="empty", timeoutTicks=850)
   public static void town_queue_waits_for_visits_and_full_recording_across_reload(GameTestHelper h) {
     BlockPos p=floor(h);var l=h.getLevel();l.setDayTime(6000);UUID town=UUID.randomUUID(),owner=UUID.randomUUID();

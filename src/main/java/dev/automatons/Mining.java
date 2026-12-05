@@ -793,6 +793,20 @@ public final class Mining {
       target = null;
       staged = null;
     }
+    if (m.quarry != null && s.project().elevatorId == null && !QuarryElevator.initialize(s)) {
+      reason(s, "Elevator platform incomplete", 16);
+      return;
+    }
+    if (m.quarry != null && !m.quarry.canExcavate(s, m.quarry.y() - 1)) {
+      releaseWork();
+      if (m.quarry.bedrockComplete()) {
+        // Completion recalls every assigned miner, before supplies or further work.
+        servicing = false;
+        if (!returnToSurface())
+          w.travelTo(s.getBlockPos(), "Returning from completed quarry", m.quarry.completionReason);
+      } else reason(s, "Quarry area unloaded", 0);
+      return;
+    }
     if (m.paused) {
       releaseWork();
       if ((m.strip != null || m.quarry != null) && returnToSurface()) return;
@@ -998,10 +1012,6 @@ public final class Mining {
   private void fixedQuarry(Station s) {
     MinePlan mine = s.mine;
     QuarryPlan quarry = mine.quarry;
-    if (s.project().elevatorId == null && !QuarryElevator.initialize(s)) {
-      reason(s, "Elevator platform incomplete", 16);
-      return;
-    }
     quarry.refreshRefills(level(), mine, false);
     if (quarry.complete && !quarry.hasRefills()) {
       if (hasOutput()) {
@@ -1075,6 +1085,11 @@ public final class Mining {
       return;
     }
     if (state.getDestroySpeed(level(), target) < 0) {
+      if (state.is(Blocks.BEDROCK)) {
+        quarry.finishAtBedrock(s, target.getY());
+        releaseWork();
+        return;
+      }
       quarry.finish(cell, true);
       changed(s);
       return;
@@ -1136,6 +1151,11 @@ public final class Mining {
 
   boolean elevatorCut(Station station, BlockPos cell) {
     return execute(station, new MinePlan.Task(cell, null, "Extending quarry elevator"), true);
+  }
+
+  boolean elevatorLanding(Station station, BlockPos cell) {
+    return execute(station, new MinePlan.Task(cell, Blocks.COBBLESTONE.defaultBlockState(),
+        "Restoring elevator return landing"));
   }
 
   private void pauseStrip(Station s, String message) {
@@ -1648,6 +1668,11 @@ public final class Mining {
       return false;
     }
     BlockState state = level().getBlockState(p);
+    if (!task.placement() && s.mine.quarry != null && state.is(Blocks.BEDROCK)) {
+      s.mine.quarry.finishAtBedrock(s, p.getY());
+      releaseWork();
+      return false;
+    }
     if (!task.placement()
         && s.mine.stage == MinePlan.Stage.READY
         && s.mine.strip == null

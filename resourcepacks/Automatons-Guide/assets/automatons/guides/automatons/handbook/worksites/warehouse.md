@@ -24,7 +24,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-The finished warehouse has **eight double chests**. Keep their lids, the center aisle and the entrance clear. Leave storage space for incoming goods.
+The finished warehouse has **twelve double chests in four three-high stacks**. Keep their lids, the center aisle and the entrance clear. Leave storage space for incoming goods.
 
 Runnertons can help with construction deliveries before the warehouse is finished.
 
@@ -46,7 +46,7 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 
 | Material | Quantity |
 | --- | ---: |
-| <ItemLink id="minecraft:chest" /> | 17 |
+| <ItemLink id="minecraft:chest" /> | 25 |
 | <ItemLink id="minecraft:cobblestone" /> | 26 |
 | <ItemLink id="minecraft:glass" /> | 12 |
 | <ItemLink id="minecraft:item_frame" /> | 1 |

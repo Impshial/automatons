@@ -25,6 +25,9 @@ public final class WorksiteAccess {
   private final Lumberton worker;
   private Route active;
   private Route approaching;
+  private BlockPos courtyardEntry;
+  private UUID courtyardProject;
+  private long nextCourtyardPlan;
   private Vec3 lastProgress;
   private long progressAt, retryAfter;
   private boolean ascending, dismount;
@@ -105,11 +108,20 @@ public final class WorksiteAccess {
   public boolean travel(BlockPos destination) {
     if (active != null) return true;
     Route route = route(destination);
-    if (route == null) return false;
+    if (route == null) { courtyardEntry = null; return false; }
+    if (!route.project.id.equals(courtyardProject)) {
+      courtyardProject = route.project.id;
+      courtyardEntry = null;
+    }
     boolean up =
         destination.getY() >= route.exit.getY()
             && route.project.contains((ServerLevel) worker.level(), destination);
     BlockPos approach = up ? route.ground : route.exit;
+    if (up && courtyardEntry != null) {
+      if (!WorkerMovement.walkGround(worker, courtyardEntry, "Entering workshop courtyard"))
+        return true;
+      courtyardEntry = null;
+    }
     // The ladder is inside a concave stone wall. Route to the open ground entrance first
     // when the direct approach crosses that wall, rather than exhausting a bounded search
     // against its nearest exterior face on every retry.
@@ -126,8 +138,13 @@ public final class WorksiteAccess {
                     .expandTowards(Vec3.atBottomCenterOf(route.ground).subtract(worker.position())))
             .iterator()
             .hasNext()) {
-      if (!WorkerMovement.walkGround(worker, route.entrance, "Approaching workshop entrance"))
+      if (!WorkerMovement.walkGround(worker, route.entrance, "Approaching workshop entrance")) {
+        if (worker.travelStalled(destination) && worker.level().getGameTime() >= nextCourtyardPlan) {
+          nextCourtyardPlan = worker.level().getGameTime() + 40;
+          courtyardEntry = findCourtyardEntry(route);
+        }
         return true;
+      }
     }
     if (worker.level().getGameTime() < retryAfter || !claim(route)) {
       waitClear(approach);
@@ -163,6 +180,29 @@ public final class WorksiteAccess {
     worker.getNavigation().stop();
     ((WorkerMoveControl) worker.getMoveControl()).stop();
     return true;
+  }
+
+  private BlockPos findCourtyardEntry(Route route) {
+    var template = route.project.template((ServerLevel) worker.level());
+    // The authored paths crossing the courtyard boundary are its real entrances.
+    // Choose the middle of a three-wide opening, then use ordinary bounded navigation.
+    var entries = template.terrain.keySet().stream().filter(p -> {
+      Direction along = p.getX() == 0 || p.getX() == template.size.getX() - 1
+          ? Direction.SOUTH : p.getZ() == 0 || p.getZ() == template.size.getZ() - 1
+              ? Direction.EAST : null;
+      return along != null && template.terrain.get(p) == BuildingTemplate.Terrain.PATH
+          && template.terrain.get(p.relative(along)) == BuildingTemplate.Terrain.PATH
+          && template.terrain.get(p.relative(along.getOpposite())) == BuildingTemplate.Terrain.PATH;
+    }).map(p -> template.world(route.project.anchor, route.project.front, p).above())
+        .sorted(Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atBottomCenterOf(p))))
+        .toList();
+    for (var entry : entries) {
+      if (WorkerMovement.standingPoint(worker, entry) == null) continue;
+      if (!WorldEvents.pathBudget()) return null;
+      var path = worker.getNavigation().createPath(entry, 0);
+      if (path != null && path.canReach()) return entry;
+    }
+    return null;
   }
 
   private void waitClear(BlockPos landing) {

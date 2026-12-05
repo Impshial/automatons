@@ -11,6 +11,67 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_elevator_safety")
 @PrefixGameTestTemplate(false)
 public final class QuarryElevatorSafetyGameTests {
+  private static QuarryElevator staleStop(GameTestHelper h,QuarryElevatorGameTests.Rig r,List<Lumberton> riders) {
+    var lift=QuarryElevator.get(r.site());var n=lift.saveWithoutId(new CompoundTag());
+    double oldY=r.layout().top-3;
+    n.putBoolean("Upper",false);n.putInt("Elapsed",0);
+    var motion=n.getCompound("Motion");motion.putBoolean("Upper",false);motion.putBoolean("GatesOpen",true);
+    motion.putInt("Duration",0);motion.putDouble("From",r.layout().top);motion.putDouble("To",oldY);
+    var seats=new net.minecraft.nbt.ListTag();var exits=new net.minecraft.nbt.ListTag();
+    for(int i=0;i<riders.size();i++) {
+      var seat=new CompoundTag();seat.putUUID("Worker",riders.get(i).getUUID());seat.putInt("Slot",i);seats.add(seat);
+      exits.add(net.minecraft.nbt.NbtUtils.createUUID(riders.get(i).getUUID()));
+    }
+    motion.put("Seats",seats);n.put("Exiting",exits);lift.load(n);lift.setPos(r.layout().center(oldY));
+    for(var w:riders)h.assertTrue(w.startRiding(lift,true),"Fixture rider could not board");
+    return lift;
+  }
+
+  @GameTest(template="empty",timeoutTicks=900)
+  public static void saved_rider_at_obsolete_lower_stop_continues_to_new_floor(GameTestHelper h) {
+    staleStopRecovery(h,false);
+  }
+
+  @GameTest(template="empty",timeoutTicks=900)
+  public static void obsolete_stop_recovery_waits_for_real_shaft_obstruction(GameTestHelper h) {
+    staleStopRecovery(h,true);
+  }
+
+  private static void staleStopRecovery(GameTestHelper h,boolean obstruction) {
+    var r=QuarryElevatorGameTests.rig(h,Direction.WEST,12);
+    var w=QuarryElevatorGameTests.worker(h,r,0);var lift=staleStop(h,r,List.of(w));
+    var cargo=w.cargo.serializeNBT();var block=r.layout().floor.get(0).below(6);
+    if(obstruction)h.getLevel().setBlock(block,net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),18);
+    // Restore the actual passenger tree, not only a position or a synthetic movement flag.
+    var saved=new CompoundTag();h.assertTrue(lift.save(saved),"Failed to save fixture elevator");
+    var workerId=w.getUUID();w.discard();lift.discard();
+    var copy=net.minecraft.world.entity.EntityType.loadEntityRecursive(saved,h.getLevel(),e->e);
+    h.getLevel().addFreshEntityWithPassengers(copy);
+    double[] previous={copy.getY()};
+    h.onEachTick(()->{
+      var current=QuarryElevator.get(r.site());var rider=(Lumberton)h.getLevel().getEntity(workerId);
+      h.assertTrue(current!=null&&rider!=null,"Restored lift or rider disappeared");
+      if(obstruction&&h.getTick()<40)
+        h.assertTrue(!current.moving()&&rider.isPassenger(),"Lift crossed a real shaft obstruction");
+      if(obstruction&&h.getTick()==40)h.getLevel().removeBlock(block,false);
+      h.assertTrue(Math.abs(current.getY()-previous[0])<.25,"Recovery snapped the lift");previous[0]=current.getY();
+      current.travel(rider,false);rider.getNavigation().tick();rider.getMoveControl().tick();
+      h.assertTrue(rider.cargo.serializeNBT().equals(cargo)&&rider.getHealth()==30,"Recovery lost cargo or injured rider");
+      if(!rider.isPassenger()&&rider.elevatorExit==null&&rider.getY()<current.lowerY()+1.2)h.succeed();
+    });
+  }
+
+  @GameTest(template="empty",timeoutTicks=60)
+  public static void lowering_landing_does_not_move_deck_during_partial_disembark(GameTestHelper h) {
+    var r=QuarryElevatorGameTests.rig(h,Direction.SOUTH,12);
+    var crossing=QuarryElevatorGameTests.worker(h,r,0);var aboard=QuarryElevatorGameTests.worker(h,r,1);
+    var lift=staleStop(h,r,List.of(crossing,aboard));
+    crossing.stopRiding();crossing.elevatorExit=r.layout().landing(false,(int)lift.getY()).get(0);
+    lift.tick();
+    h.assertTrue(!lift.moving()&&aboard.isPassenger(),"Lift departed while another worker was crossing the exit");
+    crossing.discard();aboard.discard();lift.discard();h.succeed();
+  }
+
   @GameTest(template = "empty", timeoutTicks = 80)
   public static void ordinary_motion_cannot_enter_empty_shaft(GameTestHelper h) {
     for (Direction front : Direction.Plane.HORIZONTAL) {

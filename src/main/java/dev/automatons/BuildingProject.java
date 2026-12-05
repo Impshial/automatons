@@ -31,7 +31,7 @@ public final class BuildingProject {
   public final Map<Long, BlockState> original = new LinkedHashMap<>();
   public final Set<Long> completed = new HashSet<>();
   public int cursor;
-  public int blueprintVersion = 11;
+  public int blueprintVersion = 12;
   public boolean elevatorUpgrade;
   public UUID elevatorId;
   public final Set<Long> stagingChests = new HashSet<>();
@@ -230,6 +230,8 @@ public final class BuildingProject {
                       ? "lumber_v1"
                       : purpose == WorksitePurpose.FISH && blueprintVersion < 9
                           ? "fisherton_hut_dock_v1"
+                          : purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 12
+                              ? "warehouse_v11"
                           : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
                               ? "crafterton_workshop_v1"
                               : purpose.blueprint);
@@ -585,29 +587,23 @@ public final class BuildingProject {
   }
 
   public void repair(ServerLevel l) {
-    if (!approved) return;
-    for (var c : template(l).cells) {
-      BlockPos p = template.world(anchor, front, c.local());
-      if (p.equals(anchor) || c.state().isAir()) continue;
-      if (!l.hasChunkAt(p)) {
-        reason = "Worksite area unloaded";
-        return;
-      }
-      BlockState actual = l.getBlockState(p);
-      if (actual.isAir()) {
-        completed.remove(p.asLong());
-        original.put(p.asLong(), actual);
-      } else if (!matchesExisting(actual, c.state().rotate(template.rotationFor(front)))) {
-        reason = "Worksite block changed â€” review site";
-        paused = true;
-        return;
-      }
+    if (approved && ready) RepairRequests.get(l).checkBuilding(l, this);
+  }
+
+  /** The former repair button reopened even intact finished buildings. */
+  boolean recoverRepairCheck(ServerLevel l) {
+    if (ready || !approved || !reason.equals("Repairing warehouse")) return false;
+    var t = template(l);
+    if (completedFrames.size() != t.frames.size() || completedStands.size() != t.stands.size()) return false;
+    for (var cell : t.cells) {
+      BlockPos pos = t.world(anchor, front, cell.local());
+      if (pos.equals(anchor) || cell.state().isAir()) continue;
+      if (!completed.contains(pos.asLong()) || !matchesCell(l, cell)) return false;
     }
-    ready = false;
-    paused = false;
-    cursor = 0;
-    reason = "Repairing warehouse";
+    ready = true;
+    reason = purpose.label + " ready";
     dirty(l);
+    return true;
   }
 
   public void tick(Lumberton w, Station s) {
@@ -664,6 +660,7 @@ public final class BuildingProject {
       // No temporary access hole is needed when the worker stays outside. Such a hole
       // also incorrectly demanded demolition of an already-correct stone foundation.
       order.addAll(template(l).placements());
+      if (bridge != null) cursor = 0;
     }
     if (!BuildingTerrain.prepare(this, w, s)) return;
     if (cursor >= order.size()) cursor = 0;
@@ -731,6 +728,9 @@ public final class BuildingProject {
           reason = "Waiting for materials: " + cost.getHoverName().getString();
         }
         missing = true;
+        // Every earlier bridge tread is part of the route to later work. Skipping
+        // an unavailable stair can strand the builder on an incomplete approach.
+        if (bridge != null) break;
         cursor++;
         continue;
       }
@@ -773,7 +773,8 @@ public final class BuildingProject {
         w.state("Worksite protected");
         return;
       }
-      if (!now.getFluidState().isEmpty() && !target.is(Blocks.WATER)) {
+      if (!now.getFluidState().isEmpty() && !target.is(Blocks.WATER)
+          && !(bridge != null && bridge.replacesWater(p, now))) {
         blocked(
             w,
             p,
