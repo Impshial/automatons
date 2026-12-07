@@ -22,7 +22,7 @@ Each Totem supports **six workers** from the same owner and home Pedestal. Assig
 
 Placing a new Totem opens **Choose a building**. Select a workplace to close the selector and show its translucent schematic. The Totem is provisional: no worksite is reserved and no Builder starts work yet.
 
-Aim at the ground to position the preview. It snaps to whole blocks. Press **R** to rotate it a quarter-turn around the ghost Totem, which stays at the anchor.
+The preview starts facing away from you, in the direction you faced when you placed the Totem. Aim at the ground to position it. It snaps to whole blocks. Press **R** to rotate it a quarter-turn around the ghost Totem, which stays at the anchor.
 
 **Right-click once to freeze** the preview, then walk around to inspect it. To commit, release the button and **right-click the ghost Totem itself** from nearby. Clicking another part of the building does not confirm. **Shift + right-click the frozen Totem** returns to positioning with the same building selected.
 

@@ -16,7 +16,7 @@ public final class TotemPlacementItem extends BlockItem {
     if (context.getLevel().isClientSide) return InteractionResult.SUCCESS;
     return context.getPlayer() instanceof ServerPlayer player
             && TotemPlacement.begin(player, context.getItemInHand(), context.getClickedPos(),
-                context.getHorizontalDirection().getOpposite())
+                context.getHorizontalDirection())
         ? InteractionResult.CONSUME : InteractionResult.FAIL;
   }
 }

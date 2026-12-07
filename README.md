@@ -1,4 +1,6 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
+Version **0.19.1** starts a new Totem's building preview facing away from the player. Press **R** to rotate it before confirming.
+
 Version **0.19.0** adds the Healerton and Infirmary. Assign an ordinary worker to a completed Infirmary to treat patients and brew healing potions. The two double chests hold medical supplies. The Infirmary protects a reserve of nine finished potions per strength. See the [implementation and verification report](docs/0.19.0-HEALERTON.md).
 
 Version **0.18.10** fixes warehouse access where a Lumber Yard work area overlaps the building. Guards ignore phantoms unless personally targeted or attacked. See [changes and verification](docs/0.18.10-RUNNER-ACCESS.md).
@@ -53,7 +55,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.19.0.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.19.1.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

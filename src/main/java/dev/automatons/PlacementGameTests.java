@@ -102,6 +102,29 @@ public final class PlacementGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
+  public static void placing_a_totem_starts_and_commits_facing_away_from_the_player(GameTestHelper h) {
+    for (Direction facing : Direction.Plane.HORIZONTAL) {
+      try (Fixture f = new Fixture(h)) {
+        f.p.setPos(Vec3.atBottomCenterOf(f.anchor.relative(facing.getOpposite(), 3)));
+        f.p.setYRot(facing.toYRot());
+        var ground = f.anchor.below();
+        var hit = new BlockHitResult(Vec3.atCenterOf(ground).add(0, .5, 0), Direction.UP, ground, false);
+        var context = new net.minecraft.world.item.context.UseOnContext(f.p, InteractionHand.MAIN_HAND, hit);
+        f.p.getMainHandItem().useOn(context);
+        f.select(WorksitePurpose.BUILDER);
+        h.assertTrue(f.s().anchor.equals(f.anchor) && f.s().plan(f.p).front == facing,
+            "Incorrect initial ghost facing for player looking " + facing);
+        f.click();
+        f.click();
+        h.assertTrue(h.getLevel().getBlockEntity(f.anchor) instanceof Station site
+                && site.orientation == facing && site.project().front == facing,
+            "Confirmed worksite differs from the ghost for " + facing);
+      }
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
   public static void every_schematic_uses_integer_anchor_pivot_in_all_four_rotations(
       GameTestHelper h) {
     BlockPos origin = new BlockPos(-31, 80, -17);

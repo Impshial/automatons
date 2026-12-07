@@ -1,3 +1,9 @@
+# Release verification - 0.19.1
+
+All 25 required Forge GameTests passed with `-PplacementTests`. The new test uses the Totem item while facing each cardinal direction, checks the preview's orientation, freezes it, and confirms that the placed Totem and its construction plan face the same way. The run also covers rotation, repositioning, worksite cleanup, and movement. The run log is `build/totem-facing-0191.log`.
+
+The release JAR matched all 483 authored resources. Asset validation, all 61 handbook pages, and all six handbook installer tests passed. The JAR's SHA-256 is `5465947d049898d7a86b0044143cdc36f4bf5db43ab19ed09ddca1d9b4833280`.
+
 # Release verification – 0.19.0
 
 All 18 Healerton Forge GameTests passed. The default suite passed 294 of 368 tests. All 74 failing scenarios also failed on the 0.18.10 comparison run. The packaged client verified the new handbook previews. Rackworks Tester has the verified 0.19.0 JAR and all 85 files of the enabled handbook. The installer backed up 0.18.10. [Healerton and Infirmary report](0.19.0-HEALERTON.md).
