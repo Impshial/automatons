@@ -105,7 +105,10 @@ public class Station extends BlockEntity implements MenuProvider {
       changed();
       return false;
     }
-    if (previous != null) previous.supplies.abandon(l);
+    if (previous != null) {
+      PatientBed.housing(l,previous,false);
+      previous.supplies.abandon(l);
+    }
     mine = null;
     craftOrders.clear();
     quarryBottom = null;
@@ -440,6 +443,8 @@ public class Station extends BlockEntity implements MenuProvider {
     if (level.getGameTime() % 20 == 0) {
       var project = s.project();
       if (level instanceof ServerLevel server && project != null && project.recoverRepairCheck(server)) s.changed();
+      if (level instanceof ServerLevel server && project != null && project.ready && level.getGameTime() % 100 == 0)
+        PatientBed.housing(server,project,true);
       if (s.mine != null) s.changed();
       int flags = 0;
       for (Lumberton w : s.loadedWorkers()) if (w.authorized && w.job() != 0) flags |= w.alerts;

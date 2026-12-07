@@ -209,7 +209,7 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
 
   @Override
   public void setupAnim(Lumberton w, float limb, float amount, float age, float yaw, float pitch) {
-    appearance = armored ? 13 : Math.max(0, Math.min(14, w.job()));
+    appearance = armored ? 13 : WorkerJob.valid(w.job());
     injuryTint = armored ? 1 - w.getHealth() / w.getMaxHealth() : 0;
     // Sleeves and shoulder armor need real joint clearance from the torso throughout a swing.
     frame = armored ? -1 : WorkerSurfaces.frame(w.appearance());

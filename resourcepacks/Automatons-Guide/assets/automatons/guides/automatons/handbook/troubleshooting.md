@@ -15,20 +15,20 @@ Open **Town → Errors** at the home Pedestal to see reported problems across th
 - Choose the Totem's profession before assigning workers.
 - Use a worker from the same owner and home Pedestal. Each Totem holds six production workers.
 - Check for a recall at the Pedestal or paused work at the Totem.
-- Check the time of day. Workers shelter from dusk until dawn; Guardingtons stay outdoors.
+- Check the time and weather. Workers shelter from dusk until dawn and during thunderstorms; Guardingtons stay outdoors.
 - Finish the workplace, except when your first Buildington is building their own workshop.
 - Supply the required tool and full Luminall Bottles.
 - Keep the work area loaded. Workers do not work while their chunks are unloaded.
 
 Dark eyes mean the worker has no charge. **Right-click them with a full Luminall Bottle** to restart them. A bottle on a Collector stays empty until enough fluid has collected for a full serving.
 
-## Workers cannot find night shelter
+## Workers cannot find shelter
 
 Provide a completed building or player-built house with a roof, walls, a wooden door and clear space inside. Keep the route and doorway open. Trees and open-sided shelters do not qualify.
 
 An older Lumber Yard keeps its original layout and may still be open-sided. New Lumber Yards have walls and an oak door. Provide nearby shelter for workers using an older yard.
 
-Workers resume at dawn once it is safe. **Resume Work** releases a recall but does not make them leave night shelter early.
+Workers resume when it is daytime, the thunderstorm has ended and the area is safe. **Resume Work** releases a recall but does not make them leave shelter early. A hostile inside the building makes workers seek another shelter.
 
 ## A guard will not come inside
 

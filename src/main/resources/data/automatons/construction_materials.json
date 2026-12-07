@@ -9,6 +9,7 @@
         "fisherton_hut_dock_v1",
         "guard_tower",
         "hunterton_shed",
+        "infirmary",
         "landscaper_shack",
         "lumber",
         "lumber_v1",
@@ -24,7 +25,8 @@
         "rancherton_ranch",
         "warehouse",
         "warehouse_legacy",
-        "warehouse_v11"
+        "warehouse_v11",
+        "warehouse_v12"
     ],
     "items": [
         "automatons:guard_door",
@@ -35,6 +37,8 @@
         "automatons:wrench",
         "minecraft:armor_stand",
         "minecraft:blast_furnace",
+        "minecraft:brewing_stand",
+        "minecraft:cauldron",
         "minecraft:chest",
         "minecraft:cobblestone",
         "minecraft:cobblestone_slab",
@@ -60,6 +64,8 @@
         "minecraft:oak_stairs",
         "minecraft:purple_banner",
         "minecraft:shears",
+        "minecraft:spruce_slab",
+        "minecraft:spruce_stairs",
         "minecraft:stone",
         "minecraft:stone_axe",
         "minecraft:stone_brick_slab",
@@ -68,6 +74,7 @@
         "minecraft:stone_pickaxe",
         "minecraft:stonecutter",
         "minecraft:torch",
-        "minecraft:water_bucket"
+        "minecraft:water_bucket",
+        "minecraft:white_bed"
     ]
 }

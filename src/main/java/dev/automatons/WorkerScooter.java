@@ -14,6 +14,8 @@ public final class WorkerScooter {
   private final Lumberton w;
   private BlockPos parked;
   private long retry,approachingSince;
+  private Vec3 rideProgress, blockedAt;
+  private long rideMovedAt;
   public WorkerScooter(Lumberton worker){w=worker;}
   public static boolean personal(Lumberton w,ItemStack stack) {
     if(!stack.is(ScooterContent.ITEM.get()))return false;
@@ -27,15 +29,25 @@ public final class WorkerScooter {
     if(!(w.level() instanceof ServerLevel l))return w.getVehicle() instanceof Scooter;
     if(w.getVehicle() instanceof Scooter s) {
       w.getNavigation().stop();((WorkerMoveControl)w.getMoveControl()).stop();w.clearChop();
-      if(Graves.get(l).next(w)!=null||w.threats.escaping||w.emergency.recovering||w.combat.busy()||!w.authorized){s.tripComplete=true;s.stop();}
+      if(rideProgress==null||s.position().distanceToSqr(rideProgress)>.25) {
+        rideProgress=s.position();rideMovedAt=l.getGameTime();
+      } else if(!s.tripComplete&&l.getGameTime()-rideMovedAt>=60) {
+        blockedAt=s.position();s.tripComplete=true;s.stop();
+      }
+      if(Graves.get(l).next(w)!=null||w.threats.escaping||!w.isGuard()&&Threats.nightOrStorm(l)
+          ||w.emergency.recovering||w.combat.busy()||w.guarding.responding()
+          ||w.getLastHurtByMob()!=null&&w.getLastHurtByMob().isAlive()
+              &&w.tickCount-w.getLastHurtByMobTimestamp()<100||!w.authorized){s.tripComplete=true;s.stop();}
       if(!s.ignition()&&s.stopped()) {
         if(!s.tripComplete&&s.destination!=null&&s.fuel()>0&&s.driveTo(s.destination))return true;
-        parked=s.blockPosition();w.stopRiding();s.stow(w);retry=l.getGameTime()+40;
-        w.state("Parking scooter");return true;
+        parked=s.blockPosition();w.stopRiding();s.stow(w);rideProgress=null;
+        retry=l.getGameTime()+(blockedAt==null?40:200);w.resetWorkPath();
+        w.state(blockedAt==null?"Parking scooter":"Continuing on foot");return true;
       }
       w.state(s.ignition()?"Riding scooter":"Coasting to a stop");return true;
     }
-    if(Graves.get(l).next(w)!=null)return false;
+    rideProgress=null;
+    if(Graves.get(l).next(w)!=null||!w.isGuard()&&Threats.nightOrStorm(l))return false;
     var s=deployed();
     if(s==null||!s.getPassengers().isEmpty()||!s.stopped())return false;
     parked=s.blockPosition();
@@ -53,8 +65,13 @@ public final class WorkerScooter {
   }
   public boolean offer(BlockPos target) {
     if(!(w.level() instanceof ServerLevel l)||w.owner==null||w.isPassenger()||PathTravel.emergency(w)
+        ||!w.isGuard()&&Threats.nightOrStorm(l)
         ||w.mourning.active()||!w.authorized||w.operating()==0||l.getGameTime()<retry
         ||w.distanceToSqr(Vec3.atCenterOf(target))<MIN_TRIP_DISTANCE*MIN_TRIP_DISTANCE||Math.abs(w.getY()-target.getY())>6)return false;
+    if(blockedAt!=null) {
+      if(w.position().distanceToSqr(blockedAt)<36)return false;
+      blockedAt=null;
+    }
     retry=l.getGameTime()+100;
     int slot=-1;for(int i=0;i<w.cargo.getSlots();i++)if(personal(w,w.cargo.getStackInSlot(i))&&ScooterItem.vehicle(w.cargo.getStackInSlot(i)).getInt("Fuel")>0){slot=i;break;}
     if(slot<0)return false;

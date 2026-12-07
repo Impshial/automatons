@@ -126,6 +126,31 @@ public final class WorkInterface {
         if (!stack.isEmpty()) stock.merge(stack.getItem(), stack.getCount(), Integer::sum);
       }
     }
+    if (s.purpose == WorksitePurpose.INFIRMARY && s.worksiteReady()) {
+      n.putInt("StorageCount", Infirmary.storage(s).size());
+      n.putInt("HealingStock",Infirmary.count(s,i -> Infirmary.potion(i,net.minecraft.world.item.alchemy.Potions.HEALING)));
+      n.putInt("StrongStock",Infirmary.count(s,i -> Infirmary.potion(i,net.minecraft.world.item.alchemy.Potions.STRONG_HEALING)));
+      n.putInt("MedicalReserve",Infirmary.RESERVE);
+      ListTag beds=new ListTag(), stands=new ListTag();
+      for (BlockPos bed:Infirmary.fixtures(s,"patient_beds")) {
+        var row=new CompoundTag();
+        row.putBoolean("Valid",PatientBed.valid(level,bed));
+        for (var patient:level.getEntitiesOfClass(Lumberton.class,new net.minecraft.world.phys.AABB(bed).inflate(2),w -> w.patientBed.occupies(bed))) {
+          row.putString("Name",patient.getDisplayName().getString());
+          row.putFloat("Health",patient.getHealth()); row.putFloat("Max",patient.getMaxHealth());
+        }
+        beds.add(row);
+      }
+      for (BlockPos pos:Infirmary.fixtures(s,"brewing_stands")) {
+        var row=new CompoundTag();
+        if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BrewingStandBlockEntity be) {
+          row.putInt("Remaining",MedicalBrewing.time(be));
+          row.put("Ingredient",be.getItem(3).save(new CompoundTag()));
+        }
+        stands.add(row);
+      }
+      n.put("PatientBeds",beds); n.put("BrewingStands",stands);
+    }
     ListTag supplies = new ListTag();
     var network = WorldData.get(level).logistics.get(s.logisticsHome);
     if (network != null)
@@ -137,7 +162,8 @@ public final class WorkInterface {
               d -> {
                 int needed = network.neededNow(level, d);
                 if (needed <= 0) return;
-                CompoundTag row = new ItemStack(d.item).save(new CompoundTag());
+                CompoundTag row = ("site_medical".equals(d.kind) && d.item == Items.POTION
+                    ? Infirmary.bottle(net.minecraft.world.item.alchemy.Potions.WATER) : new ItemStack(d.item)).save(new CompoundTag());
                 row.putInt("Need", needed);
                 supplies.add(row);
               });

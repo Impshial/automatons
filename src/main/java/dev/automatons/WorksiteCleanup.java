@@ -87,6 +87,7 @@ public final class WorksiteCleanup {
     data.siteLinks.remove(identity);
     BuildingProject project = data.buildings.remove(identity);
     if (project != null) {
+      PatientBed.housing(level,project,false);
       if (project.purpose == WorksitePurpose.BRIDGE) {
         var paths = TownPaths.get(level);
         paths.corridors.remove(project.id);

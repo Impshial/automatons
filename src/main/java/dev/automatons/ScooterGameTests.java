@@ -98,4 +98,43 @@ public final class ScooterGameTests {
         if(h.getTick()==150){h.assertTrue(s.roadSpeed()==0,"Scooter failed to stop at wall");r.player.stopRiding();s.discard();h.succeed();}}
     });
   }
+
+  @GameTest(template="empty",timeoutTicks=600)
+  public static void blocked_rider_packs_own_scooter_and_walks_around_parked_vehicle(GameTestHelper h) {
+    var r=rig(h);var w=Automatons.LUMBERTON.get().create(r.level);
+    w.owner=r.player.getUUID();w.setJob(WorkerJob.RUNNERTON);w.operating(400000);
+    w.authorized=true;w.packing=true;w.speed.set(1);w.moveTo(Vec3.atBottomCenterOf(r.origin));
+    r.level.addFreshEntity(w);
+    var s=vehicle(r);s.assigned=w.getUUID();s.paint(0x426d93);w.scooterId=s.getUUID();
+    var id=s.getUUID();s.setOnGround(true);
+    h.assertTrue(w.startRiding(s)&&s.driveTo(r.origin.east(60)),"No initial scooter trip");
+    Scooter[] obstruction={null};int[] dismounted={-1};
+    h.onEachTick(()->{
+      if(obstruction[0]==null&&s.getX()>r.origin.getX()+6) {
+        var other=ScooterContent.ENTITY.get().create(r.level);other.owner=w.owner;
+        other.assigned=UUID.randomUUID();other.fuel(123000);other.paint(0xff8800);
+        other.moveTo(s.position().add(2,0,0));r.level.addFreshEntity(other);obstruction[0]=other;
+      }
+      if(obstruction[0]==null)return;
+      if(dismounted[0]<0&&!w.isPassenger()) {
+        dismounted[0]=(int)h.getTick();
+        h.assertTrue(r.level.getEntity(id)==null,"Blocked scooter was not packed");
+        ItemStack packed=ItemStack.EMPTY;int count=0;
+        for(int i=0;i<w.cargo.getSlots();i++)if(WorkerScooter.personal(w,w.cargo.getStackInSlot(i))){packed=w.cargo.getStackInSlot(i);count+=packed.getCount();}
+        var data=ScooterItem.vehicle(packed);
+        h.assertTrue(count==1&&data.getUUID("Vehicle").equals(id)&&data.getInt("Paint")==0x426d93
+            &&data.getInt("Fuel")>0&&data.getInt("Fuel")<Scooter.CAPACITY,"Recovery lost/duplicated scooter or its contents");
+        h.assertTrue(!w.scooter.offer(r.origin.east(60)),"Redeployed at the obstruction");
+      }
+      if(dismounted[0]>=0) {
+        h.assertTrue(!w.isPassenger(),"Remounted before walking clear");
+        if(WorkerMovement.walkGround(w,r.origin.east(22),"Walking around parked scooter")) {
+          h.assertTrue(obstruction[0].isAlive()&&obstruction[0].fuel()==123000
+              &&obstruction[0].paint()==0xff8800,"Changed somebody else's parked scooter");
+          w.discard();obstruction[0].discard();h.succeed();
+        }
+      }
+      if(h.getTick()==550)h.fail("Scooter recovery stalled: "+w.status()+" "+w.position()+" riding="+w.isPassenger());
+    });
+  }
 }

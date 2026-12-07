@@ -25,12 +25,20 @@ public final class Threats {
   /** Guards defend against all hostile types, including modded mobs and recent player attackers. */
   public static boolean guardTarget(Lumberton guard, Entity entity) {
     if (!(entity instanceof Mob mob) || mob instanceof Lumberton || !mob.isAlive()) return false;
+    if (ignoresPhantom(guard, mob)) return false;
     return supported(mob)
+        || guard.guarding != null && guard.guarding.calledToDefend(mob)
         || mob.getTarget() instanceof net.minecraft.world.entity.player.Player
         || mob.getTarget() instanceof Lumberton
         || playerAttackers.getOrDefault(mob, 0L) > mob.level().getGameTime()
         || guard.getLastHurtByMob() == mob
             && guard.tickCount - guard.getLastHurtByMobTimestamp() < 1200;
+  }
+  static boolean ignoresPhantom(Lumberton guard, Mob mob) {
+    return guard.isGuard() && mob instanceof net.minecraft.world.entity.monster.Phantom
+        && mob.getTarget() != guard
+        && !(guard.getLastHurtByMob() == mob
+            && guard.tickCount - guard.getLastHurtByMobTimestamp() < 1200);
   }
   @SubscribeEvent
   public static void visibility(
@@ -68,6 +76,7 @@ public final class Threats {
 
   private final Lumberton worker;
   private Mob danger;
+  private Mob shelterIntruder;
   private long clearAt, nextScan;
   private ShelterFinder.Place shelter;
   private final ShelterFinder shelters;
@@ -81,7 +90,20 @@ public final class Threats {
         && Math.floorMod(level.getDayTime(), 24000L) >= 12000;
   }
 
+  public static boolean nightOrStorm(ServerLevel level) {
+    return afterDusk(level) || level.isThundering();
+  }
+
   public boolean stayingInside() { return stayingInside; }
+
+  boolean blocksEscape(BlockPos feet) {
+    if (!escaping || shelterIntruder == null || !shelterIntruder.isAlive()) return false;
+    Vec3 point = Vec3.atBottomCenterOf(feet);
+    // A worker already next to the intruder must still be able to move away.
+    return point.distanceToSqr(shelterIntruder.position()) < worker.distanceToSqr(shelterIntruder)
+        && worker.getDimensions(worker.getPose()).makeBoundingBox(point)
+            .intersects(shelterIntruder.getBoundingBox().inflate(.3));
+  }
 
 
   public Threats(Lumberton worker) {
@@ -112,12 +134,14 @@ public final class Threats {
       if (escaping) worker.resetWorkPath();
       escaping = stayingInside = false;
       shelter = null;
+      shelterIntruder = null;
       shelters.release();
       return false;
     }
     if (worker.owner == null || worker.operating() == 0) return false;
     var level = (ServerLevel) worker.level();
     boolean night = afterDusk(level);
+    boolean storm = level.isThundering();
     if (level.getGameTime() >= nextScan) {
       nextScan = level.getGameTime() + 10;
       danger = nearest(16);
@@ -125,14 +149,27 @@ public final class Threats {
           && attacker.isAlive()
           && worker.tickCount - worker.getLastHurtByMobTimestamp() < 100) danger = attacker;
       if (danger != null) clearAt = level.getGameTime() + 80;
+      if (shelter != null && shelters.valid(shelter)) {
+        Mob intruder = shelters.intruder(shelter);
+        if (intruder != null) {
+          shelterIntruder = danger = intruder;
+          clearAt = level.getGameTime() + 80;
+          shelters.reject(shelter);
+          shelter = null;
+          stayingInside = false;
+          worker.resetWorkPath();
+        }
+      }
     }
     if (shelter != null && !DoorSafety.safeToOpen(worker, shelter.door()))
       clearAt = level.getGameTime() + 80;
-    if (!night && danger == null && level.getGameTime() >= clearAt) {
+    if (!night && !storm && danger == null && level.getGameTime() >= clearAt
+        && (shelterIntruder == null || !shelterIntruder.isAlive() || stayingInside)) {
       if (escaping) worker.resetWorkPath();
       escaping = false;
       stayingInside = false;
       shelter = null;
+      shelterIntruder = null;
       shelters.release();
       return false;
     }
@@ -149,7 +186,8 @@ public final class Threats {
       worker.getNavigation().stop();
       escaping = true;
       if (worker.getVehicle() instanceof Machine machine) {
-        machine.halt(night ? "Operator sheltering for the night" : "Operator escaping danger");
+        machine.halt(storm ? "Operator sheltering from storm"
+            : night ? "Operator sheltering for the night" : "Operator escaping danger");
         Vec3 exit = machine.getDismountLocationForPassenger(worker);
         worker.stopRiding();
         worker.setPos(exit);
@@ -186,10 +224,12 @@ public final class Threats {
                   == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)
             worker.doors.open(p);
         }
-      if (WorkerMovement.walk(worker, shelter.inside(), night ? "Going indoors for the night" : "Taking shelter in nearby building")) {
+      if (WorkerMovement.walk(worker, shelter.inside(), storm ? "Going indoors for storm"
+          : night ? "Going indoors for the night" : "Taking shelter in nearby building")) {
         stayingInside = true;
         ((WorkerMoveControl) worker.getMoveControl()).stop();
-        worker.state(night ? "Sheltering for the night - resumes at dawn" : "Sheltering from danger");
+        worker.state(storm ? "Sheltering from storm"
+            : night ? "Sheltering for the night - resumes at dawn" : "Sheltering from danger");
         for (BlockPos p :
             BlockPos.betweenClosed(
                 shelter.inside().offset(-6, -1, -6), shelter.inside().offset(6, 1, 6))) {

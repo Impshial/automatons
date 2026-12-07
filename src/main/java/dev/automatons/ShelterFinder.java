@@ -4,9 +4,13 @@ import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 
 /** Bounded, loaded-only doorway search, including ordinary player-built houses. */
 public final class ShelterFinder {
@@ -38,6 +42,25 @@ public final class ShelterFinder {
         && DoorBlock.isWoodenDoor(level, place.door)
         && WorkerMovement.standingPoint(worker, place.inside) != null
         && enclosed(worker, place.inside);
+  }
+
+  /** An outside attacker does not invalidate shelter behind a closed door. */
+  public Mob intruder(Place place) {
+    Vec3 inside = Vec3.atBottomCenterOf(place.inside()).add(0, worker.getEyeHeight(), 0);
+    Vec3 doorway = Vec3.atBottomCenterOf(place.door());
+    Direction.Axis axis = worker.level().getBlockState(place.door()).getValue(DoorBlock.FACING).getAxis();
+    double side = axis == Direction.Axis.X ? inside.x - doorway.x : inside.z - doorway.z;
+    for (Mob mob : worker.level().getEntitiesOfClass(Mob.class, new AABB(place.inside()).inflate(8, 3, 8),
+        m -> m.isAlive() && !(m instanceof Lumberton)
+            && (m.getTarget() instanceof Lumberton
+                || m == worker.getLastHurtByMob() && worker.tickCount-worker.getLastHurtByMobTimestamp()<100
+                || Threats.supported(m) && HostileWorkerAI.aggressive(m, worker)))) {
+      double other = axis == Direction.Axis.X ? mob.getX() - doorway.x : mob.getZ() - doorway.z;
+      if (side * other <= 0 || !enclosed(worker, mob.blockPosition())) continue;
+      if (worker.level().clip(new ClipContext(inside, mob.getEyePosition(), ClipContext.Block.COLLIDER,
+          ClipContext.Fluid.NONE, worker)).getType() == HitResult.Type.MISS) return mob;
+    }
+    return null;
   }
 
   public Place find() {
@@ -88,6 +111,11 @@ public final class ShelterFinder {
       for (BlockPos inside : insidePoints) {
         Vec3 point = WorkerMovement.standingPoint(worker, inside);
         if (point == null || !enclosed(worker, inside)) continue;
+        Place place = new Place(door, inside);
+        if (intruder(place) != null) {
+          rejected.put(door, level.getGameTime() + 200);
+          break;
+        }
         if (claimed.entrySet().stream().anyMatch(e -> e.getKey() != worker
             && e.getKey().isAlive() && e.getKey().level() == level && e.getKey().threats.escaping
             && e.getValue().inside().distSqr(inside) < 2)) continue;
@@ -99,7 +127,6 @@ public final class ShelterFinder {
         if (path != null && (path.canReach()
             || worker.position().distanceToSqr(point) > 16 * 16
                 && WorkerMovement.advances(worker, path, inside))) {
-          Place place = new Place(door, inside);
           claimed.put(worker, place);
           return place;
         }

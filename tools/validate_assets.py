@@ -62,7 +62,7 @@ for path in (resources/'assets/automatons/models/block').glob('*.json'):
             uv=data['uv'];expected=(dimensions[0],dimensions[1]) if face in ['north','south'] else (dimensions[2],dimensions[1]) if face in ['east','west'] else (dimensions[0],dimensions[2])
             actual=(abs(uv[2]-uv[0]),abs(uv[3]-uv[1]));actual=actual[::-1] if data.get('rotation',0)%180 else actual
             assert actual==expected,(path,face,actual,expected)
-print(f'PASS: {count} JSON assets, {len(textures)} texture dimensions, fourteen profession appearances, 26-unit ordinary / 40-unit armored rigs, non-overlapping entity UVs, and block-face UV density.')
+print(f'PASS: {count} JSON assets, {len(textures)} texture dimensions, fifteen profession appearances, 26-unit ordinary / 40-unit armored rigs, non-overlapping entity UVs, and block-face UV density.')
 
 from worker_surfaces import build, audit, OUTPUT
 surfaces = build(model)

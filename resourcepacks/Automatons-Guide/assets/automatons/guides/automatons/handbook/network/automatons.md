@@ -37,19 +37,19 @@ At zero charge, they stop moving and their eyes go dark. Right-click them with a
 **Charge and health are separate.** Bottles restore energy. A [Wizard](../professions/luminariton.md) heals damage.
 
 <a name="shelter" />
-## Night shelter
+## Night and storm shelter
 
-At dusk, workers stop their jobs and head into an enclosed building. They stay inside until dawn and resume once the area is safe. They do not need beds.
+At dusk or during a thunderstorm, workers stop their jobs and head into an enclosed building. They resume once it is daytime, the thunderstorm has ended and the area is safe. Ordinary rain does not stop work. They do not need beds.
 
 Provide a roof, walls, an accessible wooden door and room to stand inside. Workers can use completed worksite buildings or nearby player-built houses. A tree canopy is not a shelter.
 
-They close doors after entering and leaving, allowing nearby Automatons through before closing the doorway. While sheltering, they keep doors closed when hostile mobs are waiting outside.
+They close doors after entering and leaving, allowing nearby Automatons through before closing the doorway. While sheltering, they keep doors closed when hostile mobs are waiting outside. If a hostile gets inside, workers leave for another reachable shelter and avoid the invaded house while it remains unsafe.
 
-**Guardingtons stay outdoors**, including at dusk and when called home. Keep outdoor routes wide enough for them to patrol.
+**Guardingtons stay outdoors**, including at dusk, during storms and when called home. Keep outdoor routes wide enough for them to patrol.
 
 ## Danger and recovery
 
-Zombies, Skeletons, Spiders and Cave Spiders can attack workers during the day too. Workers can take shelter when threatened; [Guardingtons](../professions/guardington.md) defend them.
+Zombies, Skeletons, Spiders and Cave Spiders can attack workers during the day too. Workers can take shelter when threatened. Taking damage from a mob immediately sends a Help call to available [Guardingtons](../professions/guardington.md) on the same Pedestal Network, including when the attacker comes from another mod.
 
 When an Automaton dies, look for a gravestone and recovery chest. The chest contains their tools, cargo, installed upgrade modules and **three to five body parts**, with a small chance of recovering all six. The torso always survives. Use the surviving parts to help assemble a replacement.
 

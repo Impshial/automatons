@@ -35,6 +35,7 @@ public final class Landscaping {
       if(!planning.isEmpty()){w.state(planning);return;}
       if(decorate(site))return;
       if(WorkSupplies.deposit(w,site,keep()))return;
+      if (w.patientBed.idle()) return;
       w.running.idle("Paths maintained — waiting at Landscaper's Shack");return;
     }
     if(route.worker!=null&&!route.worker.equals(w.getUUID())&&route.lease>=level.getGameTime()){w.state("Waiting for another Landscaper");return;}

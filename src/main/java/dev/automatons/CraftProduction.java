@@ -410,6 +410,7 @@ final class CraftProduction {
       network.changed(level);
       return;
     }
+    if (waiting == null && w.patientBed.idle()) return;
     w.state(waiting == null ? "Waiting for network requests" : waiting);
   }
 

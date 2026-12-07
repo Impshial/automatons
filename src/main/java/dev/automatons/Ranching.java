@@ -233,7 +233,10 @@ public final class Ranching {
     if (site.project() == null) return;
     SiteLayout layout = new SiteLayout(site.project(), level);
     closeGate(layout);
-    if (level.getGameTime() < nextAction) return;
+    if (level.getGameTime() < nextAction) {
+      if (worker.patientBed.active()) worker.patientBed.idle();
+      return;
+    }
     List<Animal> stock = stock(site, layout);
     for (var cell : site.project().template(level).cells) {
       if (!(cell.state().getBlock() instanceof FenceBlock)
@@ -448,6 +451,7 @@ public final class Ranching {
         }
     }
     nextAction = level.getGameTime() + worker.speed.duration(20);
+    if (worker.patientBed.idle()) return;
     worker.state(
         stock.isEmpty()
             ? "Bring sheep, cows, chickens or pigs into pasture"

@@ -66,8 +66,13 @@ public final class PathTravel {
     var paths=TownPaths.get(l); if(paths.corridors.isEmpty())return p->true;
     var rules=new PathRules(l,w.owner,w.homeId);
     var areas=WorldData.get(l).buildings.values().stream().filter(b->paths.corridors.containsKey(b.id)).toList();
+    var destinations=WorldData.get(l).buildings.values().stream()
+        .filter(b->b.ready&&Objects.equals(b.owner,w.owner)&&Objects.equals(b.home,w.homeId)
+            &&targets.stream().anyMatch(t->b.contains(l,t))).toList();
     var free=new HashSet<UUID>();
+    var structureTargets=new HashSet<UUID>();
     for(var b:areas) {
+      if(targets.stream().anyMatch(t->b.contains(l,t)))structureTargets.add(b.id);
       // Work targets remain accessible to their assigned profession. Starting inside a
       // workspace also permits getting out; visitors otherwise use its single corridor.
       if(rules.area(b,w.blockPosition()) || Objects.equals(WorkerStock.siteId(w),b.totem)&&targets.stream().anyMatch(p->rules.area(b,p)))free.add(b.id);
@@ -75,9 +80,13 @@ public final class PathTravel {
     return p->{
       for(var b:areas) if(!free.contains(b.id)&&rules.area(b,p)) {
         var c=paths.corridors.get(b.id);
-        if(c.footprint.contains(TownPaths.column(p)))continue;
+        if(c.footprint.contains(TownPaths.column(p))||rules.sharedCorridor(b,p))continue;
         // Container, doorway, tower and shelter movement inside the actual structure.
-        if(b.structure(l,p.below())&&targets.stream().anyMatch(t->b.contains(l,t)))continue;
+        if(structureTargets.contains(b.id)&&b.structure(l,p.below()))continue;
+        // A lumber work radius may overlap another building. Its actual floors remain
+        // accessible through that building's corridor; open-ground shortcuts stay restricted.
+        if(Objects.equals(b.owner,w.owner)&&Objects.equals(b.home,w.homeId)
+            &&rules.openLumberGround(b,p)&&destinations.stream().anyMatch(d->d.structure(l,p.below())))continue;
         return false;
       }
       return true;

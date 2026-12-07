@@ -37,6 +37,8 @@ public final class Construction {
           && java.util.Set.of("north", "south", "east", "west", "up").contains(name)) continue;
       if (target.getBlock() instanceof net.minecraft.world.level.block.ChestBlock
           && name.equals("type")) continue;
+      if (target.getBlock() instanceof net.minecraft.world.level.block.BedBlock && name.equals("occupied")
+            || target.is(net.minecraft.world.level.block.Blocks.BREWING_STAND) && name.startsWith("has_bottle_")) continue;
       if (!actual.getValue(property).equals(target.getValue(property))) return false;
     }
     return true;

@@ -13,7 +13,7 @@ public final class DoorSafety {
     if (wide) door = GuardDoor.root(door, worker.level().getBlockState(door));
     if (worker.isGuard() && (!wide || !worker.towerVisit.permitsDoor(door))) return false;
     if (worker.threats.stayingInside()
-        && Threats.afterDusk((net.minecraft.server.level.ServerLevel) worker.level())) return false;
+        && Threats.nightOrStorm((net.minecraft.server.level.ServerLevel) worker.level())) return false;
     var level = worker.level();
     if (!level.hasChunkAt(door)
         || !wide && !(level.getBlockState(door).getBlock() instanceof DoorBlock)) return false;

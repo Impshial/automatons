@@ -25,7 +25,8 @@ tasks.register('constructionMaterials') {
                 if (!(id in ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'automatons:totem'])
                     && !(id.endsWith('_door') && state.contains('half=upper'))
                     && !(id == 'minecraft:water' && state.contains('level=') && !state.contains('level=0'))) {
-                    add(substitutes.get(id, id.replace('_wall_banner', '_banner')))
+                    if (id == 'minecraft:water_cauldron') { add('minecraft:cauldron'); add('minecraft:water_bucket') }
+                    else add(substitutes.get(id, id.replace('_wall_banner', '_banner')))
                 }
             }
             (data.frames ?: []).each { frame -> add('minecraft:item_frame'); add(frame.item as String) }

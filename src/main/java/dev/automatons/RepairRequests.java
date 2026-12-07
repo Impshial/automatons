@@ -96,6 +96,7 @@ public final class RepairRequests extends SavedData {
     Map<Item,Integer> items=new LinkedHashMap<>();
     for(var r:requests.values())if(!r.dismissed&&w.getUUID().equals(r.worker))
       for(var block:r.missing.values()) {
+        if (block.is(Blocks.WATER_CAULDRON)) items.merge(Items.WATER_BUCKET,1,Integer::sum);
         var cost=cost(block);if(!cost.isEmpty())items.merge(cost.getItem(),cost.getCount(),Integer::sum);
       }
     items.replaceAll((item,count)->Math.min(item.getMaxStackSize(),count));return items;
@@ -127,6 +128,10 @@ public final class RepairRequests extends SavedData {
     }
     if(now<r.nextAction)return true;
     var cell=r.missing.entrySet().iterator().next();var pos=cell.getKey();var state=cell.getValue();
+    if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART)==net.minecraft.world.level.block.state.properties.BedPart.HEAD) {
+      var foot=pos.relative(state.getValue(BedBlock.FACING).getOpposite());
+      if (r.missing.containsKey(foot)) { pos=foot; state=r.missing.get(foot); }
+    }
     if(!level.hasChunkAt(pos)){status(w,r,"Repair area unloaded");return true;}
     // Restoring a recorded missing block is placement, not destructive work. PROCESS rejects
     // the very building cells we repair. Claim mods still veto MiningRules.place below.
@@ -144,7 +149,15 @@ public final class RepairRequests extends SavedData {
     if(!w.travelTo(pos,"Walking to repair","Repairing "+state.getBlock().getName().getString())) {r.status=w.status();return true;}
     // Recheck after travel and immediately before the cancellable placement event.
     if(!level.getBlockState(pos).isAir())return true;
+    net.minecraftforge.items.ItemStackHandler after=null;
+    if (state.is(Blocks.WATER_CAULDRON)) {
+      int bucket=Infirmary.slot(w.cargo,s -> s.is(Items.WATER_BUCKET));
+      if (bucket<0) { WorkSupplies.take(w,supply,Items.WATER_BUCKET,1); return true; }
+      after=LuminaService.exchanged(w.cargo,bucket,new ItemStack(Items.BUCKET));
+      if (after==null) {status(w,r,"Needs space for empty bucket");return true;}
+    }
     if(!MiningRules.place(w,pos,state)){status(w,r,"Repair placement blocked");return true;}
+    if(after!=null) w.cargo.deserializeNBT(after.serializeNBT());
     if(!cost.isEmpty())for(int i=0,left=cost.getCount();i<w.cargo.getSlots()&&left>0;i++)
       if(w.cargo.getStackInSlot(i).is(cost.getItem()))left-=w.cargo.extractItem(i,left,false).getCount();
     w.wear(1);r.missing.remove(pos);r.nextAction=now+w.speed.duration(20);setDirty();return true;

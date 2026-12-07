@@ -46,5 +46,5 @@ for name in protected:
     p=parts[name];u,v=p['uv'];w,h,d=p['size']
     assert not any(pixel(x,y)[3] for x in range(u,u+2*(w+d)) for y in range(v,v+h+d)),name
 assert sum(1 for y in range(256) for x in range(256) if pixel(x,y)[3])>5000
-print('PASS: all 14 professions, '+str(sum(counts.values()))+' independently colored garments, stable palettes, one 256x256 neutral atlas, body/eyes/lamps/glow/metal hardware excluded.')
+print('PASS: all 15 professions, '+str(sum(counts.values()))+' independently colored garments, stable palettes, one 256x256 neutral atlas, body/eyes/lamps/glow/metal hardware excluded.')
 print(json.dumps(counts,sort_keys=True))

@@ -15,7 +15,7 @@ public final class OpportunisticFlowers {
     if (worker.tickCount % 10 != 0
         || worker.owner == null
         || !worker.authorized
-        || worker.job() == 0
+        || worker.job() == WorkerJob.HEALERTON || worker.job() == 0
         || worker.operating() <= WorkerEnergy.LOW
         || worker.threats.escaping
         || worker.combat.busy()

@@ -16,8 +16,9 @@ public final class WorkerCombat {
   private int lastFight = -100;
   private LivingEntity engaged;
   private Mob pursuit;
-  private long reachabilityUntil;
-  private final java.util.Map<net.minecraft.core.BlockPos, Boolean> reachable = new java.util.HashMap<>();
+  private record Reachability(net.minecraft.core.BlockPos from, net.minecraft.core.BlockPos to,
+      long until, boolean reachable) {}
+  private final java.util.Map<java.util.UUID, Reachability> reachable = new java.util.HashMap<>();
 
   Mob guardTarget() {
     return pursuit != null
@@ -56,6 +57,7 @@ public final class WorkerCombat {
     worker.combatEyes(active);
     if (!active) {
       engaged = null;
+      worker.setTarget(null);
       worker.stopUsingItem();
       draw = 0;
     }
@@ -110,21 +112,33 @@ public final class WorkerCombat {
     var pos = target.blockPosition();
     if (worker.guarding.forbidden(pos)) return false;
     long now = worker.level().getGameTime();
-    if (now >= reachabilityUntil) {
-      reachable.clear();
-      reachabilityUntil = now + 20;
-    }
-    var known = reachable.get(pos);
-    if (known != null) return known;
+    var known = reachable.get(target.getUUID());
+    if (known != null && now < known.until()
+        && known.from().distSqr(worker.blockPosition()) <= 4 && known.to().distSqr(pos) <= 4)
+      return known.reachable();
     if (!WorldEvents.pathBudget()) return false;
     var path = worker.getNavigation().createPath(target, 0);
     boolean result = path != null && path.canReach();
-    reachable.put(pos.immutable(), result);
+    reachable.values().removeIf(entry -> entry.until() <= now);
+    reachable.put(target.getUUID(), new Reachability(worker.blockPosition().immutable(),
+        pos.immutable(), now + 20, result));
     return result;
   }
 
   public void fight(LivingEntity target) {
     fight(target, "Defending network");
+  }
+
+  /** Damage can replace an existing pursuit without granting an extra attack or free arrow. */
+  public void retarget(LivingEntity target) {
+    if (pursuit != target) {
+      worker.resetWorkPath();
+      stopMoving();
+      worker.stopUsingItem();
+      draw = 0;
+    }
+    pursuit = target instanceof Mob mob ? mob : null;
+    worker.setTarget(target);
   }
 
   public void fight(LivingEntity target, String activity) {
@@ -137,11 +151,7 @@ public final class WorkerCombat {
       return;
     }
     if (worker.isGuard()) {
-      if (pursuit != target) {
-        worker.resetWorkPath();
-        stopMoving();
-      }
-      pursuit = target instanceof Mob mob ? mob : null;
+      retarget(target);
     }
     engaged = target;
     worker.combatEyes(true);

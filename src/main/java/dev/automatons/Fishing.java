@@ -154,6 +154,7 @@ public final class Fishing {
       return;
     }
     if (reserve(site) < 0) {
+      if (worker.patientBed.idle()) return;
       worker.state("All six fishing places are occupied");
       return;
     }

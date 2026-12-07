@@ -76,7 +76,7 @@ for name,entry in manifest.items():
     assert entry['framesRenderedByPage']==blueprint.get('frames',[])
     assert entry['armorStandsRenderedByPage']==blueprint.get('armor_stands',[])
 catalog=json.loads((book/'assets/building-materials.json').read_text())
-assert set(catalog)==set(manifest) and len(catalog)==13
+assert set(catalog)==set(manifest) and len(catalog)==14
 for name,entry in catalog.items():
     text=pages[entry['page']].read_text(encoding='utf-8')
     rows=dict((item,int(amount.replace(',',''))) for item,amount in re.findall(r'\| <ItemLink id="([^"]+)" /> \| ([\d,]+) \|',text))
@@ -85,7 +85,7 @@ for name,entry in catalog.items():
     assert text.count(f'<ImportStructure src="../assets/structures/{name}.nbt"')==1
     assert text.count('<Entity id="minecraft:item_frame"')==len(manifest[name]['framesRenderedByPage'])
     assert text.count('<Entity id="minecraft:armor_stand"')==len(manifest[name]['armorStandsRenderedByPage'])
-jobs=['lumberton','minington','runnerton','buildington','farmington','operatorton','hunterton','crafterton','fisherton','rancherton','quarryton','luminariton','guardington','landscaper']
+jobs=['lumberton','minington','runnerton','buildington','farmington','operatorton','hunterton','crafterton','fisherton','rancherton','quarryton','luminariton','guardington','landscaper','healerton']
 for job_id,job in enumerate(jobs,1):
     text=pages[f'professions/{job}.md'].read_text(encoding='utf-8')
     assert f'Job:{job_id},' in text and text.count('<a name="generated-automaton-model-start" />')==1,job

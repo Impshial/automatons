@@ -52,6 +52,7 @@ public final class Running {
   }
 
   public void release() {
+    idleTarget = null;
     if (!(w.level() instanceof ServerLevel l)) return;
     WorldData data = WorldData.get(l);
     data.buildings.values().forEach(p -> p.release(w.getUUID()));
@@ -75,6 +76,7 @@ public final class Running {
       parcel = network.claim(w);
     }
     if (parcel == null) {
+      if (s.worksiteReady() && w.patientBed.idle()) return;
       idle(s.worksiteReady() ? "Waiting for deliveries" : "Waiting for worksite construction");
       return;
     }
@@ -91,7 +93,7 @@ public final class Running {
     LogisticsNetwork.Demand demand = network.demands.get(parcel.request);
     if (LogisticsNetwork.siteEnergy(demand)
         && !parcel.returning
-        && network.siteBottleCount(l, demand.totem, false) < 0) {
+        && network.requestedStock(l,demand,false) < 0) {
       w.state("Waiting for recharge storage");
       return;
     }
@@ -209,7 +211,9 @@ public final class Running {
       return;
     }
     limit = Math.min(limit, network.capacity(l, p.destination, p.item, w.getUUID()));
-    limit = Math.min(limit, network.pickupAllowance(l, p));
+    int allowance = network.pickupAllowance(l,p);
+    if (allowance == 0 && GuardTowerVisit.healingPotion(p.item)) { network.release(w); return; }
+    limit = Math.min(limit, allowance);
     if (limit == 0) {
       p.phase = LogisticsNetwork.Phase.BLOCKED;
       w.state("Waiting for destination space");
@@ -330,7 +334,7 @@ public final class Running {
     if (!p.returning && LogisticsNetwork.siteEnergy(demand)) {
       limit = Math.min(limit, network.rechargeAllowance(l, demand));
       if (limit == 0) {
-        if (network.siteBottleCount(l, demand.totem, true) >= 0) p.returning = true;
+        if (network.requestedStock(l,demand,true) >= 0) p.returning = true;
         w.state("Recharge storage changed — keeping delivery");
         return;
       }
@@ -471,6 +475,34 @@ public final class Running {
     return !message.equals("Recalled") && w.totem != null ? w.totem : w.home;
   }
 
+  private List<BlockPos> idlePositions(BlockPos destination, BuildingProject warehouse) {
+    List<BlockPos> positions = new ArrayList<>();
+    if (warehouse != null) {
+      var level = (ServerLevel) w.level();
+      var template = warehouse.template(level);
+      var entrance = BuildingEntrances.settlement(warehouse, level);
+      for (int x = 1; x < template.size.getX() - 1; x++)
+        for (int z = 2; z < template.size.getZ() - 1; z++) {
+          BlockPos feet = warehouse.at(level, x, template.anchor.getY(), z);
+          // Keep the entrance aisle clear; the side spaces are still checked for real floors.
+          if (entrance.outward().getAxis() == Direction.Axis.X
+              ? feet.getZ() == entrance.door().getZ()
+              : feet.getX() == entrance.door().getX()) continue;
+          positions.add(feet);
+        }
+    } else {
+      int[][] ring = {{3, 0}, {3, 3}, {0, 3}, {-3, 3}, {-3, 0}, {-3, -3}, {0, -3}, {3, -3}};
+      for (int[] d : ring) positions.add(destination.offset(d[0], 0, d[1]));
+    }
+    return positions;
+  }
+
+  private boolean occupiedIdlePosition(BlockPos feet, List<Lumberton> peers) {
+    return peers.stream().anyMatch(other -> other != w && other.isAlive()
+        && (feet.equals(other.running.idleTarget)
+            || other.getBoundingBox().intersects(new AABB(feet))));
+  }
+
   public void idle(String message) {
     if (w.mining.returnToSurface()) return;
     if (message.equals("Waiting for worksite construction") && w.station() != null) {
@@ -496,6 +528,11 @@ public final class Running {
     boolean atWorksite =
         destination != null && destination.equals(w.totem) && !message.equals("Recalled");
     String returning = atWorksite ? "Returning to worksite" : "Returning to Pedestal";
+    BuildingProject warehouse = atWorksite && w.job() == WorkerJob.RUNNERTON ? warehouse() : null;
+    if (warehouse != null && (!warehouse.ready || warehouse.purpose != WorksitePurpose.WAREHOUSE))
+      warehouse = null;
+    List<Lumberton> peers = warehouse != null && w.station() != null
+        ? w.station().loadedWorkers() : List.of();
     if (destination == null || !w.level().hasChunkAt(destination)) {
       w.state(atWorksite ? "Worksite unverified — chunk unloaded" : "Home unavailable");
       return;
@@ -509,9 +546,14 @@ public final class Running {
     }
     // A courier upstairs must use the workshop ladder before searching ground routes home.
     if (!w.isGuard() && w.worksiteAccess.travel(destination)) return;
+    if (idleTarget != null && warehouse != null && occupiedIdlePosition(idleTarget, peers)) {
+      idleTarget = null;
+      w.getNavigation().stop();
+      ((WorkerMoveControl) w.getMoveControl()).stop();
+    }
     if (idleTarget != null) {
       Vec3 point = WorkerMovement.standingPoint(w, idleTarget);
-      if (point != null && w.position().distanceToSqr(point) < .49) {
+      if (point != null && w.position().distanceToSqr(point) < .09) {
         w.getNavigation().stop();
         ((WorkerMoveControl) w.getMoveControl()).stop();
         w.state(message);
@@ -526,7 +568,8 @@ public final class Running {
         return;
       }
       if (point != null && point.distanceToSqr(w.position()) < 2.25) {
-        WorkerMovement.walk(w, idleTarget, returning);
+        if (WorkerMovement.walk(w, idleTarget, returning))
+          w.getMoveControl().setWantedPosition(point.x, point.y, point.z, 1);
         return;
       }
     }
@@ -534,15 +577,16 @@ public final class Running {
       w.state("Waiting for safe home position");
       return;
     }
-    int offset = Math.floorMod(w.getUUID().hashCode(), 8);
-    int[][] ring = {{3, 0}, {3, 3}, {0, 3}, {-3, 3}, {-3, 0}, {-3, -3}, {0, -3}, {3, -3}};
-    for (int i = 0; i < 8; i++) {
-      int candidate = (idleCandidate + i) % 8;
-      int[] d = ring[(offset + candidate) % 8];
-      BlockPos feet = destination.offset(d[0], 0, d[1]);
+    List<BlockPos> positions = idlePositions(destination, warehouse);
+    int offset = Math.floorMod(w.getUUID().hashCode(), Math.max(1, positions.size()));
+    for (int i = 0; i < positions.size(); i++) {
+      int candidate = (idleCandidate + i) % positions.size();
+      BlockPos feet = positions.get((offset + candidate) % positions.size());
+      if (warehouse != null && occupiedIdlePosition(feet, peers)) continue;
       Vec3 center = WorkerMovement.standingPoint(w, feet);
       if (center == null) continue;
-      if (w.position().distanceToSqr(center) < .3) {
+      if (w.position().distanceToSqr(center) < .09) {
+        idleTarget = feet;
         w.getNavigation().stop();
         ((WorkerMoveControl) w.getMoveControl()).stop();
         w.state(message);
@@ -551,7 +595,7 @@ public final class Running {
       if (WorldEvents.pathBudget()) {
         // At most one expensive search per second; rotate failed candidates on the next retry.
         nextIdlePath = now + 20;
-        idleCandidate = (candidate + 1) % 8;
+        idleCandidate = (candidate + 1) % positions.size();
         var path = w.getNavigation().createPath(feet, 0);
         if (WorkerMovement.advances(w, path, feet)) {
           idleTarget = feet;

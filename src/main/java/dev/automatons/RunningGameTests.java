@@ -602,7 +602,7 @@ public final class RunningGameTests {
     return built(h, r, Direction.EAST);
   }
 
-  private static BuildingProject built(GameTestHelper h, Rig r, Direction front) {
+  static BuildingProject built(GameTestHelper h, Rig r, Direction front) {
     ServerLevel l = h.getLevel();
     BuildingProject p = new BuildingProject();
     p.anchor = r.anchor.getBlockPos();

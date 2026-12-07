@@ -1,11 +1,23 @@
 package dev.automatons.client;
 
 import java.util.regex.*;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
 /** Display names are translated; diagnostic registry IDs remain in the server snapshot. */
 public final class GuiWords {
+  public static String activity(String state) {
+    String key = "automatons.activity." + state.toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+    if (I18n.exists(key))
+      return I18n.get(key);
+    if (state.startsWith("Traveling to "))
+      return I18n.get("automatons.activity.travelling_to_patient", state.substring("Traveling to ".length()));
+    if (state.startsWith("Storing "))
+      return I18n.get("automatons.activity.storing_item", state.substring("Storing ".length()));
+    return state;
+  }
+
   public static String dimension(String id) {
     return switch (id) {
       case "minecraft:overworld" -> "Overworld";

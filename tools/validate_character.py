@@ -40,4 +40,4 @@ for profile in authored['profiles']:
             spans=[(0,1),(9,11)] if bone.endswith('arm') else [(0,1),(7,8)]
             assert any(lo<=min(ys)<=max(ys)<=hi for lo,hi in spans),(bone,'Incorrect band thickness')
 assert len(authored['profiles'])==9
-print('PASS: nine profiles x fourteen ordinary appearances, fixed Guards, unchanged limbs/boots/tools, normalized normals, bounded UVs, tall headwear below two blocks.')
+print('PASS: nine profiles x fifteen ordinary appearances, fixed Guards, unchanged limbs/boots/tools, normalized normals, bounded UVs, tall headwear below two blocks.')

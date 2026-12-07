@@ -35,7 +35,7 @@ For an obstructing tree, the Landscaper requests a same-Network Lumberton and wa
 
 ## Working areas and bridges
 
-Each building gets one entrance corridor through its workspace. Other roads and junctions stay outside. Crop beds, livestock pens, the Quarry excavation and Wizard garden remain reserved. A blocked or protected entrance is reported instead of demolished.
+Each building gets one entrance corridor through its workspace. A neighboring building's entrance may cross open Lumber Yard ground in the same Network; that accepted corridor is reserved against tree planting and can be shared. Other roads and junctions stay outside the work areas. Crop beds, livestock pens, the Quarry excavation and Wizard garden remain reserved. A blocked or protected entrance is reported instead of demolished.
 
 Bridges use a **four-block-wide oak-plank deck**, fences on its two outer columns, and two clear walking columns. The starting unsupported limit is **16 blocks**. Supply every plank and fence. Other workers only use completed, safe connections; damage schedules repairs.
 

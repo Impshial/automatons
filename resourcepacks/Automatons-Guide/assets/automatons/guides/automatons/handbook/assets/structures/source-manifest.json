@@ -26,7 +26,7 @@
   },
   "warehouse": {
     "source": "src/main/resources/data/automatons/buildings/warehouse.json",
-    "sha256": "8a4da8b47e5ed7b55ffa92016629529afe86762fd700aa47c0be25dab239e39e",
+    "sha256": "d247ccdecb0a15bfccdbda7774194c353470e0695445d119feab272a922bc309",
     "size": [
       7,
       6,
@@ -282,6 +282,22 @@
     ],
     "anchor": [
       5,
+      1,
+      7
+    ],
+    "framesRenderedByPage": [],
+    "armorStandsRenderedByPage": []
+  },
+  "infirmary": {
+    "source": "src/main/resources/data/automatons/buildings/infirmary.json",
+    "sha256": "13521a9a5bc9444ebbdcd1cd7742ceb85da47c16e37d2ae130cda2ea88b652f0",
+    "size": [
+      9,
+      8,
+      8
+    ],
+    "anchor": [
+      3,
       1,
       7
     ],

@@ -31,7 +31,8 @@ public final class GhostRenderer {
   private static final int LIGHT = 15728880, OVERLAY = OverlayTexture.NO_OVERLAY;
   private static final MultiBufferSource.BufferSource buffers = MultiBufferSource.immediate(new BufferBuilder(262144));
   private static final Map<ChestType, ModelPart> chests = new EnumMap<>(ChestType.class);
-  private static ModelPart banner;
+  private static ModelPart banner, bedHead, bedFoot;
+  private static final ResourceLocation BED = new ResourceLocation("textures/entity/bed/white.png");
   private static ArmorStandModel standModel;
   private static final ResourceLocation STAND = new ResourceLocation("textures/entity/armorstand/wood.png");
   private static final ResourceLocation BANNER = new ResourceLocation("textures/entity/banner/base.png");
@@ -66,6 +67,7 @@ public final class GhostRenderer {
     for (PreviewBlock block : blocks) {
       pose.pushPose(); pose.translate(block.pos.getX(), block.pos.getY(), block.pos.getZ());
       if (block.state.is(Blocks.CHEST)) chest(block.state, pose, invalid);
+      else if (block.state.getBlock() instanceof BedBlock) bed(block.state,pose,invalid);
       else if (block.state.getBlock() instanceof AbstractBannerBlock) banner(block.state, pose, invalid);
       else if (block.state.is(Blocks.WATER)) water(pose, invalid);
       else if (block.state.getRenderShape() == RenderShape.MODEL) {
@@ -112,6 +114,22 @@ public final class GhostRenderer {
     LevelRenderer.renderLineBox(pose, lines, new AABB(anchor).inflate(.015), 1, invalid ? .2f : 1, invalid ? .2f : 1, 1);
     if(GhostPlacement.bridge!=null)LevelRenderer.renderLineBox(pose,lines,new AABB(GhostPlacement.bridge.end).inflate(.02),invalid?1:.2f,invalid?.2f:1,.2f,1);
     buffers.endBatch(); pose.popPose();
+  }
+
+  private static void bed(BlockState state, PoseStack pose, boolean invalid) {
+    if (bedHead == null) {
+      bedHead = BedRenderer.createHeadLayer().bakeRoot();
+      bedFoot = BedRenderer.createFootLayer().bakeRoot();
+    }
+    pose.pushPose();
+    pose.translate(0,.5625,0);
+    pose.mulPose(Axis.XP.rotationDegrees(90));
+    pose.translate(.5,.5,.5);
+    pose.mulPose(Axis.ZP.rotationDegrees(180 + state.getValue(BedBlock.FACING).toYRot()));
+    pose.translate(-.5,-.5,-.5);
+    (state.getValue(BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD
+        ? bedHead : bedFoot).render(pose,vertices(BED,invalid),LIGHT,OVERLAY);
+    pose.popPose();
   }
 
   private static void chest(BlockState state, PoseStack pose, boolean invalid) {

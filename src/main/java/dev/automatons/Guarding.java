@@ -13,7 +13,7 @@ import net.minecraft.world.phys.*;
 public final class Guarding {
   private final Lumberton worker;
   public final GuardRecovery recovery;
-  private long serviceUntil, nextService;
+  private long serviceUntil, nextService, nextThreatScan;
   private BlockPos patrolProgress;
   private long patrolMovedAt;
   public UUID site;
@@ -40,6 +40,7 @@ public final class Guarding {
         && !attacker.isRemoved()
         && !(attacker instanceof Lumberton)
         && !guard.isAlliedTo(attacker)
+        && !Threats.ignoresPhantom(guard, attacker)
         && !(attacker instanceof net.minecraft.world.entity.animal.Animal animal
             && AnimalTasks.managed(animal))
         && !(attacker instanceof TamableAnimal tame && tame.isTame());
@@ -47,8 +48,10 @@ public final class Guarding {
 
   /** Damage-driven Network call: loaded guards only, no chunk loading or settlement scans. */
   public void attacked(Mob attacker) {
-    if (!worker.isGuard()
-        || worker.owner == null
+    if (worker.isGuard() && worker.isAlive() && attacker.isAlive()
+        && !(attacker instanceof Lumberton) && !worker.isAlliedTo(attacker))
+      worker.combat.retarget(attacker);
+    if (worker.owner == null
         || worker.homeId == null
         || !(worker.level() instanceof ServerLevel level)
         || !safeHelpTarget(worker, attacker)) return;
@@ -57,7 +60,8 @@ public final class Guarding {
           || guard == worker
           || !Objects.equals(guard.owner, worker.owner)
           || !Objects.equals(guard.homeId, worker.homeId)
-          || !guard.guarding.availableForHelp()) continue;
+          || !guard.guarding.availableForHelp()
+          || !safeHelpTarget(guard, attacker)) continue;
       Guarding help = guard.guarding;
       if (Objects.equals(help.helpTarget, attacker.getUUID())) {
         help.helpUntil = level.getGameTime() + 1200;
@@ -72,8 +76,15 @@ public final class Guarding {
       help.helpHome = worker.homeId;
       help.helpUntil = level.getGameTime() + 1200;
       guard.resetWorkPath();
-      guard.state("Responding to Guardington call for help");
+      guard.state("Responding to help request from " + worker.getName().getString());
     }
+  }
+
+  boolean calledToDefend(Mob target) {
+    return Objects.equals(helpTarget, target.getUUID())
+        && worker.level().getGameTime() < helpUntil
+        && Objects.equals(helpOwner, worker.owner) && Objects.equals(helpHome, worker.homeId)
+        && safeHelpTarget(worker, target);
   }
 
   public boolean responding() {
@@ -98,12 +109,13 @@ public final class Guarding {
         || !safeHelpTarget(worker, attacker)
         || !worker.combat.canEngage(attacker)
         || !(Threats.guardTarget(worker, attacker)
-            || caller instanceof Lumberton guard && Threats.guardTarget(guard, attacker))) {
+            || caller instanceof Lumberton automaton && Threats.guardTarget(automaton, attacker))) {
       clearHelp();
       return false;
     }
+    worker.mourningPose(false);
     worker.combat.fight(
-        (Mob) target, "Helping Guardington - defending against " + target.getName().getString());
+        (Mob) target, "Responding to help request - defending against " + target.getName().getString());
     return true;
   }
 
@@ -289,15 +301,16 @@ public final class Guarding {
 
   /** Self-defense precedes shelter, healing, equipment collection, recall and work assignment. */
   public boolean retaliate() {
-    if (worker.towerVisit.active
-        || worker.owner == null
+    if (worker.owner == null
         || worker.operating() <= WorkerEnergy.LOW
         || !(worker.getLastHurtByMob() instanceof Mob attacker)
         || attacker instanceof Lumberton
+        || worker.isAlliedTo(attacker)
         || !attacker.isAlive()
         || worker.tickCount - worker.getLastHurtByMobTimestamp() > 200
         || worker.distanceToSqr(attacker) > 24 * 24
         || !worker.combat.canEngage(attacker)) return false;
+    worker.mourningPose(false);
     worker.combat.fight(attacker, "Fighting back against " + attacker.getName().getString());
     return true;
   }
@@ -306,7 +319,13 @@ public final class Guarding {
     if (!availableForHelp()) return false;
     Station assigned = assigned();
     Mob threat = worker.combat.guardTarget();
-    if (threat == null) threat = worker.threats.nearest(24);
+    if (threat == null) {
+      long now = worker.level().getGameTime();
+      if (now < nextThreatScan) return false;
+      // Spread routine acquisition across ticks; damage and Help bypass this scan.
+      nextThreatScan = now + 10 - Math.floorMod(now - worker.getId(), 10);
+      threat = worker.threats.nearest(24);
+    }
     if (threat == null
         || recalled && (worker.home == null || threat.blockPosition().distSqr(worker.home) > 100)
         || !recalled

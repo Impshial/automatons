@@ -22,11 +22,13 @@ BUILDINGS = [
     ('quarryton_surface', 'quarry', 'Quarry', 'quarryton', 'minecraft:diamond_pickaxe'),
     ('luminariton_tower_courtyard', 'luminariton-tower', "Wizard's Tower", 'luminariton', 'automatons:luminall_bottle'),
     ('guard_tower', 'guard-tower', 'Guard Tower', 'guardington', 'automatons:guard_door'),
+    ('infirmary', 'infirmary', 'Infirmary', 'healerton', 'minecraft:brewing_stand'),
     ('landscaper_shack', 'landscapers-shack', "Landscaper's Shack", 'landscaper', 'minecraft:iron_shovel'),
 ]
 JOBS = ['lumberton','minington','runnerton','buildington','farmington','operatorton',
-        'hunterton','crafterton','fisherton','rancherton','quarryton','luminariton','guardington','landscaper']
+        'hunterton','crafterton','fisherton','rancherton','quarryton','luminariton','guardington','landscaper','healerton']
 INTRO = {
+    'infirmary': 'Two double chests hold medical supplies. Two brewing stands, a water cauldron and two patient beds are inside. Assign a Healerton after construction.',
     'guard-tower': 'Choose **Guard Tower** at a new Totem. This shared recovery building serves Guardingtons on the same Pedestal Network without assigning them to it.',
     'landscapers-shack': 'Choose **Landscaper\'s Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths, plus optional flowers and leaves.',
     'hunting-shed': 'Choose **Hunting Shed** at a Totem. The shed is a supply base; Huntertons hunt within six chunks of the home Pedestal.',
@@ -54,6 +56,10 @@ def costs(data):
         elif name == 'minecraft:water':
             if props and 'level=0' not in props: continue
             name = 'minecraft:water_bucket'
+        elif name.endswith('_bed') and 'part=head' in props: continue
+        elif name == 'minecraft:water_cauldron':
+            result['minecraft:water_bucket'] += 1
+            name = 'minecraft:cauldron'
         elif name == 'minecraft:wall_torch': name = 'minecraft:torch'
         elif name.endswith('_wall_banner'): name = name.replace('_wall_banner','_banner')
         result[name] += 2 if name.endswith('_slab') and 'type=double' in props else 1
@@ -72,7 +78,8 @@ def scene(name, data):
         lines.append(f'  <Entity id="minecraft:item_frame" rotationY="{ {2:180,3:0,4:90,5:270}[facing] }" x="{x+.5-dx*.46875}" y="{y+.5}" z="{z+.5-dz*.46875}" data=\'{nbt}\' />')
     for x,y,z in data.get('armor_stands',[]):
         lines.append(f'  <Entity id="minecraft:armor_stand" x="{x+.5}" y="{y}" z="{z+.5}" data="{{NoGravity:1b,Invulnerable:1b}}" />')
-    lines += ['  <IsometricCamera yaw="135" pitch="30" />','</GameScene>', '', 'Drag the preview to rotate it and inspect the building.']
+    yaw = -45 if name == 'infirmary' else 135
+    lines += [f'  <IsometricCamera yaw="{yaw}" pitch="30" />','</GameScene>', '', 'Drag the preview to rotate it and inspect the building.']
     return '\n'.join(lines)
 
 def main():

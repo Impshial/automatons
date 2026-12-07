@@ -57,6 +57,7 @@ public final class BuildingTemplate {
       metadata.getAsJsonArray("armor_stands").forEach(p -> stands.add(point(p)));
     Map<Item, Integer> counted = new LinkedHashMap<>();
     for (Cell c : cells) {
+      if (c.state.is(Blocks.WATER_CAULDRON)) counted.merge(Items.WATER_BUCKET, 1, Integer::sum);
       ItemStack cost = cost(c.state);
       if (!cost.isEmpty()) counted.merge(cost.getItem(), cost.getCount(), Integer::sum);
     }
@@ -216,6 +217,8 @@ public final class BuildingTemplate {
       return ItemStack.EMPTY;
     if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH))
       return new ItemStack(Items.DIRT);
+    if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD) return ItemStack.EMPTY;
+    if (state.is(Blocks.WATER_CAULDRON)) return new ItemStack(Items.CAULDRON);
     if (state.is(Blocks.WATER))
       return state.getFluidState().isSource() ? new ItemStack(Items.WATER_BUCKET) : ItemStack.EMPTY;
     if (state.isAir()
@@ -239,6 +242,7 @@ public final class BuildingTemplate {
             Comparator.comparingInt(
                     (Cell c) -> {
                       if (c.state.is(Blocks.WATER)) return 200;
+                      if (c.state.getBlock() instanceof BedBlock) return c.state.getValue(BedBlock.PART) == BedPart.FOOT ? 80 : 81;
                       if (c.state.getBlock() instanceof GuardDoor
                           || c.state.getBlock() instanceof DoorBlock) return 100 + c.local.getY();
                       if (c.state.getBlock() instanceof LanternBlock

@@ -155,7 +155,7 @@ public final class Farming {
         return;
       }
       if (WorkSupplies.deposit(w, s, reserve())) return;
-      state(f, "Waiting for crops to grow", 0);
+      if (!w.patientBed.idle()) state(f, "Waiting for crops to grow", 0);
       return;
     }
     BlockPos soil = target, p = soil.above();

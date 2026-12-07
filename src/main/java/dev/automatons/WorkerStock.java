@@ -29,6 +29,7 @@ public final class WorkerStock {
     if (worker.job() == WorkerJob.UNASSIGNED
         || worker.job() == WorkerJob.RUNNERTON
         || worker.job() == WorkerJob.LUMINARITON
+        || worker.job() == WorkerJob.HEALERTON
         || worker.job() == WorkerJob.OPERATORTON) return false;
     for (int i = 0; i < worker.tools.getSlots(); i++)
       if (Inventories.tool(worker.job(), worker.tools.getStackInSlot(i))) return false;

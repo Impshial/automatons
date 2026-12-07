@@ -1724,6 +1724,77 @@
           "default": "brown"
         }
       ]
+    },
+    {
+      "job": 15,
+      "id": "healerton",
+      "garments": [
+        {
+          "id": "shirt",
+          "parts": [
+            "miner_shirt",
+            "miner_sleeve_r",
+            "miner_sleeve_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet",
+            "dye_white",
+            "dye_orange",
+            "dye_magenta",
+            "dye_light_blue",
+            "dye_yellow",
+            "dye_lime",
+            "dye_pink",
+            "dye_gray",
+            "dye_light_gray",
+            "dye_cyan",
+            "dye_purple",
+            "dye_blue",
+            "dye_brown",
+            "dye_green",
+            "dye_red",
+            "dye_black"
+          ],
+          "default": "burgundy"
+        },
+        {
+          "id": "pants",
+          "parts": [
+            "miner_trouser_r",
+            "miner_trouser_l"
+          ],
+          "colors": [
+            "cream",
+            "blue",
+            "forest",
+            "burgundy",
+            "ochre",
+            "violet",
+            "dye_white",
+            "dye_orange",
+            "dye_magenta",
+            "dye_light_blue",
+            "dye_yellow",
+            "dye_lime",
+            "dye_pink",
+            "dye_gray",
+            "dye_light_gray",
+            "dye_cyan",
+            "dye_purple",
+            "dye_blue",
+            "dye_brown",
+            "dye_green",
+            "dye_red",
+            "dye_black"
+          ],
+          "default": "dye_blue"
+        }
+      ]
     }
   ]
 }

@@ -41,6 +41,6 @@ Place another Totem, choose its building, and confirm its ghost preview. Your Bu
 
 Keep tools and supplies in the worksite's chests. Add a [Runnerton](professions/runnerton.md) when you want deliveries between sites. Open **Town** at the home Pedestal to check buildings, workers, guards and reported problems.
 
-Provide an enclosed building with a roof, walls and a reachable wooden door. Workers stop at dusk and shelter until dawn; Guardingtons stay outside. Your first Buildington also needs somewhere safe if their shed is unfinished.
+Provide an enclosed building with a roof, walls and a reachable wooden door. Workers shelter at night and during thunderstorms; Guardingtons stay outside. Your first Buildington also needs somewhere safe if their shed is unfinished.
 
 Automatons also need [Luminall](magic/luminall.md) to recharge. A full bottle restores **125 of their 200 charge points**. For healing, you'll need a [Wizard](professions/luminariton.md).

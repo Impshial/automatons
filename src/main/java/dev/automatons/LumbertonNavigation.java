@@ -6,6 +6,8 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.*;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** Fallen timber is rendered as an entity, but must still obstruct every route node. */
 public final class LumbertonNavigation extends GroundPathNavigation {
@@ -15,6 +17,7 @@ public final class LumbertonNavigation extends GroundPathNavigation {
   private java.util.function.Predicate<BlockPos> transit = p -> true;
   private BlockPos committedTarget;
   private int committedAccuracy;
+  private java.util.List<AABB> parkedScooters = java.util.List.of();
 
   public LumbertonNavigation(Lumberton worker, Level level) {
     super(worker, level);
@@ -25,6 +28,21 @@ public final class LumbertonNavigation extends GroundPathNavigation {
   protected PathFinder createPathFinder(int maximumNodes) {
     nodeEvaluator =
         new WalkNodeEvaluator() {
+          private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<BlockPathTypes> types =
+              new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+
+          @Override
+          public void prepare(net.minecraft.world.level.PathNavigationRegion region, Mob mob) {
+            types.clear();
+            super.prepare(region, mob);
+          }
+
+          @Override
+          public void done() {
+            types.clear();
+            super.done();
+          }
+
           @Override
           public int getNeighbors(Node[] nodes, Node from) {
             int count = super.getNeighbors(nodes, from);
@@ -44,22 +62,27 @@ public final class LumbertonNavigation extends GroundPathNavigation {
 
           @Override
           public BlockPathTypes getBlockPathType(BlockGetter world, int x, int y, int z) {
+            long key = BlockPos.asLong(x, y, z);
+            BlockPathTypes known = types.get(key);
+            if (known != null) return known;
             BlockPos pos = new BlockPos(x, y, z);
             var state = world.getBlockState(pos);
+            BlockPathTypes result;
             if (state.getBlock() instanceof GuardDoor) {
-              if (mob instanceof Lumberton worker && !DoorSafety.safeToOpen(worker, pos))
-                return BlockPathTypes.BLOCKED;
-              return state.getValue(GuardDoor.OPEN)
-                  ? BlockPathTypes.DOOR_OPEN
-                  : BlockPathTypes.DOOR_WOOD_CLOSED;
-            }
-            return super.getBlockPathType(world, x, y, z);
+              result = mob instanceof Lumberton worker && !DoorSafety.safeToOpen(worker, pos)
+                  ? BlockPathTypes.BLOCKED : state.getValue(GuardDoor.OPEN)
+                      ? BlockPathTypes.DOOR_OPEN : BlockPathTypes.DOOR_WOOD_CLOSED;
+            } else result = super.getBlockPathType(world, x, y, z);
+            types.put(key, result);
+            return result;
           }
 
           @Override
           public BlockPathTypes getBlockPathType(BlockGetter world, int x, int y, int z, Mob mob) {
             if (mob instanceof Lumberton worker
                 && (worker.navigationBlocked(new BlockPos(x, y, z))
+                    || worker.threats.blocksEscape(new BlockPos(x, y, z))
+                    || scooterBlocks(worker, new BlockPos(x, y, z))
                     || !transit.test(new BlockPos(x, y, z)))) return BlockPathTypes.BLOCKED;
             return super.getBlockPathType(world, x, y, z, mob);
           }
@@ -68,6 +91,13 @@ public final class LumbertonNavigation extends GroundPathNavigation {
     nodeEvaluator.setCanOpenDoors(true);
     planningFinder = new PathFinder(nodeEvaluator, maximumNodes);
     return planningFinder;
+  }
+
+  private boolean scooterBlocks(Lumberton worker, BlockPos pos) {
+    if (parkedScooters.isEmpty()) return false;
+    AABB body = worker.getDimensions(worker.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(pos));
+    for (AABB scooter : parkedScooters) if (scooter.intersects(body)) return true;
+    return false;
   }
 
   @Override
@@ -96,6 +126,10 @@ public final class LumbertonNavigation extends GroundPathNavigation {
         new net.minecraft.world.level.PathNavigationRegion(
             level, origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius));
     transit = mob instanceof Lumberton w ? PathTravel.transit(w, targets) : p -> true;
+    // Snapshot entity obstacles once per route search, not once per explored node.
+    parkedScooters = level.getEntitiesOfClass(Scooter.class, mob.getBoundingBox().inflate(radius),
+        scooter -> scooter.stopped() && !mob.isPassengerOfSameVehicle(scooter))
+        .stream().map(Scooter::getBoundingBox).toList();
     level.getProfiler().push("pathfind");
     try {
       Path result =
@@ -104,6 +138,7 @@ public final class LumbertonNavigation extends GroundPathNavigation {
       return result;
     } finally {
       transit = p -> true;
+      parkedScooters = java.util.List.of();
       level.getProfiler().pop();
     }
   }

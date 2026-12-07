@@ -68,9 +68,9 @@
     "profession": "runnerton",
     "title": "Warehouse",
     "source": "src/main/resources/data/automatons/buildings/warehouse.json",
-    "sha256": "8a4da8b47e5ed7b55ffa92016629529afe86762fd700aa47c0be25dab239e39e",
+    "sha256": "d247ccdecb0a15bfccdbda7774194c353470e0695445d119feab272a922bc309",
     "materials": {
-      "minecraft:chest": 25,
+      "minecraft:chest": 29,
       "minecraft:cobblestone": 26,
       "minecraft:glass": 12,
       "minecraft:item_frame": 1,
@@ -275,6 +275,31 @@
       "minecraft:oak_door": 1,
       "minecraft:oak_planks": 45,
       "minecraft:oak_slab": 25
+    },
+    "temporary_chest": 1,
+    "placement_totem": 1
+  },
+  "infirmary": {
+    "page": "worksites/infirmary.md",
+    "profession": "healerton",
+    "title": "Infirmary",
+    "source": "src/main/resources/data/automatons/buildings/infirmary.json",
+    "sha256": "13521a9a5bc9444ebbdcd1cd7742ceb85da47c16e37d2ae130cda2ea88b652f0",
+    "materials": {
+      "minecraft:brewing_stand": 2,
+      "minecraft:cauldron": 1,
+      "minecraft:chest": 4,
+      "minecraft:cobblestone": 28,
+      "minecraft:crafting_table": 1,
+      "minecraft:glass": 16,
+      "minecraft:oak_door": 1,
+      "minecraft:oak_log": 12,
+      "minecraft:oak_planks": 110,
+      "minecraft:spruce_slab": 9,
+      "minecraft:spruce_stairs": 54,
+      "minecraft:torch": 2,
+      "minecraft:water_bucket": 1,
+      "minecraft:white_bed": 2
     },
     "temporary_chest": 1,
     "placement_totem": 1

@@ -110,6 +110,7 @@ public final class MachineOperator {
       }
     }
     if (w.machineId == null) {
+      if (w.patientBed.idle()) return;
       w.getNavigation().stop();
       w.state("Waiting for Machine assignment");
       return;

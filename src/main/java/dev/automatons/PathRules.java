@@ -14,11 +14,15 @@ public final class PathRules {
   public final UUID owner, home;
   public String reason = "Inaccessible ground";
   private final List<BuildingProject> buildings;
+  private final Map<UUID,AABB> bounds = new HashMap<>();
+  private final Set<Long> sharedCorridorColumns = new HashSet<>();
   public PathRules(ServerLevel level, UUID owner, UUID home) {
     this.level=level;this.owner=owner;this.home=home;buildings=List.copyOf(WorldData.get(level).buildings.values());
+    for(var c:TownPaths.get(level).corridors.values())
+      if(Objects.equals(owner,c.owner)&&Objects.equals(home,c.home))sharedCorridorColumns.addAll(c.footprint);
   }
   public boolean area(BuildingProject b, BlockPos p) {
-    AABB box=b.bounds(level);
+    AABB box=bounds.computeIfAbsent(b.id,id->b.bounds(level));
     if (b.purpose==WorksitePurpose.LUMBER) {
       int radius=Balance.LUMBER.get();
       return Math.abs(p.getX()-b.anchor.getX())<=radius && Math.abs(p.getZ()-b.anchor.getZ())<=radius;
@@ -39,12 +43,22 @@ public final class PathRules {
         reason="Reserved working area: "+b.purpose.label; return false;
       }
       if(b.purpose==WorksitePurpose.FARM && WorldData.get(level).farmProtected(p)) {reason="Reserved crop beds";return false;}
+      // A neighboring building can designate its own exit through the same town's open
+      // lumber grounds. Only the resulting corridor is shared; the shed stays protected.
+      if(openLumberGround(b,p) && (corridorBeingPlanned!=null || sharedCorridorColumns.contains(TownPaths.column(p))))continue;
       var corridor=TownPaths.get(level).corridors.get(b.id);
       if(!b.id.equals(corridorBeingPlanned) && (corridor==null||!corridor.footprint.contains(TownPaths.column(p)))) {
         reason="Outside designated entrance corridor: "+b.purpose.label;return false;
       }
     }
     return true;
+  }
+  boolean openLumberGround(BuildingProject b, BlockPos p) {
+    return b.purpose==WorksitePurpose.LUMBER && !xz(bounds.computeIfAbsent(b.id,id->b.bounds(level)),p);
+  }
+  boolean sharedCorridor(BuildingProject b, BlockPos p) {
+    return Objects.equals(owner,b.owner)&&Objects.equals(home,b.home)
+        && openLumberGround(b,p)&&sharedCorridorColumns.contains(TownPaths.column(p));
   }
   static boolean xz(AABB box, BlockPos p) {return p.getX()>=box.minX&&p.getX()<box.maxX&&p.getZ()>=box.minZ&&p.getZ()<box.maxZ;}
   public boolean outsideAreas(BlockPos p) {return buildings.stream().noneMatch(b->area(b,p));}

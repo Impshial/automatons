@@ -42,6 +42,7 @@ public final class TestingCommands {
       case HUNT -> "hunter";
       case GUARD_TOWER -> "guard";
       case BRIDGE -> "bridge";
+      case INFIRMARY -> "infirmary";
       default -> throw new IllegalArgumentException("No building");
     };
   }

@@ -133,13 +133,16 @@ def enclose_lumber(data):
 def stack_warehouse_chests(data):
     cells = {(b['x'], b['y'], b['z']): b for b in data['blocks']}
     for b in data['blocks']:
-        if b['y'] == 1 and b['state'].startswith('minecraft:chest'):
+        if b['y'] == 1 and b['z'] in (2, 3, 6, 7) and b['state'].startswith('minecraft:chest'):
             middle = cells[(b['x'], 2, b['z'])]
             assert middle['state'] in ('minecraft:air', b['state'])
             middle['state'] = b['state']
-    assert sum(b['state'].startswith('minecraft:chest') for b in data['blocks']) == 24
-    data['layout_revision'] = 'three-tier-storage-0.18.4'
-    return 'Four stacks of three double chests, with the existing aisle and top lid clearance retained.'
+    for x in (1, 5):
+        for z in (4, 5):
+            cells[(x, 1, z)]['state'] = cells[(x, 1, z - 2)]['state']
+    assert sum(b['state'].startswith('minecraft:chest') for b in data['blocks']) == 28
+    data['layout_revision'] = 'fourteen-chests-0.18.9'
+    return 'Four stacks of three double chests plus one floor-level double chest beneath each side window; center aisle and lid clearance retained.'
 
 
 def main(bundle):

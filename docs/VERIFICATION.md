@@ -1,3 +1,23 @@
+# Release verification – 0.19.0
+
+All 18 Healerton Forge GameTests passed. The default suite passed 294 of 368 tests. All 74 failing scenarios also failed on the 0.18.10 comparison run. The packaged client verified the new handbook previews. Rackworks Tester has the verified 0.19.0 JAR and all 85 files of the enabled handbook. The installer backed up 0.18.10. [Healerton and Infirmary report](0.19.0-HEALERTON.md).
+
+# Release verification - 0.18.10
+
+All **49 required Forge GameTests passed** with `-PindoorTests` in the disposable `build/runner-access-final-01810` world. Seven new cases cover physical deliveries to all fourteen double chests in four rotations, idle Runners returning indoors from behind a legacy warehouse, overlapping Lumber Yard access restrictions, and phantom self-defense without recruiting unrelated guards. The existing forty-two movement, logistics, shelter, scooter and guard regressions also pass. Log: `build/runner-access-final-01810.log`.
+
+The new floor-access test fails against the previous transit rules (`build/runner-access-floor-before.log`) and passes with the fix. Isolated movement tests can work around the overlap, so the failing test proves the invalid floor rejection; the actual modpack town still needs replay. Saved world data was read without editing it. The full legacy suite was not repeated. See [0.18.10-RUNNER-ACCESS.md](0.18.10-RUNNER-ACCESS.md).
+
+The release build/reobfuscation passed. All **482 packaged authored resources** and **82 handbook files** match their sources. Installed into Rackworks Tester after confirming the game was closed; the previous release was backed up and the installed JAR hash was verified. SHA-256: `f00378a2a40cf5aba6f44dc052d919f05a4bf24e18f3b98a0244029ee6043430`.
+
+# Release verification - 0.18.9
+
+All **42 required Forge GameTests passed** with `-PindoorTests` in the disposable `build/indoor-behavior-20261205-final` world. Coverage includes indoor Runner waiting and departure; thunderstorm shelter and evacuation; guard retaliation and real damage against an unclassified Help attacker; owner/town isolation and reload; scooter obstacle recovery; all fourteen double chests, both halves and all four rotations; physical Runner pickup and delivery at every chest; old warehouse compatibility; arrow retention; guard equipment across towers; fresh terrain reads and reachability-cache expiry; reopened guard access; and overlapping Lumber Yard entrance corridors. Log: `build/indoor-behavior-20261205-final.log`.
+
+The release build/reobfuscation, asset and handbook validation, six handbook installer tests, and whitespace checks passed. All **481 packaged authored resources** and **82 packaged handbook files** match their sources. JAR SHA-256: `07b91e01eee37dcf450bd035c9e21cd6aa1cf7f37a8615913ba78040f7154a51`.
+
+A 45-second profile of the live 0.18.8 modpack found pathfinding in 75.8% of sampled server execution, including guard reachability in 38.2% and patrol code in 26.4%. These overlapping inclusive samples identify the optimization targets; they are not an updated-build speed measurement. The full legacy suite and updated packaged-client performance replay were not run. Live saves and the installed JAR were not changed. See [0.18.9-SHELTER-AND-SCOOTERS.md](0.18.9-SHELTER-AND-SCOOTERS.md).
+
 # Release verification - 0.18.8
 
 All **six required Forge GameTests passed** with `-PscooterTests` in the disposable `build/scooter-short-trips-20261205` world. Existing physical scooter trips, full-cargo parking and retrieval, save/reload, fuel, movement and recipe checks pass. These tests do not separately exercise the new 12-block deployment boundary. Log: `build/scooter-short-trips-20261205.log`.

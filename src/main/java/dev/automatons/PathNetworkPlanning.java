@@ -70,7 +70,7 @@ public final class PathNetworkPlanning {
         BlockPos p=start.relative(d.getClockWise(),offset);
         for(int radius=1;radius<=96;radius++) {
           BlockPos candidate=p.relative(d,radius);
-          if(!rules.area(b,candidate)) {
+          if(rules.outsideAreas(candidate)) {
             for(int y=-3;y<=3;y++)if(rules.step(new TownPaths.Step(candidate.above(y),d.getClockWise(),false),b.id))goals.add(candidate.above(y));
             break;
           }

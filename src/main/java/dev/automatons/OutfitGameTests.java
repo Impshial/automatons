@@ -23,8 +23,8 @@ public final class OutfitGameTests {
 
   @GameTest(template = "empty", timeoutTicks = 30)
   public static void every_profession_rolls_each_garment_independently(GameTestHelper h) {
-    h.assertTrue(WorkerOutfits.professions().size() == 14, "Profession coverage changed");
-    for (int job = 1; job <= 14; job++) {
+    h.assertTrue(WorkerOutfits.professions().size() == 15, "Profession coverage changed");
+    for (int job = 1; job <= WorkerJob.HEALERTON; job++) {
       var spec = WorkerOutfits.profession(job);
       h.assertTrue(spec != null, "Missing job " + job);
       var memory = new WorkerOutfits();

@@ -16,7 +16,8 @@ public enum WorksitePurpose {
   LUMINA("Wizard's Tower", "luminariton_tower_courtyard"),
   LANDSCAPE("Landscaper's Shack", "landscaper_shack"),
   GUARD_TOWER("Guard Tower", "guard_tower"),
-  BRIDGE("Bridge", "bridge");
+  BRIDGE("Bridge", "bridge"),
+  INFIRMARY("Infirmary", "infirmary");
   public final String label, blueprint;
 
   WorksitePurpose(String label, String blueprint) {
@@ -57,6 +58,7 @@ public enum WorksitePurpose {
       case RANCH -> WorkerJob.RANCHERTON;
       case QUARRY -> WorkerJob.QUARRYTON;
       case LUMINA -> WorkerJob.LUMINARITON;
+      case INFIRMARY -> WorkerJob.HEALERTON;
       case LANDSCAPE -> WorkerJob.LANDSCAPER;
       default -> WorkerJob.UNASSIGNED;
     };

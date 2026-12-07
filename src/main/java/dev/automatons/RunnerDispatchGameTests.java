@@ -13,20 +13,34 @@ import net.minecraftforge.gametest.*;
 public final class RunnerDispatchGameTests {
   @GameTest(template = "mine_test", timeoutTicks = 60)
   public static void warehouse_three_tiers_open_and_old_blueprint_stays_complete(GameTestHelper h) {
-    var r=rig(h);var level=h.getLevel();var p=r.anchor().project();
-    var positions=p.chests(level).stream().map(at->Storage.canonical(level,at)).distinct().toList();
-    h.assertTrue(positions.size()==12,"Warehouse does not contain twelve double chests");
-    h.assertTrue(p.template(level).materials.get(Items.CHEST)==25,"Build bill needs 24 chest blocks plus the display item");
-    for(var at:positions) {
-      var inventory=Storage.handler(level,at,r.anchor());
-      h.assertTrue(inventory!=null&&inventory.getSlots()==54,"Chest lid blocked or pair inaccessible at "+at);
-      h.assertTrue(Storage.inRange(r.anchor(),at),"New chest outside warehouse scan");
-      inventory.insertItem(0,new ItemStack(Items.COBBLESTONE),false);
-      h.assertTrue(inventory.extractItem(0,1,false).is(Items.COBBLESTONE),"Cannot use chest tier");
+    var r=rig(h);var level=h.getLevel();
+    for(var front:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+      var p=RunningGameTests.built(h,r,front);
+      var positions=p.chests(level).stream().map(at->Storage.canonical(level,at)).distinct().toList();
+      h.assertTrue(positions.size()==14,"Warehouse does not contain fourteen double chests: "+front);
+      h.assertTrue(p.template(level).materials.get(Items.CHEST)==29,"Build bill needs 28 chest blocks plus the display item");
+      for(var at:positions) {
+        var inventory=Storage.handler(level,at,r.anchor());
+        h.assertTrue(inventory!=null&&inventory.getSlots()==54,"Chest lid blocked or pair inaccessible at "+front+" "+at);
+        h.assertTrue(Storage.inRange(r.anchor(),at)&&Storage.logisticsChest(level,r.anchor(),at),"Chest outside usable warehouse storage");
+        var state=level.getBlockState(at);
+        var twin=at.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(state));
+        var other=Storage.handler(level,twin,r.anchor());
+        h.assertTrue(other!=null&&other.getSlots()==54,"Other half inaccessible");
+        inventory.insertItem(0,new ItemStack(Items.COBBLESTONE),false);
+        inventory.insertItem(53,new ItemStack(Items.DIAMOND,2),false);
+        h.assertTrue(other.extractItem(0,1,false).is(Items.COBBLESTONE)
+            &&other.extractItem(53,2,false).getCount()==2,"Both halves do not expose the same 54 slots");
+      }
+      for(int version:new int[]{11,12}) {
+        var tag=p.save();tag.putInt("BlueprintVersion",version);
+        var old=BuildingProject.load(tag);
+        h.assertTrue(old.template(level).cells.stream().filter(c->c.state().is(Blocks.CHEST)).count()==(version==11?16:24),
+            "Existing approved warehouse bill changed");
+        old.completed.clear();old.chests(level).forEach(at->h.assertTrue(old.handler(level,at)!=null,"Completed legacy warehouse ignored added chest"));
+        h.assertTrue(old.ready&&old.remaining(level).isEmpty(),"Added chest reopened completed warehouse");
+      }
     }
-    var old=new BuildingProject();old.purpose=WorksitePurpose.WAREHOUSE;old.blueprintVersion=11;
-    h.assertTrue(old.template(level).cells.stream().filter(c->c.state().is(Blocks.CHEST)).count()==16,
-        "Existing approved warehouses gained new missing blocks");
     h.succeed();
   }
 
@@ -39,7 +53,7 @@ public final class RunnerDispatchGameTests {
     p.completed.clear();original.forEach(at->p.completed.add(at.asLong()));
     p.ready=true;
     var added=p.chests(level).stream().filter(at->!original.contains(at)).toList();
-    h.assertTrue(added.size()==8,"Storage cache did not add the four new chest pairs");
+    h.assertTrue(added.size()==12,"Storage cache did not add the six new chest pairs");
     for(var at:original.stream().map(pos->Storage.canonical(level,pos)).distinct().toList()) {
       var stock=p.handler(level,at);
       for(int slot=0;slot<stock.getSlots();slot++)stock.insertItem(slot,new ItemStack(Items.STONE,64),false);
@@ -142,7 +156,7 @@ public final class RunnerDispatchGameTests {
         && first.item.getItem() != other.item.getItem(), "Mixed output was locked to one Runner");
     var restored = LogisticsNetwork.load(network.save());
     WorldData.get(level).logistics.put(r.home().identity, restored);
-    // Reports are rebuilt under the normal slot budget; twelve double chests span
+    // Reports are rebuilt under the normal slot budget; fourteen double chests span
     // more than one scan. Persisted parcel claims must survive that warm-up.
     scan(h, restored);
     h.assertTrue(restored.claim(third) == null, "Already reserved stock was claimed twice after reload");

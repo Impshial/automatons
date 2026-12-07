@@ -23,7 +23,9 @@ They have **40 hearts (80 HP)**, **six armor shields** and a body **2.5 blocks t
 
 ## Equipment
 
-Supply a **sword**, a **bow and arrows**, or both, along with full Luminall Bottles. Their armored body supplies their base protection. If they run out of weapons during a fight, they use their fists. When a sword or bow breaks, they visit an available Guard Tower holding a replacement of that kind, even if the other weapon still works. They collect one real replacement and preserve the request through reloads.
+Guards seek **one sword, one bow and up to 32 arrows**, along with full Luminall Bottles. They check every eligible Guard Tower in their own Network and physically collect missing equipment, including replacements after breakage or ammunition use. The sword and bow are checked independently; owning one does not suppress a request for the other. Runners leave arrows in Guard Tower storage.
+
+Their armored body supplies their base protection. A guard without a usable weapon can fight with its fists. Missing equipment does not stop ordinary patrols when no stocked tower is available.
 
 Guards shoot only within **16 blocks**, with a clear predicted arrow trajectory. If the arrow would fall short or hit terrain first, they approach the target instead of spending ammunition.
 
@@ -31,9 +33,9 @@ Guards shoot only within **16 blocks**, with a clear predicted arrow trajectory.
 
 Use the Guardington's controls to protect one Totem or patrol a circuit between sites. Guards have their own roster and do not use a Totem's six worker places.
 
-They fight hostile mobs, including **Creepers** and supported modded hostiles. They also defend against mobs targeting players or Automatons and mobs that recently hurt a player. A guard normally fights back when attacked. Emergency recovery temporarily overrides fighting.
+They fight hostile mobs, including **Creepers** and supported modded hostiles. They also defend against mobs targeting players or Automatons and mobs that recently hurt a player. When a mob attacks a guard, the guard immediately switches its target to that attacker, even if the mob is absent from the hostile categories. Self-defense takes priority over a previous opponent or a recovery visit, subject to charge, attack range and weapon cooldowns.
 
-When a Guardington is attacked, it calls every available, loaded guard in the same owner's Network to help. Guards already fighting keep their opponent; guards in emergency recovery, without charge, packed, or paused do not join. Responders pursue the attacker using the usual safe outdoor routes and quarry restrictions. Calls survive reloads while the attacker remains available, expire after a minute without renewal, and end when the attacker dies or unloads.
+When any Automaton is attacked by a mob, it immediately calls every available, loaded guard in the same owner's Network to help. Guards already fighting keep their opponent; guards in emergency recovery, without charge, packed, or paused do not join. Responders pursue the attacker using the usual safe outdoor routes and quarry restrictions, including attackers from mods that are not classified as hostile. Calls survive reloads while the attacker remains available, expire after a minute without renewal, and end when the attacker dies or unloads.
 
 Guards ignore enemies they cannot reach with a complete walking route or attack from their current position. They choose another reachable threat or resume patrol. Blocked routes are checked again, so opening access allows a guard to engage.
 
@@ -52,7 +54,7 @@ The guard spends operating charge above a **5% reserve**: with a 400-point capac
 
 A spherical cloud of 384 glowing white-purple motes and twelve runes reaches full size in six ticks, starts fading after eight ticks (0.4 seconds), and disappears at 24 ticks (1.2 seconds). A luminous white ring expands three chunks (48 blocks) outward in 0.9 seconds and fades away by 1.3 seconds. This ring is visual; damage still reaches 16 blocks. Twelve glowing runes drift outward and fade by 36 ticks; short-lived purple sparks follow the expanding wave. The nearby scene flash lasts two seconds and respects Minecraft's lightning-flash setting. A deep magical rush with low irregular crackle plays once at volume 4 with normal distance attenuation; the Hostile Creatures and Master volume controls apply. Particle settings are respected, with a shared cap of 24 new sparks per tick and eight simultaneous bursts.
 
-The guard immediately retreats toward an available Guard Tower, or uses outdoor safety, bottles and Wizard healing when no tower is available. Retreat overrides retaliation, pursuit, patrol and recall, including while enemies remain nearby. If it has no charge above the reserve it retreats without a burst. A fatal hit remains fatal.
+The guard immediately retreats toward an available Guard Tower, or uses outdoor safety, bottles and Wizard healing when no tower is available. Retreat overrides routine pursuit, patrol and recall. A fresh direct attack interrupts recovery while the guard has enough charge to fight. If it has no charge above the reserve it retreats without a burst. A fatal hit remains fatal.
 
 If no Guard Tower can be reached, guards resume patrol after immediate retreat and available healing. They do not wait indefinitely for a tower. Emergency recovery remains active until its rearm thresholds are met.
 
@@ -62,7 +64,9 @@ Recovery survives reloads. Both health and operating charge must reach **50%** b
 
 Cloth panels, shoulder markings and helmet trim vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
 
-During normal combat, Guards keep their target and take a direct safe route toward it. Aiming or striking cancels leftover movement from patrols or supply trips. Emergency burst and recovery still take priority; Guards continue to stay out of quarry pits and ordinary buildings.
+Guards ignore phantoms unless a phantom targets or attacks that guard. Help calls about a phantom do not recruit other guards.
+
+During normal combat, Guards keep their target and take a direct safe route toward it. Aiming or striking cancels leftover movement from patrols or supply trips. Emergency burst still triggers on qualifying hits; guards continue to stay out of quarry pits and ordinary buildings.
 
 <a name="generated-building-link-start" />
 

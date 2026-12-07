@@ -76,9 +76,32 @@ def bake_bone(parts):
     return faces
 
 
+def profession_parts(model):
+    # Reuse the dyed shirt, trousers and painted leather/iron UV islands.
+    parts = model['parts']
+    lookup = {p['name']: p for p in parts}
+    uniform = ('miner_shirt', 'miner_sleeve_r', 'miner_sleeve_l', 'miner_trouser_r', 'miner_trouser_l')
+    medic = [dict(lookup[name], job=15) for name in uniform]
+
+    def fitting(name, texture, low, size):
+        medic.append(dict(lookup[texture], name=name, parent='body', origin=[0,0,0],
+                          job=15, **{'from': low, 'size': size}))
+
+    for side in (-1, 1):
+        fitting('scope_tube_' + str(side), 'builder_pouch', [side*2-.5,0,-4], [1,3,1])
+        fitting('scope_bend_' + str(side), 'builder_pouch', [side-.5,2,-4], [1,1,1])
+    fitting('scope_bell', 'axe_belt', [-.5,3,-4.5], [1,2,1])
+    for i in range(7):
+        fitting('medical_strap_' + str(i), 'builder_pouch', [-4+i,i,-4.25], [1.5,1.5,1])
+    fitting('medical_satchel', 'builder_pouch', [1,5,-5], [4,4,2])
+    fitting('medical_flap', 'builder_pouch', [1,5,-5.5], [4,2,1])
+    fitting('medical_clasp', 'axe_belt', [2.5,6.5,-6], [1,1,1])
+    return parts + medic
+
+
 def build(model):
-    parts = model['parts']; lookup = {p['name']:p for p in parts}; variants = []
-    for job in range(15):
+    parts = profession_parts(model); lookup = {p['name']:p for p in parts}; variants = []
+    for job in range(16):
         prefix = 'guard_' if job == 13 else ''
         groups = {bone:[] for bone in BONES}
         for p in parts:
@@ -100,7 +123,7 @@ def build(model):
             low = [p['from'][i]+offset[i]-bone_origin[i] for i in range(3)]
             groups[bone].append(dict(p,lo=low,hi=[low[i]+p['size'][i] for i in range(3)]))
         variants.append({bone:bake_bone(solids) for bone,solids in groups.items() if solids})
-    return {'variants':variants, 'shoulder_offsets':[4.5,6,6,4.5,4.5,6,5.5,6,5.5,6,5.5,4.5,6.5,7.5,6]}
+    return {'variants':variants, 'shoulder_offsets':[4.5,6,6,4.5,4.5,6,5.5,6,5.5,6,5.5,4.5,6.5,7.5,6,6]}
 
 
 def audit(data, model=None):
@@ -121,12 +144,12 @@ def audit(data, model=None):
                 for vertex in vertices:
                     assert 0 <= vertex[3] <= 1 and 0 <= vertex[4] <= 1
                 total += 1
-    print(f'PASS: unassigned and all 14 profession meshes; {total} exposed quads, no overlapping coplanar faces per animated bone; original atlas UVs retained.')
+    print(f'PASS: unassigned and all 15 profession meshes; {total} exposed quads, no overlapping coplanar faces per animated bone; original atlas UVs retained.')
     if model:
-        parts = model['parts']; lookup = {p['name']:p for p in parts}; origins = {}
+        parts = profession_parts(model); lookup = {p['name']:p for p in parts}; origins = {}
         for p in parts:
             origins[p['name']] = [p['origin'][i]+origins.get(p['parent'],[0,0,0])[i] for i in range(3)]
-        for job in range(15):
+        for job in range(16):
             boxes = []
             for p in parts:
                 if p['name'].startswith(('chair_','fishing_chair')) or p['name'].startswith('guard_') != (job == 13) or p['job'] not in (-1,0,job):
@@ -143,7 +166,7 @@ def audit(data, model=None):
                 for other,group,a,b in boxes:
                     assert group == name or any(min(b[i],high[i]) <= max(a[i],low[i]) for i in range(3)), (job,p['name'],other,'intersecting articulated parts')
                 boxes.append((p['name'],name,low,high))
-        print('PASS: all 15 standing variants have no intersecting solids across articulated body, head, arm and leg groups.')
+        print('PASS: all 16 standing variants have no intersecting solids across articulated body, head, arm and leg groups.')
     for side, suffix in [('right', 'r'), ('left', 'l')]:
         faces = data['variants'][0][side+'_leg']
         assert any(f['part'] == 'boot_'+suffix for f in faces), 'Unassigned worker lost its base boots'

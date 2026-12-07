@@ -230,6 +230,26 @@ public final class MiningRules {
 
   public static boolean place(Lumberton w, BlockPos p, BlockState placed) {
     ServerLevel l = (ServerLevel) w.level();
+    if (placed.getBlock() instanceof BedBlock) {
+      var facing=placed.getValue(BedBlock.FACING);
+      var headPart=net.minecraft.world.level.block.state.properties.BedPart.HEAD;
+      BlockPos other=p.relative(placed.getValue(BedBlock.PART)==headPart ? facing.getOpposite() : facing);
+      if (!l.hasChunkAt(other) || WorldData.get(l).protectedAt(other)) return false;
+      var mate=placed.setValue(BedBlock.PART,placed.getValue(BedBlock.PART)==headPart
+          ? net.minecraft.world.level.block.state.properties.BedPart.FOOT : headPart);
+      if (Construction.matches(l.getBlockState(other),mate)) return placeSingle(w,p,placed);
+      if (placed.getValue(BedBlock.PART)==headPart || !l.getBlockState(other).isAir()) return false;
+      var snapshot=BlockSnapshot.create(l.dimension(),l,p);
+      if (!placeSingle(w,p,placed)) return false;
+      if (placeSingle(w,other,mate)) return true;
+      snapshot.restore(true,false);
+      return false;
+    }
+    return placeSingle(w,p,placed);
+  }
+
+  private static boolean placeSingle(Lumberton w, BlockPos p, BlockState placed) {
+    ServerLevel l = (ServerLevel) w.level();
     placed = Construction.chestState(l, p, placed);
     if (!placed.canSurvive(l, p)
         || !l.isUnobstructed(placed, p, net.minecraft.world.phys.shapes.CollisionContext.empty()))

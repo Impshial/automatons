@@ -189,10 +189,10 @@ public final class ShelterGameTests {
         h.fail("Night shelter failed for profession " + job[0] + ": " + w.status() + " at " + w.position());
       if (!dawn[0] && w.threats.stayingInside()) {
         h.assertTrue(w.getZ() > door.getZ() + 1, "Claimed shelter before entering");
-        h.assertTrue(!level.getBlockState(door).getValue(DoorBlock.OPEN), "Door left open overnight");
         h.assertTrue(!DoorSafety.safeToOpen(w, door), "Resting worker reopened door at night");
         if (entered[0] < 0) entered[0] = h.getTick();
-        if (h.getTick() - entered[0] < 25) return;
+        if (h.getTick() - entered[0] < WorkerDoors.CLOSE_DELAY + 5) return;
+        h.assertTrue(!level.getBlockState(door).getValue(DoorBlock.OPEN), "Door left open overnight");
         if (job[0] < WorkerJob.GUARDINGTON - 1) {
           w.discard(); current[0] = null; job[0]++; return;
         }

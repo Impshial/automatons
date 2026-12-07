@@ -24,6 +24,12 @@ import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.network.NetworkHooks;
 
 public class Lumberton extends PathfinderMob implements MenuProvider {
+  @Override
+  public Direction getBedOrientation() {
+    if (getPose() == Pose.SLEEPING && getSleepingPos().isEmpty()) return Direction.fromYRot(getYRot());
+    return super.getBedOrientation();
+  }
+
   public final WorkerEnergy energy = new WorkerEnergy(this);
   public final WorkerShutdown shutdown = new WorkerShutdown(this);
   public final WorkerModules modules = new WorkerModules(this);
@@ -39,6 +45,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public final Crafting crafting = new Crafting(this);
   public final Landscaping landscaping = new Landscaping(this);
   public final LuminaService luminaService = new LuminaService(this);
+  final PatientBed patientBed = new PatientBed(this);
+  final Healing healing = new Healing(this);
   public final HealingVisit healingVisit = new HealingVisit(this);
   private static final EntityDataAccessor<Integer> OPERATING =
       SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.INT);
@@ -320,14 +328,14 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       return true;
     if (building.blocksRoute(box)) return true;
     if (navigationTimberTick != tickCount) {
-      navigationTimber = Timber.nearby(level(), getBoundingBox().inflate(64));
+      navigationTimber = Timber.nearby(level(), getBoundingBox().inflate(64)).stream()
+          .filter(t -> !t.hasPlacedBlocks()).toList();
       navigationTimberTick = tickCount;
     }
     return navigationTimber.stream()
         .anyMatch(
             t ->
                 !t.isRemoved()
-                    && !t.finished()
                     && !t.getUUID().equals(navigationEscape)
                     && t.dangerAt(box));
   }
@@ -478,6 +486,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public void suspendWork() {
+    healing.interrupt();
+    patientBed.release();
     worksiteAccess.release();
     hunting.release();
     ranching.release();
@@ -538,8 +548,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   /** Visual only: inventory ownership remains in real cargo/tool slots. */
-  public void showActionItem(Item item) {
-    ItemStack next = item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
+  public void showActionItem(Item item) { showActionItem(item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item)); }
+
+  public void showActionItem(ItemStack item) {
+    ItemStack next = item.isEmpty() ? ItemStack.EMPTY : item.copyWithCount(1);
     if (!ItemStack.isSameItemSameTags(entityData.get(ACTION_ITEM), next))
       entityData.set(ACTION_ITEM, next);
   }
@@ -602,6 +614,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   public int cargoKeep(ItemStack stack) {
     if(WorkerScooter.personal(this,stack))return 1;
+    if (job() == WorkerJob.HEALERTON && Infirmary.medicine(stack)) return stack.getMaxStackSize();
     if (job() == WorkerJob.CRAFTERTON) return crafting.keep().getOrDefault(stack.getItem(), 0);
     if (WorkerStock.accepts(this, stack))
       return WorkerStock.required(this).getOrDefault(stack.getItem(), 16);
@@ -855,6 +868,22 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   @Override
   public void tick() {
+    patientBed.offered = false;
+    tickWorker();
+    if (!level().isClientSide) {
+      healing.endTick();
+      if (!patientBed.offered) patientBed.release();
+    }
+  }
+
+  @Override
+  public void onRemovedFromWorld() {
+    healing.interrupt();
+    patientBed.release();
+    super.onRemovedFromWorld();
+  }
+
+  private void tickWorker() {
     if (isAlive() && operating() == 0) {
       shutdown.begin();
       super.tick();
@@ -898,6 +927,13 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       worksiteAccess.motionTick();
       doors.tick();
     }
+    // Direct attacks and Help responses interrupt routine activity, including mourning.
+    if (!level().isClientSide && isAlive() && !packing && !super.isNoAi()
+        && isGuard() && (guarding.retaliate() || guarding.respond())) {
+      energy.passiveTick();
+      combat.endTick();
+      return;
+    }
     if (!level().isClientSide && isAlive() && !packing && !super.isNoAi() && mourning.tick()) {
       energy.passiveTick();
       combat.endTick();
@@ -914,7 +950,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         return;
       }
     }
-    if (!level().isClientSide && isAlive() && !packing && !isNoAi() && tickCount % 5 == 0)
+    if (!level().isClientSide && isAlive() && !packing && !isNoAi() && job() != WorkerJob.HEALERTON && tickCount % 5 == 0)
       pickupNearbyItems();
     if (!level().isClientSide && tickCount % 20 == 0) WorkerNames.sync(this);
     if (!level().isClientSide && chopTarget() != null) aimAt(chopTarget());
@@ -922,7 +958,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         && isAlive()
         && !packing
         && !isNoAi()
-        && (job() >= 2 || tickCount % speed.duration(5) == 0)) {
+        && (job() >= 2 || patientBed.active() || tickCount % speed.duration(5) == 0)) {
       speed.updateMovement();
       if (tickCount % 20 == 0) recoverStalledNavigation();
       brain();
@@ -1187,8 +1223,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       blocked(
           target,
           "Cannot reach work destination",
-          "No movement for five seconds while trying to "
-              + activity.toLowerCase(java.util.Locale.ROOT)
+          "No movement for five seconds. Activity: "
+              + activity
               + ". Worker at "
               + blockPosition().toShortString()
               + ". Check the route to this destination for obstacles, closed access or missing"
@@ -1752,8 +1788,6 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     wantsJob = false;
     showActionItem(Items.AIR);
     if (escapeFallingTimber()) return;
-    if (isGuard() && guarding.retaliate()) return;
-    if (isGuard() && guarding.respond()) return;
     if (threats.tick()) return;
     selectTool();
     // Recover supports saved by older Builder jobs, but never start another climbing column.
@@ -1821,10 +1855,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       return;
     }
     if (isGuard() && guarding.engage(false)) return;
-    if (healingVisit.tick()) return;
+    if (!patientBed.lying() && healingVisit.tick()) return;
     if (job() == 0) {
       alerts = 0;
-      if (mining.returnToSurface()) return;
+      if (mining.returnToSurface() || patientBed.idle()) return;
       navigation.stop();
       state("Unassigned â€” assign to a configured worksite");
       return;
@@ -1907,6 +1941,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     }
     if (job() == WorkerJob.RANCHERTON) {
       ranching.tick(s);
+      return;
+    }
+    if (job() == WorkerJob.HEALERTON) {
+      healing.tick(s);
       return;
     }
     if (job() == WorkerJob.LANDSCAPER) {
@@ -2021,6 +2059,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     }
     if (pending == null) {
       wantsJob = true;
+      if ((alerts & WOOD) != 0 && patientBed.idle()) return;
       state((alerts & WOOD) != 0 ? "No eligible wood" : "Seeking tree");
       return;
     }

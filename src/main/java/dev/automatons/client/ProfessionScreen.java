@@ -164,7 +164,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           12,
           116,
           248,
-          "Change to " + WorksitePurpose.of(data().getInt("PendingProfession")).label,
+          "Change to " + siteName(WorksitePurpose.of(data().getInt("PendingProfession"))),
           () -> send("confirm", ""));
       button(270, 116, 78, "Cancel", () -> send("cancel", ""));
       return;
@@ -205,7 +205,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             34 + ((i - 1) % 2) * 174,
             56 + ((i - 1) / 2) * Math.min(25, 147 / (WorksitePurpose.values().length / 2)),
             140,
-            () -> p.label,
+            () -> siteName(p),
             () -> {
               if (purpose() == WorksitePurpose.UNCONFIGURED) action(160 + value);
               else send("change", Integer.toString(value));
@@ -213,7 +213,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             () -> editable() && p != purpose(),
             p == WorksitePurpose.GUARD_TOWER
                 ? "Shared Guardington recovery"
-                : "Assigns " + WorkerJob.name(p.job()));
+                : "Assigns " + jobName(p.job()));
       }
       if (purpose() == WorksitePurpose.UNCONFIGURED)
         button(
@@ -410,7 +410,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           () ->
               list("Candidates").getCompound(at).getString("Label")
                   + " — "
-                  + WorkerJob.name(list("Candidates").getCompound(at).getInt("Job")),
+                  + jobName(list("Candidates").getCompound(at).getInt("Job")),
           () -> {
             send("assign", list("Candidates").getCompound(at).getUUID("Id").toString());
             assigning = false;
@@ -788,7 +788,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (data().getInt("PendingProfession") > 0) {
       text(
           g,
-          "Change to " + WorksitePurpose.of(data().getInt("PendingProfession")).label + "?",
+          "Change to " + siteName(WorksitePurpose.of(data().getInt("PendingProfession"))) + "?",
           12,
           54,
           336);
@@ -823,6 +823,14 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     text(g, data().getString("Feedback"), 12, imageHeight - 12, 336);
   }
 
+  private static String jobName(int job) {
+    return job == WorkerJob.HEALERTON ? Component.translatable("automatons.infirmary.profession").getString() : WorkerJob.name(job);
+  }
+
+  private static String siteName(WorksitePurpose purpose) {
+    return purpose == WorksitePurpose.INFIRMARY ? Component.translatable("automatons.infirmary.building").getString() : purpose.label;
+  }
+
   private void renderWorker(GuiGraphics g) {
     if (tab == 1) {
       text(g, "Equipment", 26, 46, 140);
@@ -830,9 +838,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       text(g, "Cargo", 8, 79, 160);
       return;
     }
-    text(g, WorkerJob.name(data().getInt("Job")), 80, 49, 268);
+    text(g, jobName(data().getInt("Job")), 80, 49, 268);
     text(g, "Home worksite: " + data().getString("Assignment"), 80, 64, 268);
-    String activity = data().getString("Activity");
+    String activity = GuiWords.activity(data().getString("Activity"));
     if (data().getString("Assignment").equals("Unassigned")
         && (activity.equals("Waiting for assignment") || activity.equals("Unassigned")))
       activity = "Idle";
@@ -900,7 +908,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   private void renderOverview(GuiGraphics g) {
     g.renderItem(icon(purpose()), 12, 49);
-    text(g, purpose().label, 34, 53, RangeOverlay.available(menu.station) ? 202 : 314);
+    text(g, siteName(purpose()), 34, 53, RangeOverlay.available(menu.station) ? 202 : 314);
     text(g, data().getString("SiteStatus"), 12, 80, list("Blockers").isEmpty() ? 336 : 264);
     text(
         g,
@@ -946,6 +954,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     List<String> details = new ArrayList<>();
     details.add("Entrance: " + data().getString("Orientation"));
     switch (purpose()) {
+      case INFIRMARY -> medicalDetails(details);
       case MINE -> {
         for (Tag t : data().getList("MiningLines", 8)) details.add(t.getAsString());
       }
@@ -1016,7 +1025,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     }
     for (Tag t : list("Production")) {
       CompoundTag worker = (CompoundTag) t;
-      details.add(worker.getString("Label") + ": " + worker.getString("Activity"));
+      details.add(worker.getString("Label") + ": " + GuiWords.activity(worker.getString("Activity")));
     }
     for (Tag t : list("SupplyNeeds")) {
       CompoundTag row = (CompoundTag) t;
@@ -1033,6 +1042,35 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     }
   }
 
+  private void medicalDetails(List<String> details) {
+    int reserve=data().getInt("MedicalReserve");
+    for (String key : List.of("HealingStock","StrongStock")) {
+      int stored=data().getInt(key);
+      var potion=net.minecraft.world.item.alchemy.PotionUtils.setPotion(new ItemStack(Items.POTION),
+          key.equals("HealingStock") ? net.minecraft.world.item.alchemy.Potions.HEALING : net.minecraft.world.item.alchemy.Potions.STRONG_HEALING);
+      details.add(Component.translatable("automatons.infirmary.stock",
+          key.equals("HealingStock") ? potion.getHoverName() : Component.translatable("automatons.infirmary.strong"),
+          stored,reserve,Math.max(0,stored-reserve)).getString());
+    }
+    int index=0;
+    for (Tag t:list("BrewingStands")) {
+      var row=(CompoundTag)t;
+      var status=!row.contains("Remaining") ? Component.translatable("automatons.infirmary.unavailable")
+          : row.getInt("Remaining")==0 ? Component.translatable("automatons.infirmary.idle")
+          : Component.translatable("automatons.infirmary.progress",ItemStack.of(row.getCompound("Ingredient")).getHoverName(),
+              (row.getInt("Remaining")+19)/20);
+      details.add(Component.translatable("automatons.infirmary.stand",++index,status).getString());
+    }
+    index=0;
+    for (Tag t:list("PatientBeds")) {
+      var row=(CompoundTag)t;
+      var status=row.contains("Name") ? Component.translatable("automatons.infirmary.patient",row.getString("Name"),
+          (int)Math.ceil(row.getFloat("Health")),(int)Math.ceil(row.getFloat("Max")))
+          : Component.translatable(row.getBoolean("Valid") ? "automatons.infirmary.free" : "automatons.infirmary.unavailable");
+      details.add(Component.translatable("automatons.infirmary.bed",++index,status).getString());
+    }
+  }
+
   private String workerStats(CompoundTag row) {
     return (row.getBoolean("Loaded")
             ? (int) row.getFloat("Health")
@@ -1040,7 +1078,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                 + row.getInt("Operating") / 1000
                 + "/400 · "
             : "")
-        + row.getString("Activity");
+        + GuiWords.activity(row.getString("Activity"));
   }
 
   private void renderWorkers(GuiGraphics g) {
@@ -1070,7 +1108,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   }
 
   private void renderSettings(GuiGraphics g) {
-    text(g, purpose().label + " settings", 12, 47, 166);
+    text(g, siteName(purpose()) + " settings", 12, 47, 166);
     switch (purpose()) {
       case LANDSCAPE -> {
         button(
@@ -1168,6 +1206,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           case QUARRY -> Items.DIAMOND_PICKAXE;
           case LUMINA -> Luminall.BOTTLE.get();
           case LANDSCAPE -> Items.IRON_SHOVEL;
+            case INFIRMARY -> Items.BREWING_STAND;
           default -> Automatons.TOTEM.get().asItem();
         });
   }

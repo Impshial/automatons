@@ -28,7 +28,7 @@ public final class GuardTowerVisit {
   private long nextSearch, stalledSince;
   private Vec3 progress;
   private final Map<UUID, Long> rejected = new HashMap<>();
-  private boolean swordBroken, bowBroken, weaponsOnly;
+  private boolean weaponsOnly;
   private long nextWeaponSearch;
   private long nextChargeHeal;
 
@@ -41,8 +41,6 @@ public final class GuardTowerVisit {
     n.putBoolean("Active", active);
     n.putInt("Stage", stage);
     n.putInt("PotionTicks", potionTicks);
-    n.putBoolean("SwordBroken", swordBroken);
-    n.putBoolean("BowBroken", bowBroken);
     n.putBoolean("WeaponsOnly", weaponsOnly);
     n.putLong("NextChargeHeal", nextChargeHeal);
     if (tower != null) n.putUUID("Tower", tower);
@@ -60,8 +58,6 @@ public final class GuardTowerVisit {
     active = n.getBoolean("Active");
     stage = n.getInt("Stage");
     potionTicks = n.getInt("PotionTicks");
-    swordBroken = n.getBoolean("SwordBroken");
-    bowBroken = n.getBoolean("BowBroken");
     weaponsOnly = n.getBoolean("WeaponsOnly");
     nextChargeHeal = n.getLong("NextChargeHeal");
     tower = n.hasUUID("Tower") ? n.getUUID("Tower") : null;
@@ -177,7 +173,7 @@ public final class GuardTowerVisit {
       var stock = Storage.handler(level(), pos, site);
       if (stock == null) continue;
       for (int i = 0; i < stock.getSlots(); i++)
-        if (wantsWeapon(stock.getStackInSlot(i))
+        if (wantsEquipment(stock.getStackInSlot(i))
             || worker.getHealth() < RETURN_HEALTH && healingPotion(stock.getStackInSlot(i))
             || worker.operating() < RETURN_ENERGY
                 && WorkerEnergy.fullBottle(stock.getStackInSlot(i))) return true;
@@ -186,8 +182,6 @@ public final class GuardTowerVisit {
   }
 
   public void weaponBroke(Item item) {
-    if (item instanceof SwordItem) swordBroken = true;
-    if (item instanceof BowItem) bowBroken = true;
     nextWeaponSearch = 0;
   }
 
@@ -204,33 +198,43 @@ public final class GuardTowerVisit {
   private boolean wantsWeapon(ItemStack stack) {
     return Inventories.tool(WorkerJob.GUARDINGTON, stack)
         && Storage.accepts(worker.tools, stack.copyWithCount(1))
-        && (WorkerStock.needsTool(worker)
-            || swordBroken && !hasWeapon(false) && stack.getItem() instanceof SwordItem
-            || bowBroken && !hasWeapon(true) && stack.getItem() instanceof BowItem);
+        && (!hasWeapon(false) && stack.getItem() instanceof SwordItem
+            || !hasWeapon(true) && stack.getItem() instanceof BowItem);
   }
 
-  private boolean hasWeaponStock(BuildingProject project) {
+  private int arrows() {
+    int count = 0;
+    for (int i=0; i<worker.cargo.getSlots(); i++) {
+      ItemStack stack = worker.cargo.getStackInSlot(i);
+      if (stack.getItem() instanceof ArrowItem) count += stack.getCount();
+    }
+    return count;
+  }
+
+  private boolean wantsEquipment(ItemStack stack) {
+    return wantsWeapon(stack) || stack.getItem() instanceof ArrowItem && arrows()<32
+        && Storage.accepts(worker.cargo, stack.copyWithCount(1));
+  }
+
+  private boolean hasEquipmentStock(BuildingProject project) {
     Station site = (Station) level().getBlockEntity(project.anchor);
     for (BlockPos chest : project.chests(level())) {
       var stock = Storage.handler(level(), chest, site);
       if (stock != null)
         for (int i = 0; i < stock.getSlots(); i++)
-          if (wantsWeapon(stock.getStackInSlot(i))) return true;
+          if (wantsEquipment(stock.getStackInSlot(i))) return true;
     }
     return false;
   }
 
   private boolean weaponTripAvailable() {
-    if (hasWeapon(false)) swordBroken = false;
-    if (hasWeapon(true)) bowBroken = false;
-    if ((!swordBroken && !bowBroken && !WorkerStock.needsTool(worker))
+    if ((hasWeapon(false) && hasWeapon(true) && arrows() >= 32)
         || level().getGameTime() < nextWeaponSearch) return false;
     nextWeaponSearch = level().getGameTime() + 40;
     return WorldData.get(level()).buildings.values().stream()
         .filter(p -> eligible(worker, p))
         .sorted(Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p.anchor))))
-        .limit(16)
-        .anyMatch(p -> valid(p) && hasWeaponStock(p));
+        .anyMatch(p -> valid(p) && hasEquipmentStock(p));
   }
 
   private void find() {
@@ -242,9 +246,8 @@ public final class GuardTowerVisit {
             .filter(p -> eligible(worker, p) && rejected.getOrDefault(p.totem, 0L) <= now)
             .sorted(
                 Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p.anchor))))
-            .limit(16)
-            .filter(this::valid)
-            .filter(p -> !weaponsOnly || hasWeaponStock(p))
+                .filter(this::valid)
+            .filter(p -> !weaponsOnly || hasEquipmentStock(p))
             .sorted(Comparator.comparingInt(p -> useful(p) ? 0 : 1))
             .toList();
     BuildingProject fallback = null;
@@ -443,6 +446,7 @@ public final class GuardTowerVisit {
         var destination = kind == 2 ? worker.tools : worker.cargo;
         if (!(kind == 2
                 ? wantsWeapon(item)
+                : kind == 3 ? item.getItem() instanceof ArrowItem && arrows()<32
                 : kind == 1 ? healingPotion(item) : WorkerEnergy.fullBottle(item))
             || !Storage.accepts(destination, item.copyWithCount(1))) continue;
         var claims = chestClaims.computeIfAbsent(level(), k -> new HashMap<>());
@@ -464,7 +468,7 @@ public final class GuardTowerVisit {
                 p.template(level()).logicalWorld(p.anchor, p.front, new BlockPos(2, 0, 4)));
         if (!walk(target, "Collecting Guard Tower supplies")) return true;
         if (worker.distanceToSqr(Vec3.atCenterOf(pos)) > 12.25) return true;
-        BuildingProject.move(stock, slot, destination, 1);
+        BuildingProject.move(stock, slot, destination, kind == 3 ? 32-arrows() : 1);
         worker.selectTool();
         LogisticsNetwork.get(worker).changed(level());
         return true;
@@ -560,7 +564,7 @@ public final class GuardTowerVisit {
       return true;
     }
     if (stage == 0) {
-      if (walk(approach(p, 2.5), "Retreating to Guard Tower")) {
+      if (walk(approach(p, 2.5), weaponsOnly ? "Collecting weapons and arrows at Guard Tower" : "Retreating to Guard Tower")) {
         stage = 1;
         progress = worker.position();
         stalledSince = now;
@@ -582,7 +586,7 @@ public final class GuardTowerVisit {
       return true;
     }
     if (stage == 2) {
-      if (take(p, 2)) return true;
+      if (take(p, 2) || take(p, 3)) return true;
       if (now >= nextSearch && !useful(p)) {
         nextSearch = now + 100;
         BuildingProject current = p;

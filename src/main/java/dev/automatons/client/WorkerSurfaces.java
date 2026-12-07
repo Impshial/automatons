@@ -80,7 +80,7 @@ final class WorkerSurfaces {
 
   private static final Set<String> WOOD =
       Set.of("head", "body", "left_arm", "right_arm", "left_leg", "right_leg");
-  private static final float[] shoulders = new float[15];
+  private static final float[] shoulders = new float[16];
 
   static float shoulder(int job) {
     meshes();
@@ -118,7 +118,7 @@ final class WorkerSurfaces {
         }
         loaded.add(bones);
       }
-      if (loaded.size() != 15) throw new IOException("Missing worker profession meshes");
+      if (loaded.size() != 16) throw new IOException("Missing worker profession meshes");
     } catch (IOException exception) {
       throw new IllegalStateException("Cannot load Automaton geometry", exception);
     }

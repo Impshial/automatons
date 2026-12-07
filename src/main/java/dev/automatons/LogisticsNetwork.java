@@ -389,6 +389,18 @@ public final class LogisticsNetwork {
         if (d.born == 0) d.born = l.getGameTime();
         demands.put(id, d);
       }
+    for (Station site : stations.values()) {
+      if (site.purpose != WorksitePurpose.INFIRMARY || !rechargeSite(l,site) || site.recalled || site.project().paused) continue;
+      for (var supply : Infirmary.Supply.values()) {
+        if (Infirmary.count(site,supply::matches) >= supply.target) continue;
+        String id = "site:" + site.identity + ":medical:" + supply.name();
+        Demand d = previous.getOrDefault(id,new Demand());
+        d.id=id; d.kind="site_medical"; d.item=supply.item; d.totem=site.identity;
+        d.quantity=supply.target; d.priority=2;
+        if (d.born==0) d.born=l.getGameTime();
+        demands.put(id,d);
+      }
+    }
     // Output requests use the same stable queue and aging as shortages, but never
     // masquerade as a worker equipment request or as a second item inventory.
     for (Report r : reports.values())
@@ -643,6 +655,7 @@ public final class LogisticsNetwork {
 
   public boolean matches(ServerLevel l, Demand d, ItemStack stack) {
     if (stack.isEmpty()) return false;
+    if ("site_medical".equals(d.kind)) return medicalSupply(d).matches(stack);
     if (d.kind.equals("site_healing")) return GuardTowerVisit.healingPotion(stack);
     if (d.kind.equals("flowers")) return LuminaService.plantingStock(stack);
     if (d.item == Luminall.BOTTLE.get()) return WorkerEnergy.fullBottle(stack);
@@ -665,7 +678,7 @@ public final class LogisticsNetwork {
       return Math.max(0, d.quantity - orders.localStock(l, d.totem, d.item));
     if (d != null && d.kind.equals("craft_input")) return orders.inputNeed(l, d);
     if (siteEnergy(d)) {
-      int stock = siteStockCount(l, d.totem, false, d.kind.equals("site_healing"));
+      int stock = requestedStock(l,d,false);
       return stock < 0 ? 0 : Math.max(0, siteStockTarget(l, d) - stock);
     }
     if (d == null
@@ -721,7 +734,7 @@ public final class LogisticsNetwork {
 
   public static boolean siteEnergy(Demand demand) {
     return demand != null
-        && ("site_energy".equals(demand.kind) || "site_healing".equals(demand.kind));
+        && ("site_energy".equals(demand.kind) || "site_medical".equals(demand.kind) || "site_healing".equals(demand.kind));
   }
 
   private boolean rechargeSite(ServerLevel level, Station site) {
@@ -785,8 +798,22 @@ public final class LogisticsNetwork {
 
   /** -1 is unavailable information, not proof that a building is empty. */
   int siteStockTarget(ServerLevel level, Demand d) {
+    if ("site_medical".equals(d.kind)) return medicalSupply(d).target;
     return siteBottleTarget(level, d.totem)
         * (d.kind.equals("site_healing") ? GuardTowerVisit.POTION_STOCK_PER_GUARD : 1);
+  }
+
+  private static Infirmary.Supply medicalSupply(Demand d) {
+    for (var supply : Infirmary.Supply.values()) if (supply.item == d.item) return supply;
+    throw new IllegalArgumentException("Unknown medical supply " + d.item);
+  }
+
+  int requestedStock(ServerLevel level, Demand demand, boolean fresh) {
+    if (!"site_medical".equals(demand.kind))
+      return siteStockCount(level,demand.totem,fresh,"site_healing".equals(demand.kind));
+    Station s=station(demand.totem);
+    return !rechargeSite(level,s) || s.purpose!=WorksitePurpose.INFIRMARY || s.recalled || s.project().paused
+        || Infirmary.storage(s).isEmpty() ? -1 : Infirmary.count(s,medicalSupply(demand)::matches);
   }
 
   int siteBottleCount(ServerLevel level, UUID totem, boolean fresh) {
@@ -835,7 +862,7 @@ public final class LogisticsNetwork {
 
   /** Fresh inventory check at the transfer, not during every movement tick. */
   public int rechargeAllowance(ServerLevel level, Demand demand) {
-    int stock = siteStockCount(level, demand.totem, true, demand.kind.equals("site_healing"));
+    int stock = requestedStock(level,demand,true);
     return stock < 0 ? 0 : Math.max(0, siteStockTarget(level, demand) - stock);
   }
 
@@ -993,6 +1020,8 @@ public final class LogisticsNetwork {
             || construction == null && r.supplySites.contains(d.totem)) continue;
         for (ItemStack stack : r.contents)
           if (matches(l, d, stack)) {
+            if (GuardTowerVisit.healingPotion(stack) && !d.kind.equals("site_healing")
+                && r.sites.stream().map(stations::get).anyMatch(s -> s != null && s.purpose == WorksitePurpose.INFIRMARY)) continue;
             Endpoint to =
                 (siteEnergy(d) || d.kind.equals("craft_input") || d.kind.equals("stock"))
                     ? rechargeDestination(l, d.totem, stack, runner.getUUID())
@@ -1326,14 +1355,38 @@ public final class LogisticsNetwork {
               keep = Math.max(keep, worker.mining.requiredStock().getOrDefault(item.getItem(), 0));
       }
     } else if (committing) keep = Math.max(keep, freshWorksiteReserve(l, r, item.getItem(), null));
-    return Math.max(0, Math.min(same, total - keep) - reservedSource(r.endpoint, item, except));
+    int available = Math.max(0, Math.min(same, total - keep) - reservedSource(r.endpoint, item, except));
+    if (available == 0 || r.endpoint.pos == null) return available;
+    for (UUID id : r.sites) {
+      Station site = stations.get(id);
+      if (site == null || site.purpose != WorksitePurpose.INFIRMARY || !site.worksiteReady()
+          || !site.project().chests(l).contains(r.endpoint.pos)) continue;
+      java.util.function.Predicate<ItemStack> match;
+      int reserve;
+      if (GuardTowerVisit.healingPotion(item)) {
+        var type=net.minecraft.world.item.alchemy.PotionUtils.getPotion(item);
+        match=s -> Infirmary.potion(s,type);
+        reserve=Infirmary.RESERVE;
+      } else {
+        var supply=Arrays.stream(Infirmary.Supply.values()).filter(s -> s.matches(item)).findFirst().orElse(null);
+        if (supply == null) continue;
+        match=supply::matches;
+        reserve=supply.target;
+      }
+      var chests=site.project().chests(l);
+      int promised=parcels.values().stream().filter(p -> !Objects.equals(p.runner,except)
+          && p.picked==0 && activeVisit(l,p) && p.source.pos!=null && chests.contains(p.source.pos)
+          && match.test(p.item)).mapToInt(p -> p.quantity).sum();
+      available=Math.min(available, Math.max(0,Infirmary.count(site,match)-reserve-promised));
+    }
+    return available;
   }
 
   /** Rechecked when reserving and withdrawing, including jobs restored from older saves. */
   public boolean pickupSourceAllowed(ServerLevel level, Endpoint source, ItemStack item) {
     if (item.is(Luminall.BOTTLE.get()) && !bottleSource(level, source)) return false;
     if (source.worker == null
-        && GuardTowerVisit.healingPotion(item)
+        && (GuardTowerVisit.healingPotion(item) || item.getItem() instanceof ArrowItem)
         && station(source.totem) != null
         && station(source.totem).purpose == WorksitePurpose.GUARD_TOWER) return false;
     if (source.worker != null) {

@@ -25,7 +25,7 @@ Powered Runnertons sprint while working, travelling 30% faster than their walkin
 
 Assign one to a **Warehouse Totem**. All deliveries stay within the same owner's home network.
 
-While waiting for a delivery, an assigned Runnerton returns to the Warehouse Totem. The main Pedestal is the network home: **Call All Home** explicitly recalls workers there. Reopening the world preserves the assigned workplace.
+While waiting for a delivery, an assigned Runnerton returns inside its completed Warehouse and waits in a free floor space outside the entrance aisle. Multiple idle Runnertons choose separate spaces. New requests interrupt the wait. The main Pedestal is the network home: **Call All Home** explicitly recalls workers there. Reopening the world preserves the assigned workplace.
 
 Multiple Runnertons can collect separate loads or deliver different requests at the same building. They reserve quantities and destination space; they do not reserve the whole building. Each explicit request has one assigned courier.
 

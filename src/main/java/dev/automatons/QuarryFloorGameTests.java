@@ -62,11 +62,12 @@ public final class QuarryFloorGameTests {
 
   private static Lumberton guard(GameTestHelper h,UUID owner,UUID home,int x) {
     var g=Automatons.GUARDINGTON.get().create(h.getLevel());g.setJob(WorkerJob.GUARDINGTON);g.owner=owner;g.homeId=home;
-    g.authorized=true;g.operating(200000);g.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(x,2,16))));h.getLevel().addFreshEntity(g);
+    g.authorized=true;g.operating(200000);g.setOnGround(true);g.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(x,2,16))));h.getLevel().addFreshEntity(g);
     Ledger.get(h.getLevel().getServer()).workers.put(g.getUUID(),new CompoundTag());return g;
   }
   @GameTest(template="empty",timeoutTicks=40)
   public static void attacked_guard_calls_all_available_network_guards_without_stealing_fights(GameTestHelper h) {
+    for(int x=1;x<31;x++)for(int z=1;z<31;z++)h.setBlock(new BlockPos(x,1,z),Blocks.STONE);
     UUID owner=UUID.randomUUID(),home=UUID.randomUUID();var caller=guard(h,owner,home,5);
     var a=guard(h,owner,home,9);var b=guard(h,owner,home,13);var busy=guard(h,owner,home,17);
     var recovering=guard(h,owner,home,21);recovering.emergency.recovering=true;

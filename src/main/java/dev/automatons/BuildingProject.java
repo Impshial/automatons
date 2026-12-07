@@ -31,7 +31,7 @@ public final class BuildingProject {
   public final Map<Long, BlockState> original = new LinkedHashMap<>();
   public final Set<Long> completed = new HashSet<>();
   public int cursor;
-  public int blueprintVersion = 12;
+  public int blueprintVersion = 13;
   public boolean elevatorUpgrade;
   public UUID elevatorId;
   public final Set<Long> stagingChests = new HashSet<>();
@@ -128,6 +128,8 @@ public final class BuildingProject {
   }
 
   public boolean matchesExisting(BlockState actual, BlockState target) {
+    if (ready && purpose == WorksitePurpose.INFIRMARY && target.is(Blocks.WATER_CAULDRON)
+        && (actual.is(Blocks.WATER_CAULDRON) || actual.is(Blocks.CAULDRON))) return true;
     if (Construction.matches(actual, target)) return true;
     if (blueprintVersion >= 7) return false;
     // Keep old buildings intact. Only missing parts of pre-oak projects require new oak stock.
@@ -233,6 +235,8 @@ public final class BuildingProject {
                           ? "fisherton_hut_dock_v1"
                           : purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 12
                               ? "warehouse_v11"
+                          : purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 13
+                              ? "warehouse_v12"
                           : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
                               ? "crafterton_workshop_v1"
                               : purpose.blueprint);
@@ -339,8 +343,8 @@ public final class BuildingProject {
   }
 
   private boolean warehouseExpansion() {
-    // Old approvals keep their construction bill, but may use the added storage tier.
-    return ready && purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 12;
+    // Old approvals keep their construction bill, but may use added warehouse storage.
+    return ready && purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 13;
   }
 
   public IItemHandler handler(ServerLevel l, BlockPos p) {
@@ -377,6 +381,7 @@ public final class BuildingProject {
       if (l.hasChunkAt(p)
           && matchesExisting(l.getBlockState(p), c.state().rotate(template.rotationFor(front))))
         continue;
+      if (c.state().is(Blocks.WATER_CAULDRON)) result.merge(Items.WATER_BUCKET, 1, Integer::sum);
       ItemStack cost = BuildingTemplate.cost(c.state());
       if (!cost.isEmpty()) result.merge(cost.getItem(), cost.getCount(), Integer::sum);
     }
@@ -441,6 +446,7 @@ public final class BuildingProject {
     int minimum = Integer.MAX_VALUE;
     for (var cell : template(level).cells) {
       ItemStack cost = BuildingTemplate.cost(cell.state());
+      if (cell.state().is(Blocks.WATER_CAULDRON) && item == Items.WATER_BUCKET) cost = new ItemStack(item);
       if (!cost.is(item)) continue;
       BlockPos pos = template.world(anchor, front, cell.local());
       if (template.terrain.containsKey(cell.local())
@@ -612,6 +618,7 @@ public final class BuildingProject {
       if (!completed.contains(pos.asLong()) || !matchesCell(l, cell)) return false;
     }
     ready = true;
+    PatientBed.housing(l,this,true);
     reason = purpose.label + " ready";
     dirty(l);
     return true;
@@ -820,9 +827,12 @@ public final class BuildingProject {
         }
       }
       ItemStackHandler fluidAfter = null;
-      if (target.is(Blocks.WATER)) {
+      if (target.is(Blocks.WATER) || target.is(Blocks.WATER_CAULDRON)) {
+        if (w.mining.carried(Items.WATER_BUCKET) == 0) {
+          nextMaterial = Items.WATER_BUCKET; missing = true; cursor++; continue;
+        }
         // Masonry must be complete before releasing real source water.
-        if (template(l).cells.stream()
+        if (target.is(Blocks.WATER) && template(l).cells.stream()
             .anyMatch(
                 cell ->
                     !cell.state().isAir()
@@ -869,7 +879,7 @@ public final class BuildingProject {
         completed.add(p.above().asLong());
       }
       if (fluidAfter != null) w.cargo.deserializeNBT(fluidAfter.serializeNBT());
-      int left = fluidAfter == null ? cost.getCount() : 0;
+      int left = target.is(Blocks.WATER) ? 0 : cost.getCount();
       for (int i = 0; i < w.cargo.getSlots() && left > 0; i++)
         if (w.cargo.getStackInSlot(i).is(cost.getItem()))
           left -= w.cargo.extractItem(i, left, false).getCount();
@@ -930,6 +940,7 @@ public final class BuildingProject {
       return;
     }
     ready = true;
+    PatientBed.housing(l,this,true);
     reason = purpose.label + " ready";
     if (purpose == WorksitePurpose.QUARRY) QuarryElevator.initialize(s);
     TownAdvancements.construction(w, this);

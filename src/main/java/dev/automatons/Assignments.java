@@ -10,6 +10,9 @@ public final class Assignments {
   public static String rejection(Lumberton worker, Station site) {
     if (!site.isTotem() || worker.owner == null || !worker.owner.equals(site.owner))
       return "Choose your own totem";
+    if (site.purpose == WorksitePurpose.INFIRMARY && !site.worksiteReady()
+        && !site.workers.contains(worker.getUUID()))
+      return "Complete the Infirmary before assigning a Healerton";
     if (site.purpose == WorksitePurpose.GUARD_TOWER)
       return "Guard Towers provide shared recovery; no production assignment";
     if (site.purpose == WorksitePurpose.BRIDGE) return "Bridges do not accept worker assignments";

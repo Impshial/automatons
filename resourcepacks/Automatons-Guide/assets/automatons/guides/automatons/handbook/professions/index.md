@@ -17,6 +17,10 @@ Most jobs use an ordinary Automaton. **Guardingtons** need armored bodies, and *
 
 [Landscaper](landscaper.md) connects buildings, constructs small bridges, and decorates safe outdoor spaces with supplied flowers and leaves.
 
+## Healerton
+
+[Healerton](healerton.md) treats injured automatons and brews healing potions at the [Infirmary](../worksites/infirmary.md).
+
 <a name="personal-outfits" />
 
 ## Personal outfits

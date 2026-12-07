@@ -223,6 +223,7 @@ public final class Building {
   }
 
   private void waitInShed(Station supply) {
+    if (w.patientBed.idle()) return;
     ServerLevel level = (ServerLevel) w.level();
     BuildingProject shed = supply.project();
     if (shed == null || !shed.ready) {
