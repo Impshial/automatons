@@ -155,7 +155,7 @@ public class Station extends BlockEntity implements MenuProvider {
     }
     plan.created = l.getGameTime();
     setupConflicts = BuildConflicts.find(l, plan);
-    if (!plan.reserve(l)) {
+    if (!plan.reserveForPlacement(l)) {
       setupIssue = plan.reason;
       changed();
       return false;

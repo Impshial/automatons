@@ -1,3 +1,9 @@
+# Release verification - 0.19.3
+
+All 32 required Forge GameTests passed with `-PplacementTests`. Six new cases exercise the rotated 15×15 excavation and its one-block fence perimeter at template walking height and one block above and below. They cover water sources, flowing water and lava, waterlogged slabs, Luminall, full coverage, dry ground, unloaded chunks and fluids beyond the scan. Confirmation rejects lava added after freezing, and succeeds after draining the site. A saved Quarry can still reserve its site after flooding. A Fishing Dock still requires and accepts its source-water area. [Placement test log](../build/quarry-fluid-0193-release.log).
+
+Installed 0.19.3 in Rackworks Tester. The JAR matches all 484 packaged resources, and all 85 installed handbook files match the release guide. The installer backed up 0.19.2 in `.automatons-release-backups/20261207-085933-983`. JAR SHA-256 is `38314a6bd4560de444f750cbc759d4ecb47eeb53deb92e7f4cdb0ab9ff920d1b`.
+
 # Release verification - 0.19.2
 
 The saved Infirmary at (312, 66, 551) had an empty-handed Builder and its legacy build cursor on an unpaid bed head. The regression restores that cursor from a version 13 project journal. The Builder restocks from the construction chest and finishes the original footprint with its paid kit. A second Builder completes the redesigned layout from an empty inventory. Both tests verify the patient beds, paired chests and returned bucket.

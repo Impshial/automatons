@@ -10,6 +10,8 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -145,6 +147,165 @@ public final class PlacementGameTests {
               && site.purpose == WorksitePurpose.INFIRMARY
               && expectedDoor.equals(site.project().entrance(h.getLevel())),
           "Confirmed Infirmary differs from the last preview");
+    }
+    h.succeed();
+  }
+
+  private static final String QUARRY_FLUID_ERROR = "Quarry cannot be placed over fluids.";
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void quarry_checks_only_the_three_surface_layers_inside_the_fence(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      f.begin();
+      f.select(WorksitePurpose.QUARRY);
+      var level = h.getLevel();
+      for (Direction facing : Direction.Plane.HORIZONTAL) {
+        f.action(TotemPlacement.MOVE, 0, f.anchor, facing, false);
+        h.assertTrue(f.s().reason.isEmpty(), "Dry Quarry rejected for " + facing);
+        var layout = new SiteLayout(f.s().plan(f.p), level);
+        // Authored fence corners surround logical X=0..14, Z=10..24.
+        for (var local : List.of(new BlockPos(-1, -1, 9), new BlockPos(15, 1, 9),
+            new BlockPos(-1, 0, 25), new BlockPos(15, -1, 25), new BlockPos(7, 1, 17))) {
+          var pos = layout.logical(local);
+          level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+          h.assertTrue(TotemPlacement.validate(f.p, f.s()).equals(QUARRY_FLUID_ERROR),
+              "Missed water at " + local + " facing " + facing);
+          level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+        for (var local : List.of(new BlockPos(-2, 0, 17), new BlockPos(16, 0, 17),
+            new BlockPos(7, 0, 8), new BlockPos(7, 0, 26),
+            new BlockPos(7, -2, 17), new BlockPos(7, 2, 17))) {
+          var pos = layout.logical(local);
+          level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+          h.assertTrue(TotemPlacement.validate(f.p, f.s()).isEmpty(),
+              "Fluid outside the placement volume at " + local + " blocked " + facing);
+          level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        }
+      }
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void quarry_rejects_flowing_water_lava_waterlogging_and_modded_fluid(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      f.begin();
+      f.select(WorksitePurpose.QUARRY);
+      var level = h.getLevel();
+      var layout = new SiteLayout(f.s().plan(f.p), level);
+      var pos = layout.logical(new BlockPos(7, 0, 15));
+      for (var state : List.of(Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3),
+          Blocks.LAVA.defaultBlockState(), Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 2),
+          Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true),
+          Luminall.LIQUID.get().defaultBlockState())) {
+        level.setBlock(pos, state, 2);
+        h.assertTrue(TotemPlacement.validate(f.p, f.s()).equals(QUARRY_FLUID_ERROR),
+            "Accepted " + state);
+      }
+      var flooded = BlockPos.betweenClosed(layout.logical(new BlockPos(-1, 0, 9)),
+          layout.logical(new BlockPos(15, 0, 25)));
+      for (var cell : flooded) level.setBlock(cell, Blocks.WATER.defaultBlockState(), 2);
+      h.assertTrue(TotemPlacement.validate(f.p, f.s()).equals(QUARRY_FLUID_ERROR),
+          "Fully flooded Quarry accepted");
+      for (var cell : flooded) level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2);
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void quarry_rechecks_fluids_on_rotation_move_freeze_and_confirm(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      var level = h.getLevel();
+      var water = f.anchor.north(15);
+      level.setBlock(water, Blocks.WATER.defaultBlockState(), 2);
+      f.begin();
+      f.select(WorksitePurpose.QUARRY);
+      h.assertTrue(f.s().reason.equals(QUARRY_FLUID_ERROR), "Initial wet preview accepted");
+      f.action(TotemPlacement.MOVE, 0, f.anchor, Direction.SOUTH, false);
+      h.assertTrue(f.s().reason.isEmpty(), "Rotated dry preview rejected");
+      f.action(TotemPlacement.MOVE, 0, f.anchor.east(10), Direction.NORTH, false);
+      h.assertTrue(f.s().reason.isEmpty(), "Moved dry preview rejected");
+      level.setBlock(water, Blocks.AIR.defaultBlockState(), 2);
+      f.action(TotemPlacement.MOVE, 0, f.anchor, Direction.NORTH, false);
+      level.setBlock(water, Blocks.WATER.defaultBlockState(), 2);
+      f.click();
+      h.assertTrue(f.s().frozen && f.s().reason.equals(QUARRY_FLUID_ERROR), "Freeze missed new water");
+      level.setBlock(water, Blocks.AIR.defaultBlockState(), 2);
+      f.action(TotemPlacement.RELEASE);
+      f.action(TotemPlacement.PRESS, 0, f.anchor, Direction.NORTH, true);
+      h.assertTrue(!f.s().frozen && f.s().reason.isEmpty(), "Reposition retained a stale error");
+      f.click();
+      h.assertTrue(f.s().frozen && f.s().reason.isEmpty(), "Dry freeze failed");
+      level.setBlock(water, Blocks.LAVA.defaultBlockState(), 2);
+      f.click();
+      h.assertTrue(f.s() != null && f.s().frozen && f.s().reason.equals(QUARRY_FLUID_ERROR)
+              && level.getBlockEntity(f.anchor) == null && !WorldData.get(level).buildings.containsKey(f.s().token),
+          "Late lava allowed a reservation or Totem");
+      level.setBlock(water, Blocks.AIR.defaultBlockState(), 2);
+      f.click();
+      h.assertTrue(f.s() == null && level.getBlockEntity(f.anchor) instanceof Station site
+          && site.purpose == WorksitePurpose.QUARRY && f.items() == 1, "Drained Quarry failed to commit");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void quarry_placement_refuses_an_unloaded_perimeter(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      f.begin();
+      f.select(WorksitePurpose.QUARRY);
+      var anchor = f.anchor.south(72);
+      var edge = anchor.south(25);
+      f.p.setPos(Vec3.atBottomCenterOf(anchor.north(3)));
+      h.getLevel().getChunkAt(anchor);
+      h.assertTrue(!h.getLevel().hasChunkAt(edge), "Fixture perimeter already loaded");
+      f.action(TotemPlacement.MOVE, 0, anchor, Direction.SOUTH, false);
+      h.assertTrue(f.s().reason.equals("Worksite area unloaded") && !h.getLevel().hasChunkAt(edge),
+          "Placement accepted or loaded an unknown area");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void quarry_fluid_rule_applies_only_when_registering_a_new_site(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      var level = h.getLevel();
+      level.setBlock(f.anchor, Automatons.TOTEM.get().defaultBlockState(), 3);
+      var station = (Station) level.getBlockEntity(f.anchor);
+      station.orientation = Direction.NORTH;
+      station.owner = f.p.getUUID();
+      var pit = f.anchor.north(15);
+      level.setBlock(pit, Blocks.WATER.defaultBlockState(), 2);
+      h.assertTrue(!station.configure(WorksitePurpose.QUARRY) && station.setupIssue.equals(QUARRY_FLUID_ERROR)
+          && station.project() == null, "Unconfigured Totem registered a flooded Quarry");
+      level.setBlock(pit, Blocks.AIR.defaultBlockState(), 2);
+      h.assertTrue(station.configure(WorksitePurpose.QUARRY), "Dry Quarry registration failed");
+      var saved = BuildingProject.load(station.project().save());
+      WorldData.get(level).buildings.put(station.identity, saved);
+      level.setBlock(pit, Blocks.WATER.defaultBlockState(), 2);
+      h.assertTrue(saved.reserve(level),
+          "Placement fluid rule applied to a saved project: " + saved.reason);
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void fishing_dock_still_requires_source_water_and_confirms_over_it(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      f.begin();
+      f.select(WorksitePurpose.FISH);
+      h.assertTrue(f.s().reason.equals("Fishing dock needs a 7 by 10 area of source water"),
+          "Dry Fishing Dock accepted");
+      var layout = new SiteLayout(f.s().plan(f.p), h.getLevel());
+      for (var cell : BlockPos.betweenClosed(layout.logical(new BlockPos(2, -2, 7)),
+          layout.logical(new BlockPos(8, -2, 16)))) {
+        h.getLevel().setBlock(cell, Blocks.WATER.defaultBlockState(), 2);
+      }
+      f.click();
+      h.assertTrue(f.s().reason.isEmpty(), "Valid source water rejected: " + f.s().reason);
+      f.click();
+      h.assertTrue(f.s() == null && h.getLevel().getBlockEntity(f.anchor) instanceof Station site
+          && site.purpose == WorksitePurpose.FISH, "Valid Fishing Dock failed to commit");
     }
     h.succeed();
   }

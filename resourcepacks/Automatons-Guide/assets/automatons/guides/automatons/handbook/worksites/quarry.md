@@ -12,6 +12,8 @@ categories:
 
 Choose **Quarry** at a Totem. The plan includes the surface building and wooden safety fence around the excavation area. Quarrytons excavate the pit after construction.
 
+Choose a dry site for the pit and its fence. The placement preview checks the full 17×17 area at the Totem’s height and one block above and below it. Waterlogged blocks and flowing fluids count. If the preview turns red over fluid, drain it or move the preview.
+
 The surface building retains its two doors and sixteen chest blocks. A fixed log-and-plank elevator housing sits beside it. The former ladder opening is sealed with cobblestone and fence. The moving deck is two blocks wide and three deep; four Quarrytons share its interior standing area.
 
 The upper entrance faces the building's side approach. The lower entrance faces the pit. Both rotate with the building. After each complete mining layer, Quarrytons excavate one six-block layer beneath the bottom stop. The platform returns to the upper entrance after drop-off and answers calls from workers below automatically. Riders can step down onto supported ground one block below the deck while the next shaft layer remains unexcavated. Workers can excavate beneath a lower docked platform without sending it to the top first.

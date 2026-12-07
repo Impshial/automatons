@@ -117,6 +117,18 @@ public final class SiteLayout {
     return result;
   }
 
+  String quarryPlacementIssue() {
+    // quarry() is the pit interior at walking height. The fence occupies the next ring.
+    AABB area = quarry().inflate(1);
+    BlockPos min = BlockPos.containing(area.minX, area.minY, area.minZ);
+    BlockPos max = BlockPos.containing(area.maxX - 1, area.maxY - 1, area.maxZ - 1);
+    if (!level.hasChunksAt(min, max)) return "Worksite area unloaded";
+    for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+      if (!level.getFluidState(pos).isEmpty()) return "Quarry cannot be placed over fluids.";
+    }
+    return "";
+  }
+
   public boolean waterValid() { return waterIssue().isEmpty(); }
 
   public String waterIssue() {

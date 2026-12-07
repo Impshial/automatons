@@ -297,6 +297,15 @@ public final class BuildingProject {
     return structuralCells.contains(p.asLong());
   }
 
+  /** Used by the Totem preview and by the first registration of a new project. */
+  boolean reserveForPlacement(ServerLevel level) {
+    if (purpose == WorksitePurpose.QUARRY) {
+      String issue = new SiteLayout(this, level).quarryPlacementIssue();
+      if (!issue.isEmpty()) return fail(issue);
+    }
+    return reserve(level);
+  }
+
   public boolean reserve(ServerLevel l) {
     if(purpose==WorksitePurpose.BRIDGE) {
       if(bridge==null)return fail("Place a new Totem to choose both bridge banks");

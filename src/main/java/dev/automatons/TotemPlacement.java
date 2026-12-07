@@ -272,6 +272,7 @@ public final class TotemPlacement {
     if (a.reposition) {
       s.frozen = false;
       s.placementDenied = false;
+      s.reason = validate(player, s);
       s.revision++;
       send(player, s);
       return;
@@ -341,7 +342,7 @@ public final class TotemPlacement {
     if (!waterIssue.isEmpty()) return waterIssue;
     if (!level.getBlockState(s.anchor).canBeReplaced()) return "Totem position is occupied";
     if (level.getBlockEntity(s.anchor) != null) return "Totem position contains storage";
-    if (!plan.reserve(level)) return plan.reason;
+    if (!plan.reserveForPlacement(level)) return plan.reason;
     return "";
   }
 

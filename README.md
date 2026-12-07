@@ -1,4 +1,6 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
+Version **0.19.3** checks for fluids before placing a Quarry. The pit and its fence perimeter must be dry at ground level and one block above and below it.
+
 Version **0.19.2** fixes Builders stalling on Infirmary beds when they need supplies. New Infirmaries pivot around the Totem in the center of the back wall. Existing projects keep their original layout.
 
 Version **0.19.1** starts a new Totem's building preview facing away from the player. Press **R** to rotate it before confirming.
@@ -57,7 +59,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.19.2.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.19.3.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 
