@@ -121,6 +121,13 @@ public final class HealertonGameTests {
         t.size.equals(new BlockPos(9, 8, 8)) && p.bounds(r.level).minY == p.anchor.getY() - 1,
         "Foundation depth");
     var entrance = BuildingEntrances.settlement(p, r.level);
+    var ghost = BuildingTemplate.load(r.level, WorksitePurpose.INFIRMARY.blueprint);
+    h.assertTrue(
+        ghost.anchor.equals(new BlockPos(4, 1, 0))
+            && ghost.world(p.anchor, front, ghost.anchor).equals(p.anchor)
+            && entrance.door().equals(p.anchor.relative(front, 6))
+            && ghost.feature(p.anchor, front, "door", p.anchor).equals(entrance.door()),
+        "Ghost pivot or confirmed door moved in " + front);
     h.assertTrue(
         entrance.outward() == front
             && entrance.door().getY() == p.anchor.getY()
@@ -218,7 +225,7 @@ public final class HealertonGameTests {
   @GameTest(batch = "infirmary", template = "empty", timeoutTicks = 200)
   public static void simultaneous_visits_and_recovery_during_animation(GameTestHelper h) {
     var r = rig(h, Direction.SOUTH, true);
-    var at = r.site.getBlockPos().south(3);
+    var at = BuildingEntrances.settlement(r.site.project(), r.level).outside().south(3);
     var a = healer(r, at);
     var b = healer(r, at.east());
     var one = worker(r, at.west(), false);
@@ -410,7 +417,7 @@ public final class HealertonGameTests {
   public static void unreachable_guard_does_not_block_field_visit_or_cancel_forestry(
       GameTestHelper h) {
     var r = rig(h, Direction.SOUTH, true);
-    var at = r.site.getBlockPos().south(5);
+    var at = BuildingEntrances.settlement(r.site.project(), r.level).outside().south(5);
     var medic = healer(r, at);
     medic.cargo.setStackInSlot(0, Infirmary.bottle(Potions.HEALING));
     var trapped = worker(r, at.east(4), true);
@@ -522,12 +529,32 @@ public final class HealertonGameTests {
   @GameTest(batch = "infirmary", template = "empty", timeoutTicks = 1200)
   public static void build_from_paid_kit(GameTestHelper h) {
     var r = rig(h, Direction.SOUTH, false);
-    var p = r.site.project();
-    var pos = p.anchor.south(2);
+    buildFromSupplyChest(h, r, r.site.project());
+  }
+
+  @GameTest(batch = "infirmary", template = "empty", timeoutTicks = 1200)
+  public static void resume_legacy_infirmary_at_unpaid_bed_head(GameTestHelper h) {
+    var r = rig(h, Direction.WEST, false);
+    var journal = r.site.project().save();
+    journal.putInt("BlueprintVersion", 13);
+    journal.putBoolean("SiteCleared", true);
+    journal.putInt("Cursor", 239);
+    var p = BuildingProject.load(journal);
+    WorldData.get(r.level).buildings.put(r.site.identity, p);
+    var t = p.template(r.level);
+    var next = t.placements().get(p.cursor).state();
+    h.assertTrue(t.anchor.equals(new BlockPos(3, 1, 7))
+            && next.is(Blocks.WHITE_BED) && next.getValue(BedBlock.PART) == BedPart.HEAD,
+        "Expected the saved porch layout and cursor at a bed head");
+    buildFromSupplyChest(h, r, p);
+  }
+
+  private static void buildFromSupplyChest(GameTestHelper h, Rig r, BuildingProject p) {
+    var pos = BuildingEntrances.settlement(p, r.level).outside().relative(p.front, 2);
     r.level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
     r.level.getBlockEntity(pos).getPersistentData().putUUID("AutomatonsConstructionChest", p.id);
     p.supplies.chest = pos;
-    var w = worker(r, pos.east(), false);
+    var w = worker(r, pos.relative(p.front.getClockWise()), false);
     w.setJob(WorkerJob.BUILDINGTON);
     w.setNoAi(true);
     w.tools.setStackInSlot(0, new ItemStack(Automatons.HAMMER.get()));
@@ -547,10 +574,7 @@ public final class HealertonGameTests {
     }
     h.onEachTick(
         () -> {
-          if (p.clearSite(w, r.site)) {
-            if (w.inReach(pos)) p.collectBuildKit(w, p.supplies.handler(r.level));
-            p.tick(w, r.site);
-          }
+          if (p.clearSite(w, r.site)) p.tick(w, r.site);
           if (h.getTick() == 1150)
             h.assertTrue(
                 p.ready,
@@ -567,7 +591,7 @@ public final class HealertonGameTests {
                       .allMatch(b -> PatientBed.valid(r.level, b)),
               "Incomplete fixtures");
           h.assertTrue(
-              w.mining.carried(Items.BUCKET) == 1
+              w.mining.carried(Items.BUCKET) + p.supplies.count(r.level, Items.BUCKET) == 1
                   && w.mining.carried(Items.WHITE_BED) == 0
                   && w.mining.carried(Items.CAULDRON) == 0,
               "Unpaid kit");
@@ -578,7 +602,7 @@ public final class HealertonGameTests {
   @GameTest(batch = "infirmary", template = "empty", timeoutTicks = 180)
   public static void field_treatment_prioritizes_critical_guard_preserves_charge(GameTestHelper h) {
     var r = rig(h, Direction.SOUTH, true);
-    var outside = r.site.getBlockPos().south(3);
+    var outside = BuildingEntrances.settlement(r.site.project(), r.level).outside().south(3);
     var w = healer(r, outside);
     var mild = worker(r, outside.east(), false);
     mild.setNoAi(true);
@@ -607,7 +631,7 @@ public final class HealertonGameTests {
   @GameTest(batch = "infirmary", template = "empty", timeoutTicks = 170)
   public static void milk_and_recovered_patient(GameTestHelper h) {
     var r = rig(h, Direction.SOUTH, true);
-    var outside = r.site.getBlockPos().south(3);
+    var outside = BuildingEntrances.settlement(r.site.project(), r.level).outside().south(3);
     var w = healer(r, outside);
     var patient = worker(r, outside.east(), false);
     patient.setNoAi(true);

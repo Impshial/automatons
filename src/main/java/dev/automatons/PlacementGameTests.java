@@ -125,6 +125,31 @@ public final class PlacementGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
+  public static void infirmary_ghost_rotates_around_back_wall_and_confirms_at_same_anchor(
+      GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      f.begin();
+      f.select(WorksitePurpose.INFIRMARY);
+      for (Direction facing : Direction.Plane.HORIZONTAL) {
+        f.action(TotemPlacement.MOVE, 0, f.anchor, facing, false);
+        var plan = f.s().plan(f.p);
+        var template = plan.template(h.getLevel());
+        h.assertTrue(template.world(plan.anchor, plan.front, new BlockPos(4, 1, 0)).equals(f.anchor)
+                && plan.entrance(h.getLevel()).equals(f.anchor.relative(facing, 6)),
+            "Incorrect Infirmary preview geometry for " + facing);
+      }
+      var expectedDoor = f.s().plan(f.p).entrance(h.getLevel());
+      f.click();
+      f.click();
+      h.assertTrue(h.getLevel().getBlockEntity(f.anchor) instanceof Station site
+              && site.purpose == WorksitePurpose.INFIRMARY
+              && expectedDoor.equals(site.project().entrance(h.getLevel())),
+          "Confirmed Infirmary differs from the last preview");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
   public static void every_schematic_uses_integer_anchor_pivot_in_all_four_rotations(
       GameTestHelper h) {
     BlockPos origin = new BlockPos(-31, 80, -17);

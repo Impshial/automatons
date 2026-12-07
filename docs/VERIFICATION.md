@@ -1,3 +1,11 @@
+# Release verification - 0.19.2
+
+The saved Infirmary at (312, 66, 551) had an empty-handed Builder and its legacy build cursor on an unpaid bed head. The regression restores that cursor from a version 13 project journal. The Builder restocks from the construction chest and finishes the original footprint with its paid kit. A second Builder completes the redesigned layout from an empty inventory. Both tests verify the patient beds, paired chests and returned bucket.
+
+All 19 Infirmary tests and 26 placement, cleanup and movement tests passed in disposable Forge worlds. The placement test rotates a live Infirmary preview in all four directions before freezing and confirming it. The front door is six blocks forward of the new rear-wall Totem. [Infirmary tests](../build/infirmary-redesign-0192-release.log) and [placement tests](../build/infirmary-placement-0192.log).
+
+All 244 non-air blocks and the Totem origin match the uploaded schematic. The original layout is retained for older saves. The packaged JAR matches all 484 authored resources. Asset validation, all 61 handbook pages and six installer tests passed. The JAR SHA-256 is `819724f0c3dedb2521e61cd0f938d396e0d41b3ba815c4b74e1e3aa2dcc3bb35`.
+
 # Release verification - 0.19.1
 
 All 25 required Forge GameTests passed with `-PplacementTests`. The new test uses the Totem item while facing each cardinal direction, checks the preview's orientation, freezes it, and confirms that the placed Totem and its construction plan face the same way. The run also covers rotation, repositioning, worksite cleanup, and movement. The run log is `build/totem-facing-0191.log`.

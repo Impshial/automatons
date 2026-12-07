@@ -31,7 +31,7 @@ public final class BuildingProject {
   public final Map<Long, BlockState> original = new LinkedHashMap<>();
   public final Set<Long> completed = new HashSet<>();
   public int cursor;
-  public int blueprintVersion = 13;
+  public int blueprintVersion = 14;
   public boolean elevatorUpgrade;
   public UUID elevatorId;
   public final Set<Long> stagingChests = new HashSet<>();
@@ -239,7 +239,9 @@ public final class BuildingProject {
                               ? "warehouse_v12"
                           : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
                               ? "crafterton_workshop_v1"
-                              : purpose.blueprint);
+                              : purpose == WorksitePurpose.INFIRMARY && blueprintVersion < 14
+                                  ? "infirmary_v13"
+                                  : purpose.blueprint);
     return template;
   }
 
@@ -762,6 +764,15 @@ public final class BuildingProject {
             "Relocate the worksite or remove this obstruction manually if permitted.");
         return;
       }
+      // Replacing temporary ground beneath a paid door would break it.
+      if (target.getBlock() instanceof DoorBlock
+          && target.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+          && !p.below().equals(anchor)
+          && structure(l, p.below())
+          && !completed.contains(p.below().asLong())) {
+        cursor++;
+        continue;
+      }
       if (target.getBlock() instanceof DoorBlock
           && target.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER) {
         // The lower half pays for the complete door. A partial kit must wait for it;
@@ -777,6 +788,16 @@ public final class BuildingProject {
           && !(l.getBlockState(GuardDoor.root(p, target)).getBlock() instanceof GuardDoor)) {
         cursor++;
         continue;
+      }
+      // A bed item pays for both halves at the foot. Only repair a head on its own
+      // when its matching foot already exists, otherwise keep scanning for a working load.
+      if (target.getBlock() instanceof BedBlock && target.getValue(BedBlock.PART) == BedPart.HEAD) {
+        BlockPos foot = p.relative(target.getValue(BedBlock.FACING).getOpposite());
+        BlockState expectedFoot = target.setValue(BedBlock.PART, BedPart.FOOT);
+        if (!l.hasChunkAt(foot) || !matchesExisting(l.getBlockState(foot), expectedFoot)) {
+          cursor++;
+          continue;
+        }
       }
       if (!target.canSurvive(l, p)) {
         cursor++;

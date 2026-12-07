@@ -6,9 +6,9 @@
     8
   ],
   "anchor": [
-    3,
+    4,
     1,
-    7
+    0
   ],
   "default_front": "south",
   "features": {
@@ -65,7 +65,7 @@
     "minecraft:glass": 16,
     "minecraft:oak_door": 1,
     "minecraft:oak_log": 12,
-    "minecraft:oak_planks": 110,
+    "minecraft:oak_planks": 109,
     "minecraft:spruce_slab": 9,
     "minecraft:spruce_stairs": 54,
     "minecraft:torch": 2,
@@ -494,12 +494,6 @@
       "state": "minecraft:oak_planks"
     },
     {
-      "x": 4,
-      "y": 1,
-      "z": 0,
-      "state": "minecraft:oak_planks"
-    },
-    {
       "x": 5,
       "y": 1,
       "z": 0,
@@ -626,16 +620,16 @@
       "state": "minecraft:oak_planks"
     },
     {
-      "x": 2,
-      "y": 1,
-      "z": 5,
-      "state": "minecraft:chest[facing=north,type=right,waterlogged=false]"
-    },
-    {
       "x": 1,
       "y": 1,
       "z": 5,
       "state": "minecraft:chest[facing=north,type=left,waterlogged=false]"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:chest[facing=north,type=right,waterlogged=false]"
     },
     {
       "x": 6,

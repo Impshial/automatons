@@ -284,7 +284,7 @@
     "profession": "healerton",
     "title": "Infirmary",
     "source": "src/main/resources/data/automatons/buildings/infirmary.json",
-    "sha256": "13521a9a5bc9444ebbdcd1cd7742ceb85da47c16e37d2ae130cda2ea88b652f0",
+    "sha256": "b35343ba2913ba27d9920f330fc81ef05b756249d40c17976dbf1462f9ed7231",
     "materials": {
       "minecraft:brewing_stand": 2,
       "minecraft:cauldron": 1,
@@ -294,7 +294,7 @@
       "minecraft:glass": 16,
       "minecraft:oak_door": 1,
       "minecraft:oak_log": 12,
-      "minecraft:oak_planks": 110,
+      "minecraft:oak_planks": 109,
       "minecraft:spruce_slab": 9,
       "minecraft:spruce_stairs": 54,
       "minecraft:torch": 2,

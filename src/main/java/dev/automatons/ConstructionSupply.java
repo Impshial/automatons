@@ -60,7 +60,8 @@ public final class ConstructionSupply {
   private boolean travel(Lumberton worker, BlockPos pos, String moving, String arrived) {
     worker.building.perimeterRoute(null);
     if (worker.building.access.active() && worker.building.access.advance(project)) return false;
-    if (worker.travelStalled(pos)
+    // A return to the same chest after a long build interval can have an old travel timer.
+    if (worker.travelStalled(pos) && !worker.inReach(pos)
         && project.bounds((ServerLevel) worker.level()).inflate(4).contains(worker.position())
         && project.bounds((ServerLevel) worker.level()).inflate(4).contains(Vec3.atCenterOf(pos))) {
       if (worker.building.access.chest(project, pos)) return false;

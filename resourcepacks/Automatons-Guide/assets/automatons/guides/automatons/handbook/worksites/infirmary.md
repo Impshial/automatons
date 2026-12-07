@@ -10,6 +10,8 @@ categories:
 
 # Infirmary
 
+Place the Totem at the center of the back wall. The preview rotates around it, with the front door six blocks ahead.
+
 Two double chests hold medical supplies. Two brewing stands, a water cauldron and two patient beds are inside. Assign a Healerton after construction.
 
 <a name="generated-building-preview-start" />
@@ -44,7 +46,7 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:glass" /> | 16 |
 | <ItemLink id="minecraft:oak_door" /> | 1 |
 | <ItemLink id="minecraft:oak_log" /> | 12 |
-| <ItemLink id="minecraft:oak_planks" /> | 110 |
+| <ItemLink id="minecraft:oak_planks" /> | 109 |
 | <ItemLink id="minecraft:spruce_slab" /> | 9 |
 | <ItemLink id="minecraft:spruce_stairs" /> | 54 |
 | <ItemLink id="minecraft:torch" /> | 2 |

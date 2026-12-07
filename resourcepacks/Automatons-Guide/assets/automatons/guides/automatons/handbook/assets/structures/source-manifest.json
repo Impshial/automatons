@@ -290,16 +290,16 @@
   },
   "infirmary": {
     "source": "src/main/resources/data/automatons/buildings/infirmary.json",
-    "sha256": "13521a9a5bc9444ebbdcd1cd7742ceb85da47c16e37d2ae130cda2ea88b652f0",
+    "sha256": "b35343ba2913ba27d9920f330fc81ef05b756249d40c17976dbf1462f9ed7231",
     "size": [
       9,
       8,
       8
     ],
     "anchor": [
-      3,
+      4,
       1,
-      7
+      0
     ],
     "framesRenderedByPage": [],
     "armorStandsRenderedByPage": []
