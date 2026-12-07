@@ -6,6 +6,8 @@ All 19 Infirmary tests and 26 placement, cleanup and movement tests passed in di
 
 All 244 non-air blocks and the Totem origin match the uploaded schematic. The original layout is retained for older saves. The packaged JAR matches all 484 authored resources. Asset validation, all 61 handbook pages and six installer tests passed. The JAR SHA-256 is `819724f0c3dedb2521e61cd0f938d396e0d41b3ba815c4b74e1e3aa2dcc3bb35`.
 
+Installed 0.19.2 in Rackworks Tester on December 7, 2026. The installed JAR and all 85 files in the enabled handbook match the release archive. The verified 0.19.1 JAR backup is in the instance's `.automatons-release-backups/20261207-084343-991` folder.
+
 # Release verification - 0.19.1
 
 All 25 required Forge GameTests passed with `-PplacementTests`. The new test uses the Totem item while facing each cardinal direction, checks the preview's orientation, freezes it, and confirms that the placed Totem and its construction plan face the same way. The run also covers rotation, repositioning, worksite cleanup, and movement. The run log is `build/totem-facing-0191.log`.
