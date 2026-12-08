@@ -51,7 +51,7 @@
   },
   "builder": {
     "source": "src/main/resources/data/automatons/buildings/builder.json",
-    "sha256": "eaee597d9345523bce3c31d5081b38aef6199294dd74fb75605b541bef80ae03",
+    "sha256": "8585d77ba2779f969b5b6131204ce9a28e40915ff74c156190967bd2933cf5e7",
     "size": [
       9,
       7,

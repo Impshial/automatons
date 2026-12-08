@@ -75,7 +75,6 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | --- | ---: |
 | <ItemLink id="minecraft:chest" /> | 8 |
 | <ItemLink id="minecraft:cobblestone" /> | 25 |
-| <ItemLink id="minecraft:cobblestone_slab" /> | 2 |
 | <ItemLink id="minecraft:crafting_table" /> | 1 |
 | <ItemLink id="minecraft:glass" /> | 6 |
 | <ItemLink id="automatons:hammer" /> | 1 |

@@ -727,7 +727,7 @@
       "x": 0,
       "y": 1,
       "z": 4,
-      "state": "minecraft:cobblestone_slab[type=top,waterlogged=false]"
+      "state": "minecraft:air"
     },
     {
       "x": 1,
@@ -775,7 +775,7 @@
       "x": 8,
       "y": 1,
       "z": 4,
-      "state": "minecraft:cobblestone_slab[type=top,waterlogged=false]"
+      "state": "minecraft:air"
     },
     {
       "x": 0,
@@ -3428,7 +3428,6 @@
     "automatons:hammer": 1,
     "minecraft:chest": 8,
     "minecraft:cobblestone": 25,
-    "minecraft:cobblestone_slab": 2,
     "minecraft:crafting_table": 1,
     "minecraft:glass": 6,
     "minecraft:item_frame": 1,
@@ -3441,6 +3440,7 @@
     "minecraft:torch": 4
   },
   "changes": [
-    "Moved front chest pairs from Z=2,3 to Z=3,4 and workbenches to Z=2; all eight halves within four blocks of the Totem, inside its shared work/chest range."
+    "Moved front chest pairs from Z=2,3 to Z=3,4 and workbenches to Z=2; all eight halves within four blocks of the Totem, inside its shared work/chest range.",
+    "Removed both cobblestone slab window sills."
   ]
 }

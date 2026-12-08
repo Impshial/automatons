@@ -1,4 +1,6 @@
 {
+  "automatons.pedestal.placed": "Automaton Pedestal Placed",
+  "automatons.pedestal.guide": "View the guide to start your Automaton village",
   "config.jade.plugin_automatons.charge": "Automaton charge",
   "automatons.jade.charge": "Charge: %s / %s",
   "itemGroup.automatons": "Automatons",

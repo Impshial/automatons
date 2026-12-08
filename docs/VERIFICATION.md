@@ -1,3 +1,15 @@
+# Release verification - 0.20.1
+
+The Pedestal network suite passed all 14 Forge GameTests. The building choosers use the same display order and send the original saved building IDs when a player selects a button.
+
+The Builder's Workshop runtime blueprint differs from 0.20.0 at two local positions, (0, 1, 4) and (8, 1, 4). Both window sills are air. The exported Sponge schematic decodes to the same 567 cells, Totem anchor and Hammer frame as the in-game plan. Its 103 oak roof slabs match the in-game roof. The permanent material bill totals 255 items. The operator kit adds one temporary chest and one Totem. The kit test checked the items actually granted. The handbook scene, handbook material table and construction-material CSV were also verified.
+
+The command and ore suite passed 12 of 13 tests in two fresh worlds. All construction-kit checks passed both times. The ore sweep test found a neighboring chunk where it expected none. The archived 0.19.4 baseline log records the same failure.
+
+A disposable Rackworks client ran the build with the original two-second hold. Two distinct Pedestal networks each triggered the centered notice. Re-registering a network, relocating its Pedestal and rejecting an overlapping placement produced no additional notice. Screenshots captured the title at full opacity, during the fade and after it expired. The client checked all 16 buttons by screen position in both the fresh placement chooser and a placed Totem. Bridge and House occupied the final row.
+
+All 493 authored resources matched the reviewed JAR. Asset validation, all 61 handbook pages and all six handbook installer tests passed before the timing adjustment. The release extends the hold to five seconds and keeps the half-second fade. The player will check the new timing in-game.
+
 # Release verification - 0.20.0
 
 The focused Forge run passed all 30 housing and placement tests. The server cycled all eight designs in both directions, checked all four rotations, rejected a larger locked design at the network boundary and refunded a cancelled Totem. Two Builders completed Oak Gable and Corner Nook using real supplies after a project save and reload. Four of five workers received distinct resident slots. A worker changing networks freed a slot for the fifth worker. Removing the house released its residents.

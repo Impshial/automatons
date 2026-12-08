@@ -84,6 +84,7 @@ public final class ClientSetup {
     var mc = Minecraft.getInstance();
     CompoundTag n = message.data();
     if (n == null) return;
+    if (message.kind() == Network.PEDESTAL_CREATED) PedestalNotice.show();
     if (message.kind() == 13) MourningAudio.receive(n);
     if (message.kind() == 10) SettlementMapClient.snapshot.accept(n);
     if (message.kind() == 11) SettlementMapClient.find.accept(n);

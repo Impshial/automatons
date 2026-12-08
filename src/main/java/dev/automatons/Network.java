@@ -161,6 +161,12 @@ public final class Network {
     CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), data);
   }
 
+  public static final int PEDESTAL_CREATED = 14;
+
+  static void pedestalCreated(ServerPlayer player) {
+    send(player, new ClientData(PEDESTAL_CREATED, 0, new CompoundTag()));
+  }
+
   public static void balance(ServerPlayer p, CompoundTag n) {
     send(p, new ClientData(3, 0, n));
   }

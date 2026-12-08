@@ -186,15 +186,14 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       return;
     }
     if (chooser) {
-      for (int i = 1; i < WorksitePurpose.values().length; i++) {
-        final int value = i;
-        WorksitePurpose p = WorksitePurpose.of(i);
+      for (int i = 0; i < WorksitePurpose.BUILD_CHOICES.size(); i++) {
+        WorksitePurpose p = WorksitePurpose.BUILD_CHOICES.get(i);
         button(
-            34 + ((i - 1) % 2) * 174,
-            56 + ((i - 1) / 2) * Math.min(25, 147 / (WorksitePurpose.values().length / 2)),
+            34 + (i % 2) * 174,
+            chooserRowY(i),
             140,
             () -> siteName(p),
-            () -> action(160 + value),
+            () -> action(160 + p.ordinal()),
             this::editable,
             p == WorksitePurpose.GUARD_TOWER
                 ? "Shared Guardington recovery"
@@ -748,10 +747,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     }
     if (menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED) {
       text(g, "Choose a building", 12, 34, 336);
-      for (int i = 1; i < WorksitePurpose.values().length; i++)
-        g.renderItem(
-            icon(WorksitePurpose.of(i)), 12 + ((i - 1) % 2) * 174,
-            57 + ((i - 1) / 2) * Math.min(25, 147 / (WorksitePurpose.values().length / 2)));
+      for (int i = 0; i < WorksitePurpose.BUILD_CHOICES.size(); i++)
+        g.renderItem(icon(WorksitePurpose.BUILD_CHOICES.get(i)), 12 + (i % 2) * 174, chooserRowY(i) + 1);
       text(
           g,
           data().getString("Feedback").isEmpty()
@@ -773,6 +770,11 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   private static String jobName(int job) {
     return job == WorkerJob.HEALERTON ? Component.translatable("automatons.infirmary.profession").getString() : WorkerJob.name(job);
+  }
+
+  private static int chooserRowY(int index) {
+    int rows = (WorksitePurpose.BUILD_CHOICES.size() + 1) / 2;
+    return 56 + (index / 2) * Math.min(25, 147 / rows);
   }
 
   private static String siteName(WorksitePurpose purpose) {

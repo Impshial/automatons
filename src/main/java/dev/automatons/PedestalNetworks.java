@@ -113,7 +113,9 @@ public final class PedestalNetworks {
     ServerLevel level = player.serverLevel();
     var ledger = Ledger.get(level.getServer());
     var tag = item.getOrCreateTag();
-    if (tag.hasUUID("PedestalNetwork")) {
+    boolean moving = tag.hasUUID("PedestalNetwork");
+    boolean newNetwork = !moving && !WorldData.get(level).homes.containsKey(station.identity);
+    if (moving) {
       UUID id = tag.getUUID("PedestalNetwork");
       CompoundTag move = ledger.pedestalMoves.remove(id);
       if (move == null) throw new IllegalStateException("Validated Pedestal move disappeared");
@@ -140,6 +142,17 @@ public final class PedestalNetworks {
     station.registerHome();
     station.changed();
     LoaderTickets.reconcile(station);
+    if (newNetwork) {
+      // Forge can still cancel the item placement after setPlacedBy returns.
+      var server = level.getServer();
+      server.tell(new net.minecraft.server.TickTask(server.getTickCount(), () -> {
+        var home = WorldData.get(level).homes.get(station.identity);
+        if (home != null && home.exists() && home.pos().equals(station.getBlockPos())
+            && level.getBlockEntity(station.getBlockPos()) == station
+            && server.getPlayerList().getPlayer(player.getUUID()) == player)
+          Network.pedestalCreated(player);
+      }));
+    }
   }
 
   public static void track(Station station) {

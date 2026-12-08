@@ -11,7 +11,7 @@ item_ids:
 
 # Automaton Pedestal
 
-The Automaton Pedestal is your network's home. Use it to assemble workers, open the town overview and call everyone back.
+Placing a new Automaton Pedestal creates a network and shows a guide reminder for five seconds before it fades. The Automaton Pedestal is your network's home. Use it to assemble workers, open the town overview and call everyone back.
 
 <Recipe id="automatons:pedestal" />
 

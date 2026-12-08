@@ -179,6 +179,14 @@ def main(bundle):
                 for z, state in zip((3, 4), old):
                     cells[(x, 1, z)]['state'] = state
             changes.append('Moved front chest pairs from Z=2,3 to Z=3,4 and workbenches to Z=2; all eight halves within four blocks of the Totem, inside its shared work/chest range.')
+            for x in (0, 8):
+                sill = cells[(x, 1, 4)]
+                assert sill['state'] == 'minecraft:cobblestone_slab[type=top,waterlogged=false]'
+                sill['state'] = 'minecraft:air'
+            changes.append('Removed both cobblestone slab window sills.')
+            # Match the oak roof already used by the in-game Workshop and its kit.
+            for block in data['blocks']:
+                block['state'] = block['state'].replace('minecraft:spruce_slab[', 'minecraft:oak_slab[')
         data['materials'] = materials(data)
         data['changes'] = changes
         raw = export_schem(data)

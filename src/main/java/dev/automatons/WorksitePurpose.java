@@ -1,5 +1,9 @@
 package dev.automatons;
 
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
 /** Saved purpose is independent of every worker's profession. */
 public enum WorksitePurpose {
   UNCONFIGURED("Unconfigured", ""),
@@ -20,6 +24,13 @@ public enum WorksitePurpose {
   INFIRMARY("Infirmary", "infirmary"),
   HOUSE("House", "house1");
   public final String label, blueprint;
+
+  // UI order is independent of the ordinals used by saved worlds and placement packets.
+  public static final List<WorksitePurpose> BUILD_CHOICES = Arrays.stream(values())
+      .filter(purpose -> purpose != UNCONFIGURED)
+      .sorted(Comparator.comparingInt((WorksitePurpose p) -> p == BRIDGE ? 1 : p == HOUSE ? 2 : 0)
+          .thenComparing(p -> p.label))
+      .toList();
 
   WorksitePurpose(String label, String blueprint) {
     this.label = label;

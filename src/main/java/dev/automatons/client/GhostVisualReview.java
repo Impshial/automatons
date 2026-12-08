@@ -93,9 +93,14 @@ public final class GhostVisualReview {
             pedestal.owner = p.getUUID();
             pedestal.registerHome();
           }
-          begin(p);
+          if (Boolean.getBoolean("automatons.pedestalReview")) camera(p, SITE, .5, 1, 6);
+          else begin(p);
           ready = true;
         });
+      }
+      if (Boolean.getBoolean("automatons.pedestalReview")) {
+        pedestalReview(t);
+        return;
       }
       if (Boolean.getBoolean("automatons.housingReview")) {
         housing(t);
@@ -155,6 +160,114 @@ public final class GhostVisualReview {
       error.printStackTrace(); System.out.println("AUTOMATONS_GHOST_VISUAL_FAILED " + error);
       mc.stop();
     }
+  }
+
+  private static int noticeStage, nextNoticeStep;
+  private static volatile boolean moved;
+
+  private static boolean placePedestal(ServerPlayer p, BlockPos pos, ItemStack item) {
+    var level = p.serverLevel();
+    level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+    p.setItemInHand(InteractionHand.MAIN_HAND, item);
+    var hit = new BlockHitResult(Vec3.atCenterOf(pos.below()).add(0, .5, 0), Direction.UP, pos.below(), false);
+    return item.useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, hit)).consumesAction();
+  }
+
+  private static void checkBuildingButtons(net.minecraft.client.gui.screens.Screen screen) {
+    var choices = WorksitePurpose.BUILD_CHOICES.stream().map(p -> p.label).toList();
+    var buttons = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+        .filter(b -> choices.contains(b.getMessage().getString()))
+        .sorted(java.util.Comparator.comparingInt(Button::getY).thenComparingInt(Button::getX))
+        .toList();
+    var labels = buttons.stream().map(b -> b.getMessage().getString()).toList();
+    var expected = new java.util.ArrayList<>(choices.stream()
+        .filter(label -> !label.equals("Bridge") && !label.equals("House")).sorted().toList());
+    expected.addAll(java.util.List.of("Bridge", "House"));
+    if (!labels.equals(expected)) throw new IllegalStateException("Building button order: " + labels);
+    for (int i = 1; i < buttons.size(); i += 2)
+      if (buttons.get(i).getY() != buttons.get(i-1).getY() || buttons.get(i).getX() <= buttons.get(i-1).getX())
+        throw new IllegalStateException("Building choices did not form left-to-right pairs");
+  }
+
+  private static void pedestalReview(int t) {
+    var mc = Minecraft.getInstance();
+    float alpha = PedestalNotice.opacity();
+    if (t > 600) throw new IllegalStateException("Pedestal review stalled at stage " + noticeStage + ", screen " + mc.screen);
+    if (t == 40) server(p -> placePedestal(p, SITE, new ItemStack(Automatons.PEDESTAL.get())));
+    if (noticeStage == 0 && alpha == 1) {
+      noticeStage = 1;
+      nextNoticeStep = t + 3;
+    } else if (noticeStage == 1 && t >= nextNoticeStep && alpha == 1) {
+      shot("pedestal-created");
+      noticeStage++;
+    } else if (noticeStage == 2 && alpha > 0 && alpha < .75f) {
+      shot("pedestal-fading");
+      noticeStage++;
+    } else if (noticeStage == 3 && alpha == 0) {
+      shot("pedestal-expired");
+      noticeStage++;
+      server(p -> {
+        var level = p.serverLevel();
+        var old = (Station) level.getBlockEntity(SITE);
+        old.registerHome();
+        var item = PedestalNetworks.pack(old);
+        level.removeBlock(SITE, false);
+        var next = SITE.east(3);
+        moved = placePedestal(p, next, item)
+            && level.getBlockEntity(next) instanceof Station restored && restored.identity.equals(old.identity)
+            && !placePedestal(p, SITE.west(2), new ItemStack(Automatons.PEDESTAL.get()));
+      });
+    } else if (noticeStage == 4) {
+      if (alpha > 0) throw new IllegalStateException("Relocating or rejecting a Pedestal repeated the title");
+      if (moved) { noticeStage++; nextNoticeStep = t + 30; }
+    } else if (noticeStage == 5) {
+      if (alpha > 0) throw new IllegalStateException("Unexpected network creation notice");
+      if (t >= nextNoticeStep) {
+        noticeStage++;
+        server(p -> placePedestal(p, SITE.east(300), new ItemStack(Automatons.PEDESTAL.get())));
+      }
+    } else if (noticeStage == 6 && alpha == 1) {
+      noticeStage++;
+      server(GhostVisualReview::begin);
+    } else if (noticeStage == 7 && mc.screen instanceof GhostPlacement.Selector) {
+      checkBuildingButtons(mc.screen);
+      if (alpha > 0) return;
+      shot("building-order");
+      GhostPlacement.cancel();
+      noticeStage++;
+      server(p -> {
+        var pos = SITE.north(3);
+        var level = p.serverLevel();
+        level.setBlock(pos, Automatons.TOTEM.get().defaultBlockState(), 3);
+        var station = (Station) level.getBlockEntity(pos);
+        station.owner = p.getUUID();
+        station.changed();
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        camera(p, pos, .5, 1, 3);
+      });
+    } else if (noticeStage == 8 && mc.screen == null && mc.level.getBlockEntity(SITE.north(3)) instanceof Station
+        && mc.player.distanceToSqr(Vec3.atCenterOf(SITE.north(3))) < 64) {
+      var pos = SITE.north(3);
+      mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+          new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false));
+      noticeStage++;
+    } else if (noticeStage == 9 && mc.screen instanceof ProfessionScreen) {
+      checkBuildingButtons(mc.screen);
+      noticeStage++;
+      net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(GhostVisualReview::capturePlacedChooser);
+    } else if (noticeStage == 11 && t >= nextNoticeStep) {
+      noticeStage++;
+      System.out.println("AUTOMATONS_PEDESTAL_REVIEW_COMPLETE");
+      mc.stop();
+    }
+  }
+
+  private static void capturePlacedChooser(net.minecraftforge.client.event.ScreenEvent.Render.Post event) {
+    if (noticeStage != 10 || !(event.getScreen() instanceof ProfessionScreen)) return;
+    event.getGuiGraphics().flush();
+    shot("totem-building-order");
+    noticeStage++;
+    nextNoticeStep = tick + 5;
   }
 
   private static void housing(int t) {

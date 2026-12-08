@@ -315,9 +315,9 @@ public final class GhostPlacement {
   }
 
   static final class Selector extends Screen {
-    private int rows() { return (WorksitePurpose.HOUSE.ordinal()) / 2; }
-    private int rowHeight() { return Math.min(24, (height - 86) / rows()); }
-    private int panelHeight() { return 78 + rows() * rowHeight(); }
+    private int rows() { return chooseNetwork ? Math.max(1, networks.size()) : (WorksitePurpose.BUILD_CHOICES.size() + 1) / 2; }
+    private int rowHeight() { return Math.min(24, (height - 70) / rows()); }
+    private int panelHeight() { return 64 + rows() * rowHeight(); }
     Selector() {
       super(Component.literal(chooseNetwork ? "Choose Automaton Pedestal" : "Choose a building"));
     }
@@ -338,13 +338,12 @@ public final class GhostPlacement {
                           send(TotemPlacement.NETWORK, index, false);
                         }
                       })
-                  .bounds(x + 8, y + 34 + i * 24, w - 16, 20)
+                  .bounds(x + 8, y + 34 + i * rowHeight, w - 16, Math.min(rowHeight, 20))
                   .build());
         }
       } else
-        for (WorksitePurpose option : WorksitePurpose.values()) {
-          if (option == WorksitePurpose.UNCONFIGURED) continue;
-          int i = option.ordinal() - 1;
+        for (int i = 0; i < WorksitePurpose.BUILD_CHOICES.size(); i++) {
+          WorksitePurpose option = WorksitePurpose.BUILD_CHOICES.get(i);
           addRenderableWidget(
               Button.builder(
                       Component.literal(option.label),
@@ -359,8 +358,7 @@ public final class GhostPlacement {
                                   if (child instanceof Button b) b.active = false;
                                 });
                       })
-                  .bounds(option == WorksitePurpose.HOUSE ? x + 8 : x + 8 + (i % 2) * (w / 2),
-                      option == WorksitePurpose.HOUSE ? y + 50 + rows() * rowHeight : y + 34 + (i / 2) * rowHeight,
+                  .bounds(x + 8 + (i % 2) * (w / 2), y + 34 + (i / 2) * rowHeight,
                       w / 2 - 16, Math.min(rowHeight, 20))
                   .build());
         }
@@ -368,7 +366,7 @@ public final class GhostPlacement {
           Button.builder(Component.literal("Cancel"), button -> cancel())
               .bounds(
                   x + w - 108,
-                  y + 50 + rowHeight * rows(),
+                  y + 38 + rowHeight * rows(),
                   100,
                   20)
               .build());
@@ -389,7 +387,6 @@ public final class GhostPlacement {
       renderBackground(g);
       int w = Math.min(390, width - 24), x = (width - w) / 2, y = (height - panelHeight()) / 2;
       VanillaGui.panel(g, x, y, w, panelHeight());
-      if (!chooseNetwork) g.drawString(font, "Houses", x + 8, y + 38 + rows() * rowHeight(), 0x303030, false);
       g.drawString(font, title, x + 8, y + 10, 0x303030, false);
       g.drawString(
           font,

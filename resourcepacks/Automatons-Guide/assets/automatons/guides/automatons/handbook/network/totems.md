@@ -32,7 +32,7 @@ Press **Esc** to cancel and get your Totem back. If your inventory is full, it d
 
 ## Houses
 
-Under **Houses**, choose **House**. The preview starts with one of eight designs. Press **B** to open the design selector. Scroll over the design name or use the arrows, then choose **Done**. You can change the design before or after freezing the preview. The Totem stays two blocks in front of the lower door. The floor meets the approach at walking height.
+Choose **House** beside **Bridge** on the last row. The workplaces above them are listed A–Z, left to right. The preview starts with one of eight designs. Press **B** to open the design selector. Scroll over the design name or use the arrows, then choose **Done**. You can change the design before or after freezing the preview. The Totem stays two blocks in front of the lower door. The floor meets the approach at walking height.
 
 The selector cycles through Oak Gable, Spruce Lean-to, Birch Porch, Stone End Cottage, Offset Gable, Oak Hip Cottage, Corner Nook and High Window Cottage. A larger roof or footprint can turn a previously valid preview red. Once you confirm, **Build List** shows the materials for that design.
 

@@ -127,6 +127,7 @@ if '--current-review' in sys.argv:jvm.append('-Dautomatons.currentReview=true')
 if '--luminall-review' in sys.argv:jvm.append('-Dautomatons.luminallReview=true')
 if '--machine-review' in sys.argv:jvm.append('-Dautomatons.machineReview=true')
 if '--ghost-review' in sys.argv:jvm.append('-Dautomatons.ghostReview=true')
+if '--pedestal-review' in sys.argv:jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.pedestalReview=true'])
 if '--housing-review' in sys.argv:jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.housingReview=true'])
 if '--infusion-update-review' in sys.argv:jvm.append('-Dautomatons.infusionUpdateReview=true')
 if '--range-settings-review' in sys.argv:jvm.append('-Dautomatons.rangeSettingsReview=true')
@@ -256,6 +257,8 @@ try:
         if '--ghost-review' in sys.argv and 'AUTOMATONS_GHOST_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Ghost placement review did not complete.',flush=True)
+        if '--pedestal-review' in sys.argv and 'AUTOMATONS_PEDESTAL_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
+            result=1
         if '--housing-review' in sys.argv and 'AUTOMATONS_HOUSING_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
 finally:
