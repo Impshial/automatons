@@ -870,6 +870,13 @@ public final class QuarryElevator extends Entity {
    * Returns true while a physical visit is still required. Called by mining and lifecycle trips.
    */
   public boolean travel(Lumberton w, boolean up) {
+    Station site = station();
+    if (up && site != null && site.mine != null && site.mine.quarry != null
+        && !site.mine.quarry.needsRideUp(site.mine, w)) {
+      // Hills outside the fenced pit can be lower than the upper dock.
+      cancelBoarding(w);
+      return false;
+    }
     if (project() != null && project().elevatorUpgrade) {
       QuarryElevatorAccess.stopMotion(w);
       w.state("Waiting for Builder elevator upgrade");
@@ -877,10 +884,6 @@ public final class QuarryElevator extends Entity {
     }
     if (w.getVehicle() == this || w.elevatorExit != null) return true;
     if (layout == null) return true;
-    if (up && !layout.column(w.blockPosition()) && w.getY() >= layout.top + 1 - .2) {
-      cancelBoarding(w);
-      return false;
-    }
     if (!up
         && !layout.column(w.blockPosition())
         && station() != null

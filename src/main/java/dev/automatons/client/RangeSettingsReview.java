@@ -69,6 +69,104 @@ public final class RangeSettingsReview {
     System.out.println("RANGE_SETTINGS_IMAGE " + name);
   }
 
+  private static final BlockPos HOME = new BlockPos(42, 90, 0), FARM = HOME.east(104);
+  private static int farmRadius;
+
+  private static Button menuButton(String text) {
+    return Minecraft.getInstance().screen.children().stream()
+        .filter(c -> c instanceof Button b && b.getMessage().getString().equals(text))
+        .map(c -> (Button)c).findFirst().orElseThrow(() -> new IllegalStateException("Missing " + text));
+  }
+
+  private static void reviewMenu(ServerPlayer p, BlockPos pos) {
+    p.teleportTo(p.serverLevel(), pos.getX()+.5, pos.getY()+1, pos.getZ()+2.5, 180, 25);
+    var station = (Station)p.serverLevel().getBlockEntity(pos);
+    NetworkHooks.openScreen(p, station, b -> { b.writeBoolean(false); b.writeBlockPos(pos); });
+  }
+
+  private static void terrainShot(String name) {
+    var mc = Minecraft.getInstance();
+    Screenshot.grab(mc.gameDirectory, "terrain-" + name + ".png", mc.getMainRenderTarget(), c -> {});
+  }
+
+  static void terrainReview() {
+    if (tick > 0 && !ready) return;
+    var mc = Minecraft.getInstance();
+    try {
+      switch (++tick) {
+        case 1 -> server(p -> {
+          var level = p.serverLevel();
+          level.setDayTime(6000);
+          p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+          p.getAbilities().mayfly = p.getAbilities().flying = true;
+          p.onUpdateAbilities();
+          level.setBlock(HOME, Automatons.PEDESTAL.get().defaultBlockState(), 3);
+          var home = (Station)level.getBlockEntity(HOME);
+          home.owner = p.getUUID(); home.registerHome(); home.changed();
+          level.setBlock(FARM, Automatons.TOTEM.get().defaultBlockState(), 3);
+          var farm = (Station)level.getBlockEntity(FARM);
+          farm.owner = p.getUUID(); farm.purpose = WorksitePurpose.FARM;
+          farm.farm = new FarmPlan(); farm.changed(); farmRadius = farm.workRange();
+          for (var edge : java.util.List.of(HOME.east(PedestalNetworks.RADIUS), FARM.east(farmRadius))) {
+            for (int x = -5; x <= 8; x++) for (int z = -9; z <= 9; z++) {
+              for (int y = -2; y <= 6; y++)
+                level.setBlock(edge.offset(x,y,z), (y < (z >= 0 ? 2 : 0) ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2);
+              level.setBlock(edge.offset(x,z >= 0 ? 1 : -1,z), Blocks.GRASS_BLOCK.defaultBlockState(),2);
+            }
+            for (int x = -2; x <= 2; x++) {
+              for (int z = -8; z <= -2; z++)
+                level.setBlock(edge.offset(x,-1,z), (z >= -5 ? Blocks.WATER : Blocks.AIR).defaultBlockState(),3);
+              for (int z = 6; z <= 8; z++)
+                level.setBlock(edge.offset(x,1,z), Blocks.LAVA.defaultBlockState(),3);
+            }
+            level.setBlock(edge.offset(0,0,-1),Blocks.GRASS.defaultBlockState(),2);
+            for (int y = 2; y <= 4; y++) level.setBlock(edge.offset(-1,y,4),Blocks.OAK_LOG.defaultBlockState(),2);
+            level.setBlock(edge.offset(-1,5,4), Blocks.OAK_LEAVES.defaultBlockState(),2);
+          }
+          p.getInventory().setItem(0,new ItemStack(Luminall.CREATIVE_TANK_ITEM.get()));
+          p.teleportTo(level, HOME.getX()+.5, HOME.getY()+1, 2.5, 180, 20);
+          ready = true;
+        });
+        case 35 -> server(p -> reviewMenu(p, HOME));
+        case 60 -> { menuButton("Show Perimeter").onPress(); menuButton("Hide Perimeter"); terrainShot("pedestal-menu"); }
+        case 65 -> mc.player.closeContainer();
+        case 80 -> server(p -> reviewMenu(p, FARM));
+        case 105 -> menuButton("Show Range").onPress();
+        case 114 -> { menuButton("Hide Range"); terrainShot("building-menu"); }
+        case 115 -> mc.player.closeContainer();
+        case 120 -> server(p -> p.teleportTo(p.serverLevel(), FARM.getX()+farmRadius+6, FARM.getY()+5, -4, 56, 32));
+        case 190 -> terrainShot("building-boundary");
+        case 200 -> server(p -> p.teleportTo(p.serverLevel(), HOME.getX()+PedestalNetworks.RADIUS+6, HOME.getY()+5,-4,56,32));
+        case 275 -> {
+          var bank = HOME.east(PedestalNetworks.RADIUS);
+          for (int z : new int[]{-4, -7, 7}) {
+            var cell = bank.offset(-1, z < 0 ? -1 : 1, z);
+            var liquid = mc.level.getFluidState(cell);
+            var edge = new TerrainOutline.Edge(cell, net.minecraft.core.Direction.EAST);
+            edge.sample(mc.level);
+            require(!liquid.isEmpty() && edge.heights[0] > cell.getY() && edge.ends[15] <= cell.getY()+1,
+                "Boundary dropped below the fluid surface at " + cell);
+            if (z == -7) require(!liquid.isSource() && edge.ends[15] > edge.heights[0], "Flowing water lost its slope");
+            else require(Math.abs(edge.heights[0] - cell.getY() - liquid.getOwnHeight()) < .001, "Source height mismatch");
+          }
+          terrainShot("pedestal-boundary");
+        }
+        case 280 -> {
+          var stack = new ItemStack(Luminall.CREATIVE_TANK_ITEM.get());
+          var model = mc.getItemRenderer().getModel(stack, mc.level, mc.player, 0);
+          var passes = model.getRenderPasses(stack, true);
+          long faces = passes.stream().flatMap(part -> part.getQuads(null, null,
+              net.minecraft.util.RandomSource.create(1)).stream()).filter(q -> q.isTinted()
+              && q.getTintIndex() == 0 && q.getSprite().contents().name().getPath().equals("block/water_still")).count();
+          require(faces == 6 && mc.getItemColors().getColor(stack,0) == Luminall.COLOR, "Missing baked Luminall faces " + faces);
+          mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        }
+        case 300 -> terrainShot("tank-inventory");
+        case 310 -> { System.out.println("TERRAIN_REVIEW_COMPLETE"); mc.stop(); }
+      }
+    } catch (Throwable failure) { failure.printStackTrace(); mc.stop(); }
+  }
+
   public static void tick() {
     if (tick > 0 && !ready) return;
     var mc = Minecraft.getInstance(); int t = ++tick;

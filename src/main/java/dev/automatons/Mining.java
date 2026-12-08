@@ -786,7 +786,7 @@ public final class Mining {
     access = m;
     if (m.stage.ordinal() > MinePlan.Stage.ARCH.ordinal()) m.entranceComplete = true;
     if (m.entrance != null) WorldData.get(level()).mines.put(m.id, m);
-    if (m.quarry != null && m.quarry.clearLegacyVoidPause(m)) changed(s);
+    if (m.quarry != null && m.quarry.clearLegacyHazardPause(m)) changed(s);
     if (revision != m.revision) {
       releaseWork();
       revision = m.revision;
@@ -975,11 +975,23 @@ public final class Mining {
     else quarry(s);
   }
 
-  private boolean quarryFluid(Station s, BlockPos target) {
+  private boolean quarryFluid(Station s, BlockPos target, boolean excavating) {
     MinePlan mine = s.mine;
     QuarryPlan quarry = mine.quarry;
     List<BlockPos> cells = new ArrayList<>(List.of(target));
-    for (Direction direction : Direction.values()) cells.add(target.relative(direction));
+    if (excavating) {
+      for (Direction direction : Direction.values()) {
+        BlockPos neighbor = target.relative(direction);
+        if (!level().hasChunkAt(neighbor)) {
+          reason(s, "Area unloaded", 0);
+          return true;
+        }
+        if (level().getFluidState(neighbor).isEmpty()) continue;
+        if (quarry.containsFluidBehind(level(), target, direction)
+            && (direction == Direction.DOWN || !w.inReach(neighbor))) continue;
+        cells.add(neighbor);
+      }
+    }
     for (BlockPos cell : cells) {
       if (!level().hasChunkAt(cell)) {
         reason(s, "Area unloaded", 0);
@@ -987,7 +999,12 @@ public final class Mining {
       }
       if (level().getFluidState(cell).isEmpty()) continue;
       if (!quarry.contains(cell) && !quarry.accessCell(mine, cell)) {
-        pauseStrip(s, "Fluid outside the quarry boundary — contain it before resuming");
+        // Only the authored wall ring is lined. Its solid outer face contains the deposit.
+        if (!quarry.ring(cell) || quarry.liningAccess(s, cell)) continue;
+        // Open the cut to expose a buried wall face before attempting to line it.
+        if (excavating && !level().getBlockState(target).isAir()
+            && !w.inReach(cell)) continue;
+        lineQuarryWall(s, cell);
         return true;
       }
       Item filler =
@@ -1044,7 +1061,7 @@ public final class Mining {
       if (refill == null) {
         QuarryElevatorAccess.stopMotion(w);
         reason(s, "Waiting for upper quarry blocks", 0);
-      } else if (!quarryFluid(s, refill)
+      } else if (!quarryFluid(s, refill, true)
           && execute(s, new MinePlan.Task(refill, null, "Quarrying"))) {
         quarry.finishRefill(refill);
         w.forestryAccess.finish();
@@ -1077,7 +1094,7 @@ public final class Mining {
     }
     BlockPos target = quarry.cell(mine, cell);
     if (quarry.refilledAbove(level(), mine, cell)) return;
-    if (quarryFluid(s, target)) return;
+    if (quarryFluid(s, target, true)) return;
     var state = level().getBlockState(target);
     if (QuarryPlan.ignored(state)) {
       quarry.finish(cell, false);
@@ -1103,6 +1120,7 @@ public final class Mining {
       quarry.excavatedLayer |= !state.isAir();
       quarry.excavatedAny |= !state.isAir();
       changed(s);
+      if (!state.isAir() && quarryFluid(s, target, true)) return;
       if (!lineQuarryCell(s, target)) return;
       quarry.finish(cell, false);
       if (quarry.done.cardinality() == 225 && quarry.excavatedLayer)
@@ -1110,6 +1128,14 @@ public final class Mining {
       mine.exposed(target);
       changed(s);
     }
+  }
+
+  private void lineQuarryWall(Station site, BlockPos pos) {
+    if (carried(Items.COBBLESTONE) + carried(Items.DIRT) == 0) {
+      service(site, "Needs cobblestone or dirt", 0);
+      return;
+    }
+    execute(site, new MinePlan.Task(pos, Blocks.COBBLESTONE.defaultBlockState(), "Lining quarry wall"));
   }
 
   private boolean lineQuarryCell(Station site, BlockPos cell) {
@@ -1123,7 +1149,9 @@ public final class Mining {
         reason(site, "Area unloaded", 0);
         return false;
       }
-      if (quarryFluid(site, pos)) return false;
+      // An intact floor or wall already contains anything behind it.
+      if (!level().getBlockState(pos).isAir() && level().getFluidState(pos).isEmpty()) continue;
+      if (quarryFluid(site, pos, false)) return false;
       if (!level().getBlockState(pos).isAir()) continue;
       if (!MiningRules.supported(level(), w.blockPosition())) {
         retreat(site, pos);
@@ -1813,6 +1841,20 @@ public final class Mining {
           || s.mine.paused
           || revision != s.mine.revision
           || MiningRules.hazard(w, s, task) != null) return false;
+      // Drain waterlogged solid blocks in place. The next pass mines the host normally
+      // inside the excavation or keeps it as an existing floor/wall.
+      if (MiningRules.wetSolid(state)
+          && (task.activity().equals("Plugging quarry fluid") || task.activity().equals("Lining quarry wall"))) {
+        if (!w.inReach(p) || MiningRules.breakPermission(w, p, state) < 0) {
+          reason(s, "Fluid removal denied", 16);
+        } else if (MiningRules.place(w, p, state.setValue(
+            net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false))) {
+          w.state("Draining waterlogged block");
+          changed(s);
+        }
+        WorldData.get(level()).release(w.getUUID());
+        return false;
+      }
       if (MiningRules.place(w, p, placed)) {
         if (placed.is(Blocks.CHEST)) {
           s.mine.placedChests.add(p.asLong());

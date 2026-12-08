@@ -130,6 +130,9 @@ if '--ghost-review' in sys.argv:jvm.append('-Dautomatons.ghostReview=true')
 if '--pedestal-review' in sys.argv:jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.pedestalReview=true'])
 if '--housing-review' in sys.argv:jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.housingReview=true'])
 if '--infusion-update-review' in sys.argv:jvm.append('-Dautomatons.infusionUpdateReview=true')
+if '--terrain-review' in sys.argv:
+    assert '--isolated' in sys.argv
+    jvm.append('-Dautomatons.terrainReview=true')
 if '--range-settings-review' in sys.argv:jvm.append('-Dautomatons.rangeSettingsReview=true')
 if '--handbook-catalog-review' in sys.argv:jvm.append('-Dautomatons.handbookCatalogReview=true')
 if '--quarry-elevator-review' in sys.argv:jvm.append('-Dautomatons.quarryElevatorReview=true')
@@ -259,6 +262,7 @@ try:
             print('Ghost placement review did not complete.',flush=True)
         if '--pedestal-review' in sys.argv and 'AUTOMATONS_PEDESTAL_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
+        if '--terrain-review' in sys.argv and 'TERRAIN_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--housing-review' in sys.argv and 'AUTOMATONS_HOUSING_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
 finally:

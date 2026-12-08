@@ -63,7 +63,7 @@ public final class LuminallClient {
 
   @SubscribeEvent
   public static void colors(RegisterColorHandlersEvent.Item event) {
-    event.register((stack, tint) -> tint == 0 ? Luminall.COLOR : -1, Luminall.BOTTLE.get());
+    event.register((stack, tint) -> tint == 0 ? Luminall.COLOR : -1, Luminall.BOTTLE.get(), Luminall.CREATIVE_TANK_ITEM.get());
     event.register(
         new net.minecraftforge.client.model.DynamicFluidContainerModel.Colors(),
         Luminall.BUCKET.get());

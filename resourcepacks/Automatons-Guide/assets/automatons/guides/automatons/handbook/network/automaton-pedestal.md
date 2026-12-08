@@ -41,6 +41,10 @@ Worker entries show health, charge, status and location. Loaded workers update l
 
 Scroll to see more entries. Press **Esc** or click **X** to close the overview.
 
+## Network perimeter
+
+Choose **Show Perimeter** to see the 128-block network boundary. A bright yellow line follows the ground, runs up and down block faces, and sits on the surface of water, lava and other fluids. Trees, crops, flowers and grass are ignored. Choose **Hide Perimeter** to turn it off.
+
 ## Call workers home
 
 **Call All Home** interrupts jobs and brings workers back. Guardingtons stay outdoors, patrol around home and defend the area within ten blocks. Choose **Resume Work** to release the recall. Workers still wait for daylight and safety before leaving night shelter.

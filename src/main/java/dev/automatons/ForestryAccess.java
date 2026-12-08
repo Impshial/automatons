@@ -16,7 +16,7 @@ public final class ForestryAccess {
   private UUID constructionId;
   private final LinkedHashMap<BlockPos, BlockState> placed = new LinkedHashMap<>();
   private boolean cleaning;
-  private int stuck, recoveryTicks;
+  private int stuck, recoveryTicks, required;
 
   public ForestryAccess(Lumberton worker) {
     this.worker = worker;
@@ -43,11 +43,18 @@ public final class ForestryAccess {
     return stack.is(Items.DIRT) || stack.is(net.minecraft.tags.ItemTags.PLANKS);
   }
 
+  private boolean logMaterial(ItemStack stack) {
+    return worker.job() == WorkerJob.LUMBERTON && stack.getItem() instanceof BlockItem
+        && stack.is(net.minecraft.tags.ItemTags.LOGS);
+  }
+
   private boolean material(ItemStack stack) {
-    return worker.job() == WorkerJob.QUARRYTON ? stack.is(Items.COBBLESTONE) : buildingBlock(stack);
+    return worker.job() == WorkerJob.QUARRYTON ? stack.is(Items.COBBLESTONE) : logMaterial(stack) || buildingBlock(stack);
   }
 
   private int material() {
+    for (int i = 0; i < worker.cargo.getSlots(); i++)
+      if (logMaterial(worker.cargo.getStackInSlot(i))) return i;
     for (int i = 0; i < worker.cargo.getSlots(); i++)
       if (material(worker.cargo.getStackInSlot(i))) return i;
     return -1;
@@ -102,50 +109,82 @@ public final class ForestryAccess {
   public boolean plan(BlockPos log) {
     if (worker.job() == WorkerJob.BUILDINGTON) return false;
     if (target != null && target.equals(log)) return true;
-    if (active() || material() < 0 || log.getY() < worker.getY() + 2) return false;
-    List<BlockPos> choices = new ArrayList<>();
-    for (Direction d : Direction.Plane.HORIZONTAL) {
-      BlockPos column = log.relative(d);
-      for (int down = 2; down <= Balance.LUMBER_SCAN_HEIGHT + 2; down++) {
-        BlockPos feet = column.below(down);
-        if (!safe(feet)) break;
-        if (!MiningRules.supported(level(), feet)) continue;
-        boolean clear = true;
-        for (int y = feet.getY();
-            y <= log.getY() + (worker.job() == WorkerJob.BUILDINGTON ? -1 : 1);
-            y++) {
-          BlockPos p = new BlockPos(feet.getX(), y, feet.getZ());
-          if (!safe(p)
-              || !level().getBlockState(p).isAir()
-                  && !(worker.job() == WorkerJob.BUILDINGTON
-                      && Construction.naturalObstacle(level().getBlockState(p)))) {
-            clear = false;
-            break;
-          }
+    if (active() || log.getY() < worker.getY() + 2) return false;
+    var choices = new ArrayList<BlockPos>();
+    for (int dx = -1; dx <= 1; dx++) {
+      for (int dz = -1; dz <= 1; dz++) {
+        var column = log.offset(dx, 0, dz);
+        for (int down = 2; down <= Balance.LUMBER_SCAN_HEIGHT + 2; down++) {
+          var feet = column.below(down);
+          if (!level().hasChunkAt(feet)) break;
+          if (!MiningRules.supported(level(), feet) || !level().isEmptyBlock(feet)) continue;
+          choices.add(feet);
+          break;
         }
-        int blocks = 0;
-        for (int i = 0; i < worker.cargo.getSlots(); i++)
-          if (material(worker.cargo.getStackInSlot(i)))
-            blocks += worker.cargo.getStackInSlot(i).getCount();
-        if (clear
-            && level().getBlockState(feet).isAir()
-            && level().getBlockState(feet.above()).isAir()
-            && blocks >= log.getY() - feet.getY() - 1) choices.add(feet);
-        break;
       }
     }
     choices.sort(Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atBottomCenterOf(p))));
+    int stock = carriedMaterial();
     for (BlockPos feet : choices) {
-      if (worker.canReach(feet)) {
-        var project = worker.job() == WorkerJob.BUILDINGTON ? worker.building.active() : null;
-        constructionId = project == null ? null : project.id;
-        base = feet;
-        target = log.immutable();
-        cleaning = false;
-        stuck = 0;
-        return true;
+      int height = climbHeight(feet, log);
+      if (height < 0) continue;
+      if (stock < height && !stockLogs(height - stock, false)) continue;
+      if (!WorldEvents.pathBudget()) {
+        worker.pathDeferred = true;
+        return false;
       }
-      if (worker.pathDeferred) return false;
+      var path = worker.getNavigation().createPath(feet, 0);
+      if (!worker.blockPosition().equals(feet) && (path == null || !path.canReach())) continue;
+      base = feet;
+      required = height;
+      target = log.immutable();
+      cleaning = false;
+      stuck = 0;
+      return true;
+    }
+    return false;
+  }
+
+  private int climbHeight(BlockPos feet, BlockPos log) {
+    for (int up = 0; feet.getY() + up <= log.getY(); up++) {
+      BlockPos step = feet.above(up);
+      if (!safe(step) || !level().isEmptyBlock(step) || !level().isEmptyBlock(step.above())) break;
+      if (worker.visibleWorkTarget(Vec3.atBottomCenterOf(step).add(0, worker.getEyeHeight(), 0), log))
+        return up;
+    }
+    return -1;
+  }
+
+  private int carriedMaterial() {
+    int count = 0;
+    for (int i = 0; i < worker.cargo.getSlots(); i++) {
+      ItemStack stack = worker.cargo.getStackInSlot(i);
+      if (material(stack)) count += stack.getCount();
+    }
+    return count;
+  }
+
+  /** Count available yard logs while planning; only withdraw them at the chest. */
+  private boolean stockLogs(int missing, boolean collect) {
+    Station yard = worker.station();
+    if (worker.job() != WorkerJob.LUMBERTON || yard == null) return false;
+    for (BlockPos chest : yard.chests) {
+      if ((yard.flags(chest) & 2) == 0) continue;
+      var inventory = Storage.handler(level(), chest, yard);
+      if (inventory == null) continue;
+      for (int i = 0; i < inventory.getSlots(); i++) {
+        var stack = inventory.extractItem(i, missing, true);
+        if (!logMaterial(stack) || stack.isEmpty()) continue;
+        if (collect) {
+          if (!worker.canReach(chest)) {
+            if (worker.pathDeferred) return true;
+            break;
+          }
+          if (!worker.travelTo(chest, "Fetching climbing logs", "Collecting climbing logs")) return true;
+          missing -= BuildingProject.move(inventory, i, worker.cargo, missing);
+        } else missing -= stack.getCount();
+        if (missing <= 0) return true;
+      }
     }
     return false;
   }
@@ -157,6 +196,10 @@ public final class ForestryAccess {
       finish();
       return true;
     }
+    if (placed.isEmpty() && carriedMaterial() < required) {
+      if (!stockLogs(required - carriedMaterial(), true)) finish();
+      return true;
+    }
     BlockPos next = base.above(placed.size());
     Vec3 feet = Vec3.atBottomCenterOf(next);
     double horizontal = worker.position().subtract(feet).horizontalDistanceSqr();
@@ -164,15 +207,7 @@ public final class ForestryAccess {
       if (horizontal < 2 && Math.abs(worker.getY() - next.getY()) < .3) {
         worker.getNavigation().stop();
         worker.getMoveControl().setWantedPosition(feet.x, feet.y, feet.z, 1);
-      } else if (worker.job() == WorkerJob.BUILDINGTON || worker.job() == WorkerJob.QUARRYTON)
-        WorkerMovement.walkGround(worker, next, "Approaching climbing position");
-      else
-        worker.travelTo(
-            next,
-            "Approaching climbing position",
-            worker.job() == WorkerJob.BUILDINGTON
-                ? "Climbing to clear construction"
-                : "Climbing for wood");
+      } else WorkerMovement.walkGround(worker, next, "Approaching climbing position");
       return true;
     }
     worker.getNavigation().stop();
@@ -202,6 +237,13 @@ public final class ForestryAccess {
       if (MiningRules.place(worker, next, state)) {
         worker.cargo.extractItem(slot, 1, false);
         placed.put(next, state);
+        if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
+          // A later player placement at this position sets placedBlocks again.
+          var data = WorldData.get(level());
+          data.placedLogs.add(next.asLong());
+          data.placedBlocks.remove(next.asLong());
+          data.setDirty();
+        }
         if (worker.job() == WorkerJob.QUARRYTON && worker.station() != null) {
           worker.station().mine.supports.add(next.asLong());
           worker.station().changed();
@@ -225,7 +267,8 @@ public final class ForestryAccess {
       return true;
     }
     BlockState state = placed.get(p);
-    if (!level().getBlockState(p).equals(state)) {
+    if (!level().getBlockState(p).equals(state)
+        || state.is(net.minecraft.tags.BlockTags.LOGS) && WorldData.get(level()).placedBlocks.contains(p.asLong())) {
       forget(p);
       return true;
     }
@@ -267,6 +310,12 @@ public final class ForestryAccess {
     }
     var drops = Block.getDrops(state, level(), p, null, worker, worker.activeTool());
     if (level().setBlock(p, Blocks.AIR.defaultBlockState(), 3)) {
+      if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
+        var data = WorldData.get(level());
+        data.placedLogs.remove(p.asLong());
+        data.placedPlants.remove(p.asLong());
+        data.setDirty();
+      }
       for (ItemStack drop : drops) {
         ItemStack rest = Inventories.insert(worker.cargo, drop, false);
         if (!rest.isEmpty()) Block.popResource(level(), p, rest);
@@ -294,6 +343,7 @@ public final class ForestryAccess {
     if (constructionId != null) n.putUUID("Construction", constructionId);
     if (base != null) n.putLong("Base", base.asLong());
     if (target != null) n.putLong("Target", target.asLong());
+    n.putInt("Required", required);
     n.putBoolean("Cleaning", cleaning);
     ListTag blocks = new ListTag();
     placed.forEach(
@@ -311,6 +361,7 @@ public final class ForestryAccess {
     constructionId = n.hasUUID("Construction") ? n.getUUID("Construction") : null;
     base = n.contains("Base") ? BlockPos.of(n.getLong("Base")) : null;
     target = n.contains("Target") ? BlockPos.of(n.getLong("Target")) : null;
+    required = n.getInt("Required");
     cleaning = n.getBoolean("Cleaning");
     placed.clear();
     for (Tag tag : n.getList("Blocks", Tag.TAG_COMPOUND)) {

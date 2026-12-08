@@ -80,6 +80,7 @@ public final class QuarryElevatorAccess {
     if (station == null || station.mine == null || station.mine.quarry == null) return false;
     QuarryElevator lift = QuarryElevator.get(station);
     if (lift == null) {
+      if (up && !station.mine.quarry.needsRideUp(station.mine, worker)) return false;
       worker.getNavigation().stop();
       worker.state("Quarry elevator unavailable");
       return true;

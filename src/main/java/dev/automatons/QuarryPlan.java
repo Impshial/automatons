@@ -234,6 +234,19 @@ public final class QuarryPlan {
         .anyMatch(cell -> cell.getX() == p.getX() && cell.getZ() == p.getZ());
   }
 
+  boolean needsRideUp(MinePlan mine, Lumberton worker) {
+    var feet = worker.blockPosition();
+    return worker.getVehicle() instanceof QuarryElevator || worker.elevatorExit != null
+        || accessCell(mine, feet) || contains(feet) && worker.getY() < topY + .8;
+  }
+
+  // A solid face contains the neighboring deposit until the miner opens this cut.
+  boolean containsFluidBehind(ServerLevel level, BlockPos cut, Direction face) {
+    var state = level.getBlockState(cut);
+    return face != Direction.UP && contains(cut) && state.getFluidState().isEmpty()
+        && state.isFaceSturdy(level, cut, face);
+  }
+
   public BlockPos cell(MinePlan mine, int index) {
     int offset = index % 15;
     int side = offset == 0 ? 0 : (offset + 1) / 2 * (offset % 2 == 1 ? -1 : 1);
@@ -369,9 +382,10 @@ public final class QuarryPlan {
     rowExpires.clear();
   }
 
-  /** Only legacy automatic air warnings migrate; player pauses and other stops remain. */
-  boolean clearLegacyVoidPause(MinePlan mine) {
-    if (!mine.paused || !mine.reason.startsWith("Void detected")) return false;
+  /** Recheck obsolete automatic warnings using the current lining rules. */
+  boolean clearLegacyHazardPause(MinePlan mine) {
+    if (!mine.paused || !(mine.reason.startsWith("Void detected")
+        || mine.reason.startsWith("Fluid outside the quarry boundary"))) return false;
     mine.paused = false;
     mine.reason = "Quarry ready";
     mine.revision++;
@@ -415,7 +429,8 @@ public final class QuarryPlan {
     return task.placement()
         && task.activity().equals("Lining quarry wall")
         && task.place().is(Blocks.COBBLESTONE)
-        && task.pos().getY() == y()
+        && (task.pos().getY() == y() || task.pos().getY() > y() && task.pos().getY() <= topY + 1
+            && !site.getLevel().getFluidState(task.pos()).isEmpty())
         && ring(task.pos())
         && !liningAccess(site, task.pos());
   }

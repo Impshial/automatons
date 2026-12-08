@@ -33,7 +33,7 @@ public final class QuarryVoidGameTests {
             && loaded.quarry.done.equals(m.quarry.done)
             && loaded.quarry.unbreakable.equals(m.quarry.unbreakable),
         "Migration altered excavation");
-    for (String reason : List.of("Quarry paused", "Fluid outside the quarry boundary")) {
+    for (String reason : List.of("Quarry paused", "Protected area")) {
       saved.putString("Reason", reason);
       var paused = MinePlan.load(saved);
       h.assertTrue(paused.paused && paused.reason.equals(reason), "Unrelated pause was cleared");

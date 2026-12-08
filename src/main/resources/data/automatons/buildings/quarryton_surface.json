@@ -4011,30 +4011,44 @@
       "operation": "place"
     }
   ],
-  "frames": [],
+  "frames": [
+    {
+      "tile": [
+        8,
+        3,
+        7
+      ],
+      "item": "minecraft:stone_pickaxe",
+      "facing": 3
+    }
+  ],
   "armor_stands": [],
   "materials": {
     "minecraft:chest": 16,
     "minecraft:cobblestone": 127,
     "minecraft:glass": 2,
+    "minecraft:item_frame": 1,
     "minecraft:lantern": 1,
     "minecraft:oak_door": 2,
     "minecraft:oak_fence": 70,
     "minecraft:oak_fence_gate": 2,
     "minecraft:oak_log": 36,
-    "minecraft:oak_planks": 128
+    "minecraft:oak_planks": 128,
+    "minecraft:stone_pickaxe": 1
   },
   "material_bill": {
     "construction_items": {
       "minecraft:chest": 16,
       "minecraft:cobblestone": 127,
       "minecraft:glass": 2,
+      "minecraft:item_frame": 1,
       "minecraft:lantern": 1,
       "minecraft:oak_door": 2,
       "minecraft:oak_fence": 70,
       "minecraft:oak_fence_gate": 2,
       "minecraft:oak_log": 36,
-      "minecraft:oak_planks": 128
+      "minecraft:oak_planks": 128,
+      "minecraft:stone_pickaxe": 1
     },
     "terrain_fill_if_not_reused": {},
     "fluid_operations": {},

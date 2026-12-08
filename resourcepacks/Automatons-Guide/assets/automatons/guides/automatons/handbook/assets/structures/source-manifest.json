@@ -216,7 +216,7 @@
   },
   "quarryton_surface": {
     "source": "src/main/resources/data/automatons/buildings/quarryton_surface.json",
-    "sha256": "711c1f6d5955ce28d68553a56474ba6f29b1d4d0e20d52da947ad215a648ebb4",
+    "sha256": "37c212b5b2db9c2ea94f83bfe09c84a7d67197e3ba932770d8df9925e0415407",
     "size": [
       17,
       8,
@@ -227,7 +227,17 @@
       1,
       0
     ],
-    "framesRenderedByPage": [],
+    "framesRenderedByPage": [
+      {
+        "tile": [
+          8,
+          3,
+          7
+        ],
+        "item": "minecraft:stone_pickaxe",
+        "facing": 3
+      }
+    ],
     "armorStandsRenderedByPage": []
   },
   "luminariton_tower_courtyard": {

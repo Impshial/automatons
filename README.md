@@ -1,4 +1,6 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
+Version **0.20.3** adds terrain-following yellow range outlines, a filled Creative Luminall Tank item, log climbing for Lumbertons, improved scooter steering, and quarry fluid lining. Quarry workers on the surface walk home at night, including from low ground outside the fence. The quarry kit includes a framed stone pickaxe.
+
 Version **0.20.2** lets players call the quarry elevator from a 2×2 area outside either landing.
 
 Version **0.20.1** shows a brief guide reminder when you create a Pedestal network. The building chooser reads A–Z across each row, with Bridge and House in the final row. The Builder’s Workshop no longer requires the two cobblestone window sills.
@@ -67,7 +69,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.20.2.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.20.3.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

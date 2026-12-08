@@ -26,8 +26,11 @@ public class HousingGameTests {
   }
 
   private static Station house(GameTestHelper h, Station home, int x, HouseDesign design, boolean finished) {
+    return house(h, home, h.absolutePos(new BlockPos(x, 1, 12)), design, finished);
+  }
+
+  static Station house(GameTestHelper h, Station home, BlockPos anchor, HouseDesign design, boolean finished) {
     var level = h.getLevel();
-    var anchor = h.absolutePos(new BlockPos(x, 1, 12));
     level.setBlock(anchor, Automatons.TOTEM.get().defaultBlockState(), 3);
     var site = (Station) level.getBlockEntity(anchor);
     site.owner = home.owner;

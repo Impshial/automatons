@@ -125,6 +125,11 @@ public final class MiningRules {
     return w.visibleWorkTarget(feet.add(0,w.getEyeHeight(),0),p);
   }
 
+  static boolean wetSolid(BlockState state) {
+    var waterlogged = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+    return !state.canBeReplaced() && state.hasProperty(waterlogged) && state.getValue(waterlogged);
+  }
+
   public static String hazard(Lumberton w, Station s, MinePlan.Task task) {
     ServerLevel l = (ServerLevel) w.level();
     BlockPos p = task.pos();
@@ -149,7 +154,9 @@ public final class MiningRules {
             && QuarryPlan.FILLERS.contains(task.place().getBlock().asItem())
             && (s.mine.quarry.contains(p) || s.mine.quarry.accessCell(s.mine, p));
     if (state.hasBlockEntity()) return "Container or machine excluded";
-    if (!plugging && !l.getFluidState(p).isEmpty()) return "Fluid ahead";
+    if ((plugging || wall) && (s.mine.supports.contains(p.asLong()) || s.mine.torchSupports.contains(p.asLong())))
+      return "Reserved access support";
+    if (!plugging && !wall && !l.getFluidState(p).isEmpty()) return "Fluid ahead";
     if (!task.placement() && !state.isAir() && !state.canBeReplaced()) {
       // Ordinary placed blocks inside the pit are excavation, regardless of material.
       // Authored structures, containers, claims and access supports remain protected.
@@ -170,10 +177,14 @@ public final class MiningRules {
       if (s.mine.supports.contains(p.asLong()) && !extendingShaft
           || s.mine.torchSupports.contains(p.asLong())) return "Reserved access support";
     }
+    boolean quarryCut = s.mine.quarry != null && !task.placement() && task.activity().equals("Quarrying");
+    boolean liningFloor = s.mine.quarry != null && task.placement() && task.activity().equals("Laying quarry floor");
     for (Direction d : Direction.values()) {
       BlockPos q = p.relative(d);
       if (!l.hasChunkAt(q)) return "Area unloaded";
-      if (!plugging && !l.getFluidState(q).isEmpty()) return "Fluid ahead";
+      if (l.getFluidState(q).isEmpty()) continue;
+      if (quarryCut && s.mine.quarry.containsFluidBehind(l, p, d)) continue;
+      if (!plugging && !wall && !liningFloor && !(quarryCut && s.mine.quarry.ring(q))) return "Fluid ahead";
     }
     if (fallingNow(l, p)) return "Waiting for falling material to settle";
     if (!task.placement() && fallingRisk(l, p)) {
@@ -203,7 +214,10 @@ public final class MiningRules {
           || !task.placement() && !cling && e.getBoundingBox().move(0, -.1, 0).intersects(cell))
         return "Occupied work position";
     }
-    if (task.placement() && !state.isAir() && !state.canBeReplaced()) return "Placement obstructed";
+    boolean fluidCell = !state.getFluidState().isEmpty()
+        && (wetSolid(state) || state.is(state.getFluidState().createLegacyBlock().getBlock()));
+    if (task.placement() && !state.isAir() && !state.canBeReplaced() && !((plugging || wall) && fluidCell))
+      return "Placement obstructed";
     return null;
   }
 

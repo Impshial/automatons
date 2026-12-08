@@ -10,6 +10,41 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_quarry_lining")
 @PrefixGameTestTemplate(false)
 public final class QuarryDockGameTests {
+  @GameTest(template = "empty", batch = "quarry_house_return", timeoutTicks = 650)
+  public static void paused_quarry_resident_walks_home_from_low_ground_outside_fence(GameTestHelper h) {
+    var level = h.getLevel();
+    var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 4);
+    var mine = r.site().mine;
+    var anchor = r.site().getBlockPos().west(18).atY(r.layout().top - 3);
+    for (var pos : BlockPos.betweenClosed(anchor.offset(-9, -1, -9), anchor.offset(9, 6, 9)))
+      level.setBlock(pos, (pos.getY() < anchor.getY() ? Blocks.GRASS_BLOCK : Blocks.AIR).defaultBlockState(), 18);
+    var house = HousingGameTests.house(h, r.home(), anchor, HouseDesign.OAK_GABLE, true).project();
+    var w = QuarryElevatorGameTests.worker(h, r, 0);
+    w.setPos(Vec3.atBottomCenterOf(house.entrance(level).relative(house.front, 3)));
+    w.setOnGround(true);
+    w.operating(100000);
+    WorkerIdentity.update(w, "Deployed");
+    Housing.reconcile(level);
+    h.assertTrue(Housing.residence(w) == house && w.getY() < r.layout().top
+        && !mine.quarry.contains(w.blockPosition()), "Invalid hillside residence fixture");
+    mine.paused = true;
+    mine.reason = "Quarry paused";
+    w.mining.tick(r.site());
+    w.blocked(w.blockPosition(), "Cannot reach work destination", "Daytime work obstruction");
+    level.setWeatherParameters(20000, 0, false, false);
+    level.setDayTime(12500);
+    w.setNoAi(false);
+    h.onEachTick(() -> {
+      h.assertTrue(!w.status().contains("elevator") && !(w.getVehicle() instanceof QuarryElevator),
+          "Resident turned back to the quarry: " + w.status());
+      if (w.threats.restingAtHome()) {
+        h.assertTrue(house.contains(level, w.blockPosition()) && mine.paused, "Residence or pause lost");
+        level.setDayTime(24000); w.discard(); h.succeed();
+      }
+      if (h.getTick() == 600) h.fail("Resident stopped at " + w.position() + " " + w.status());
+    });
+  }
+
   @GameTest(template = "empty", timeoutTicks = 700)
   public static void lower_docked_lift_does_not_block_excavation_and_tracks_the_new_stop(
       GameTestHelper h) {

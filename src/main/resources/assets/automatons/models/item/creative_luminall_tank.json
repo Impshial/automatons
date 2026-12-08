@@ -1,3 +1,24 @@
 {
-  "parent": "automatons:block/creative_luminall_tank"
+  "parent": "minecraft:block/block",
+  "loader": "forge:composite",
+  "textures": { "particle": "minecraft:block/amethyst_block" },
+  "children": {
+    "frame": { "parent": "automatons:block/creative_luminall_tank" },
+    "luminall": {
+      "render_type": "minecraft:translucent",
+      "textures": { "fluid": "minecraft:block/water_still" },
+      "elements": [{
+        "from": [1, 1, 1],
+        "to": [15, 15, 15],
+        "faces": {
+          "down":  { "texture": "#fluid", "tintindex": 0 },
+          "up":    { "texture": "#fluid", "tintindex": 0 },
+          "north": { "texture": "#fluid", "tintindex": 0 },
+          "south": { "texture": "#fluid", "tintindex": 0 },
+          "west":  { "texture": "#fluid", "tintindex": 0 },
+          "east":  { "texture": "#fluid", "tintindex": 0 }
+        }
+      }]
+    }
+  }
 }

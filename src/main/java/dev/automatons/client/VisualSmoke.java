@@ -185,6 +185,7 @@ public final class VisualSmoke {
       HandbookCatalogReview.tick();
       return;
     }
+    if (Boolean.getBoolean("automatons.terrainReview")) { RangeSettingsReview.terrainReview(); return; }
     if (Boolean.getBoolean("automatons.rangeSettingsReview")) {
       RangeSettingsReview.tick();
       return;

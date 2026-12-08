@@ -102,13 +102,18 @@ public final class RedesignGameTests {
   @GameTest(template = "empty", timeoutTicks = 5000)
   public static void lumberton_climbs_to_high_log_and_recovers_blocks_after_reload(
       GameTestHelper h) {
+    climbAndRecover(h, false);
+  }
+
+  static void climbAndRecover(GameTestHelper h, boolean borrowLogs) {
     Rig r = rig(h);
-    chest(h, r, new BlockPos(14, 1, 16));
+    var stock = chest(h, r, new BlockPos(14, 1, 16));
     BlockPos log = new BlockPos(19, 20, 14);
     h.setBlock(log, Blocks.OAK_LOG);
     Lumberton[] w = {worker(h, r, new BlockPos(17, 1, 14))};
     w[0].setJob(1);
-    w[0].cargo.setStackInSlot(0, new ItemStack(Items.DIRT, 32));
+    if (borrowLogs) stock.setItem(0, new ItemStack(Items.BIRCH_LOG, 32));
+    else w[0].cargo.setStackInSlot(0, new ItemStack(Items.DIRT, 32));
     boolean[] climbed = {false}, reloaded = {false};
     h.onEachTick(
         () -> {
@@ -117,7 +122,9 @@ public final class RedesignGameTests {
                 "FORESTRY_CLIMB " + w[0].diagnostic() + " pillar=" + w[0].forestryAccess.save());
           if (w[0].getY() > h.absolutePos(log).getY() - 6
               && w[0].inReach(h.absolutePos(log))) climbed[0] = true;
-          if (!reloaded[0] && w[0].getY() > h.absolutePos(new BlockPos(0, 8, 0)).getY()) {
+          if (!reloaded[0] && w[0].onGround() && w[0].getY() > h.absolutePos(new BlockPos(0, 8, 0)).getY()) {
+            if (borrowLogs) h.assertTrue(h.getLevel().getBlockState(w[0].blockPosition().below()).is(Blocks.BIRCH_LOG),
+                "Worker did not physically climb the supplied logs");
             CompoundTag saved = w[0].saveWithoutId(new CompoundTag());
             w[0].remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
             Lumberton restored = Automatons.LUMBERTON.get().create(h.getLevel());
@@ -128,7 +135,8 @@ public final class RedesignGameTests {
           }
           if (!h.getBlockState(log).isAir() || w[0].forestryAccess.active()) return;
           h.assertTrue(climbed[0] && reloaded[0], "High wood was mined without climbing/reloading");
-          h.assertTrue(w[0].mining.carried(Items.DIRT) == 32, "Climbing blocks not conserved");
+          var material = borrowLogs ? Items.BIRCH_LOG : Items.DIRT;
+          h.assertTrue(count(stock, material) + w[0].mining.carried(material) == 32, "Climbing blocks not conserved");
           h.assertTrue(
               w[0].getY() < h.absolutePos(log).getY() - 10, "Pillar recovery skipped descent");
           w[0].setNoAi(true);

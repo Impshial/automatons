@@ -1505,6 +1505,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   private void suspendTimber() {
+    if (timberId != null) forestryAccess.finish();
     Timber t = timber();
     if (t != null && getUUID().equals(t.worker)) t.worker = null;
     timberId = null;
@@ -1594,8 +1595,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       BlockPos at = t.targets.get(t.next());
       if (!canReach(at) && !forestryFoliage.canOpen(at)) {
         if (pathDeferred) return;
-        blocked = true;
-        continue;
+        if (!t.hasPlacedBlocks() || !forestryAccess.plan(at)) {
+          blocked = true;
+          continue;
+        }
       }
       if (t.claim(this)) {
         scanWaitSince = -1;
@@ -2016,11 +2019,13 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         state("Timber unverified â€” chunk unloaded");
         return;
       }
+      forestryAccess.finish();
       timberId = null;
       timberAnchor = null;
     }
     if (timber != null) {
       if (timber.finished() || !timber.claim(this)) {
+        forestryAccess.finish();
         timberId = null;
         timberAnchor = null;
         return;
@@ -2040,6 +2045,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       }
       int next = timber.next();
       BlockPos target = timber.targets.get(next);
+      if (forestryAccess.approach(target)) return;
       if (!travelTo(target, "Travelling to fallen logs", "Processing timber")) {
         if (blockedSince >= 0 && l.getGameTime() - blockedSince > 100) deferBlockedTimber();
         return;
@@ -2052,7 +2058,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         timber.processingTicks += speed.duration(5) * speed.multiplier();
         impact(target, timber.processingTicks, duration);
       }
-      if (timber.processingTicks >= duration) timber.process(next, this, s);
+      if (timber.processingTicks >= duration && timber.process(next, this, s)) forestryAccess.finish();
       return;
     }
     if (pending == null && resumeRoot != null) {
@@ -2403,7 +2409,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     if (obstacles.isEmpty()) {
       fallObstruction = null;
       fallClearTicks = 0;
-      if (forestryAccess.active()) {
+      if (forestryAccess.active() && !inReach(pendingAction)) {
         forestryAccess.finish();
         forestryAccess.cleanup();
         return true;

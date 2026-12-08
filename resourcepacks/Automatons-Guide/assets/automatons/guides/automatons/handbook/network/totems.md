@@ -52,7 +52,7 @@ For construction supplies, open **Build List**. If a problem needs attention, **
 
 ## Work areas
 
-On **Overview**, use **Show Range** to display the site's surface work and scan area, along with its mining or quarry boundaries. Close the dialog to walk around the overlay; reopen it and choose **Hide Range** to turn it off. The terrain highlight builds gradually and refreshes periodically without scanning the entire area at once. It shows the range, not permission to work on protected land.
+On **Overview**, choose **Show Range** to see the edge of the site's work area. A yellow line follows ground, block faces and fluid surfaces. Trees and other vegetation are ignored. You can also see the Pedestal perimeter at the same time. Choose **Hide Range** to turn off the site's outline.
 
 Hunters, Operators and Guards roam or patrol, so they do not have this button. Operators use Machines rather than production Totems.
 

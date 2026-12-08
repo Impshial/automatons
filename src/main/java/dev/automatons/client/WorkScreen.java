@@ -46,6 +46,10 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
     jobConfirmation = false;
   }
 
+  private Component perimeterLabel() {
+    return Component.literal(RangeOverlay.shown(menu.station) ? "Hide Perimeter" : "Show Perimeter");
+  }
+
   private Button button(int x, int y, int width, String title, int action) {
     return addRenderableWidget(
         Button.builder(
@@ -119,6 +123,11 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
                       })
                   .bounds(leftPos + 186, topPos + 76, 106, 18)
                   .build());
+      addRenderableWidget(
+          Button.builder(perimeterLabel(), b -> {
+                RangeOverlay.toggle(menu.station);
+                b.setMessage(perimeterLabel());
+              }).bounds(leftPos + 186, topPos + 152, 106, 18).build());
       editButtons.add(button(8, 109, 77, "Call All Home", 1));
       editButtons.add(button(89, 109, 77, "Resume Work", 2));
       nameLabels = button(8, 126, 158, "Show Automaton Names: ON", 15);
@@ -323,7 +332,7 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
                           : menu.snapshot.getInt("Job") == 5
                               ? "Hoes"
                               : menu.snapshot.getInt("Job") == 6
-                                  ? "Operator — no tools required"
+                                  ? "Operator â€” no tools required"
                                   : "Tools inactive (Unassigned)",
           8,
           30,
@@ -701,10 +710,10 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
     }
     String buildTitle =
         networkBuildLists != null
-            ? selectedBuild().getString("Title") + " — Build List"
+            ? selectedBuild().getString("Title") + " â€” Build List"
             : warehousePopup
                 ? menu.snapshot.getString("BuildTitle")
-                : "Mine Infrastructure — Build List";
+                : "Mine Infrastructure â€” Build List";
     g.drawString(font, font.plainSubstrByWidth(buildTitle, 278), x + 9, y + 9, 0xff404040, false);
     if (networkBuildLists != null && !selectedBuild().getBoolean("Loaded")) {
       g.drawString(font, "Worksite unloaded", x + 12, y + 52, 0xff404040, false);

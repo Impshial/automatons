@@ -58,8 +58,11 @@ public final class QuarryElevatorGameTests {
   }
 
   static Rig rig(GameTestHelper h, Direction front, int depth) {
+    return rig(h, front, depth, h.absolutePos(new BlockPos(44, 20, 44)));
+  }
+
+  static Rig rig(GameTestHelper h, Direction front, int depth, BlockPos anchor) {
     var l = h.getLevel();
-    BlockPos anchor = h.absolutePos(new BlockPos(44, 20, 44));
     // The landing crosses chunk boundaries well outside GameTest's small default ticket.
     // Keep the entire fixture entity-ticking; production never force-loads elevator chunks.
     for (int x = (anchor.getX() - 30) >> 4; x <= (anchor.getX() + 30) >> 4; x++)

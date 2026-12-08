@@ -37,7 +37,7 @@ If an older save leaves another worker trapped inside, it is moved to safe, load
 
 The Builder constructs the elevator housing and its six-plank platform as part of the quarry. Up to four players and Quarrytons share the platform. Workers board at the side entrance above ground and leave toward the pit below. Quarrytons operate it automatically; players use the configurable **Quarry elevator** key (default **V**).
 
-Workers returning to storage, supplies, shelter or safety call the elevator by reaching the lower waiting area. Arriving riders leave first. After drop-off the platform returns to the upper dock, taking waiting upward passengers when space is available. Overflow waits on solid ground.
+Workers inside the pit call the elevator from the lower waiting area to return for supplies or shelter. At night, a housed Quarryton already outside the pit walks home directly, even on ground below the upper dock or when excavation has paused. Arriving riders leave first. After drop-off the platform returns to the upper dock, taking waiting upward passengers when space is available. Overflow waits on solid ground.
 
 If terrain has been cleared below the saved mining layer, a miner on a supported floor served by the elevator stays in the quarry. **Checking cleared quarry layer** means it is checking those unfinished cells before continuing to solid ground. It does not need another downward ride.
 
@@ -52,6 +52,8 @@ Keep both entrances and the shaft clear. **Elevator landing blocked** means the 
 ## Cave floors and walls
 
 After clearing a cell, a Quarryton fills air immediately beneath it with one carried Cobblestone, or Dirt if no Cobblestone is available. It works from supported ground. Solid ground needs no filler; deeper air does not cause a warning or a trip to the surface.
+
+When water, lava or another fluid is exposed in the pit or its floor, workers plug it with carried filler. Fluid beneath a solid floor waits until the covering layer is mined. Workers seal openings in the wall with Cobblestone or Dirt and leave the deposit beyond the wall in place. Quarries saved with the old outside-fluid warning resume automatically.
 
 At the pit boundary, the worker also fills air directly outside that cell at the current layer height. Existing rock stays in place. The four diagonal corner blocks are omitted, and elevator entrances and access routes remain clear. The next layer can mine the temporary floor normally; the outside walls remain.
 

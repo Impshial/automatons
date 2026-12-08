@@ -10,6 +10,11 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_focus")
 @PrefixGameTestTemplate(false)
 public final class ForestryFocusedGameTests {
+  @GameTest(template = "empty", timeoutTicks = 5000)
+  public static void borrows_logs_climbs_and_recovers_after_reload(GameTestHelper h) {
+    RedesignGameTests.climbAndRecover(h, true);
+  }
+
   @GameTest(template = "empty", timeoutTicks = 2400)
   public static void netherite_axe_delivers_harvest(GameTestHelper h) {
     RedesignGameTests.netherite_axe_fells_processes_and_delivers(h);

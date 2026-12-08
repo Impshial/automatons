@@ -1,6 +1,7 @@
 """Import the supplied complete Sponge v2 quarry, preserving air/void semantics."""
 from pathlib import Path
-import json, shutil
+import gzip, json, shutil
+from import_mine_arch import read_nbt
 from import_buildings import decode
 from author_courtyard import native_nbt
 from author_handbook_catalog import costs
@@ -38,10 +39,15 @@ data['worksite']['elevator'] = dict(
 data['worksite']['quarry']['restricted_approach_xz'] = [[10,7],[14,9]]
 data['worksite']['elevator']['gates'] = [[12,0,9],[13,0,9]]
 assert sum(b['state'].startswith('minecraft:oak_fence_gate') for b in data['blocks']) == 2
+entities = read_nbt(gzip.decompress(SOURCE.read_bytes()))['Entities']
+data['frames'] = [dict(tile=[e['TileX'], e['TileY'], e['TileZ']], item=e['Item']['id'], facing=e['Facing'])
+                  for e in entities if e['Id'] == 'minecraft:item_frame']
+assert data['frames'] == [dict(tile=[8,3,7], item='minecraft:stone_pickaxe', facing=3)]
+assert cells[8,3,6].startswith('minecraft:oak_planks') and cells[8,1,6].startswith('minecraft:oak_door')
 data['materials'] = costs(data)
 data['material_bill']['construction_items'] = data['materials']
 target.write_text(json.dumps(data,indent=2)+'\n',encoding='utf-8')
-nbt = native_nbt(dict(dimensions=data['size'], blocks=[dict(pos=[b['x'],b['y'],b['z']],state=b['state']) for b in data['blocks']]))
+nbt = native_nbt(dict(dimensions=data['size'], frames=data['frames'], blocks=[dict(pos=[b['x'],b['y'],b['z']],state=b['state']) for b in data['blocks']]))
 (ROOT/'src/main/resources/data/automatons/structures/expansion/quarryton_surface.nbt').write_bytes(nbt)
 out=ROOT/'build/town-schematics';out.mkdir(parents=True,exist_ok=True)
 shutil.copy2(SOURCE,out/'quarryton_surface.schem')

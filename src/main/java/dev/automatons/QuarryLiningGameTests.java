@@ -41,6 +41,41 @@ public final class QuarryLiningGameTests {
     return w;
   }
 
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void quarry_kit_has_one_pickaxe_display_over_the_pit_door(GameTestHelper h) {
+    var t = BuildingTemplate.load(h.getLevel(), "quarryton_surface");
+    h.assertTrue(t.frames.size() == 1 && t.materials.get(Items.ITEM_FRAME) == 1
+        && t.materials.get(Items.STONE_PICKAXE) == 1, "Quarry kit display cost mismatch");
+    var frame = t.frames.get(0);
+    for (var front : Direction.Plane.HORIZONTAL) {
+      var anchor = h.absolutePos(new BlockPos(8, 4, 8));
+      var outward = t.rotationFor(front).rotate(frame.facing());
+      var position = t.world(anchor, front, frame.local());
+      var door = t.world(anchor, front, new BlockPos(8, 1, 6));
+      h.assertTrue(frame.item() == Items.STONE_PICKAXE && position.relative(outward.getOpposite()).equals(door.above(2)),
+          "Misaligned display at " + front);
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 500)
+  public static void waterlogged_quarry_floor_keeps_its_solid_block(GameTestHelper h) {
+    var r = rig(h, Direction.SOUTH, 112);
+    var site = r.site();
+    var cut = site.mine.quarry.cell(site.mine, 112);
+    var property = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;
+    h.getLevel().setBlock(cut.below(), Blocks.STONE_SLAB.defaultBlockState().setValue(property, true), 18);
+    var w = worker(h, r, cut);
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 4));
+    h.onEachTick(() -> {
+      if (!site.mine.quarry.done.get(112)) return;
+      var floor = h.getLevel().getBlockState(cut.below());
+      h.assertTrue(floor.is(Blocks.STONE_SLAB) && floor.getFluidState().isEmpty()
+          && w.mining.carried(Items.COBBLESTONE) == 4, "Lost waterlogged host or charged for an existing floor");
+      w.setNoAi(true); h.succeed();
+    });
+  }
+
   @GameTest(template = "empty", timeoutTicks = 800)
   public static void mineshaft_ceiling_is_mined_then_floored_only_when_exposed(GameTestHelper h) {
     var r = rig(h, Direction.SOUTH, 112);
@@ -79,6 +114,40 @@ public final class QuarryLiningGameTests {
             h.succeed();
           }
         });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 500)
+  public static void buried_water_waits_until_its_stone_cover_is_mined(GameTestHelper h) {
+    var r = rig(h, Direction.SOUTH, 112);
+    var s = r.site();
+    var q = s.mine.quarry;
+    BlockPos cut = q.cell(s.mine, 112), cover = cut.below(), water = cover.below();
+    for (BlockPos p : List.of(cut, cover)) h.getLevel().setBlock(p, Blocks.STONE.defaultBlockState(), 18);
+    for (Direction d : Direction.values())
+      h.getLevel().setBlock(water.relative(d), Blocks.STONE.defaultBlockState(), 18);
+    h.getLevel().setBlock(water, Blocks.WATER.defaultBlockState(), 18);
+    var w = worker(h, r, cut);
+    boolean[] first = {true};
+    h.onEachTick(() -> {
+      h.assertTrue(!s.mine.paused && w.getHealth() == 30, "Buried water interrupted safe work");
+      if (!q.done.get(112)) return;
+      if (first[0]) {
+        h.assertTrue(h.getLevel().getBlockState(cover).is(Blocks.STONE)
+            && h.getLevel().getBlockState(water).is(Blocks.WATER)
+            && q.plugs.isEmpty(), "Water behind the solid floor was disturbed");
+        first[0] = false;
+        q.next();
+        select(h, s, 112);
+        h.getLevel().setBlock(cover, Blocks.STONE.defaultBlockState(), 18);
+        w.setPos(Vec3.atBottomCenterOf(cover.east()));
+      } else {
+        h.assertTrue(h.getLevel().isEmptyBlock(cover) && h.getLevel().getBlockState(water).is(Blocks.COBBLESTONE)
+            && q.plugs.contains(water.asLong()), "Newly exposed water was left unsealed");
+        h.assertTrue(w.mining.carried(Items.COBBLESTONE) == 1, "Wrong cost for two cuts and one plug");
+        w.setNoAi(true);
+        h.succeed();
+      }
+    });
   }
 
   @GameTest(template = "empty", timeoutTicks = 500)

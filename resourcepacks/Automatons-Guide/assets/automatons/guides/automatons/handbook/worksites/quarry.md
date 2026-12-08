@@ -14,7 +14,7 @@ Choose **Quarry** at a Totem. The plan includes the surface building and wooden 
 
 Choose a dry site for the pit and its fence. The placement preview checks the full 17×17 area at the Totem’s height and one block above and below it. Waterlogged blocks and flowing fluids count. If the preview turns red over fluid, drain it or move the preview.
 
-The surface building retains its two doors and sixteen chest blocks. A fixed log-and-plank elevator housing sits beside it. The former ladder opening is sealed with cobblestone and fence. The moving deck is two blocks wide and three deep; four Quarrytons share its interior standing area.
+The surface building has two doors and sixteen chest blocks. A stone pickaxe hangs in an item frame over the pit-facing door. A fixed log-and-plank elevator housing sits beside it. The former ladder opening is sealed with cobblestone and fence. The moving deck is two blocks wide and three deep; four Quarrytons share its interior standing area.
 
 The upper entrance faces the building's side approach. The lower entrance faces the pit. Both rotate with the building. To call the elevator, stand in the 2×2 area just outside either entrance and press **V** (default). After each complete mining layer, Quarrytons excavate one six-block layer beneath the bottom stop. The platform returns to the upper entrance after drop-off and answers calls from workers below automatically. Riders can step down onto supported ground one block below the deck while the next shaft layer remains unexcavated. Workers can excavate beneath a lower docked platform without sending it to the top first.
 
@@ -26,6 +26,7 @@ Quarrytons wait on solid ground outside the shaft. Ordinary walking and pushes c
 
 <GameScene zoom=".8" interactive={true}>
   <ImportStructure src="../assets/structures/quarryton_surface.nbt" />
+  <Entity id="minecraft:item_frame" rotationY="0" x="8.5" y="3.5" z="7.03125" data='{Fixed:1b,Invulnerable:1b,TileX:8,TileY:3,TileZ:7,Facing:3b,Item:{id:"minecraft:stone_pickaxe",Count:1b}}' />
   <IsometricCamera yaw="135" pitch="30" />
 </GameScene>
 
@@ -49,12 +50,14 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:chest" /> | 16 |
 | <ItemLink id="minecraft:cobblestone" /> | 127 |
 | <ItemLink id="minecraft:glass" /> | 2 |
+| <ItemLink id="minecraft:item_frame" /> | 1 |
 | <ItemLink id="minecraft:lantern" /> | 1 |
 | <ItemLink id="minecraft:oak_door" /> | 2 |
 | <ItemLink id="minecraft:oak_fence" /> | 70 |
 | <ItemLink id="minecraft:oak_fence_gate" /> | 2 |
 | <ItemLink id="minecraft:oak_log" /> | 36 |
 | <ItemLink id="minecraft:oak_planks" /> | 128 |
+| <ItemLink id="minecraft:stone_pickaxe" /> | 1 |
 
 This table includes the surface building, fence and complete elevator. Supply tools, torches and fluid-plugging blocks separately; no ladders are needed.
 

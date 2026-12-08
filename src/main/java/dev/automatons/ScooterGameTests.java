@@ -87,6 +87,35 @@ public final class ScooterGameTests {
       }
     });
   }
+  @GameTest(template="empty",timeoutTicks=450)
+  public static void worker_rides_around_opposing_walls_without_circling(GameTestHelper h) {
+    var r=rig(h);
+    for (int z=-6; z<=2; z++) for (int y=0; y<4; y++)
+      r.level.setBlock(r.origin.offset(14,y,z), Blocks.STONE.defaultBlockState(),18);
+    for (int z=-2; z<=6; z++) for (int y=0; y<4; y++)
+      r.level.setBlock(r.origin.offset(30,y,z), Blocks.STONE.defaultBlockState(),18);
+    var w=Automatons.LUMBERTON.get().create(r.level);
+    w.owner=r.player.getUUID(); w.setJob(WorkerJob.RUNNERTON); w.operating(400000);
+    w.authorized=true; w.packing=true; w.moveTo(Vec3.atBottomCenterOf(r.origin));
+    r.level.addFreshEntity(w);
+    var s=vehicle(r); s.assigned=w.getUUID(); w.scooterId=s.getUUID(); s.setOnGround(true);
+    s.setYRot(90);
+    h.assertTrue(w.startRiding(s) && s.driveTo(r.origin.east(45)), "No route around opposing walls");
+    float[] previousYaw={90}, steering={0};
+    int[] impacts={0};
+    h.onEachTick(()->{
+      steering[0]+=Math.abs(net.minecraft.util.Mth.wrapDegrees(s.getYRot()-previousYaw[0]));
+      previousYaw[0]=s.getYRot();
+      if (s.horizontalCollision) impacts[0]++;
+      h.assertTrue(s.getY() >= r.origin.getY()-.5, "Rider went off road");
+      if (!s.tripComplete && w.isPassenger()) return;
+      h.assertTrue(s.position().distanceToSqr(Vec3.atBottomCenterOf(r.origin.east(45)))<6.25,
+          "Gave up before arriving: "+s.position());
+      h.assertTrue(steering[0]<650 && impacts[0]==0, "Excess steering or collision: "+steering[0]+"/"+impacts[0]);
+      w.discard(); s.discard(); h.succeed();
+    });
+  }
+
   @GameTest(template="empty",timeoutTicks=300)
   public static void scooter_climbs_one_block_steps_and_stops_at_wall(GameTestHelper h) {
     var r=rig(h);var s=vehicle(r);r.player.startRiding(s);

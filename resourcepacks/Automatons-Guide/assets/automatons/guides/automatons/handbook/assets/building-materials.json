@@ -201,17 +201,19 @@
     "profession": "quarryton",
     "title": "Quarry",
     "source": "src/main/resources/data/automatons/buildings/quarryton_surface.json",
-    "sha256": "711c1f6d5955ce28d68553a56474ba6f29b1d4d0e20d52da947ad215a648ebb4",
+    "sha256": "37c212b5b2db9c2ea94f83bfe09c84a7d67197e3ba932770d8df9925e0415407",
     "materials": {
       "minecraft:chest": 16,
       "minecraft:cobblestone": 127,
       "minecraft:glass": 2,
+      "minecraft:item_frame": 1,
       "minecraft:lantern": 1,
       "minecraft:oak_door": 2,
       "minecraft:oak_fence": 70,
       "minecraft:oak_fence_gate": 2,
       "minecraft:oak_log": 36,
-      "minecraft:oak_planks": 128
+      "minecraft:oak_planks": 128,
+      "minecraft:stone_pickaxe": 1
     },
     "temporary_chest": 1,
     "placement_totem": 1

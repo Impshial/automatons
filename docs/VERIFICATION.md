@@ -1,3 +1,11 @@
+# Release verification - 0.20.3
+
+All 75 required Forge GameTests passed in the combined quarry, elevator, forestry, scooter and kit run. At night, a resident with a daytime path error walked from ground below the upper landing, outside a rotated quarry, into its assigned Oak Gable and began resting. The quarry stayed paused. The elevator tests also exercised underground returns and calls from both docks.
+
+Quarry tests covered water beneath a solid cut, exposed fluid along the wall, lava, Luminall, waterlogged blocks and saved boundary warnings. The quarry kit supplied one item frame and one stone pickaxe. The frame sits above the pit-side door in all four building rotations. A Lumberton fetched logs to climb to an elevated harvest, then recovered its supports after a save and reload. A scooter rider completed a course with alternating obstacles without hitting the walls.
+
+A disposable Rackworks client checked the yellow perimeter over still water, flowing water, lava and stepped terrain. It also checked the Creative Luminall Tank's filled inventory model. Release validation matched 493 packaged resources, checked 346 JSON assets and 69 texture dimensions, and verified all 61 handbook pages.
+
 # Release verification - 0.20.2
 
 All 12 quarry elevator Forge GameTests passed. In a rotated quarry, a player called the platform from the second row at the lower dock and then at the upper dock. The test checked all four call positions at each entrance, the third row, the side boundary and positions one block above and below. It also checked that the call prompt cleared when the platform arrived and that the saved surface call identified the correct dock. The two 2×2 footprints were checked against the schematic in all four rotations.

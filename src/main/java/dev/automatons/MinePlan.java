@@ -725,7 +725,7 @@ public final class MinePlan {
       p.replacementPlaced = n.getBoolean("ReplacementPlaced");
     }
     if (n.contains("PendingLight")) p.pendingLight = BlockPos.of(n.getLong("PendingLight"));
-    if (p.quarry != null) p.quarry.clearLegacyVoidPause(p);
+    if (p.quarry != null) p.quarry.clearLegacyHazardPause(p);
     return p;
   }
 }

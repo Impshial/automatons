@@ -32,6 +32,8 @@ public final class Scooter extends PathfinderMob {
   public String assignedName="";
   private double speed,coastDeceleration;
   private float throttle,steer,desiredYaw;
+  private static final float RIDER_BRAKE = .12f;
+  private double waypointDistance;
   private int inputAt,startTicks;
   private boolean consumed;
   public BlockPos destination;
@@ -41,14 +43,64 @@ public final class Scooter extends PathfinderMob {
     super(type,level);setMaxUpStep(1);setPersistenceRequired();blocksBuilding=true;
     moveControl=new MoveControl(this) {
       @Override public void tick() {
-        if(operation!=Operation.MOVE_TO){if(getFirstPassenger() instanceof Lumberton)throttle=0;return;}
-        operation=Operation.WAIT;
-        double dx=wantedX-getX(),dz=wantedZ-getZ();
-        desiredYaw=(float)(Math.atan2(dz,dx)*180/Math.PI)-90;
-        // Slow before tight turns so forward momentum does not carry an AI rider
-        // outside the path's supported road while its steering catches up.
-        float turn=Math.abs(Mth.wrapDegrees(desiredYaw-getYRot()));
-        throttle=dx*dx+dz*dz<=.16?0:turn>45?0:turn>20?.35f:1;
+        if (!(getFirstPassenger() instanceof Lumberton)) return;
+        if (operation != Operation.MOVE_TO) {
+          throttle = 0;
+          desiredYaw = getYRot();
+          waypointDistance = 0;
+          return;
+        }
+        operation = Operation.WAIT;
+        Vec3 aim = new Vec3(wantedX, wantedY, wantedZ);
+        var path = getNavigation().getPath();
+        if (path != null && !path.isDone()) {
+          int index = path.getNextNodeIndex();
+          for (int i = Math.min(path.getNodeCount() - 1, index + 5); i > index; i--) {
+            var point = path.getEntityPosAtNode(Scooter.this, i);
+            if (!clearRideSegment(point)) continue;
+            path.setNextNodeIndex(i);
+            aim = point;
+            break;
+          }
+        }
+        Vec3 offset = aim.subtract(position());
+        waypointDistance = offset.horizontalDistance();
+        if (waypointDistance < .03) { throttle = 0; return; }
+        desiredYaw = (float)Math.toDegrees(Math.atan2(-offset.x, offset.z));
+        float turn = Math.abs(Mth.wrapDegrees(desiredYaw - getYRot()));
+        double cornerSpeed = Math.sqrt(2 * RIDER_BRAKE * Math.max(0, waypointDistance - .15));
+        throttle = turn > 55 ? 0 : (float)(Math.min(TOP_SPEED, cornerSpeed) / TOP_SPEED * Math.cos(Math.toRadians(turn)));
+      }
+    };
+  }
+  /** Shortcut small waypoint zigzags only when the whole scooter fits on supported road. */
+  private boolean clearRideSegment(Vec3 end) {
+    var delta = end.subtract(position());
+    if (Math.abs(delta.y) > .12 || !(getFirstPassenger() instanceof Lumberton rider)) return false;
+    int steps = Math.max(1, (int)Math.ceil(delta.horizontalDistance() / .4));
+    for (int i = 1; i <= steps; i++) {
+      var offset = delta.scale(i / (double)steps);
+      var previous = delta.scale((i - 1) / (double)steps);
+      var box = getBoundingBox().move(previous).expandTowards(offset.subtract(previous)).inflate(.08, 0, .08);
+      var feet = BlockPos.containing(position().add(offset));
+      if (!level().hasChunksAt(BlockPos.containing(box.minX, box.minY - 1, box.minZ),
+                               BlockPos.containing(box.maxX, box.maxY, box.maxZ))
+          || !level().getWorldBorder().isWithinBounds(box) || !level().getFluidState(feet).isEmpty()
+          || !level().getBlockState(feet.below()).isFaceSturdy(level(), feet.below(), Direction.UP)
+          || !level().noCollision(this, box) || QuarryAccess.forbidden(rider, box)
+          || QuarryElevatorAccess.unsafeShaft(rider, feet)) return false;
+    }
+    return true;
+  }
+  @Override protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+    return new net.minecraft.world.entity.ai.navigation.GroundPathNavigation(this, level) {
+      @Override protected void followThePath() {
+        // The scooter is wider than a block. Track the center calculated for its hitbox
+        // and reach each corner before steering towards the following segment.
+        var point = path.getNextEntityPos(Scooter.this);
+        if (position().subtract(point).horizontalDistanceSqr() <= .35 * .35
+            && Math.abs(getY() - point.y) < 1) path.advance();
+        doStuckDetection(getTempMobPos());
       }
     };
   }
@@ -106,7 +158,7 @@ public final class Scooter extends PathfinderMob {
       if(getFirstPassenger() instanceof Player&&tickCount-inputAt>15)throttle=steer=0;
       if(getFirstPassenger() instanceof Lumberton w&&w.operating()==0){stop();speed=0;setDeltaMovement(Vec3.ZERO);}
       if(getPassengers().isEmpty()&&ignition())stop();
-      if(destination!=null&&getFirstPassenger() instanceof Lumberton&&distanceToSqr(Vec3.atBottomCenterOf(destination))<9){tripComplete=true;stop();}
+      if(destination!=null&&getFirstPassenger() instanceof Lumberton&&distanceToSqr(Vec3.atBottomCenterOf(destination))<2.25){tripComplete=true;stop();}
     }
     super.tick();
     if(!level().isClientSide&&ignition()) {
@@ -116,11 +168,17 @@ public final class Scooter extends PathfinderMob {
   @Override public void travel(Vec3 ignored) {
     if(level().isClientSide)return;
     if(getFirstPassenger() instanceof Player)setYRot(getYRot()-steer*(float)(1.2+3.2*Math.min(1,speed/TOP_SPEED)));
-    else if(getFirstPassenger() instanceof Lumberton)setYRot(Mth.approachDegrees(getYRot(),desiredYaw,6));
+    boolean workerRiding = getFirstPassenger() instanceof Lumberton;
+    if (workerRiding && ignition())
+      setYRot(Mth.approachDegrees(getYRot(), desiredYaw, speed < .12 ? 24 : 14));
     if(startTicks>0){startTicks--;throttle=0;}
     double desired=ignition()?TOP_SPEED*throttle:0;
-    if(!ignition()&&coastDeceleration>0)speed=Math.max(0,speed-coastDeceleration);
-    else speed=Mth.approach((float)speed,(float)desired,desired>speed?.018f:.014f);
+    if(!workerRiding&&!ignition()&&coastDeceleration>0)speed=Math.max(0,speed-coastDeceleration);
+    else speed=Mth.approach((float)speed,(float)desired,desired>speed?.018f:workerRiding?RIDER_BRAKE:.014f);
+    if (workerRiding && ignition()) {
+      speed = Math.min(speed, waypointDistance);
+      if (Math.abs(Mth.wrapDegrees(desiredYaw - getYRot())) > 45) speed = 0;
+    }
     if(speed<.0005){speed=0;coastDeceleration=0;}
     double yaw=Math.toRadians(getYRot());Vec3 delta=new Vec3(-Math.sin(yaw)*speed,Math.max(-.8,getDeltaMovement().y-.08),Math.cos(yaw)*speed);
     var next=blockPosition().offset((int)Math.signum(delta.x),0,(int)Math.signum(delta.z));
@@ -129,11 +187,27 @@ public final class Scooter extends PathfinderMob {
       var box=w.getDimensions(Pose.STANDING).makeBoundingBox(w.position().add(delta));
       denied|=QuarryAccess.forbidden(w,box)||QuarryElevatorAccess.clip(w,delta)!=delta;
     }
+    if (workerRiding && !denied && speed > 0 && !clearNextStep(delta)) {
+      // The intended segment can be clear while the scooter is still turning toward it.
+      // Align before advancing; if the road changed, give navigation a fresh route.
+      denied = true;
+      if (Math.abs(Mth.wrapDegrees(desiredYaw - getYRot())) < 1 && ignition() && tickCount % 15 == 0)
+        getNavigation().recomputePath();
+      setYRot(desiredYaw);
+    }
     if(denied){speed=0;delta=new Vec3(0,delta.y,0);}
     setDeltaMovement(delta);move(MoverType.SELF,delta);
     if(horizontalCollision){speed=0;coastDeceleration=0;}
     setDeltaMovement(0,onGround()?0:delta.y,0);yBodyRot=getYRot();yHeadRot=getYRot();
   }
+  private boolean clearNextStep(Vec3 motion) {
+    var swept = getBoundingBox().expandTowards(motion.x, 0, motion.z);
+    if (level().noCollision(this, swept)) return true;
+    var path = getNavigation().getPath();
+    return onGround() && path != null && !path.isDone() && path.getNextNode().y > getY() + .1
+        && level().noCollision(this, swept.move(0, maxUpStep(), 0));
+  }
+
   @Override protected void positionRider(Entity passenger,MoveFunction move) {
     if(!hasPassenger(passenger))return;
     Vec3 back=new Vec3(0,0,-.36).yRot(-getYRot()*Mth.DEG_TO_RAD);

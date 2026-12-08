@@ -115,11 +115,12 @@ public final class QuarryBoundaryGameTests {
 
   @GameTest(template = "empty", timeoutTicks = 500)
   public static void minimum_height_cut_never_places_below_build_limit(GameTestHelper h) {
-    var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 3);
+    var level = h.getLevel();
+    var anchor = h.absolutePos(new BlockPos(44, 20, 44)).atY(level.getMinBuildHeight() + 1);
+    var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 0, anchor);
     var s = r.site();
     var q = s.mine.quarry;
-    q.topY = h.getLevel().getMinBuildHeight();
-    q.layer = 0;
+    h.assertTrue(q.y() == level.getMinBuildHeight(), "Fixture must put the whole quarry at minimum height");
     q.done.set(0, 225);
     q.done.clear(112);
     q.unbreakable.set(0, 225);
@@ -146,25 +147,47 @@ public final class QuarryBoundaryGameTests {
         });
   }
 
-  @GameTest(template = "empty", timeoutTicks = 200)
-  public static void external_fluid_still_stops_work_and_preserves_warning(GameTestHelper h) {
+  @GameTest(template = "empty", timeoutTicks = 600)
+  public static void water_at_the_wall_is_sealed_after_legacy_warning_reload(GameTestHelper h) {
+    sealWall(h, Blocks.WATER);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 600)
+  public static void lava_at_the_wall_is_sealed_after_legacy_warning_reload(GameTestHelper h) {
+    sealWall(h, Blocks.LAVA);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 600)
+  public static void modded_luminall_at_the_wall_is_sealed(GameTestHelper h) {
+    sealWall(h, Luminall.SOURCE.get().defaultFluidState().createLegacyBlock().getBlock());
+  }
+
+  private static void sealWall(GameTestHelper h, Block fluid) {
     var r = QuarryLiningGameTests.rig(h, Direction.SOUTH, 224);
     var s = r.site();
     var p = s.mine.quarry.cell(s.mine, 224);
-    h.getLevel().setBlock(s.mine.quarry.walls(p).get(0), Blocks.WATER.defaultBlockState(), 18);
+    var wall = s.mine.quarry.walls(p).get(0);
+    var outside = wall.offset(wall.subtract(p));
+    var floor = p.below();
+    h.getLevel().setBlock(p, Blocks.STONE.defaultBlockState(), 18);
+    for (var pos : List.of(wall, outside, floor))
+      h.getLevel().setBlock(pos, fluid.defaultBlockState(), 18);
+    s.mine.paused = true;
+    s.mine.reason = "Fluid outside the quarry boundary — contain it before resuming";
+    s.mine = MinePlan.load(s.mine.save());
+    h.assertTrue(!s.mine.paused, "Existing quarry retained its obsolete warning");
     var w = QuarryLiningGameTests.worker(h, r, p);
-    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 2));
-    h.onEachTick(
-        () -> {
-          if (!s.mine.paused) return;
-          h.assertTrue(
-              s.mine.reason.startsWith("Fluid outside") && !s.mine.quarry.done.get(224),
-              "Fluid safety bypassed");
-          var loaded = MinePlan.load(s.mine.save());
-          h.assertTrue(loaded.paused, "Fluid warning auto-cleared");
-          w.setNoAi(true);
-          h.succeed();
-        });
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 8));
+    h.onEachTick(() -> {
+      h.assertTrue(!s.mine.paused, "Fluid recalled the workers");
+      if (!s.mine.quarry.done.get(224)) return;
+      h.assertTrue(h.getLevel().getBlockState(wall).is(Blocks.COBBLESTONE)
+          && h.getLevel().getBlockState(floor).is(Blocks.COBBLESTONE)
+          && h.getLevel().getBlockState(outside).is(fluid)
+          && h.getLevel().isEmptyBlock(p), "Pit, wall, floor or external deposit incorrect");
+      w.setNoAi(true);
+      h.succeed();
+    });
   }
 
   @GameTest(template = "empty", timeoutTicks = 1600)

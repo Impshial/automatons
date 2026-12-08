@@ -3,6 +3,7 @@ from collections import Counter
 from pathlib import Path
 import gzip
 import json
+import struct
 from import_worksites import compound, export_schem, integer, string, tag
 from import_mine_arch import read_nbt
 
@@ -48,11 +49,23 @@ def native_nbt(manifest):
         palette.append(compound(fields))
     blocks = [compound([(9, 'pos', b'\3'+integer(3)+b''.join(integer(n) for n in b['pos'])),
                         (3, 'state', integer(states.index(b['state'])))]) for b in manifest['blocks']]
+    entities = []
+    for f in manifest.get('frames', []):
+        x, y, z = f['tile']
+        face = f['facing']
+        dx, dz = {2:(0,-1), 3:(0,1), 4:(-1,0), 5:(1,0)}[face]
+        pos = struct.pack('>ddd', x+.5-dx*.46875, y+.5, z+.5-dz*.46875)
+        tile = b''.join(integer(n) for n in f['tile'])
+        item = compound([(8, 'id', string(f['item'])), (1, 'Count', bytes([1]))])
+        nbt = compound([(8, 'id', string('minecraft:item_frame')), (1, 'Facing', bytes([face])),
+                        (3, 'TileX', integer(x)), (3, 'TileY', integer(y)), (3, 'TileZ', integer(z)), (10, 'Item', item)])
+        entities.append(compound([(9, 'pos', bytes([6])+integer(3)+pos),
+                                  (9, 'blockPos', bytes([3])+integer(3)+tile), (10, 'nbt', nbt)]))
     data = compound([(3, 'DataVersion', integer(3465)),
                      (9, 'size', b'\3'+integer(3)+b''.join(integer(n) for n in manifest['dimensions'])),
                      (9, 'palette', b'\12'+integer(len(palette))+b''.join(palette)),
                      (9, 'blocks', b'\12'+integer(len(blocks))+b''.join(blocks)),
-                     (9, 'entities', b'\12'+integer(0))])
+                     (9, 'entities', b'\12'+integer(len(entities))+b''.join(entities))])
     raw = gzip.compress(tag(10, '', data), mtime=0)
     decoded = read_nbt(gzip.decompress(raw))
     assert len(decoded['blocks']) == len(manifest['blocks'])
