@@ -1,3 +1,9 @@
+# Release verification - 0.20.5
+
+All 23 courier and maintenance Forge GameTests passed. A finished house generated no bottle order before or after a worker became a resident. The resident's Lumber Yard still requested its reserve. After loading a saved network containing an older house order, the next refresh removed both the order and the demand while the house chunk stayed unloaded.
+
+All 61 handbook pages passed validation, and the JAR matched all 493 authored resources. The installer backed up 0.20.4 and installed the verified 0.20.5 JAR and updated handbook in Rackworks Tester.
+
 # Release verification - 0.20.4
 
 A disposable Rackworks client opened the Totem menu for each of the 16 building types during construction and again after completion. It checked that Build List disappeared in the open menu and that Show Range appeared only at the Farm, Lumber Yard, Mine and Quarry. Completing a House while its material list was open also closed the list. The House overview showed the design and resident count and had no Workers, Settings or Pause Work buttons.

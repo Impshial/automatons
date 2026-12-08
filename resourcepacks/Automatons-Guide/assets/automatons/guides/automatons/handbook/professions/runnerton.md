@@ -39,7 +39,7 @@ Runnertons use the storage positions provided by building plans, registered mine
 
 Cancelled bottle deliveries return their carried bottles to Wizard storage. If that storage is unavailable, the courier keeps the bottles safely. Its own spare recharge bottle stays in its backpack.
 
-Runnertons also replenish **building recharge reserves** from the Wizard. Each completed building keeps **one full Luminall Bottle per assigned Automaton**, including assigned guards, in its designated storage. A completed building without workers keeps one bottle ready for its first arrival. This reserve is separate from each worker's personal recharge bottle. Workers whose chunks are unloaded still count; packed, dead or reassigned workers do not.
+Runnertons also replenish **building recharge reserves** from the Wizard. Each completed workplace supplied by the Wizard keeps **one full Luminall Bottle per assigned Automaton**, including assigned guards, in its designated storage. An eligible workplace without assigned workers keeps one bottle ready for its first arrival. This reserve is separate from each worker's personal recharge bottle. Workers whose chunks are unloaded still count; packed, dead or reassigned workers do not.
 
 Deliveries replace bottles as workers drink them. They require available Wizard stock, accessible storage and enough empty slots. A courier can bring several reserve bottles in one trip. It rechecks the chest before depositing, so bottles you add yourself count toward the reserve. Full or unloaded storage makes it keep the shipment safely. A Runnerton can drink from its own building's reserve, but cannot redistribute that reserve to other buildings.
 

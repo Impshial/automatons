@@ -307,6 +307,11 @@ public final class NetworkOrders {
     if (o.stockTarget)
       return sites.stream()
           .anyMatch(s -> s.identity.equals(o.site) && !s.craftOrders.containsKey(o.output));
+    if (o.kind.equals("site_energy")) {
+      // A saved house reserve can be retired even while its anchor chunk is unloaded.
+      var building = WorldData.get(level).buildings.get(o.site);
+      if (building != null && building.purpose == WorksitePurpose.HOUSE) return true;
+    }
     if (o.kind.startsWith("site_")) return network.station(o.site) != null;
     return o.key.startsWith("collect:")
         && network.reports.values().stream()

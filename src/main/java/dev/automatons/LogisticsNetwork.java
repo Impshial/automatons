@@ -743,7 +743,8 @@ public final class LogisticsNetwork {
         || !level.hasChunkAt(site.getBlockPos())
         || level.getBlockEntity(site.getBlockPos()) != site
         || !owner.equals(site.owner)
-        || site.purpose == WorksitePurpose.LUMINA) return false;
+        || site.purpose == WorksitePurpose.LUMINA
+        || site.purpose == WorksitePurpose.HOUSE) return false;
     BuildingProject project = site.project();
     return project != null
         && project.ready

@@ -288,6 +288,40 @@ public final class RunnerSupplyGameTests {
   }
 
   @GameTest(template="empty", timeoutTicks=60)
+  public static void houses_skip_bottle_reserves_and_clear_saved_orders(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.LUMINA);
+    Station house = site(h, r.home, new BlockPos(8, 3, 26), WorksitePurpose.HOUSE);
+    String key = "site:" + house.identity + ":energy";
+    r.refresh();
+    h.assertTrue(r.network.siteBottleTarget(r.level, house.identity) == 0
+        && !r.network.demands.containsKey(key), "Empty house requested a bottle");
+    house.project().residents[0] = r.recipient.getUUID();
+    r.refresh();
+    h.assertTrue(!r.network.demands.containsKey(key)
+        && r.network.demands.containsKey("site:" + r.recipientSite.identity + ":energy"),
+        "Resident must keep the bottle reserve at the workplace");
+
+    var legacy = new LogisticsNetwork.Demand();
+    legacy.id = key;
+    legacy.kind = "site_energy";
+    legacy.totem = house.identity;
+    legacy.quantity = 1;
+    legacy.item = Luminall.BOTTLE.get();
+    r.network.demands.put(key, legacy);
+    r.network.orders.reconcile(r.level, List.of(house));
+    var restored = LogisticsNetwork.load(r.network.save());
+    h.assertTrue(restored.orders.forDemand(key) != null, "Missing saved house order");
+    var project = house.project();
+    project.anchor = project.anchor.offset(100000, 0, 0);
+    h.assertTrue(!r.level.hasChunkAt(project.anchor), "Expected an unloaded house");
+    restored.refresh(r.level);
+    h.assertTrue(!restored.demands.containsKey(key) && restored.orders.forDemand(key) == null
+        && !r.level.hasChunkAt(project.anchor), "Saved house order survived refresh or loaded the house");
+    project.anchor = house.getBlockPos();
+    r.finish(h);
+  }
+
+  @GameTest(template="empty", timeoutTicks=60)
   public static void building_reserve_matches_workforce_and_refills_after_use(GameTestHelper h) {
     Rig r=rig(h,WorksitePurpose.LUMINA);
     var second=worker(r.level,r.home,r.recipientSite);
