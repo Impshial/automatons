@@ -256,7 +256,14 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
   }
 
   public int next() {
+    if (pendingLoot != null && pendingIndex >= 0) return pendingIndex;
     for (int i = 0; i < wood.size(); i++) if (!consumed(i)) return i;
+    return -1;
+  }
+
+  int reachableLog(Lumberton worker) {
+    for (int i = 0; i < targets.size(); i++)
+      if (!consumed(i) && worker.inReach(targets.get(i))) return i;
     return -1;
   }
 

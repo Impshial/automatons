@@ -15,6 +15,11 @@ public final class ForestryFocusedGameTests {
     RedesignGameTests.climbAndRecover(h, true);
   }
 
+  @GameTest(template = "empty", timeoutTicks = 3000)
+  public static void processes_reachable_fallen_sections_before_descending(GameTestHelper h) {
+    RedesignGameTests.fallenSectionsFromPillar(h);
+  }
+
   @GameTest(template = "empty", timeoutTicks = 2400)
   public static void netherite_axe_delivers_harvest(GameTestHelper h) {
     RedesignGameTests.netherite_axe_fells_processes_and_delivers(h);

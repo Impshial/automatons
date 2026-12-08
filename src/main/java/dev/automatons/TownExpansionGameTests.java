@@ -36,6 +36,72 @@ public final class TownExpansionGameTests {
     var data=TownPaths.get((ServerLevel)r.home.getLevel());data.routes.put(route.id,route);data.index();return route;
   }
   static void plan(PathPlanner planner) {for(int i=0;i<200&&!planner.done;i++)planner.advance();}
+
+  @GameTest(template="empty",timeoutTicks=240)
+  public static void landscaper_replans_an_obstructed_accepted_connection(GameTestHelper h) {
+    var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var level=h.getLevel();
+    var paths=TownPaths.get(level);
+    BlockPos start=h.absolutePos(new BlockPos(14,1,18)), end=start.east(8), blocked=start.east(4);
+    h.setBlock(new BlockPos(27,1,5),Automatons.TOTEM.get());
+    var other=(Station)level.getBlockEntity(h.absolutePos(new BlockPos(27,1,5)));
+    other.owner=r.home.owner;other.logisticsHome=r.home.identity;
+    WorksiteGameTests.readyFixture(other,WorksitePurpose.LANDSCAPE);
+    other.project().created=r.site.project().created+1;
+    for(var entry:Map.of(other.project().id,start,r.site.project().id,end).entrySet()) {
+      var c=new TownPaths.Corridor();c.building=entry.getKey();c.owner=other.owner;c.home=other.logisticsHome;
+      c.steps.add(new TownPaths.Step(entry.getValue(),Direction.SOUTH,false));paths.corridors.put(c.building,c);
+    }
+    var route=route(r,start,blocked,end);route.building=other.project().id;route.cursor=1;
+    paths.index();
+    r.worker.tools.setStackInSlot(0,new ItemStack(Items.IRON_SHOVEL));
+    r.worker.tools.setStackInSlot(1,new ItemStack(Items.IRON_PICKAXE));
+    for(int y=0;y<4;y++)level.setBlock(blocked.above(y),Blocks.BRICKS.defaultBlockState(),3);
+    boolean[] replanning={false};
+    h.onEachTick(()->{
+      r.worker.landscaping.tick(r.site);
+      if(route.blockedAt!=null){
+        replanning[0]=true;
+        h.assertTrue(blocked.equals(TownPaths.load(paths.save(new CompoundTag())).routes.get(route.id).blockedAt),
+            "Saved route lost its blocked position");return;
+      }
+      if(!replanning[0])return;
+      h.assertTrue(paths.routes.get(route.id)==route && route.steps.get(0).feet.equals(start)
+          && route.steps.get(route.steps.size()-1).feet.equals(end),"Replacement lost the original connection");
+      h.assertTrue(route.steps.stream().flatMap(s->s.walking().stream()).noneMatch(p->TownPaths.column(p)==TownPaths.column(blocked))
+          && level.getBlockState(blocked).is(Blocks.BRICKS),"New route crosses the obstruction");
+      h.succeed();
+    });
+  }
+
+  @GameTest(template="empty",timeoutTicks=40)
+  public static void dead_end_gate_tries_other_sides_before_nearby_exits(GameTestHelper h) {
+    BlockPos door=h.absolutePos(new BlockPos(10,1,15));
+    BlockPos deadEnd=door.east(4), nearby=deadEnd.north(), north=door.north(4), west=door.west(4);
+    var goals=List.of(deadEnd,nearby,north,west);
+    h.assertTrue(PathNetworkPlanning.alternativeExits(door,goals,Set.of(deadEnd)).equals(List.of(north,west)),
+        "Retried the same side while another exit direction was available");
+    h.assertTrue(PathNetworkPlanning.alternativeExits(door,goals,Set.of(deadEnd,north,west)).equals(List.of(nearby)),
+        "Dropped a viable second exit on a previously tried side");
+    h.succeed();
+  }
+
+  @GameTest(template="empty",timeoutTicks=40)
+  public static void planner_tries_a_different_approach_to_a_blocked_junction(GameTestHelper h) {
+    ground(h);
+    BlockPos start=h.absolutePos(new BlockPos(10,1,15)),end=start.east(6);
+    for(int i=0;i<=6;i++)h.getLevel().setBlock(start.east(i).below(),Blocks.DIRT_PATH.defaultBlockState(),3);
+    boolean[] rejected={false};
+    var planner=new PathPlanner(new PathRules(h.getLevel(),UUID.randomUUID(),UUID.randomUUID()),start,List.of(end),null,null,
+        path->{
+          if(path.get(path.size()-2).feet.equals(end.west())){rejected[0]=true;return false;}
+          return true;
+        });
+    plan(planner);
+    h.assertTrue(rejected[0] && planner.result!=null && planner.result.get(planner.result.size()-1).feet.equals(end),
+        "Planner failed to approach the junction from another direction");
+    h.succeed();
+  }
   static LuminaCampfire fire(GameTestHelper h,BlockPos pos) {h.setBlock(pos,TownContent.CAMPFIRE.get());return (LuminaCampfire)h.getLevel().getBlockEntity(h.absolutePos(pos));}
   static ServerPlayer resting(GameTestHelper h,BlockPos pos) {
     var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"TownRestTest"));p.setPos(Vec3.atBottomCenterOf(h.absolutePos(pos)));p.tickCount=300;p.setHealth(10);

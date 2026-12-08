@@ -34,6 +34,10 @@ public final class ForestryAccess {
     return !placed.isEmpty();
   }
 
+  boolean climbingTo(BlockPos pos) {
+    return pos.equals(target);
+  }
+
   public void finish() {
     cleaning = true;
     target = null;

@@ -28,8 +28,8 @@ public final class Landscaping {
     ServerLevel level=(ServerLevel)w.level();TownPaths paths=TownPaths.get(level);
     String planning=PathNetworkPlanning.tick(w);
     TownPaths.Route route=routeId==null?null:paths.routes.get(routeId);
-    if(route!=null&&(!Objects.equals(route.owner,w.owner)||!Objects.equals(route.home,w.homeId)||route.complete))route=null;
-    if(route==null)route=paths.routes.values().stream().filter(r->!r.designated&&!r.complete&&Objects.equals(r.owner,w.owner)&&Objects.equals(r.home,w.homeId))
+    if(route!=null&&(!Objects.equals(route.owner,w.owner)||!Objects.equals(route.home,w.homeId)||route.complete||route.blockedAt!=null))route=null;
+    if(route==null)route=paths.routes.values().stream().filter(r->!r.designated&&!r.complete&&r.blockedAt==null&&Objects.equals(r.owner,w.owner)&&Objects.equals(r.home,w.homeId))
         .filter(r->r.worker==null||r.worker.equals(w.getUUID())||r.lease<level.getGameTime()).findFirst().orElse(null);
     if(route==null) {
       if(!planning.isEmpty()){w.state(planning);return;}
@@ -55,7 +55,12 @@ public final class Landscaping {
     }
     TownPaths.Step step=route.steps.get(route.cursor);
     PathRules rules=new PathRules(level,w.owner,w.homeId);
-    if(!rules.step(step,null)){route.issue=rules.reason;w.state(route.issue);nextAction=level.getGameTime()+40;return;}
+    if(!rules.step(step,null)){
+      if(step.floors().stream().allMatch(level::hasChunkAt)){
+        PathNetworkPlanning.blocked(w,route,step.feet);breaking=null;breakTicks=0;
+      } else w.state("Route area unloaded");
+      return;
+    }
     for(BlockPos floor:step.floors()) for(int y=1;y<=3;y++) {
       BlockPos p=floor.above(y);BlockState s=level.getBlockState(p);
       if(step.bridge&&y==1&&s.is(Blocks.OAK_FENCE))continue;
@@ -89,7 +94,14 @@ public final class Landscaping {
   private boolean material(Station site,Item item){if(slot(item)>=0)return true;if(!WorkSupplies.take(w,site,item,supplies().getOrDefault(item,16)))w.state("Waiting for materials: "+item.getDescription().getString());return false;}
   private boolean reach(BlockPos p,String action) {
     // Vanilla travelTo finds a supported stance; never stand on the unbuilt bridge target.
-    return w.travelTo(p,action,action)&&WorkerMovement.standingPoint(w,w.blockPosition())!=null;
+    if(w.travelTo(p,action,action))return WorkerMovement.standingPoint(w,w.blockPosition())!=null;
+    if(!w.pathDeferred&&w.travelStalled(p)&&w.level().hasChunkAt(p)){
+      var route=TownPaths.get((ServerLevel)w.level()).routes.get(routeId);
+      if(route!=null&&route.cursor<route.steps.size()&&!route.complete&&route.blockedAt==null){
+        PathNetworkPlanning.blocked(w,route,p);breaking=null;breakTicks=0;
+      }
+    }
+    return false;
   }
   private void worked(){w.swing(InteractionHand.MAIN_HAND);nextAction=w.level().getGameTime()+w.speed.duration(TownBalance.LANDSCAPE_WORK_TICKS);}
   private void clear(BlockPos p,BlockState state) {

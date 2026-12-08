@@ -1,3 +1,11 @@
+# Release verification - 0.20.8
+
+All six forestry Forge GameTests passed. A Lumberton climbed with borrowed birch logs, reloaded mid-climb, harvested three oak logs from the same pillar and recovered all 32 birch logs. A marked player-placed spruce log stayed in place. A second worker processed two reachable sections of fallen timber before descending for the remaining section lower down.
+
+All three new Landscaper tests passed. They covered choosing a different approach to a junction, finding an exit on another side of a worksite, and replacing an accepted route around a brick wall while preserving its endpoints and the wall. The settlement suite passed 16 of 21 tests. The same five guard, campfire and wizard tests failed in an isolated run of the 0.20.7 source at `6f2f912`, where 13 of 18 passed.
+
+The release JAR matched all 494 authored resources and the handbook validator passed all 61 pages. The JAR SHA-256 is `94B4E6DCDD1D8666E6591D050E52F7CC5DD704E3806A7AC7DD3472C9298E44BB`. Rackworks Tester was running when the installer checked.
+
 # Release verification - 0.20.7
 
 Both Hunter Forge GameTests passed. A Hunter rejected a nearby bee, cod, salmon, tropical fish and pufferfish. An adult cow remained eligible at 96 blocks and fell outside the hunting range at 97. Restoring saved bee and cod hunts released their claims and lowered the bow. On its next search, the Hunter passed over the nearer bee and cod and aimed at the cow.

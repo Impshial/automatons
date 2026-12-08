@@ -33,17 +33,21 @@ public final class TownPaths extends SavedData {
     public long lease;
     public String issue = "";
     public int cursor;
+    public BlockPos blockedAt;
+    public long retryAt;
     public CompoundTag save() {
       var n = new CompoundTag(); n.putUUID("Id", id); n.putUUID("Owner", owner); n.putUUID("Home", home); n.putUUID("Building", building);
       if (worker != null) n.putUUID("Worker", worker);
       n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
       n.putBoolean("Designated",designated);
+      if(blockedAt!=null){n.putLong("BlockedAt",blockedAt.asLong());n.putLong("RetryAt",retryAt);}
       ListTag list = new ListTag(); for (Step s : steps) list.add(s.save()); n.put("Steps", list); return n;
     }
     static Route load(CompoundTag n) {
       Route r = new Route(); r.id=n.getUUID("Id"); r.owner=n.getUUID("Owner"); r.home=n.getUUID("Home"); r.building=n.getUUID("Building");
       r.worker=n.hasUUID("Worker")?n.getUUID("Worker"):null; r.complete=n.getBoolean("Complete"); r.cursor=n.getInt("Cursor"); r.issue=n.getString("Issue");
       r.designated=n.getBoolean("Designated");
+      if(n.contains("BlockedAt")){r.blockedAt=BlockPos.of(n.getLong("BlockedAt"));r.retryAt=n.getLong("RetryAt");}
       for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag)); return r;
     }
   }

@@ -21,7 +21,7 @@ Lumbertons cut trees, collect the fallen wood and replant when they have sapling
 
 <a name="generated-automaton-model-end" />
 
-Assign one to a completed **Lumber Yard** and provide an **axe**. Keep spare axes, saplings and logs in the yard chests. A Lumberton can fetch logs, build a temporary pillar and climb it to reach high branches or fallen timber. It takes the pillar down as it descends and recovers the logs. Carried dirt or planks can also serve as supports.
+Assign one to a completed **Lumber Yard** and provide an **axe**. Keep spare axes, saplings and logs in the yard chests. A Lumberton can fetch logs, build a temporary pillar and climb it to reach high branches or fallen timber. It cuts other visible, reachable logs from the same spot before taking the pillar down and recovering its logs. Carried dirt or planks can also serve as supports.
 
 ## Felling trees
 

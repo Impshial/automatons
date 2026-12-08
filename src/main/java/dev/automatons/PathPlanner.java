@@ -1,6 +1,7 @@
 package dev.automatons;
 
 import java.util.*;
+import java.util.function.Predicate;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -9,10 +10,15 @@ import net.minecraft.world.level.block.Blocks;
 public final class PathPlanner {
   private record Node(BlockPos pos,double cost,double score) {}
   private record Link(BlockPos from,List<TownPaths.Step> edge) {}
+  private record Move(BlockPos from,Direction direction) {}
   private final PathRules rules;
   private final BlockPos start;
   private final Set<BlockPos> goals;
   private final UUID corridor;
+  private final BlockPos obstruction;
+  private final Predicate<List<TownPaths.Step>> joins;
+  private final Set<Move> rejected=new HashSet<>();
+  private boolean oppositeSide;
   private final PriorityQueue<Node> open=new PriorityQueue<>(Comparator.comparingDouble(Node::score));
   private final Map<BlockPos,Double> scores=new HashMap<>();
   private final Map<BlockPos,Link> links=new HashMap<>();
@@ -21,17 +27,38 @@ public final class PathPlanner {
   public boolean done;
   public String issue="Planning complete connection";
   public PathPlanner(PathRules rules,BlockPos start,Collection<BlockPos> goals,UUID corridor) {
+    this(rules,start,goals,corridor,null,path->true);
+  }
+  PathPlanner(PathRules rules,BlockPos start,Collection<BlockPos> goals,UUID corridor,
+      BlockPos obstruction,Predicate<List<TownPaths.Step>> joins) {
     this.rules=rules;this.start=start;this.goals=Set.copyOf(goals);this.corridor=corridor;
+    this.obstruction=obstruction;this.joins=joins;
+    restart();
+  }
+  private void restart() {
+    open.clear();closed.clear();links.clear();scores.clear();
     scores.put(start,0.0);open.add(new Node(start,0,estimate(start)));
   }
-  private double estimate(BlockPos p) {return goals.stream().mapToDouble(g->Math.abs(g.getX()-p.getX())+Math.abs(g.getZ()-p.getZ())+Math.abs(g.getY()-p.getY())).min().orElse(0)*.25;}
+  private double estimate(BlockPos p) {
+    double distance=goals.stream().mapToDouble(g->Math.abs(g.getX()-p.getX())
+        +Math.abs(g.getZ()-p.getZ())+Math.abs(g.getY()-p.getY())).min().orElse(0);
+    // First favor existing cheap paths. On the second search, prioritize reaching the connection.
+    return distance*(oppositeSide?1:.25);
+  }
   public void advance() {
     for(int budget=0;budget<TownBalance.PLAN_NODES_PER_TICK&&!done;budget++) {
-      if(open.isEmpty()||closed.size()>=TownBalance.PLAN_NODE_LIMIT) {done=true;issue=rules.reason;return;}
+      if(open.isEmpty()||closed.size()>=TownBalance.PLAN_NODE_LIMIT) {otherSide();return;}
       Node node=open.poll();if(!closed.add(node.pos))continue;
-      if(goals.contains(node.pos)) {finish(node.pos);return;}
+      if(goals.contains(node.pos)) {
+        if(!start.equals(node.pos)){finish(node.pos);return;}
+        for(Direction side:Direction.Plane.HORIZONTAL){
+          var single=List.of(new TownPaths.Step(start,side,false));
+          if(allowed(single.get(0))&&joins.test(single)){result=single;done=true;issue="";return;}
+        }
+      }
       for(Direction d:Direction.Plane.HORIZONTAL) {
         if(node.pos.distSqr(start)>TownBalance.PLAN_RANGE*TownBalance.PLAN_RANGE)continue;
+        if(rejected.contains(new Move(node.pos,d)))continue;
         List<TownPaths.Step> edge=edge(node.pos,d);
         if(edge==null)continue;
         BlockPos end=edge.get(edge.size()-1).feet;
@@ -49,23 +76,42 @@ public final class PathPlanner {
     }
   }
   private List<TownPaths.Step> edge(BlockPos from,Direction direction) {
-    Direction side=direction.getClockWise();
+    Direction side=oppositeSide?direction.getCounterClockWise():direction.getClockWise();
+    if(from.equals(start)&&!allowed(new TownPaths.Step(start,side,false)))return null;
     for(int dy:new int[]{0,1,-1}) {
       BlockPos feet=from.relative(direction).above(dy);
       var s=new TownPaths.Step(feet,side,false);
-      if(rules.step(s,corridor))return List.of(s);
+      if(allowed(s))return List.of(s);
     }
     List<TownPaths.Step> crossing=new ArrayList<>();
     for(int distance=1;distance<=TownBalance.MAX_BRIDGE_LENGTH+1;distance++) {
       BlockPos feet=from.relative(direction,distance);
       var land=new TownPaths.Step(feet,side,false);
-      if(distance>1&&rules.step(land,corridor)) {crossing.add(land);return crossing;}
+      if(distance>1&&allowed(land)) {crossing.add(land);return crossing;}
       if(distance>TownBalance.MAX_BRIDGE_LENGTH) {rules.reason="Crossing exceeds 16 blocks";break;}
       var s=new TownPaths.Step(feet,side,true);
-      if(!rules.step(s,corridor))break;
+      if(!allowed(s))break;
       crossing.add(s);
     }
     return null;
+  }
+  private boolean allowed(TownPaths.Step step) {
+    if(obstruction!=null && step.floors().stream().anyMatch(p->TownPaths.column(p)==TownPaths.column(obstruction)))return false;
+    return rules.step(step,corridor);
+  }
+  private void otherSide() {
+    if(oppositeSide){done=true;if(issue.equals("Planning complete connection"))issue=rules.reason;return;}
+    oppositeSide=true;rejected.clear();restart();
+  }
+  private void detour(List<TownPaths.Step> path,int index,String reason) {
+    issue=reason;
+    int entry=Math.max(1,index);
+    while(entry>1&&path.get(entry-1).bridge)entry--;
+    var from=path.get(entry-1).feet;
+    var to=path.get(entry).feet;
+    Direction d=Direction.fromDelta(to.getX()-from.getX(),0,to.getZ()-from.getZ());
+    if(d==null||rejected.size()>=8||!rejected.add(new Move(from,d)))otherSide();
+    else restart();
   }
   private void finish(BlockPos end) {
     List<List<TownPaths.Step>> reverse=new ArrayList<>();
@@ -73,18 +119,23 @@ public final class PathPlanner {
     Collections.reverse(reverse);List<TownPaths.Step> path=new ArrayList<>();
     if(!reverse.isEmpty())path.add(new TownPaths.Step(start,reverse.get(0).get(0).side,false));
     for(var edge:reverse)path.addAll(edge);
-    if(!PathStairs.plan(rules.level,path)){done=true;issue="Path needs more room between opposite slopes";return;}
-    for(var step:path)if(!rules.step(step,corridor)){done=true;issue=rules.reason;return;}
-    if(!compatibleFootprints(path)){done=true;issue="Bridge approach conflicts with railing";return;}
+    int slope=PathStairs.conflict(rules.level,path);
+    if(slope>=0){detour(path,slope,"Path needs more room between opposite slopes");return;}
+    for(int i=0;i<path.size();i++)if(!allowed(path.get(i))){detour(path,i,rules.reason);return;}
+    int rail=railConflict(path);
+    if(rail>=0){detour(path,rail,"Bridge approach conflicts with railing");return;}
+    if(!joins.test(path)){detour(path,path.size()-1,"Blocked connection to entrance corridor");return;}
     result=List.copyOf(path);done=true;issue="";
   }
   static boolean compatibleFootprints(List<TownPaths.Step> path) {
-    Set<BlockPos> walking=new HashSet<>(), rails=new HashSet<>();
-    for(var step:path) {
-      for(var p:step.walking())for(int y=0;y<3;y++)walking.add(p.above(y));
-      if(step.bridge){rails.add(step.feet.relative(step.side,-1));rails.add(step.feet.relative(step.side,2));}
-    }
-    return Collections.disjoint(walking,rails);
+    return railConflict(path)<0;
+  }
+  private static int railConflict(List<TownPaths.Step> path) {
+    Set<BlockPos> rails=new HashSet<>();
+    for(var s:path)if(s.bridge){rails.add(s.feet.relative(s.side,-1));rails.add(s.feet.relative(s.side,s.width));}
+    for(int i=0;i<path.size();i++)for(var p:path.get(i).walking())
+      for(int y=0;y<3;y++)if(rails.contains(p.above(y)))return i;
+    return -1;
   }
 
 }

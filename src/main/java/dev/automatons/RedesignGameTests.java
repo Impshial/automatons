@@ -115,13 +115,24 @@ public final class RedesignGameTests {
     if (borrowLogs) stock.setItem(0, new ItemStack(Items.BIRCH_LOG, 32));
     else w[0].cargo.setStackInSlot(0, new ItemStack(Items.DIRT, 32));
     boolean[] climbed = {false}, reloaded = {false};
+    BlockPos[] pillarTop = {null};
+    List<BlockPos> branches = List.of(log.west().below(), log.south().below());
+    BlockPos protectedLog = log.east().below();
     h.onEachTick(
         () -> {
           if (h.getTick() % 200 == 0)
             System.out.println(
                 "FORESTRY_CLIMB " + w[0].diagnostic() + " pillar=" + w[0].forestryAccess.save());
           if (w[0].getY() > h.absolutePos(log).getY() - 6
-              && w[0].inReach(h.absolutePos(log))) climbed[0] = true;
+              && w[0].inReach(h.absolutePos(log))) {
+            climbed[0] = true;
+            if (borrowLogs && pillarTop[0] == null && w[0].onGround()) {
+              pillarTop[0] = w[0].blockPosition().below();
+              for (var p : branches) h.setBlock(p, Blocks.OAK_LOG);
+              h.setBlock(protectedLog, Blocks.SPRUCE_LOG);
+              WorldData.get(h.getLevel()).placedLogs.add(h.absolutePos(protectedLog).asLong());
+            }
+          }
           if (!reloaded[0] && w[0].onGround() && w[0].getY() > h.absolutePos(new BlockPos(0, 8, 0)).getY()) {
             if (borrowLogs) h.assertTrue(h.getLevel().getBlockState(w[0].blockPosition().below()).is(Blocks.BIRCH_LOG),
                 "Worker did not physically climb the supplied logs");
@@ -133,15 +144,72 @@ public final class RedesignGameTests {
             w[0] = restored;
             reloaded[0] = true;
           }
-          if (!h.getBlockState(log).isAir() || w[0].forestryAccess.active()) return;
+          if (!h.getBlockState(log).isAir()) return;
+          if (borrowLogs && branches.stream().anyMatch(p -> !h.getBlockState(p).isAir())) {
+            h.assertTrue(pillarTop[0] != null && w[0].blockPosition().below().equals(pillarTop[0])
+                    && h.getLevel().getBlockState(pillarTop[0]).is(Blocks.BIRCH_LOG)
+                    && !w[0].forestryAccess.cleaning(),
+                "Worker started dismantling its pillar with reachable branches left");
+            return;
+          }
+          if (w[0].forestryAccess.active()) return;
           h.assertTrue(climbed[0] && reloaded[0], "High wood was mined without climbing/reloading");
           var material = borrowLogs ? Items.BIRCH_LOG : Items.DIRT;
+          if (borrowLogs) {
+            h.assertTrue(pillarTop[0] != null && h.getBlockState(protectedLog).is(Blocks.SPRUCE_LOG),
+                "Worker cut a protected log");
+            h.assertTrue(count(stock, Items.OAK_LOG) + w[0].mining.carried(Items.OAK_LOG) == 3,
+                "Expected one harvested log per cut");
+          }
           h.assertTrue(count(stock, material) + w[0].mining.carried(material) == 32, "Climbing blocks not conserved");
           h.assertTrue(
               w[0].getY() < h.absolutePos(log).getY() - 10, "Pillar recovery skipped descent");
           w[0].setNoAi(true);
           h.succeed();
         });
+  }
+
+  static void fallenSectionsFromPillar(GameTestHelper h) {
+    Rig r = rig(h);
+    var stock = chest(h, r, new BlockPos(14, 1, 16));
+    var worker = worker(h, r, new BlockPos(17, 1, 14));
+    worker.setJob(WorkerJob.LUMBERTON);
+    worker.cargo.setStackInSlot(0, new ItemStack(Items.BIRCH_LOG, 32));
+    var timber = Automatons.TIMBER.get().create(h.getLevel());
+    timber.owner = worker.owner;
+    timber.direction = Direction.NORTH;
+    BlockPos high = h.absolutePos(new BlockPos(19, 14, 14));
+    BlockPos low = high.below(13).east(5);
+    BlockPos nearby = high.south().below();
+    timber.setPos(Vec3.atBottomCenterOf(high));
+    var wood = Blocks.OAK_LOG.defaultBlockState();
+    for (BlockPos p : List.of(high, low, nearby)) {
+      timber.sources.add(p);
+      timber.targets.add(p);
+      timber.wood.add(wood);
+      h.getLevel().setBlock(p, TreeFinder.fallenState(wood, timber.direction), 3);
+    }
+    var saved = timber.saveWithoutId(new CompoundTag());
+    saved.putBoolean("PlacedBlocks", true);
+    saved.putInt("Progress", timber.duration);
+    timber.load(saved);
+    h.getLevel().addFreshEntity(timber);
+    BlockPos[] support = {null};
+    h.onEachTick(() -> {
+      if (high.equals(worker.chopTarget())) support[0] = worker.blockPosition().below();
+      if (h.getLevel().isEmptyBlock(high) && !h.getLevel().isEmptyBlock(nearby)) {
+        h.assertTrue(support[0] != null && h.getLevel().getBlockState(support[0]).is(Blocks.BIRCH_LOG)
+            && !worker.forestryAccess.cleaning() && !h.getLevel().isEmptyBlock(low),
+            "Worker descended for an earlier section while a higher section was still reachable");
+      }
+      if (!timber.finished() || worker.forestryAccess.active()) return;
+      h.assertTrue(support[0] != null && count(stock, Items.OAK_LOG) + worker.mining.carried(Items.OAK_LOG) == 3,
+          "Worker did not finish all three sections");
+      h.assertTrue(count(stock, Items.BIRCH_LOG) + worker.mining.carried(Items.BIRCH_LOG) == 32,
+          "Worker failed to recover the pillar");
+      worker.setNoAi(true);
+      h.succeed();
+    });
   }
 
   @GameTest(template = "empty", timeoutTicks = 1500)
