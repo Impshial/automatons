@@ -25,8 +25,6 @@ public class WorkMenu extends AbstractContainerMenu {
   public int chestPage, workerPage;
   public UUID selectedWorker;
   public int view;
-  public int pendingProfession;
-  public long professionConfirmationUntil;
   public String feedback = "";
   public UUID designSession, designAssembly;
   public int designJob;
@@ -336,6 +334,7 @@ public class WorkMenu extends AbstractContainerMenu {
     }
     if (isTotem) {
       if (action >= 161 && action < 160 + WorksitePurpose.values().length) {
+        if (station.purpose != WorksitePurpose.UNCONFIGURED) return false;
         station.configure(WorksitePurpose.of(action - 160));
         Network.buildConflicts((ServerPlayer) p, station);
       }
@@ -362,10 +361,11 @@ public class WorkMenu extends AbstractContainerMenu {
         }
       }
       if (action >= 61 && action <= 65) {
+        if (station.purpose != WorksitePurpose.UNCONFIGURED) return false;
         station.configure(WorksitePurpose.of(action - 60));
         Network.buildConflicts((ServerPlayer) p, station);
       }
-      if (action == 66 && station.project() == null) {
+      if (action == 66 && station.purpose == WorksitePurpose.UNCONFIGURED && station.project() == null) {
         station.orientation = station.orientation.getClockWise();
         station.changed();
       }

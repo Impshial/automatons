@@ -55,69 +55,6 @@ public class Station extends BlockEntity implements MenuProvider {
   public List<BuildConflicts.Conflict> setupConflicts = List.of();
   public String customName = "";
 
-  public String professionChangeIssue() {
-    if (!workers.isEmpty()) return "Unassign production workers first";
-    if (!(level instanceof ServerLevel l)) return "Worksite unavailable";
-    BuildingProject p = project();
-    if (p != null
-        && (p.builder != null
-            || WorldData.get(l).reservations.keySet().stream()
-                .anyMatch(pos -> p.contains(l, BlockPos.of(pos)))))
-      return "Wait for construction and work claims to clear";
-    if (WorldData.get(l).logistics.values().stream()
-        .flatMap(n -> n.parcels.values().stream())
-        .anyMatch(
-            parcel ->
-                identity.equals(parcel.source.totem())
-                    || identity.equals(parcel.destination.totem())))
-      return "Wait for active deliveries to finish";
-    if (ranch.handling != null) return "Wait for animal handling to finish";
-    if (mine != null
-        && mine.entrance != null
-        && (mine.traveller != null && mine.travelUntil > l.getGameTime()
-            || mine.builder != null && mine.builderUntil > l.getGameTime()
-            || WorldData.get(l).reservations.keySet().stream()
-                .map(BlockPos::of)
-                .anyMatch(
-                    pos -> pos.getY() < mine.entrance.getY() && MinePlan.inBounds(this, pos))))
-      return "Wait for underground work and ladder travel to finish";
-    return "";
-  }
-
-  /** Explicit menu confirmation changes the plan only; existing world blocks stay in place. */
-  public boolean changeProfession(WorksitePurpose value) {
-    if (project() != null && project().trees.active()) return false;
-    if (value == WorksitePurpose.UNCONFIGURED
-        || value == purpose
-        || !professionChangeIssue().isEmpty()) return false;
-    ServerLevel l = (ServerLevel) level;
-    WorldData data = WorldData.get(l);
-    BuildingProject previous = data.buildings.remove(identity);
-    FarmPlan oldFarm = farm;
-    WorksitePurpose oldPurpose = purpose;
-    data.farms.remove(identity);
-    farm = null;
-    if (!configure(value)) {
-      if (previous != null) data.buildings.put(identity, previous);
-      farm = oldFarm;
-      purpose = oldPurpose;
-      if (oldFarm != null) data.farms.put(identity, oldFarm);
-      changed();
-      return false;
-    }
-    if (previous != null) {
-      PatientBed.housing(l,previous,false);
-      previous.supplies.abandon(l);
-    }
-    mine = null;
-    craftOrders.clear();
-    quarryBottom = null;
-    project().paused = true;
-    project().reason = "New plan paused; review existing blocks before starting construction";
-    data.setDirty();
-    changed();
-    return true;
-  }
 
   /** The sole surface range: both nearby inventories and profession work use this boundary. */
   public int workRange() {
@@ -140,6 +77,7 @@ public class Station extends BlockEntity implements MenuProvider {
     if (!(level instanceof ServerLevel l)
         || !isTotem()
         || owner == null
+        || (purpose != WorksitePurpose.UNCONFIGURED && purpose != value)
         || value == WorksitePurpose.UNCONFIGURED
         || project() != null) return false;
     BuildingProject plan = new BuildingProject();

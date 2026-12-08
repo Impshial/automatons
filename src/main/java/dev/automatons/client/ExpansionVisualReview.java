@@ -57,6 +57,17 @@ public final class ExpansionVisualReview {
         .onPress();
   }
 
+  private static void checkTotemSettings(WorksitePurpose purpose, boolean ready) {
+    var mc = Minecraft.getInstance();
+    if (!(mc.screen instanceof ProfessionScreen screen)
+        || screen.getMenu().view != 2
+        || screen.getMenu().snapshot.getInt("Purpose") != purpose.ordinal()
+        || screen.getMenu().snapshot.getBoolean("WorksiteReady") != ready
+        || screen.children().stream().anyMatch(c -> c instanceof Button b
+            && b.getMessage().getString().equalsIgnoreCase("Change profession")))
+      throw new IllegalStateException("Unexpected Settings for " + purpose + ", ready=" + ready);
+  }
+
   private static void site(ServerPlayer p, WorksitePurpose purpose) {
     var l = p.serverLevel();
     p.closeContainer();
@@ -256,18 +267,30 @@ public final class ExpansionVisualReview {
                 "%02d-%s-overview",
                 i,
                 WorksitePurpose.of(i).name().toLowerCase(Locale.ROOT)));
-      if (tick == start + 28) server(p -> { var station = (Station)p.serverLevel().getBlockEntity(SITE); station.project().ready = true; station.project().reason = "Worksite ready"; });
-      if (tick == start + 40) shot(String.format(Locale.ROOT, "%02d-operational-overview", index));
-      if (tick == start + 45) press("Settings");
-      if (tick == start + 55)
+      if (tick == start + 28) press("Settings");
+      if (tick == start + 32) checkTotemSettings(WorksitePurpose.of(i), false);
+      if (tick == start + 35) {
+        press("Overview");
+        server(p -> {
+          var station = (Station) p.serverLevel().getBlockEntity(SITE);
+          station.project().ready = true;
+          station.project().reason = "Worksite ready";
+          station.changed();
+        });
+      }
+      if (tick == start + 54) shot(String.format(Locale.ROOT, "%02d-operational-overview", index));
+      if (tick == start + 58) press("Settings");
+      if (tick == start + 65) {
+        checkTotemSettings(WorksitePurpose.of(i), true);
         shot(
             String.format(
                 Locale.ROOT,
                 "%02d-%s-settings",
                 i,
                 WorksitePurpose.of(i).name().toLowerCase(Locale.ROOT)));
+      }
     }
-    int start = 1040;
+    int start = 120 + (WorksitePurpose.values().length - 1) * 80;
     if (tick == start) server(p -> worker(p, WorkerJob.MININGTON));
     if (tick == start + 10) server(ExpansionVisualReview::openWorker);
     if (tick == start + 30) shot("worker-status");
@@ -297,24 +320,6 @@ public final class ExpansionVisualReview {
     if (tick == start + 320) shot("rename-worksite");
     if (tick == start + 330) press("Save name");
     if (tick == start + 350) shot("renamed-roster");
-    if (tick == start + 360)
-      server(
-          p -> {
-            Station s = (Station) p.serverLevel().getBlockEntity(SITE);
-            for (UUID id : List.copyOf(s.workers)) s.removeMember(id);
-            for (UUID id : List.copyOf(s.guards))
-              if (p.serverLevel().getEntity(id) instanceof Lumberton guard) guard.guarding.clear();
-          });
-    if (tick == start + 380) press("Settings");
-    if (tick == start + 390) press("Change profession");
-    if (tick == start + 410) shot("change-profession-chooser");
-    if (tick == start + 420) press(WorksitePurpose.FARM.label);
-    if (tick == start + 440) shot("change-profession-confirmation");
-    if (tick == start + 450) press("Cancel");
-    if (tick == start + 470) shot("change-profession-cancelled");
-    if (tick == start + 480) press(WorksitePurpose.FARM.label);
-    if (tick == start + 500) press("Change to " + WorksitePurpose.FARM.label);
-    if (tick == start + 520) shot("changed-profession-paused");
     if (tick == start + 540) {
       mc.player.closeContainer();
       mc.setScreen(new AppearanceReviewScreen(false));

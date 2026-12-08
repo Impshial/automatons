@@ -1,3 +1,13 @@
+# Release verification - 0.19.4
+
+The packaged client opened Settings on each of the 15 building types during construction and after completion. All 30 checks passed. It also opened the initial building chooser, worker roster, assignment dialog, and rename dialog. Later in the broader visual review, a legacy check expected exactly 40 handbook pages and stopped when GuideME reported 61. The separate handbook validator passed all 61 pages.
+
+All 32 placement, cleanup, and movement GameTests passed. The Totem menu regression exercised first-time selection, retired request and confirmation packets, both generations of numeric selection buttons, missing project records, chest contents, and rename permissions. [Placement tests](../build/totem-0194-placement.log) and [expansion tests](../build/totem-0194-expansion-final.log).
+
+The full expansion suite passed 35 of 44 tests. The archived 0.19.3 source reproduced seven failures on its first run. Changing only the name of its old Totem test to match the new name reproduced all nine, including hostile targeting and the east-facing mage route. A separate five-test run on 0.19.4 passed the Totem regression, worker reassignment, unassignment, and the mage route. Hostile targeting still failed. [Original baseline](../build/totem-0193-baseline-expansion.log), [matched test name](../build/totem-0193-baseline-order.log), and [focused run](../build/totem-0194-focused.log).
+
+Installed 0.19.4 in Rackworks Tester and verified the JAR and all 85 enabled handbook files. All 484 packaged resources match the source, and all six handbook installer tests passed. The installer backed up 0.19.3 in `.automatons-release-backups/20261208-012000-886`. JAR SHA-256 is `b678d3d931cb9c198adaa1069f367942548d090d3cb1416be8ac851a49e2edfa`.
+
 # Release verification - 0.19.3
 
 All 32 required Forge GameTests passed with `-PplacementTests`. Six new cases exercise the rotated 15×15 excavation and its one-block fence perimeter at template walking height and one block above and below. They cover water sources, flowing water and lava, waterlogged slabs, Luminall, full coverage, dry ground, unloaded chunks and fluids beyond the scan. Confirmation rejects lava added after freezing, and succeeds after draining the site. A saved Quarry can still reserve its site after flooding. A Fishing Dock still requires and accepts its source-water area. [Placement test log](../build/quarry-fluid-0193-release.log).

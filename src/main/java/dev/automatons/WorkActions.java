@@ -149,30 +149,6 @@ public final class WorkActions {
             return;
           } else if (menu.station.guards.contains(id)) worker.guarding.clear();
         }
-        case "change" -> {
-          if (!menu.isTotem) return;
-          int value = Integer.parseInt(action.value);
-          WorksitePurpose purpose = WorksitePurpose.of(value);
-          menu.feedback = menu.station.professionChangeIssue();
-          if (purpose == WorksitePurpose.UNCONFIGURED
-              || purpose == menu.station.purpose
-              || !menu.feedback.isEmpty()) return;
-          menu.pendingProfession = value;
-          menu.professionConfirmationUntil = player.level().getGameTime() + 1200;
-        }
-        case "confirm" -> {
-          if (!menu.isTotem
-              || menu.pendingProfession == 0
-              || player.level().getGameTime() > menu.professionConfirmationUntil) return;
-          var value = WorksitePurpose.of(menu.pendingProfession);
-          menu.pendingProfession = 0;
-          if (!menu.station.changeProfession(value))
-            menu.feedback =
-                menu.station.professionChangeIssue().isEmpty()
-                    ? menu.station.setupIssue
-                    : menu.station.professionChangeIssue();
-        }
-        case "cancel" -> menu.pendingProfession = 0;
         default -> {
           return;
         }

@@ -10,7 +10,7 @@ item_ids:
 
 # Totems
 
-A Totem gives a worksite its profession. **Choose the building and confirm its position before assigning any workers.** Use the Wand to assign an Automaton, and they take on that job automatically.
+A Totem's building type is fixed once you confirm placement. Place a new Totem for a different building. **Choose the building and confirm its position before assigning any workers.** Use the Wand to assign an Automaton, and they take on that job automatically.
 
 <Recipe id="automatons:totem" />
 
@@ -41,12 +41,6 @@ Press **Esc** to cancel and get your Totem back. If your inventory is full, it d
 Use **Rename…** to name the site. **Workers** shows all six production workers, with guards listed separately. Click a worker’s name to open their screen when you are within eight blocks. **Find Worker** highlights that worker for 30 seconds, and **Unassign** releases their assignment. **Assign…** opens a list of eligible nearby workers to choose from.
 
 For construction supplies, open **Build List**. If a problem needs attention, **Details** gives the location and what needs fixing.
-
-## Changing the profession
-
-Unassign the production workers and let active work finish before changing the Totem's profession.
-
-In **Settings**, choose **Change profession**, select the new workplace, then use **Change to** followed by its name, or **Cancel**. The old building stays in place. The new construction plan starts paused, so check its footprint and clear any conflicts before resuming. Changing the profession does not demolish the old building for you.
 
 ## Work areas
 

@@ -32,7 +32,7 @@ page('getting-started.md', '''# Your first working network
 7. Configure more Totems on the same home network. Builders construct their layouts. Assign ordinary workers to give them the appropriate jobs, up to six per Totem.
 8. Supply tools, planting items and full Luminall bottles. Workers have 200 operating Lumina and consume one point per minute of loaded time. A full 250 mB bottle adds 125 points.
 
-Use a fresh test world for this prerelease expansion. A profession change preserves existing world blocks and creates a paused replacement construction plan; it does not demolish the old building.
+Use a fresh test world for this prerelease expansion.
 
 [Totems and assignments](network/totems.md) · [All professions](professions/index.md) · [Luminall](magic/luminall.md)''')
 
@@ -54,7 +54,7 @@ Nearby dropped-item pickup uses available cargo space and respects item ownershi
 
 page('network/totems.md', '''# Configured Totems
 
-An unconfigured Totem opens a profession chooser. Choose one of eleven production purposes, then use **Overview**, **Workers** and **Settings**. Overview shows current work, storage and shortages. Workers lists production workers and guards separately. Settings contains only controls relevant to the selected profession.
+Choose a building when placing a Totem, then use **Overview**, **Workers** and **Settings**. Overview shows current work, storage and shortages. Workers lists production workers and guards separately. Settings contains only controls relevant to the selected profession.
 
 <Recipe id="automatons:totem" />
 
@@ -62,7 +62,7 @@ A Totem accepts at most **six ordinary workers** from one owner and home network
 
 The site's name can be changed. Find outlines an owned loaded worker for 30 seconds. Unloaded workers retain their identity and assignment but cannot work or receive remote items.
 
-Changing a Totem's profession requires confirmation and no assigned production workers or active work claims. Existing blocks remain. The replacement plan starts paused so its placement and supplies can be reviewed before construction.
+A placed Totem keeps its building type. Place a new Totem for a different building.
 
 Lumber and farm work ranges default to 32 blocks; mine surface storage to six; builder and warehouse to eight. Hunters roam six chunks (96 blocks) from the home pedestal, using their shed for supplies. Mine depots, the authored quarry and registered garden/pasture use their own geometry. Both halves of a double chest need loaded, usable access.
 
@@ -130,7 +130,7 @@ Configure a Building Totem, equip an ordinary Automaton with a Hammer and assign
 
 Supply actual materials in reachable chests outside the footprint. Partial kits are useful. The missing-material list includes real chest halves, ladders, machines, frames, display items and armor stands. Containers and stands begin empty. Builders place from supported positions outside the footprint and preserve progress through shortages and reloads.
 
-Before placing new structure, the Builder clears natural obstructions throughout the footprint up to 16 blocks above the Totem, including cells omitted from the schematic. High leaves and the identified obstructing tree are cleared from stable ground at the perimeter; no climbing blocks are required. Whole-tree cleanup extends to the tree's bounded trunk and canopy, is checked before the first cut, and resumes through interruptions. Construction actions run at half the former speed. Correct existing building blocks and valuable containers are preserved. Move a reported conflicting chest or workstation yourself, then resume. Changing a Totem's profession never automatically demolishes its old building.
+Before placing new structure, the Builder clears natural obstructions throughout the footprint up to 16 blocks above the Totem, including cells omitted from the schematic. High leaves and the identified obstructing tree are cleared from stable ground at the perimeter; no climbing blocks are required. Whole-tree cleanup extends to the tree's bounded trunk and canopy, is checked before the first cut, and resumes through interruptions. Construction actions run at half the former speed. Correct existing building blocks and valuable containers are preserved. Move a reported conflicting chest or workstation yourself, then resume.
 
 The worker screen shows its assigned building and that project's Build List. The Totem opens the same material table as the Pedestal. Missing materials are checked again in every eligible Builder's Shed chest; stock delivered later can resume work. Each supply visit gathers a useful full load across eligible shed chests. Cleanup also fills available cargo before returning leftovers, collecting the temporary chest only after its contents fit. If the temporary construction chest cannot accept carried items, Details identifies the chest and items that need space. Persistent access and protection problems also provide coordinates and corrective action.
 

@@ -35,7 +35,6 @@ public final class WorkInterface {
   public static void describe(WorkMenu menu, CompoundTag n) {
     if (!(menu.player.level() instanceof ServerLevel level)) return;
     n.putString("Feedback", menu.feedback);
-    n.putInt("PendingProfession", menu.pendingProfession);
     if (menu.worker != null) {
       Lumberton w = menu.worker;
       n.putInt("ChargeCapacity",w.chargeCapacity());
@@ -81,7 +80,6 @@ public final class WorkInterface {
     Station s = menu.station;
     BuildingProject p = s.project();
     n.putString("Name", s.getDisplayName().getString());
-    n.putString("ChangeIssue", s.professionChangeIssue());
     n.putBoolean("WorksiteReady", s.worksiteReady());
     if (p != null) {
       n.putInt("BuildDone", p.completed.size());

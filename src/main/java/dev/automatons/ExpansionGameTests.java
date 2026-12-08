@@ -935,9 +935,7 @@ public final class ExpansionGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)
-  public static void
-      profession_change_requires_owner_confirmation_and_clear_claims_without_replacing_blocks(
-          GameTestHelper h) {
+  public static void configured_totems_reject_old_profession_actions(GameTestHelper h) {
     var level = h.getLevel();
     BlockPos anchor = h.absolutePos(new BlockPos(8, 2, 8));
     level.setBlock(anchor, Automatons.TOTEM.get().defaultBlockState(), 3);
@@ -947,15 +945,6 @@ public final class ExpansionGameTests {
             level, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "MenuOwner"));
     player.setPos(Vec3.atCenterOf(anchor));
     site.owner = player.getUUID();
-    site.purpose = WorksitePurpose.CRAFT;
-    BuildingProject original = new BuildingProject();
-    original.purpose = site.purpose;
-    original.anchor = anchor;
-    original.front = Direction.SOUTH;
-    original.owner = site.owner;
-    original.totem = site.identity;
-    original.approved = original.ready = true;
-    WorldData.get(level).buildings.put(site.identity, original);
     BlockPos marker = anchor.east();
     level.setBlock(marker, Blocks.CHEST.defaultBlockState(), 3);
     var chest =
@@ -963,31 +952,36 @@ public final class ExpansionGameTests {
     chest.setItem(0, new ItemStack(Items.DIAMOND, 7));
     WorkMenu menu = new WorkMenu(51, player.getInventory(), site, null);
     player.containerMenu = menu;
-    WorkActions.handle(player, new WorkActions.Action(51, "confirm", ""));
-    h.assertTrue(
-        site.purpose == WorksitePurpose.CRAFT, "Unrequested confirmation changed profession");
-    UUID assigned = UUID.randomUUID();
-    site.workers.add(assigned);
-    WorkActions.handle(player, new WorkActions.Action(51, "change", "3"));
-    h.assertTrue(menu.pendingProfession == 0, "Profession change ignored assigned worker");
-    site.workers.clear();
-    WorldData.get(level).reservations.put(marker.asLong(), assigned);
-    WorkActions.handle(player, new WorkActions.Action(51, "change", "3"));
-    h.assertTrue(menu.pendingProfession == 0, "Profession change ignored active claim");
-    WorldData.get(level).reservations.remove(marker.asLong());
-    WorkActions.handle(player, new WorkActions.Action(51, "change", "3"));
-    h.assertTrue(
-        menu.pendingProfession == 3 && site.purpose == WorksitePurpose.CRAFT,
-        "Request changed profession before confirmation");
-    WorkActions.handle(player, new WorkActions.Action(51, "confirm", ""));
-    h.assertTrue(
-        site.purpose == WorksitePurpose.FARM && site.project().paused && !site.project().ready,
-        "Confirmed change did not pause new construction");
-    h.assertTrue(
-        level.getBlockEntity(marker) == chest
-            && chest.getItem(0).is(Items.DIAMOND)
-            && chest.getItem(0).getCount() == 7,
-        "Profession change replaced world blocks or inventory");
+    var buildings = WorldData.get(level).buildings;
+    menu.clickMenuButton(player, 160 + WorksitePurpose.FARM.ordinal());
+    h.assertTrue(site.purpose == WorksitePurpose.FARM && site.project() != null,
+        "A new Totem could not select its first building");
+    buildings.remove(site.identity);
+    WorldData.get(level).farms.remove(site.identity);
+    for (WorksitePurpose purpose : WorksitePurpose.values()) {
+      if (purpose == WorksitePurpose.UNCONFIGURED) continue;
+      WorksiteGameTests.readyFixture(site, purpose);
+      BuildingProject original = site.project();
+      WorksitePurpose other = purpose == WorksitePurpose.FARM ? WorksitePurpose.MINE : WorksitePurpose.FARM;
+      for (boolean ready : List.of(false, true)) {
+        original.ready = ready;
+        WorkActions.handle(player, new WorkActions.Action(51, "change", Integer.toString(other.ordinal())));
+        WorkActions.handle(player, new WorkActions.Action(51, "confirm", ""));
+        WorkActions.handle(player, new WorkActions.Action(51, "cancel", ""));
+        h.assertTrue(!menu.clickMenuButton(player, 160 + other.ordinal())
+                && !menu.clickMenuButton(player, 60 + other.ordinal()),
+            "Configured Totem accepted a building selection: " + purpose);
+        h.assertTrue(site.purpose == purpose && site.project() == original
+                && original.purpose == purpose && original.ready == ready && !original.paused,
+            "A retired action changed the " + purpose + " project");
+      }
+      buildings.remove(site.identity);
+      h.assertTrue(!site.configure(other) && !menu.clickMenuButton(player, 60 + other.ordinal())
+              && site.purpose == purpose && site.project() == null,
+          "Missing project allowed the saved Totem to change from " + purpose);
+    }
+    h.assertTrue(level.getBlockEntity(marker) == chest && chest.getItem(0).is(Items.DIAMOND)
+            && chest.getItem(0).getCount() == 7, "Retired action changed the worksite chest");
     WorkActions.handle(player, new WorkActions.Action(50, "name", "Wrong menu"));
     h.assertTrue(site.customName.isEmpty(), "Stale menu packet renamed a totem");
     WorkActions.handle(player, new WorkActions.Action(51, "name", "East Field"));
@@ -998,8 +992,6 @@ public final class ExpansionGameTests {
     site.owner = UUID.randomUUID();
     WorkActions.handle(player, new WorkActions.Action(51, "name", "Foreign name"));
     h.assertTrue(site.customName.equals("East Field"), "Foreign owner changed totem name");
-    WorldData.get(level).buildings.remove(site.identity);
-    WorldData.get(level).farms.remove(site.identity);
     h.succeed();
   }
 

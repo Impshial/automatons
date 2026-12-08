@@ -13,8 +13,8 @@ import net.minecraft.world.item.*;
 /** Normal inventory widgets and concise, profession-specific views share one authoritative menu. */
 public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private final List<Runnable> bindings = new ArrayList<>();
-  private int tab, scroll, rosterPage, guardPage, purposeSeen = -1, jobSeen = -1, confirmationSeen;
-  private boolean choosing, renaming, assigning, missingOnly;
+  private int tab, scroll, rosterPage, guardPage, purposeSeen = -1, jobSeen = -1;
+  private boolean renaming, assigning, missingOnly;
   private String layoutSeen = "";
   private int mouseX, mouseY, candidatePage;
   public boolean buildPopup, issuePopup;
@@ -60,7 +60,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private void tab(int value) {
     tab = value;
     scroll = 0;
-    choosing = renaming = assigning = false;
+    renaming = assigning = false;
     rebuild();
   }
 
@@ -123,11 +123,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private void rebuild() {
     clearWidgets();
     bindings.clear();
-    boolean compact = renaming || data().getInt("PendingProfession") > 0;
-    imageWidth = menu.isWorker && tab == 1 && !compact ? 244 : 360;
+    imageWidth = menu.isWorker && tab == 1 && !renaming ? 244 : 360;
     imageHeight =
-        compact
-            ? (renaming ? 128 : 150)
+        renaming
+            ? 128
             : assigning
                 ? 288
                 : menu.isWorker
@@ -141,7 +140,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                                         || data().getInt("Job") == WorkerJob.RUNNERTON)
                                     ? 230
                                     : data().getInt("Job") == WorkerJob.LUMINARITON ? 240 : 218
-                    : tab == 1 && !choosing && purpose() != WorksitePurpose.UNCONFIGURED
+                    : tab == 1 && purpose() != WorksitePurpose.UNCONFIGURED
                         ? Math.max(
                             170,
                             105
@@ -149,24 +148,13 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                                 + (list("Protectors").isEmpty()
                                     ? 0
                                     : 18 + 32 * Math.min(3, list("Protectors").size())))
-                        : 250;
+                        : tab == 2 ? 234 : 250;
     inventoryLabelY = 140 + menu.cargoLayoutExtra + menu.inventoryOffset;
     super.init();
-    boolean chooser = menu.isTotem && (purpose() == WorksitePurpose.UNCONFIGURED || choosing);
-    boolean confirm = data().getInt("PendingProfession") > 0;
-    menu.view = chooser || confirm || renaming || assigning ? -1 : tab;
+    boolean chooser = menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED;
+    menu.view = chooser || renaming || assigning ? -1 : tab;
     if (assigning) {
       assignmentControls();
-      return;
-    }
-    if (confirm) {
-      button(
-          12,
-          116,
-          248,
-          "Change to " + siteName(WorksitePurpose.of(data().getInt("PendingProfession"))),
-          () -> send("confirm", ""));
-      button(270, 116, 78, "Cancel", () -> send("cancel", ""));
       return;
     }
     if (renaming) {
@@ -206,34 +194,20 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             56 + ((i - 1) / 2) * Math.min(25, 147 / (WorksitePurpose.values().length / 2)),
             140,
             () -> siteName(p),
-            () -> {
-              if (purpose() == WorksitePurpose.UNCONFIGURED) action(160 + value);
-              else send("change", Integer.toString(value));
-            },
-            () -> editable() && p != purpose(),
+            () -> action(160 + value),
+            this::editable,
             p == WorksitePurpose.GUARD_TOWER
                 ? "Shared Guardington recovery"
                 : "Assigns " + jobName(p.job()));
       }
-      if (purpose() == WorksitePurpose.UNCONFIGURED)
-        button(
-            12,
-            213,
-            162,
-            () -> "Entrance: " + data().getString("Orientation"),
-            () -> action(66),
-            this::editable,
-            "Rotate before choosing a profession");
-      else
-        button(
-            188,
-            213,
-            160,
-            "Back to settings",
-            () -> {
-              choosing = false;
-              rebuild();
-            });
+      button(
+          12,
+          213,
+          162,
+          () -> "Entrance: " + data().getString("Orientation"),
+          () -> action(66),
+          this::editable,
+          "Rotate before choosing a building");
       return;
     }
     String[] tabs =
@@ -573,17 +547,6 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   }
 
   private void settingsControls() {
-    button(
-        188,
-        207,
-        160,
-        () -> "Change profession",
-        () -> {
-          choosing = true;
-          rebuild();
-        },
-        () -> editable() && data().getString("ChangeIssue").isEmpty(),
-        data().getString("ChangeIssue"));
     switch (purpose()) {
       case LANDSCAPE -> {
         button(
@@ -679,16 +642,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       if (capacity > 0 && capacity <= menu.ownSlots-5 && menu.worker.cargo.getSlots()!=capacity)
         Inventories.resize(menu.worker.cargo,capacity);
     }
-    int purpose = data().getInt("Purpose"),
-        confirmation = data().getInt("PendingProfession"),
-        job = data().getInt("Job");
-    if (purpose != purposeSeen || confirmation != confirmationSeen || job != jobSeen) {
-      if (purposeSeen >= 0 && purpose != purposeSeen) {
-        choosing = false;
-        tab = 0;
-      }
+    int purpose = data().getInt("Purpose"), job = data().getInt("Job");
+    if (purpose != purposeSeen || job != jobSeen) {
+      if (purposeSeen >= 0 && purpose != purposeSeen) tab = 0;
       purposeSeen = purpose;
-      confirmationSeen = confirmation;
       jobSeen = job;
       rebuild();
     }
@@ -785,26 +742,16 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             328);
       return;
     }
-    if (data().getInt("PendingProfession") > 0) {
-      text(
-          g,
-          "Change to " + siteName(WorksitePurpose.of(data().getInt("PendingProfession"))) + "?",
-          12,
-          54,
-          336);
-      text(g, "Existing blocks will remain. The new building plan", 12, 82, 336);
-      text(g, "starts paused for review before construction.", 12, 96, 336);
-      return;
-    }
     if (renaming) {
       text(g, "Choose a name", 12, 44, 336);
       return;
     }
-    if (menu.isTotem && (purpose() == WorksitePurpose.UNCONFIGURED || choosing)) {
-      text(g, "Choose this totem's profession", 12, 34, 336);
+    if (menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED) {
+      text(g, "Choose a building", 12, 34, 336);
       for (int i = 1; i < WorksitePurpose.values().length; i++)
         g.renderItem(
-            icon(WorksitePurpose.of(i)), 12 + ((i - 1) % 2) * 174, 57 + ((i - 1) / 2) * 25);
+            icon(WorksitePurpose.of(i)), 12 + ((i - 1) % 2) * 174,
+            57 + ((i - 1) / 2) * Math.min(25, 147 / (WorksitePurpose.values().length / 2)));
       text(
           g,
           data().getString("Feedback").isEmpty()
@@ -820,7 +767,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     else if (tab == 1) renderWorkers(g);
     else renderSettings(g);
     if (menu.showInventory()) text(g, "Your Inventory", 8, inventoryLabelY, 162);
-    text(g, data().getString("Feedback"), 12, imageHeight - 12, 336);
+    if (menu.isTotem && tab == 2) text(g, data().getString("Feedback"), 188, 214, 160);
+    else text(g, data().getString("Feedback"), 12, imageHeight - 12, 336);
   }
 
   private static String jobName(int job) {
@@ -1187,8 +1135,6 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       case MINE, BUILDER -> {}
       default -> text(g, "No additional settings for this worksite.", 12, 72, 336);
     }
-    if (!data().getString("ChangeIssue").isEmpty())
-      text(g, data().getString("ChangeIssue"), 188, 229, 160);
   }
 
   private static ItemStack icon(WorksitePurpose p) {
@@ -1243,10 +1189,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (menu.isTotem
         && tab == 2
         && purpose() == WorksitePurpose.FARM
-        && !choosing
         && !renaming
         && !assigning
-        && data().getInt("PendingProfession") == 0
         && editable())
       for (int i = 0; i < 3; i++)
         if (x >= leftPos + 27 + 52 * i
@@ -1332,8 +1276,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       if (key == 265 || key == 266) mouseScrolled(0, 0, 1);
       return true;
     }
-    if (key == 256 && (renaming || assigning || choosing)) {
-      renaming = assigning = choosing = false;
+    if (key == 256 && (renaming || assigning)) {
+      renaming = assigning = false;
       rebuild();
       return true;
     }

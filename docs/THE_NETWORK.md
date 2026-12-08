@@ -8,11 +8,11 @@ A Totem must be within 128 horizontal blocks of its owned Pedestal in the same d
 Install one Loader in the dedicated Pedestal slot to keep the 128-block coverage loaded and ticking. Removing it or packing the Pedestal releases its tickets. See [0.17.0 details](0.17.0-LUMINA-NETWORKS.md).
 
 ## Assignment and menus
-Configure a Totem before assignment. Its chooser contains eleven production purposes. Assignment automatically selects the profession; worker menus have no job selector. Configured sites accept workers before construction finishes. Buildingtons can build their own first shed; other production waits for a ready site.
+Configure a Totem before assignment. Choose the building when placing the Totem. Assignment automatically selects the profession; worker menus have no job selector. Configured sites accept workers before construction finishes. Buildingtons can build their own first shed; other production waits for a ready site.
 
 A Totem accepts six ordinary production workers. Reassignment preserves identity, ownership, health, energy and real inventory. Incompatible equipment moves to cargo or available linked chests; insufficient space rejects the change without partial mutation. Guards require armored bodies, cannot change profession, and use a separate roster. Direct Machine assignment selects Operatorton.
 
-Totems have Overview, Workers and Settings tabs. Overview contains construction progress and Build List. Workers lists production workers and guards. Settings contains purpose-specific controls. Changing purpose requires confirmation and pauses replacement construction.
+Totems have Overview, Workers and Settings tabs. Overview contains construction progress and Build List. Workers lists production workers and guards. Settings contains purpose-specific controls. The building type is fixed once placement is confirmed.
 
 Worker menus have Status and Inventory tabs with read-only profession, health, operating energy, activity, equipment and cargo. Wizards also show service reserve; guards have armor slots and patrol controls.
 
