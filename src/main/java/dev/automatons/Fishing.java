@@ -120,7 +120,7 @@ public final class Fishing {
     collectNearbyFish(site);
     if (!layout.waterValid()) {
       release();
-      worker.state("Dock needs the full 7Ã—10 source-water area");
+      worker.state("Dock needs the full 7×10 source-water area");
       return;
     }
     if (worker.fishingPose() > 0

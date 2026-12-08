@@ -104,6 +104,47 @@ public final class RunnerSupplyGameTests {
     p.touched = r.level.getGameTime(); r.network.parcels.put(p.runner, p); return p;
   }
 
+  @GameTest(template="empty", timeoutTicks=80)
+  public static void workshop_collects_only_crafted_stock_and_requested_items(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.CRAFT);
+    r.stock.insertItem(0, new ItemStack(Items.COAL, 64), false);
+    r.stock.insertItem(1, new ItemStack(Items.STICK, 24), false);
+    var crafter = worker(r.level, r.home, r.source);
+    crafter.cargo.setStackInSlot(1, new ItemStack(Items.OAK_PLANKS, 2));
+    standAt(r, r.chest);
+    crafter.moveTo(r.runner.position());
+    crafter.setOnGround(true);
+    var plan = CraftingPlan.next(r.level, Items.STICK, 4, CraftingPlan.contents(crafter.cargo),
+        List.of(), Set.of());
+    h.assertTrue(plan.step() != null && crafter.crafting.craft(r.level, plan.step()), "Stick recipe failed");
+    var saved = crafter.crafting.save();
+    crafter.crafting.load(saved);
+    WorkSupplies.deposit(crafter, r.source, Map.of(Luminall.BOTTLE.get(), 1));
+    h.assertTrue(count(r.stock, Items.STICK) == 28, "Finished craft never reached workshop storage");
+    var chestState = r.level.getBlockState(r.chest);
+    for (var half : List.of(r.chest, r.chest.relative(ChestBlock.getConnectedDirection(chestState)))) {
+      var chest = r.level.getBlockEntity(half);
+      var data = chest.saveWithFullMetadata();
+      chest.load(data);
+    }
+    r.refresh();
+    var stale = oldParcel(r, Items.COAL, 0);
+    r.runner.running.tick(r.warehouse);
+    h.assertTrue(!r.network.parcels.containsKey(stale.runner) && count(r.stock, Items.COAL) == 64,
+        "Old bulk pickup took player fuel");
+    r.recipient.tools.setStackInSlot(0, ItemStack.EMPTY);
+    r.stock.insertItem(2, new ItemStack(Items.IRON_AXE), false);
+    r.refresh();
+    var requested = r.network.claim(r.runner);
+    h.assertTrue(requested != null && requested.item.is(Items.IRON_AXE), "Requested axe was unavailable");
+    r.runner.running.tick(r.warehouse);
+    h.assertTrue(requested.picked == 1 && count(r.stock, Items.COAL) == 64
+        && count(r.stock, Items.STICK) == 24 && r.runner.mining.carried(Items.STICK) == 4,
+        "Workshop visit took fuel, missed crafted sticks, or took manually supplied sticks");
+    crafter.discard();
+    r.finish(h);
+  }
+
   @GameTest(template="empty", timeoutTicks=60)
   public static void other_workers_bottles_are_neither_requested_nor_bulk_collected(GameTestHelper h) {
     Rig r = rig(h, WorksitePurpose.LUMBER);

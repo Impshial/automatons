@@ -23,7 +23,7 @@ public final class QuarryVoidGameTests {
     m.quarry.finish(1, false);
     m.quarry.finish(2, true);
     m.paused = true;
-    m.reason = "Void detected at " + p.toShortString() + " â€” inspect and resume";
+    m.reason = "Void detected at " + p.toShortString() + " — inspect and resume";
     var saved = m.save();
     var loaded = MinePlan.load(saved);
     h.assertTrue(

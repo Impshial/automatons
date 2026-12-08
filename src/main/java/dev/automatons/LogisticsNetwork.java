@@ -48,7 +48,8 @@ public final class LogisticsNetwork {
 
   public static final class Report {
     public Endpoint endpoint;
-    public boolean loaded, warehouse, output, supply;
+    public boolean loaded, warehouse, output, supply, workshop;
+    public List<ItemStack> crafted = List.of();
     public int revision, usableSlots;
     public List<ItemStack> contents = List.of();
     public Map<Item, Integer> reserves = Map.of();
@@ -406,11 +407,15 @@ public final class LogisticsNetwork {
     for (Report r : reports.values())
       if (r.loaded && r.output && !r.warehouse) {
         Map<Item, Integer> counts = new LinkedHashMap<>();
-        for (ItemStack stack : r.contents)
-          if (!stack.isEmpty() && !leaveInChest(stack))
+        for (ItemStack stack : r.workshop ? r.crafted : r.contents)
+          if (!stack.isEmpty() && (r.workshop || !leaveInChest(stack)))
             counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
         for (var entry : counts.entrySet()) {
-          int quantity = entry.getValue() - r.reserves.getOrDefault(entry.getKey(), 0);
+          int reserve = r.reserves.getOrDefault(entry.getKey(), 0);
+          int stock = entry.getValue();
+          if (r.workshop && reserve > 0)
+            stock = r.contents.stream().filter(stack -> stack.is(entry.getKey())).mapToInt(ItemStack::getCount).sum();
+          int quantity = Math.min(entry.getValue(), stock - reserve);
           if (quantity <= 0) continue;
           String id =
               "collect:"
@@ -565,6 +570,7 @@ public final class LogisticsNetwork {
       if (alias.warehouse || (alias.station.flags(p) & 2) != 0)
         supplies.add(alias.station.identity);
     }
+    report.workshop = aliases.stream().anyMatch(a -> a.station.purpose == WorksitePurpose.CRAFT);
     report.sites = sites;
     report.supplySites = supplies;
     report.output =
@@ -583,15 +589,20 @@ public final class LogisticsNetwork {
     if (handler.getSlots() > scanSlots) return false;
     scanSlots -= handler.getSlots();
     List<ItemStack> contents = new ArrayList<>();
+    List<ItemStack> crafted = new ArrayList<>();
+    var output = report.workshop ? WorkshopOutputs.chest(l, p) : null;
     int fingerprint = 1, space = 0;
     for (int i = 0; i < handler.getSlots(); i++) {
       ItemStack stack = handler.getStackInSlot(i).copy();
       contents.add(stack);
+      int made = output == null ? 0 : output.count(handler, i);
+      if (made > 0) crafted.add(stack.copyWithCount(made));
       fingerprint = 31 * fingerprint + stack.save(new CompoundTag()).hashCode();
       if (stack.isEmpty()
           || stack.getCount() < Math.min(stack.getMaxStackSize(), handler.getSlotLimit(i))) space++;
     }
     report.contents = contents;
+    report.crafted = crafted;
     report.revision = fingerprint;
     report.usableSlots = space;
     report.loaded = true;
@@ -1143,10 +1154,10 @@ public final class LogisticsNetwork {
       int queued = 0;
       long oldest = l.getGameTime();
       Set<String> counted = new HashSet<>();
-      for (ItemStack stack : r.contents) {
-        if (stack.isEmpty() || leaveInChest(stack)) continue;
+      for (ItemStack stack : r.workshop ? r.crafted : r.contents) {
+        if (stack.isEmpty() || !r.workshop && leaveInChest(stack)) continue;
         String signature = stack.getItem().toString() + ":" + stack.getTag();
-        if (counted.add(signature)) queued += available(l, r, stack, false);
+        if (counted.add(signature)) queued += collectible(l, r, stack, null);
       }
       for (Demand d : demands.values())
         if (d.source != null && sameInventory(d.source, r.endpoint))
@@ -1154,13 +1165,13 @@ public final class LogisticsNetwork {
       // Do not dispatch routine one-item errands. Small loads get fifteen seconds to accumulate;
       // a stack and a half or a backed-up source is useful immediately. Explicit demands bypass
       // this gate.
-      if (queued < 2
+      if (queued < (r.workshop ? 1 : 2)
           || (queued < routineCollectionBatch()
               && r.usableSlots > 0
               && l.getGameTime() - oldest < 300)) continue;
-      for (ItemStack stack : r.contents) {
-        if (stack.isEmpty() || leaveInChest(stack)) continue;
-        int available = available(l, r, stack, false);
+      for (ItemStack stack : r.workshop ? r.crafted : r.contents) {
+        if (stack.isEmpty() || !r.workshop && leaveInChest(stack)) continue;
+        int available = collectible(l, r, stack, null);
         if (available <= 0) continue;
         Endpoint to = warehouseDestination(l, stack, runner.getUUID());
         if (to == null) continue;
@@ -1199,19 +1210,20 @@ public final class LogisticsNetwork {
         || builderStorage(level, parcel.source)) return;
     IItemHandler source = handler(level, parcel.source, ItemStack.EMPTY);
     if (source == null) return;
+    var crafted = report.workshop ? WorkshopOutputs.chest(level, parcel.source.pos) : null;
     for (int slot = 0; slot < source.getSlots(); slot++) {
       ItemStack stack = source.getStackInSlot(slot);
-      if (stack.isEmpty() || leaveInChest(stack)) continue;
+      if (stack.isEmpty() || (crafted == null ? leaveInChest(stack) : crafted.count(source, slot) == 0)) continue;
       Endpoint to = parcel.freightDestination;
       if (to == null) to = warehouseDestination(level, stack, null);
       if (to == null) continue;
       int limit =
           Math.min(
-              available(level, report, stack, runner.getUUID(), true),
+              collectible(level, report, stack, runner.getUUID()),
               capacity(level, to, stack, null));
       if (limit <= 0) continue;
       ItemStack identity = stack.copyWithCount(1);
-      int moved = BuildingProject.move(source, slot, runner.cargo, limit);
+      int moved = withdraw(level, report, source, slot, runner, limit, true);
       if (moved > 0) {
         parcel.freightDestination = to;
         parcel.freight.add(identity.copyWithCount(moved));
@@ -1238,8 +1250,31 @@ public final class LogisticsNetwork {
     changed((ServerLevel) worker.level());
   }
 
-  private int available(ServerLevel l, Report r, ItemStack item, boolean delivery) {
-    return available(l, r, item, null, false);
+  private int collectible(ServerLevel level, Report report, ItemStack item, UUID runner) {
+    int limit = available(level, report, item, runner, true);
+    if (!report.workshop || limit == 0) return limit;
+    var stock = handler(level, report.endpoint, item);
+    var output = WorkshopOutputs.chest(level, report.endpoint.pos);
+    int made = 0;
+    for (int slot = 0; slot < stock.getSlots(); slot++)
+      if (ItemStack.isSameItemSameTags(stock.getStackInSlot(slot), item)) made += output.count(stock, slot);
+    return Math.min(limit, Math.max(0, made - reservedSource(report.endpoint, item, runner)));
+  }
+
+  int withdraw(ServerLevel level, Report report, IItemHandler stock, int slot, Lumberton runner,
+      int limit, boolean collecting) {
+    if (!report.workshop) return BuildingProject.move(stock, slot, runner.cargo, limit);
+    var output = WorkshopOutputs.chest(level, report.endpoint.pos);
+    int made = output.count(stock, slot);
+    int moved = BuildingProject.move(stock, slot, runner.cargo, collecting ? Math.min(limit, made) : limit);
+    if (moved > 0 && made > 0) {
+      output.extracted(stock, slot);
+    }
+    return moved;
+  }
+
+  Report sourceReport(Parcel parcel) {
+    return reports.get(key(parcel.source));
   }
 
   /** Identify Builder storage through aliases as well as its physical building footprint. */
@@ -1266,7 +1301,12 @@ public final class LogisticsNetwork {
 
   public int pickupAllowance(ServerLevel l, Parcel parcel) {
     if (!pickupSourceAllowed(l, parcel.source, parcel.item)) return 0;
-    Report report = reports.get(key(parcel.source));
+    Report report = sourceReport(parcel);
+    if (report != null && report.workshop && report.loaded) {
+      if (parcel.request.startsWith("collect:")) return collectible(l, report, parcel.item, parcel.runner);
+      var demand = demands.get(parcel.request);
+      if (demand == null || !matches(l, demand, parcel.item)) return 0;
+    }
     return report == null || !report.loaded
         ? 0
         : available(

@@ -234,6 +234,30 @@ public final class QuarryPlan {
         .anyMatch(cell -> cell.getX() == p.getX() && cell.getZ() == p.getZ());
   }
 
+  private long nextShaftCheck = Long.MIN_VALUE;
+  private BlockPos shaftRepair;
+
+  // A saved quarry may already have published this stop before water reached the shaft.
+  BlockPos shaftRepair(ServerLevel level) {
+    if (shaftRepair != null && level.hasChunkAt(shaftRepair)
+        && (!level.getFluidState(shaftRepair).isEmpty()
+            || plugs.contains(shaftRepair.asLong()) && !level.isEmptyBlock(shaftRepair))) return shaftRepair;
+    shaftRepair = null;
+    if (elevatorFootprint.isEmpty() || level.getGameTime() < nextShaftCheck) return null;
+    nextShaftCheck = level.getGameTime() + 20;
+    int top = elevatorFootprint.get(0).getY();
+    for (int y = top + 1; y >= top - elevatorDepth; y--)
+      for (var column : elevatorFootprint) {
+        var cell = column.atY(y);
+        if (level.hasChunkAt(cell) && (!level.getFluidState(cell).isEmpty()
+            || plugs.contains(cell.asLong()) && !level.isEmptyBlock(cell))) {
+          shaftRepair = cell;
+          return cell;
+        }
+      }
+    return null;
+  }
+
   boolean needsRideUp(MinePlan mine, Lumberton worker) {
     var feet = worker.blockPosition();
     return worker.getVehicle() instanceof QuarryElevator || worker.elevatorExit != null
@@ -425,14 +449,21 @@ public final class QuarryPlan {
         .anyMatch(v -> v.getX() == p.getX() && v.getZ() == p.getZ());
   }
 
+  // Underground shaft casing borders the six deck columns. The open landing is inside the pit.
+  boolean fluidWall(Station site, BlockPos p) {
+    if (contains(p) || accessCell(site.mine, p) || site.getLevel().getFluidState(p).isEmpty())
+      return false;
+    if (p.getY() < topY && Direction.Plane.HORIZONTAL.stream()
+        .anyMatch(d -> accessCell(site.mine, p.relative(d)))) return true;
+    return ring(p) && !liningAccess(site, p);
+  }
+
   boolean wallPlacement(Station site, MinePlan.Task task) {
     return task.placement()
         && task.activity().equals("Lining quarry wall")
         && task.place().is(Blocks.COBBLESTONE)
-        && (task.pos().getY() == y() || task.pos().getY() > y() && task.pos().getY() <= topY + 1
-            && !site.getLevel().getFluidState(task.pos()).isEmpty())
-        && ring(task.pos())
-        && !liningAccess(site, task.pos());
+        && (task.pos().getY() == y() && ring(task.pos()) && !liningAccess(site, task.pos())
+            || task.pos().getY() <= topY + 1 && fluidWall(site, task.pos()));
   }
 
   public CompoundTag save() {

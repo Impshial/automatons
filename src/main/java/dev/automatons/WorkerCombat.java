@@ -2,6 +2,7 @@ package dev.automatons;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.*;
@@ -90,7 +91,8 @@ public final class WorkerCombat {
     AABB corridor = new AABB(from, to).inflate(1.25, 3, 1.25);
     for (LivingEntity entity : worker.level().getEntitiesOfClass(LivingEntity.class, corridor)) {
       if (entity == worker || entity == target) continue;
-      if (entity instanceof Player || entity instanceof Lumberton || entity instanceof Animal)
+      if (entity instanceof Player || entity instanceof Lumberton || entity instanceof Animal
+          || entity instanceof AbstractFish)
         if (entity.getBoundingBox().inflate(1, 3, 1).clip(from, to).isPresent()) return false;
     }
     return true;

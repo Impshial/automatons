@@ -1,3 +1,13 @@
+# Release verification - 0.20.6
+
+All 79 focused Forge GameTests passed. Hunter tests covered bees and all four vanilla fish at the 96-block range boundary. A bow-equipped Hunter claimed a cod in water and aimed from dry ground.
+
+Quarry regression tests kept an external water source flowing against the elevator shaft and against a saved plug at the nearest pit corner. In both cases the worker sealed the inlet and the reopened cell stayed dry for 40 additional game ticks. The workshop test crafted four sticks, saved and reloaded the Crafterton and its double chest, and dispatched a Runner for an axe. It collected the axe and four sticks, leaving the player's 24 sticks and 64 coal in the workshop.
+
+The release JAR contains the intended multiplication sign, arrow and separator in Network Requests. All 61 handbook pages passed validation, and the JAR matched all 494 authored resources. The Rackworks Tester installer backed up 0.20.5 and installed the handbook and the 0.20.6 JAR. Its SHA-256 is `51208F2449A55C5FCF9DBF114F2A1780753146EF809B2D84FFD032DDC8E75673`.
+
+A broader 111-test run reported 13 failures. All 13 test names also failed in the archived 0.19.4 housing baseline. They cover Builder supplies, shared storage reports, bulk hauling, guard routes, shelter, landscaping and fountain construction.
+
 # Release verification - 0.20.5
 
 All 23 courier and maintenance Forge GameTests passed. A finished house generated no bottle order before or after a worker became a resident. The resident's Lumber Yard still requested its reserve. After loading a saved network containing an older house order, the next refresh removed both the order and the demand while the house chunk stayed unloaded.

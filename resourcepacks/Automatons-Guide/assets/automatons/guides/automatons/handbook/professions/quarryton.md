@@ -101,6 +101,8 @@ Quarrytons can mine ordinary fill placed by the player inside the pit or elevato
 
 When clearing a row, workers prefer supported footing beside it. They use the existing walking routes and move aside if the next block is under their feet, rather than repeatedly advancing along the top of the row and turning back.
 
+Workers trace incoming water, lava and other fluids to their source inside the excavation or seal the inlet where it enters the pit or elevator shaft. Once the flow is contained, they clear temporary plugs from the shaft.
+
 ## Blocks added to cleared levels
 
 Quarrytons recheck the pit once per second and before advancing to another layer. Blocks added to already cleared levels are mined from the highest level down before deeper work resumes. This includes blocks placed by players, commands, falling material or other mods, and works after reloading or reaching the selected bottom height, unless the quarry has completed at its bedrock safety limit. Workers retain their layer progress.

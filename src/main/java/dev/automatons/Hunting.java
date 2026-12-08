@@ -53,14 +53,14 @@ public final class Hunting {
   public void release() {
     if (worker.level() instanceof ServerLevel level
         && target != null
-        && level.getEntity(target) instanceof Animal animal)
+        && level.getEntity(target) instanceof Mob animal)
       AnimalTasks.release(animal, worker.getUUID());
     target = null;
     roam = null;
     worker.stopUsingItem();
   }
 
-  public static boolean eligible(Animal animal, Station station) {
+  public static boolean eligible(Mob animal, Station station) {
     BlockPos center = station.getBlockPos();
     if (station.getLevel() instanceof ServerLevel level && station.logisticsHome != null) {
       var home = WorldData.get(level).homes.get(station.logisticsHome);
@@ -69,8 +69,9 @@ public final class Hunting {
     return eligible(animal, center);
   }
 
-  public static boolean eligible(Animal animal, BlockPos center) {
-    if (!animal.isAlive()
+  public static boolean eligible(Mob animal, BlockPos center) {
+    if (!(animal instanceof Animal || animal instanceof AbstractFish)
+        || !animal.isAlive()
         || animal.isBaby()
         || animal instanceof AbstractHorse
         || animal instanceof Cat
@@ -79,7 +80,8 @@ public final class Hunting {
         || animal.getType().is(EXCLUDED)
         || animal instanceof OwnableEntity owned && owned.getOwnerUUID() != null
         || AnimalTasks.managed(animal)) return false;
-    if (animal.getType().getCategory() != MobCategory.CREATURE && !animal.getType().is(PREY))
+    if (!(animal instanceof AbstractFish) && animal.getType().getCategory() != MobCategory.CREATURE
+        && !animal.getType().is(PREY))
       return false;
     double dx = animal.getX() - (center.getX() + .5), dz = animal.getZ() - (center.getZ() + .5);
     return dx * dx + dz * dz <= RANGE * RANGE;
@@ -100,7 +102,7 @@ public final class Hunting {
       worker.state("Needs home pedestal for hunting range");
       return;
     }
-    Animal animal = target != null && level.getEntity(target) instanceof Animal a ? a : null;
+    Mob animal = target != null && level.getEntity(target) instanceof Mob a ? a : null;
     if (animal != null && !animal.isAlive()) {
       drops = animal.blockPosition();
       collectUntil = level.getGameTime() + 100;
@@ -173,15 +175,15 @@ public final class Hunting {
       return;
     }
     AABB area = new AABB(center).inflate(RANGE, 64, RANGE);
-    for (Animal candidate :
+    for (Mob candidate :
         level
             .getEntitiesOfClass(
-                Animal.class, area, a -> eligible(a, center) && AnimalTasks.available(a, worker))
+                Mob.class, area, a -> eligible(a, center) && AnimalTasks.available(a, worker))
             .stream()
             .sorted(Comparator.comparingDouble(worker::distanceToSqr))
             .limit(12)
             .toList()) {
-      if (!worker.canReach(candidate.blockPosition())
+      if (!(worker.combat.canAttackFromHere(candidate) || worker.canReach(candidate.blockPosition()))
           || !AnimalTasks.claim(candidate, worker, "Hunt")) continue;
       target = candidate.getUUID();
       roam = null;

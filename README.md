@@ -1,4 +1,6 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
+Version **0.20.6** seals flowing fluid at quarry and elevator inlets. Runners collect finished workshop goods and take workshop supplies only for active requests. Hunters can hunt bees and fish within their usual range. Network Requests displays quantity signs and destination arrows correctly.
+
 Version **0.20.5** removes automatic bottle orders from houses and clears old house orders when the delivery network refreshes.
 
 Version **0.20.4** shows each building's name and icon at the top of its Totem menu. Houses show their design and residents. Build List closes when construction finishes. Farms, Lumber Yards, Mines and Quarries can show their work range.
@@ -73,7 +75,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.20.5.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.20.6.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

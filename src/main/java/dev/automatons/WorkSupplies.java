@@ -85,8 +85,18 @@ public final class WorkSupplies {
         int excess = w.mining.carried(stack.getItem()) - keep.getOrDefault(stack.getItem(), 0);
         if (stack.isEmpty() || excess <= 0 || !Storage.accepts(h, stack) || !w.canReach(p))
           continue;
-        if (w.travelTo(p, "Storing cargo", "Storing cargo"))
-          BuildingProject.move(w.cargo, slot, h, excess);
+        if (w.travelTo(p, "Storing cargo", "Storing cargo")) {
+          if (station.purpose == WorksitePurpose.CRAFT && w.job() == WorkerJob.CRAFTERTON) {
+            var level = (ServerLevel) w.level();
+            var output = WorkshopOutputs.chest(level, p);
+            int crafted = w.crafting.output.count(w.cargo, slot);
+            var product = stack.copyWithCount(1);
+            int[] before = output.beforeInsert(h, product);
+            int moved = BuildingProject.move(w.cargo, slot, h, excess);
+            w.crafting.output.extracted(w.cargo, slot);
+            output.inserted(h, product, Math.min(moved, crafted), before);
+          } else BuildingProject.move(w.cargo, slot, h, excess);
+        }
         return true;
       }
     }

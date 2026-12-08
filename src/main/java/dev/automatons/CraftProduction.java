@@ -220,7 +220,10 @@ final class CraftProduction {
         if (w.travelTo(f.getBlockPos(), "Collecting furnace output", "Collecting furnace output")) {
           int made = f.getItem(2).getCount();
           Item produced = f.getItem(2).getItem();
+          ItemStack result = f.getItem(2).copy();
+          int[] before = w.crafting.output.beforeInsert(w.cargo, result);
           Inventories.insert(w.cargo, f.removeItem(2, made), false);
+          w.crafting.output.inserted(w.cargo, result, made, before);
           if (parent != null && parent.output == produced && parent.claims.containsKey(w.getUUID()))
             parent.claims.get(w.getUUID()).produced += made;
           f.setChanged();
@@ -394,7 +397,7 @@ final class CraftProduction {
       }
       if (w.travelTo(
           table, "Working at crafting table", "Crafting " + label(step.output().getItem()))) {
-        if (CraftingPlan.craft(level, w.cargo, step)) {
+        if (w.crafting.craft(level, step)) {
           if (step.output().is(order.output)) claim.produced += step.output().getCount();
           TownAdvancements.award(w, "crafter");
           w.wear(1);

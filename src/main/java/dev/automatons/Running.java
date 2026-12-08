@@ -181,10 +181,16 @@ public final class Running {
       w.state("Construction materials stay in Builder's Workshop");
       return;
     }
+    var report = network.sourceReport(p);
+    boolean workshop = report != null && report.workshop;
+    if (workshop && report.loaded && network.pickupAllowance((ServerLevel) w.level(), p) == 0) {
+      network.release(w);
+      return;
+    }
     // Recheck persisted reservations too, so updating the mod cannot revive an old tool pickup.
     if (p.request.startsWith("collect:")
         && (p.source.worker() == null || p.item.is(Luminall.BOTTLE.get()))
-        && LogisticsNetwork.leaveInChest(p.item)) {
+        && !workshop && LogisticsNetwork.leaveInChest(p.item)) {
       network.release(w);
       return;
     }
@@ -222,7 +228,7 @@ public final class Running {
     }
     for (int slot = 0; slot < handler.getSlots() && p.picked < limit; slot++)
       if (ItemStack.isSameItemSameTags(handler.getStackInSlot(slot), p.item))
-        p.picked += BuildingProject.move(handler, slot, w.cargo, limit - p.picked);
+        p.picked += network.withdraw(l, report, handler, slot, w, limit - p.picked, p.request.startsWith("collect:"));
     p.quantity = p.picked;
     if (p.picked == 0) network.release(w);
     else {

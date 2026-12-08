@@ -975,6 +975,35 @@ public final class Mining {
     else quarry(s);
   }
 
+  // Follow equal-strength streams as well as gradients. Falling columns and some modded
+  // fluids can span several cells at the same level. Stop at the first wall thickness.
+  private BlockPos quarryInlet(Station site, BlockPos start) {
+    var q = site.mine.quarry;
+    var pending = new ArrayDeque<BlockPos>();
+    Set<BlockPos> seen = new HashSet<>();
+    pending.add(start);
+    seen.add(start);
+    while (!pending.isEmpty()) {
+      var cell = pending.removeFirst();
+      var fluid = level().getFluidState(cell);
+      if (q.fluidWall(site, cell) || fluid.isSource()) return cell;
+      for (Direction side : Direction.values()) {
+        if (side == Direction.DOWN) continue;
+        var next = cell.relative(side);
+        if (next.getY() > q.topY + 1 || !level().hasChunkAt(next) || seen.contains(next)) continue;
+        var other = level().getFluidState(next);
+        if (other.isEmpty() || !other.getType().isSame(fluid.getType())) continue;
+        if (q.fluidWall(site, next)) return next;
+        if ((side == Direction.UP || other.getAmount() >= fluid.getAmount())
+            && (q.contains(next) || q.accessCell(site.mine, next))) {
+          seen.add(next);
+          pending.addLast(next);
+        }
+      }
+    }
+    return null;
+  }
+
   private boolean quarryFluid(Station s, BlockPos target, boolean excavating) {
     MinePlan mine = s.mine;
     QuarryPlan quarry = mine.quarry;
@@ -987,8 +1016,12 @@ public final class Mining {
           return true;
         }
         if (level().getFluidState(neighbor).isEmpty()) continue;
-        if (quarry.containsFluidBehind(level(), target, direction)
-            && (direction == Direction.DOWN || !w.inReach(neighbor))) continue;
+        // Fluid underneath cannot flow up into the cut. A recorded plug must keep
+        // its horizontal seal until its feeder has been contained.
+        if (direction == Direction.DOWN
+            || !quarry.plugs.contains(target.asLong())
+                && level().getBlockState(target).isFaceSturdy(level(), target, direction)
+                && direction != Direction.UP && !w.inReach(neighbor)) continue;
         cells.add(neighbor);
       }
     }
@@ -998,11 +1031,30 @@ public final class Mining {
         return true;
       }
       if (level().getFluidState(cell).isEmpty()) continue;
+      if (excavating && quarry.plugs.contains(target.asLong()) && !cell.equals(target)
+          && w.inReach(target) && !w.inReach(cell)) {
+        // A pre-existing plug may conceal the only face of its feeder. Expose it once.
+        // On the next pass, flowing fluid leads back to the inlet instead of being replugged.
+        var hit = level().clip(new net.minecraft.world.level.ClipContext(w.getEyePosition(),
+            Vec3.atCenterOf(cell), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.level.ClipContext.Fluid.NONE, w));
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && hit.getBlockPos().equals(target)) continue;
+      }
+      if (excavating && (quarry.contains(cell) || quarry.accessCell(mine, cell))) {
+        BlockPos inlet = quarryInlet(s, cell);
+        if (inlet == null) {
+          var fluid = level().getFluidState(cell).getType();
+          level().scheduleTick(cell, fluid, fluid.getTickDelay(level()));
+          w.state("Waiting for quarry fluid to drain");
+          return true;
+        }
+        cell = inlet;
+      }
       if (!quarry.contains(cell) && !quarry.accessCell(mine, cell)) {
-        // Only the authored wall ring is lined. Its solid outer face contains the deposit.
-        if (!quarry.ring(cell) || quarry.liningAccess(s, cell)) continue;
+        if (!quarry.fluidWall(s, cell)) continue;
         // Open the cut to expose a buried wall face before attempting to line it.
-        if (excavating && !level().getBlockState(target).isAir()
+        if (excavating && level().getFluidState(target).isEmpty()
+            && !level().getBlockState(target).isAir() && !quarry.plugs.contains(target.asLong())
             && !w.inReach(cell)) continue;
         lineQuarryWall(s, cell);
         return true;
@@ -1016,7 +1068,7 @@ public final class Mining {
       }
       var state = ((BlockItem) filler).getBlock().defaultBlockState();
       if (execute(s, new MinePlan.Task(cell, state, "Plugging quarry fluid"))) {
-        quarry.plugs.add(cell.asLong());
+        if (!level().getBlockState(cell).isAir()) quarry.plugs.add(cell.asLong());
         if (cell.getY() == quarry.y())
           for (int i = 0; i < 225; i++) if (quarry.cell(mine, i).equals(cell)) quarry.done.clear(i);
         changed(s);
@@ -1055,6 +1107,11 @@ public final class Mining {
       service(s, "Needs torches", 64);
       return;
     }
+    var shaftRepair = quarry.shaftRepair(level());
+    if (shaftRepair != null && (quarry.contains(w.blockPosition()) || w.inReach(shaftRepair))) {
+      elevatorCut(s, shaftRepair);
+      return;
+    }
     if (quarry.hasRefills()) {
       if (!w.forestryAccess.active() && QuarryElevatorAccess.travel(w, false)) return;
       BlockPos refill = quarry.claimRefill(w, s);
@@ -1082,6 +1139,7 @@ public final class Mining {
     }
     var elevatorLayout = new QuarryElevatorLayout(s.project(), level());
     int landing = elevatorLayout.lowerFloor(level(), quarry);
+    if (landing == Integer.MIN_VALUE && QuarryElevatorAccess.repairFloodedApproach(w, s, elevatorLayout)) return;
     if (landing != Integer.MIN_VALUE && landing < elevatorLayout.top - quarry.elevatorDepth) {
       if (!QuarryElevatorAccess.extend(w, s) && w.getUUID().equals(quarry.extensionWorker)) return;
     }
@@ -1178,7 +1236,8 @@ public final class Mining {
   }
 
   boolean elevatorCut(Station station, BlockPos cell) {
-    return execute(station, new MinePlan.Task(cell, null, "Extending quarry elevator"), true);
+    return !quarryFluid(station, cell, true)
+        && execute(station, new MinePlan.Task(cell, null, "Extending quarry elevator"), true);
   }
 
   boolean elevatorLanding(Station station, BlockPos cell) {
@@ -1854,6 +1913,18 @@ public final class Mining {
         }
         WorldData.get(level()).release(w.getUUID());
         return false;
+      }
+      if (task.activity().equals("Plugging quarry fluid") && s.mine.quarry.accessCell(s.mine, p)) {
+        var lift = QuarryElevator.get(s);
+        if (lift != null && lift.getBoundingBox().intersects(new AABB(p))) {
+          if (MiningRules.breakPermission(w, p, state) < 0) {
+            reason(s, "Fluid removal denied", 16);
+            WorldData.get(level()).release(w.getUUID());
+            return false;
+          }
+          // The deck already occupies this cell. Displace its fluid without embedding the lift.
+          placed = Blocks.AIR.defaultBlockState();
+        }
       }
       if (MiningRules.place(w, p, placed)) {
         if (placed.is(Blocks.CHEST)) {

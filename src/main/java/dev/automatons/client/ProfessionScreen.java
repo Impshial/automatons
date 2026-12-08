@@ -84,7 +84,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           b.setMessage(
               Component.literal(
                   font.width(value) > width - 8
-                      ? font.plainSubstrByWidth(value, width - 17) + "â€¦"
+                      ? font.plainSubstrByWidth(value, width - 17) + "…"
                       : value));
           b.active = enabled.getAsBoolean();
           if (hint.isBlank() && font.width(value) > width - 8)
@@ -354,7 +354,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           12,
           imageHeight - 34,
           160,
-          "Assignâ€¦",
+          "Assign…",
           () -> {
             assigning = true;
             candidatePage = 0;
@@ -373,7 +373,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           336,
           () ->
               list("Candidates").getCompound(at).getString("Label")
-                  + " â€” "
+                  + " — "
                   + jobName(list("Candidates").getCompound(at).getInt("Job")),
           () -> {
             send("assign", list("Candidates").getCompound(at).getUUID("Id").toString());
@@ -437,7 +437,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         () -> action(6),
         () -> editable() && !data().getBoolean("Authorized"),
         "");
-    button(188, imageHeight - 35, 160, "Change Homeâ€¦", () -> action(3));
+    button(188, imageHeight - 35, 160, "Change Home…", () -> action(3));
     int requestsY = switch (data().getInt("Job")) {
       case WorkerJob.GUARDINGTON -> 195;
       case WorkerJob.LUMINARITON -> 159;
@@ -890,7 +890,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         g.renderItem(stack, 12, 153 + i * 18);
         text(
             g,
-            "Missing " + row.getInt("Missing") + " Ã— " + stack.getHoverName().getString(),
+            "Missing " + row.getInt("Missing") + " × " + stack.getHoverName().getString(),
             34,
             157 + i * 18,
             314);
@@ -981,7 +981,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     for (Tag t : list("SupplyNeeds")) {
       CompoundTag row = (CompoundTag) t;
       details.add(
-          "Needs " + row.getInt("Need") + " Ã— " + ItemStack.of(row).getHoverName().getString());
+          "Needs " + row.getInt("Need") + " × " + ItemStack.of(row).getHoverName().getString());
     }
     int detailsY = house ? 74 : 94;
     scroll = Math.min(scroll, Math.max(0, details.size() - 8));
@@ -1026,9 +1026,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private String workerStats(CompoundTag row) {
     return (row.getBoolean("Loaded")
             ? (int) row.getFloat("Health")
-                + " HP Â· Charge "
+                + " HP · Charge "
                 + row.getInt("Operating") / 1000
-                + "/400 Â· "
+                + "/400 · "
             : "")
         + GuiWords.activity(row.getString("Activity"));
   }
@@ -1123,13 +1123,13 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       }
       case CRAFT -> {
         text(g, "Orders are automatic.", 12, 70, 164);
-        text(g, "Open a workerâ€™s Requests.", 12, 84, 164);
+        text(g, "Open a worker’s Requests.", 12, 84, 164);
         for (int i = 0; i < 6 && i + scroll < list("CraftOrders").size(); i++) {
           ItemStack stack = ItemStack.of(list("CraftOrders").getCompound(i + scroll));
           g.renderItem(stack, 188, 51 + i * 22);
           text(
               g,
-              stack.getCount() + " Ã— " + stack.getHoverName().getString(),
+              stack.getCount() + " × " + stack.getHoverName().getString(),
               210,
               55 + i * 22,
               138);
@@ -1259,7 +1259,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
               width,
               height,
               data().getString("BuildTitle").isEmpty()
-                  ? "Builder â€” Build List"
+                  ? "Builder — Build List"
                   : data().getString("BuildTitle"),
               list("WarehouseBuild"),
               buildScroll,
@@ -1334,9 +1334,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       String title =
           (r.getBoolean("SelectedWorker") ? "* " : "")
               + r.getInt("Remaining")
-              + " Ã— "
+              + " × "
               + r.getString("Output")
-              + " â†’ "
+              + " → "
               + r.getString("Recipient");
       g.drawString(font, font.plainSubstrByWidth(title, 280), x + 10, top + 3, 0x303030, false);
       g.drawString(
@@ -1350,7 +1350,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       g.drawString(font, "Delete", x + 308, top + 5, 0xffffff, false);
     }
     g.drawString(
-        font, "* Selected worker Â· Scroll list or details", x + 10, y + 148, 0x404040, false);
+        font, "* Selected worker · Scroll list or details", x + 10, y + 148, 0x404040, false);
     List<String> lines = new ArrayList<>();
     if (selectedRow == null) lines.add("Select a request for details.");
     else {

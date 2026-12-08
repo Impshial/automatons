@@ -45,6 +45,8 @@ Missing or broken tools generate requests automatically. An available suitable t
 
 One pickaxe needs two sticks and three iron ingots. With no ingots available, three raw iron or ore inputs are cooked; with one ingot, only two are cooked. Existing ingots, loaded furnace inputs and deliveries are counted once. Crafters service multiple compatible furnaces while earlier batches cook. Supply real fuel and leave room for results and recipe containers.
 
+Runnertons leave workshop fuel and ingredients in storage unless another site requests them. Finished recipe results can be collected for the Warehouse.
+
 If crafting stops, check for missing ingredients, fuel or output space. Recipes that need unsupported machines cannot be made here. [Wizards](luminariton.md) handle bottled Luminall and infused shards.
 
 <a name="generated-building-link-start" />

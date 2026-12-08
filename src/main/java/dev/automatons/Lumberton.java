@@ -1104,9 +1104,14 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   boolean visibleWorkTarget(Vec3 eye, BlockPos p) {
     boolean falling = excavator() && level() instanceof ServerLevel l && MiningRules.fallingRisk(l,p);
-    int points = level().getBlockEntity(p) instanceof Reservoir || falling ? 2 : 1;
+    boolean quarryFluid = job() == WorkerJob.QUARRYTON && !level().getFluidState(p).isEmpty();
+    int points = quarryFluid ? 10 : level().getBlockEntity(p) instanceof Reservoir || falling ? 2 : 1;
     for (int i = 0; i < points; i++) {
-      Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : falling ? .49 : .45, 0);
+      Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : falling || quarryFluid ? .49 : .45, 0);
+      if (i >= 2) {
+        var face = Direction.from2DDataValue((i - 2) % 4);
+        aim = Vec3.atCenterOf(p).add(.499 * face.getStepX(), i < 6 ? 0 : .49, .499 * face.getStepZ());
+      }
       if (eye.distanceToSqr(aim) > Math.pow(Balance.MINING_REACH.get(), 2)) continue;
       var hit =
           level()
@@ -1134,9 +1139,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         && (cached.path() == null || !cached.path().isDone())) return cached.path();
     List<BlockPos> candidates = new ArrayList<>();
     int horizontalReach = job() == 3 ? 3 : 2;
+    int aboveTarget = job() == WorkerJob.QUARRYTON && !level().getFluidState(p).isEmpty() ? 3 : 1;
     for (int dx = -horizontalReach; dx <= horizontalReach; dx++)
       for (int dz = -horizontalReach; dz <= horizontalReach; dz++)
-        for (int dy = job() >= WorkerJob.LUMBERTON ? -5 : -1; dy <= 1; dy++) {
+        for (int dy = job() >= WorkerJob.LUMBERTON ? -5 : -1; dy <= aboveTarget; dy++) {
           if (dx == 0 && dz == 0 && job() < 2) continue;
           BlockPos q = p.offset(dx, dy, dz);
           if (job() == WorkerJob.QUARRYTON && q.below().equals(p)) continue;
@@ -1807,12 +1813,12 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     if (owner != null && forestryAccess.cleaning() && forestryAccess.cleanup()) return;
     if (owner == null) {
       alerts = 0;
-      state("Unassigned test worker â€” use a wand to claim");
+      state("Unassigned test worker — use a wand to claim");
       return;
     }
     if (!homeDimension.isEmpty() && !homeDimension.equals(l.dimension().location().toString())) {
       suspendWork();
-      state("Home in another dimension â€” rebind locally");
+      state("Home in another dimension — rebind locally");
       return;
     }
     WorldData data = WorldData.get(l);
@@ -1849,7 +1855,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     }
     if (!l.hasChunkAt(home)) {
       navigation.stop();
-      state("Home unverified â€” chunk unloaded");
+      state("Home unverified — chunk unloaded");
       return;
     }
     if (!(l.getBlockEntity(home) instanceof Station hs) || !hs.identity.equals(homeId)) {
@@ -1863,7 +1869,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       forestryHelp.release();
       alerts = 0;
       navigation.stop();
-      state("Paused at placement â€” Start Work");
+      state("Paused at placement — Start Work");
       return;
     }
     if (isGuard() && guarding.engage(false)) return;
@@ -1872,7 +1878,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       alerts = 0;
       if (mining.returnToSurface() || patientBed.idle()) return;
       navigation.stop();
-      state("Unassigned â€” assign to a configured worksite");
+      state("Unassigned — assign to a configured worksite");
       return;
     }
     if (isGuard()) {
@@ -1885,7 +1891,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     }
     if (!totemDimension.isEmpty() && !totemDimension.equals(l.dimension().location().toString())) {
       suspendWork();
-      state("Totem in another dimension â€” reassign");
+      state("Totem in another dimension — reassign");
       return;
     }
     if (totem == null) {
@@ -1894,7 +1900,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     }
     if (!l.hasChunkAt(totem)) {
       navigation.stop();
-      state("Totem unverified â€” chunk unloaded");
+      state("Totem unverified — chunk unloaded");
       return;
     }
     Station s = station();
@@ -2016,7 +2022,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     Timber timber = timber();
     if (timberId != null && timber == null) {
       if (timberAnchor != null && !l.hasChunkAt(timberAnchor)) {
-        state("Timber unverified â€” chunk unloaded");
+        state("Timber unverified — chunk unloaded");
         return;
       }
       forestryAccess.finish();
@@ -2100,7 +2106,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       ForestryHelp.request(this, pendingAction, pending.root());
       failedTrees.put(pending.root().asLong(), l.getGameTime() + 400);
       clearPending();
-      state("Requested Minington â€” seeking other trees");
+      state("Requested Minington — seeking other trees");
       return;
     }
     if (!pending.logs().contains(pendingAction)
@@ -2427,7 +2433,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       clearPending();
       navigation.stop();
       wantsJob = true;
-      state("Requested Minington â€” seeking other trees");
+      state("Requested Minington — seeking other trees");
       return true;
     }
     if (!TreeFinder.canClearFallBlock(l, target, owner)) {

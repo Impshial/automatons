@@ -8,7 +8,7 @@ navigation:
 
 # Hunterton
 
-Huntertons hunt adult passive animals within **96 blocks of their home Pedestal**, including supported animals from other mods. Their Hunting Shed is where they restock and unload.
+Huntertons hunt adult passive animals within **96 blocks of their home Pedestal**, including bees, cod, salmon, tropical fish, pufferfish and supported animals from other mods. Their Hunting Shed is where they restock and unload.
 
 <a name="generated-automaton-model-start" />
 

@@ -12,6 +12,7 @@ public final class Crafting {
   private final Lumberton worker;
   public final Map<Item, Integer> requested = new LinkedHashMap<>();
   public final Map<Item, Integer> held = new LinkedHashMap<>();
+  final WorkshopOutputs output = new WorkshopOutputs();
   private Item activeGoal = Items.AIR;
 
   public String goalLabel() {
@@ -54,11 +55,13 @@ public final class Crafting {
     ListTag reserves = new ListTag();
     held.forEach((item, count) -> reserves.add(new ItemStack(item, count).save(new CompoundTag())));
     n.put("Held", reserves);
+    n.put("Made", output.save(worker.cargo));
     n.put("Goal", new ItemStack(activeGoal).save(new CompoundTag()));
     return n;
   }
 
   public void load(CompoundTag n) {
+    output.load(n.getList("Made", 10));
     requested.clear();
     for (Tag value : n.getList("Needs", 10)) {
       ItemStack stack = ItemStack.of((CompoundTag) value);
@@ -70,6 +73,13 @@ public final class Crafting {
       if (!stack.isEmpty()) held.put(stack.getItem(), Math.min(64, stack.getCount()));
     }
     activeGoal = ItemStack.of(n.getCompound("Goal")).getItem();
+  }
+
+  boolean craft(net.minecraft.server.level.ServerLevel level, CraftingPlan.Step step) {
+    int[] before = output.beforeInsert(worker.cargo, step.output());
+    if (!CraftingPlan.craft(level, worker.cargo, step)) return false;
+    output.inserted(worker.cargo, step.output(), step.output().getCount(), before);
+    return true;
   }
 
   public boolean courierExists() {

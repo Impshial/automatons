@@ -90,6 +90,8 @@ Cap, backpack, straps and boots vary independently between workers. [Outfits are
 
 ## Automatic production deliveries
 
+At a Crafting Workshop, Runnertons collect goods made by the Crafterton. They take fuel and other supplies only to fill a matching request.
+
 Use **Requests** on the Status page to inspect the shared Network queue. Select a request to see its Warehouse source, workshop destination, reserved and carried amounts, and delivery state. Crafterton requests keep their original recipient through ingredient delivery and finished-tool handoff. **Delete** cancels that request; the Runner keeps and returns any cargo already picked up. There are no player controls to create or edit orders.
 
 Runnertons also stock completed [Guard Towers](../worksites/guard-tower.md) with requested healing potions and full Luminall bottles. Full bottles still come only from eligible Wizard stock. Supplies delivered to a Guard Tower stay reserved there.

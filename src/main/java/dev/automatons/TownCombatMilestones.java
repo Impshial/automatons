@@ -2,7 +2,7 @@ package dev.automatons;
 
 import java.util.*;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.Mob;
 import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.eventbus.api.*;
 
@@ -21,7 +21,7 @@ public final class TownCombatMilestones {
     if (worker.isGuard() && (Threats.guardTarget(worker, target)
         || worker.getLastHurtByMob() == target && worker.tickCount - worker.getLastHurtByMobTimestamp() <= 200))
       milestone = "guard";
-    if (worker.job() == WorkerJob.HUNTERTON && target instanceof Animal animal
+    if (worker.job() == WorkerJob.HUNTERTON && target instanceof Mob animal
         && worker.station() != null && Hunting.eligible(animal, worker.station())) milestone = "hunter";
     if (milestone != null && worker.owner != null)
       hits.put(target, new Hit(worker.getUUID(), worker.owner, milestone, target.level().getGameTime()));

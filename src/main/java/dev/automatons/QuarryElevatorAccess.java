@@ -184,6 +184,7 @@ public final class QuarryElevatorAccess {
     int desired = layout.lowerFloor(level, quarry);
     int current = layout.top - quarry.elevatorDepth;
     if (desired == Integer.MIN_VALUE) {
+      if (repairFloodedApproach(worker, station, layout)) return false;
       worker.state("Elevator approaches must share a clear floor level");
       return false;
     }
@@ -254,11 +255,10 @@ public final class QuarryElevatorAccess {
           worker.state("Elevator excavation unloaded");
           return false;
         }
-        if (!level.getFluidState(cell).isEmpty()) {
-          worker.state("Fluid blocks elevator extension");
-          return false;
+        if (level.getBlockState(cell).isAir()) {
+          if (!worker.mining.elevatorCut(station, cell)) return false;
+          continue;
         }
-        if (level.getBlockState(cell).isAir()) continue;
         cutFromLanding(worker, station, lift, work, cell);
         return false;
       }
@@ -276,6 +276,20 @@ public final class QuarryElevatorAccess {
     station.changed();
     WorldData.get(level).setDirty();
     return true;
+  }
+
+  static boolean repairFloodedApproach(Lumberton worker, Station site, QuarryElevatorLayout layout) {
+    var level = (ServerLevel) worker.level();
+    int current = layout.top - site.mine.quarry.elevatorDepth;
+    for (var lane : layout.lower.subList(0, 2))
+      for (int y = current + 2; y >= Math.max(level.getMinBuildHeight(), current - 1); y--) {
+        var cell = lane.atY(y);
+        if (!level.hasChunkAt(cell) || level.getFluidState(cell).isEmpty()) continue;
+        if (!site.mine.quarry.contains(worker.blockPosition()) && !worker.inReach(cell)) continue;
+        worker.mining.elevatorCut(site, cell);
+        return true;
+      }
+    return false;
   }
 
   private static void cutFromLanding(

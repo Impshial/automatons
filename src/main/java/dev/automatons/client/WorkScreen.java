@@ -332,7 +332,7 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
                           : menu.snapshot.getInt("Job") == 5
                               ? "Hoes"
                               : menu.snapshot.getInt("Job") == 6
-                                  ? "Operator â€” no tools required"
+                                  ? "Operator — no tools required"
                                   : "Tools inactive (Unassigned)",
           8,
           30,
@@ -710,10 +710,10 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
     }
     String buildTitle =
         networkBuildLists != null
-            ? selectedBuild().getString("Title") + " â€” Build List"
+            ? selectedBuild().getString("Title") + " — Build List"
             : warehousePopup
                 ? menu.snapshot.getString("BuildTitle")
-                : "Mine Infrastructure â€” Build List";
+                : "Mine Infrastructure — Build List";
     g.drawString(font, font.plainSubstrByWidth(buildTitle, 278), x + 9, y + 9, 0xff404040, false);
     if (networkBuildLists != null && !selectedBuild().getBoolean("Loaded")) {
       g.drawString(font, "Worksite unloaded", x + 12, y + 52, 0xff404040, false);

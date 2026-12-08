@@ -422,7 +422,7 @@ public final class Guarding {
       if (fallback != null) {
         worker.getNavigation().stop();
         worker.state("Standing guard outside - no clear patrol route");
-      } else worker.state("No patrol destination â€” bind a home pedestal");
+      } else worker.state("No patrol destination — bind a home pedestal");
       return;
     }
     progress = Math.floorMod(progress, route.size());

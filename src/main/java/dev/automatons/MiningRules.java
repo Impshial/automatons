@@ -177,13 +177,15 @@ public final class MiningRules {
       if (s.mine.supports.contains(p.asLong()) && !extendingShaft
           || s.mine.torchSupports.contains(p.asLong())) return "Reserved access support";
     }
-    boolean quarryCut = s.mine.quarry != null && !task.placement() && task.activity().equals("Quarrying");
+    boolean quarryCut = s.mine.quarry != null && !task.placement() && (task.activity().equals("Quarrying") || task.activity().equals("Extending quarry elevator"));
     boolean liningFloor = s.mine.quarry != null && task.placement() && task.activity().equals("Laying quarry floor");
     for (Direction d : Direction.values()) {
       BlockPos q = p.relative(d);
       if (!l.hasChunkAt(q)) return "Area unloaded";
       if (l.getFluidState(q).isEmpty()) continue;
-      if (quarryCut && s.mine.quarry.containsFluidBehind(l, p, d)) continue;
+      if (quarryCut && (d == Direction.DOWN || s.mine.quarry.containsFluidBehind(l, p, d)
+          || s.mine.quarry.accessCell(s.mine, p) && state.isFaceSturdy(l, p, d)
+              && d != Direction.UP)) continue;
       if (!plugging && !wall && !liningFloor && !(quarryCut && s.mine.quarry.ring(q))) return "Fluid ahead";
     }
     if (fallingNow(l, p)) return "Waiting for falling material to settle";

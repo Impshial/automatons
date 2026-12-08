@@ -658,7 +658,7 @@ public final class BuildingProject {
     ServerLevel l = (ServerLevel) w.level();
     issue = new CompoundTag();
     if (paused
-        && (reason.equals("Worksite block changed â€” review site")
+        && (reason.startsWith("Worksite block changed ")
             || reason.startsWith("Site changed at "))) paused = false;
     if (paused) {
       w.state("Construction suspended");
@@ -985,7 +985,7 @@ public final class BuildingProject {
     if (!finishFrames(w, s)) return;
     if (!finishStands(w, s)) return;
     if (!new SiteLayout(this, l).waterValid()) {
-      w.state("Fishing water has changed â€” restore source water");
+      w.state("Fishing water has changed — restore source water");
       return;
     }
     ready = true;

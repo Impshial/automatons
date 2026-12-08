@@ -162,6 +162,89 @@ public final class QuarryBoundaryGameTests {
     sealWall(h, Luminall.SOURCE.get().defaultFluidState().createLegacyBlock().getBlock());
   }
 
+  @GameTest(template = "empty", timeoutTicks = 400)
+  public static void flowing_water_stays_out_of_reopened_elevator_shaft(GameTestHelper h) {
+    var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 4);
+    var site = r.site();
+    var q = site.mine.quarry;
+    var level = h.getLevel();
+    var landing = r.layout().lower.get(0).atY(r.layout().top - 3);
+    var cut = r.layout().floor.stream().map(p -> p.atY(landing.getY() - 1))
+        .min(Comparator.comparingDouble(p -> p.distSqr(landing))).orElseThrow();
+    Direction side = Direction.Plane.HORIZONTAL.stream().filter(d -> !q.contains(cut.relative(d))
+        && !r.layout().column(cut.relative(d))).findFirst().orElseThrow();
+    var wall = cut.relative(side);
+    var source = wall.relative(side);
+    // A narrow, roofed feeder from an underground spring. The side facing the pit is open.
+    for (var p : List.of(source, wall, cut)) {
+      level.setBlock(p.below(), Blocks.STONE.defaultBlockState(), 18);
+      for (var face : Direction.Plane.HORIZONTAL)
+        if (!List.of(source, wall, cut).contains(p.relative(face)))
+          level.setBlock(p.relative(face), Blocks.STONE.defaultBlockState(), 18);
+    }
+    level.setBlock(source, Blocks.WATER.defaultBlockState(), 3);
+    level.setBlock(wall, net.minecraft.world.level.material.Fluids.FLOWING_WATER.getFlowing(7, false).createLegacyBlock(), 3);
+    level.setBlock(cut, net.minecraft.world.level.material.Fluids.FLOWING_WATER.getFlowing(6, false).createLegacyBlock(), 3);
+    var w = QuarryElevatorGameTests.worker(h, r, 0);
+    w.setPos(Vec3.atBottomCenterOf(landing));
+    w.setOnGround(true);
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 8));
+    w.mining.tick(site);
+    long[] drySince = {-1};
+    h.onEachTick(() -> {
+      if (h.getTick() == 300 && drySince[0] == -1)
+        h.fail("Shaft did not drain. " + w.mining.diagnostic() + " feet=" + w.blockPosition()
+            + " cut=" + cut + " wall=" + wall + " seen=" + w.inReach(wall)
+            + " wallState=" + level.getBlockState(wall) + " cutState=" + level.getBlockState(cut));
+      if (drySince[0] == -1 && w.mining.elevatorCut(site, cut) && level.isEmptyBlock(cut)) {
+        h.assertTrue(level.getBlockState(wall).is(Blocks.COBBLESTONE), "Shaft reopened before its inlet was sealed");
+        drySince[0] = h.getTick();
+      }
+      if (drySince[0] >= 0) {
+        h.assertTrue(level.getFluidState(source).isSource() && level.isEmptyBlock(cut),
+            "External spring was removed or reflooded the shaft");
+        if (h.getTick() - drySince[0] >= 40) h.succeed();
+      }
+    });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 600)
+  public static void saved_plug_at_pit_corner_by_elevator_can_reopen(GameTestHelper h) {
+    var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 3);
+    var site = r.site();
+    var q = site.mine.quarry;
+    var level = h.getLevel();
+    var deck = r.layout().floor.get(0);
+    int index = java.util.stream.IntStream.range(0, 225).boxed()
+        .filter(i -> q.walls(q.cell(site.mine, i)).size() == 2)
+        .min(Comparator.comparingDouble(i -> q.cell(site.mine, i).distSqr(deck))).orElseThrow();
+    QuarryLiningGameTests.select(h, site, index);
+    var cut = q.cell(site.mine, index);
+    var wall = q.walls(cut).stream().filter(p -> !r.layout().column(p))
+        .min(Comparator.comparingDouble(p -> p.distSqr(deck))).orElseThrow();
+    var outward = wall.subtract(cut);
+    var spring = wall.offset(outward);
+    level.setBlock(cut, Blocks.DIRT.defaultBlockState(), 18);
+    level.setBlock(spring, Blocks.WATER.defaultBlockState(), 3);
+    level.setBlock(wall, net.minecraft.world.level.material.Fluids.FLOWING_WATER.getFlowing(7, false).createLegacyBlock(), 3);
+    q.plugs.add(cut.asLong());
+    site.mine = MinePlan.load(site.mine.save());
+    var w = QuarryLiningGameTests.worker(h, r, cut);
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 8));
+    long[] firstClear = {-1};
+    h.onEachTick(() -> {
+      if (firstClear[0] < 0 && site.mine.quarry.done.get(index) && level.isEmptyBlock(cut)) {
+        firstClear[0] = h.getTick();
+        w.setNoAi(true);
+      }
+      if (firstClear[0] >= 0 && h.getTick() - firstClear[0] >= 40) {
+        h.assertTrue(level.isEmptyBlock(cut) && level.getBlockState(wall).is(Blocks.COBBLESTONE)
+            && level.getFluidState(spring).isSource(), "Saved corner plug reflooded");
+        h.succeed();
+      }
+    });
+  }
+
   private static void sealWall(GameTestHelper h, Block fluid) {
     var r = QuarryLiningGameTests.rig(h, Direction.SOUTH, 224);
     var s = r.site();
