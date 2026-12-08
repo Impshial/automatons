@@ -20,7 +20,10 @@ public final class RangeOverlay {
   public static boolean forestry = true, mining = true;
 
   public static boolean available(Station station) {
-    return station != null && station.isTotem() && WorkerJob.hasWorkRange(station.purpose.job());
+    return station != null && station.isTotem() && switch (station.purpose) {
+      case FARM, LUMBER, MINE, QUARRY -> true;
+      default -> false;
+    };
   }
 
   public static boolean shown(Station station) {

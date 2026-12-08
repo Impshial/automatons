@@ -123,6 +123,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private void rebuild() {
     clearWidgets();
     bindings.clear();
+    boolean house = menu.isTotem && purpose() == WorksitePurpose.HOUSE;
+    boolean ready = data().getBoolean("WorksiteReady");
+    if (menu.isTotem && !data().getBoolean("HasBuild")) buildPopup = false;
     imageWidth = menu.isWorker && tab == 1 && !renaming ? 244 : 360;
     imageHeight =
         renaming
@@ -148,7 +151,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                                 + (list("Protectors").isEmpty()
                                     ? 0
                                     : 18 + 32 * Math.min(3, list("Protectors").size())))
-                        : tab == 2 ? 234 : 250;
+                        : tab == 2 ? 234 : house && ready ? 161 : 250;
     inventoryLabelY = 140 + menu.cargoLayoutExtra + menu.inventoryOffset;
     super.init();
     boolean chooser = menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED;
@@ -212,7 +215,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     String[] tabs =
         menu.isWorker
             ? new String[] {"Status", "Inventory"}
-            : new String[] {"Overview", "Workers", "Settings"};
+            : house ? new String[] {"Overview"} : new String[] {"Overview", "Workers", "Settings"};
     for (int i = 0; i < tabs.length; i++) {
       final int index = i;
       button(8 + i * 116, 24, 112, () -> tabs[index], () -> tab(index), () -> tab != index, "");
@@ -221,7 +224,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         imageWidth - 82,
         3,
         74,
-        "Renameâ€¦",
+        "Rename…",
         () -> {
           renaming = true;
           rebuild();
@@ -229,7 +232,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (!list("Blockers").isEmpty() && tab == 0)
       button(
           284,
-          75,
+          menu.isWorker ? 75 : 49,
           64,
           () -> "Details",
           () -> {
@@ -245,14 +248,14 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (tab == 0) {
       if (RangeOverlay.available(menu.station))
         button(
-            244,
-            49,
-            104,
+            188,
+            207,
+            160,
             () -> RangeOverlay.shown(menu.station) ? "Hide Range" : "Show Range",
             () -> RangeOverlay.toggle(menu.station),
             () -> true,
             "Outline the work range in yellow. Close this screen to view it.");
-      if (!data().getBoolean("WorksiteReady")) {
+      if (data().getBoolean("HasBuild")) {
         button(
             12,
             127,
@@ -273,7 +276,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             () -> action(data().getBoolean("WarehousePaused") ? 40 : 41),
             this::editable,
             "");
-      } else {
+      } else if (ready && !house) {
         button(
             12,
             207,
@@ -282,17 +285,6 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             () -> action(240),
             this::editable,
             "");
-        button(
-            188,
-            207,
-            160,
-            () -> "Build List",
-            () -> {
-              buildPopup = true;
-              buildScroll = 0;
-            },
-            () -> data().getBoolean("HasBuild"),
-            "Remaining building and repair materials");
       }
     } else if (tab == 1) rosterControls();
     else settingsControls();
@@ -671,7 +663,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   }
 
   private void text(GuiGraphics g, String value, int x, int y, int width) {
-    value = GuiWords.readable(value);
+    drawLabel(g, GuiWords.readable(value), x, y, width);
+  }
+
+  private void drawLabel(GuiGraphics g, String value, int x, int y, int width) {
     if (font.width(value) > width
         && mouseX >= leftPos + x
         && mouseX < leftPos + x + width
@@ -681,7 +676,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         && !issuePopup) setTooltipForNextRenderPass(font.split(Component.literal(value), 300));
     String shown =
         font.width(value) > width
-            ? font.plainSubstrByWidth(value, width - font.width("â€¦")) + "â€¦"
+            ? font.plainSubstrByWidth(value, width - font.width("…")) + "…"
             : value;
     g.drawString(font, shown, x, y, 0xff38332c, false);
   }
@@ -727,7 +722,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   @Override
   protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-    text(g, assigning ? "Assign a worker" : data().getString("Name"), 8, 8, imageWidth - 96);
+    boolean buildingHeader = menu.isTotem && purpose() != WorksitePurpose.UNCONFIGURED && !assigning;
+    int nameX = buildingHeader ? 29 : 8;
+    if (buildingHeader) g.renderItem(icon(purpose()), 8, 4);
+    drawLabel(g, assigning ? "Assign a worker" : data().getString("Name"), nameX, 8, imageWidth - 88 - nameX);
     if (assigning) {
       text(g, "Eligible nearby workers", 12, 29, 336);
       if (list("Candidates").isEmpty()) text(g, "No eligible workers nearby.", 12, 66, 336);
@@ -741,7 +739,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       return;
     }
     if (renaming) {
-      text(g, "Choose a name", 12, 44, 336);
+      text(g, menu.isTotem ? "Building name" : "Choose a name", 12, 44, 336);
       return;
     }
     if (menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED) {
@@ -856,10 +854,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   }
 
   private void renderOverview(GuiGraphics g) {
-    g.renderItem(icon(purpose()), 12, 49);
-    text(g, siteName(purpose()), 34, 53, RangeOverlay.available(menu.station) ? 202 : 314);
-    text(g, data().getString("SiteStatus"), 12, 80, list("Blockers").isEmpty() ? 336 : 264);
-    text(
+    text(g, data().getString("SiteStatus"), 12, 54, list("Blockers").isEmpty() ? 336 : 264);
+    boolean house = purpose() == WorksitePurpose.HOUSE;
+    if (!house) text(
         g,
         purpose() == WorksitePurpose.GUARD_TOWER
             ? "Shared Guardington recovery"
@@ -870,7 +867,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                 + "   Storage: "
                 + data().getInt("StorageCount"),
         12,
-        96,
+        74,
         336);
     if (!data().getBoolean("WorksiteReady")) {
       int total = data().getInt("BuildTotal"), done = data().getInt("BuildDone");
@@ -977,7 +974,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       }
       default -> {}
     }
-    for (Tag t : list("Production")) {
+    if (!house) for (Tag t : list("Production")) {
       CompoundTag worker = (CompoundTag) t;
       details.add(worker.getString("Label") + ": " + GuiWords.activity(worker.getString("Activity")));
     }
@@ -986,12 +983,13 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       details.add(
           "Needs " + row.getInt("Need") + " Ã— " + ItemStack.of(row).getHoverName().getString());
     }
+    int detailsY = house ? 74 : 94;
     scroll = Math.min(scroll, Math.max(0, details.size() - 8));
     for (int i = 0; i < 8 && i + scroll < details.size(); i++)
-      text(g, details.get(i + scroll), 12, 111 + 12 * i, 336);
+      text(g, details.get(i + scroll), 12, detailsY + 12 * i, 336);
     if (details.size() > 8) {
-      g.fill(350, 111, 353, 203, 0xff8b8b8b);
-      int thumb = 111 + 72 * scroll / (details.size() - 8);
+      g.fill(350, detailsY, 353, detailsY + 92, 0xff8b8b8b);
+      int thumb = detailsY + 72 * scroll / (details.size() - 8);
       g.fill(350, thumb, 353, thumb + 20, 0xffeeeeee);
     }
   }
@@ -1158,6 +1156,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           case QUARRY -> Items.DIAMOND_PICKAXE;
           case LUMINA -> Luminall.BOTTLE.get();
           case LANDSCAPE -> Items.IRON_SHOVEL;
+          case GUARD_TOWER -> Automatons.GUARD_DOOR.get().asItem();
+          case BRIDGE -> Items.OAK_STAIRS;
           case INFIRMARY -> Items.BREWING_STAND;
           case HOUSE -> Items.OAK_DOOR;
           default -> Automatons.TOTEM.get().asItem();

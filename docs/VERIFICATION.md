@@ -1,3 +1,13 @@
+# Release verification - 0.20.4
+
+A disposable Rackworks client opened the Totem menu for each of the 16 building types during construction and again after completion. It checked that Build List disappeared in the open menu and that Show Range appeared only at the Farm, Lumber Yard, Mine and Quarry. Completing a House while its material list was open also closed the list. The House overview showed the design and resident count and had no Workers, Settings or Pause Work buttons.
+
+The client renamed a finished House to **Bilal's House** through the menu. Its door icon and new title appeared together. The server regression checked the default House title, the building name after a save and reload, the unchanged Totem block name, edit ownership and rejection of a stale menu action.
+
+The broader Forge expansion suite passed 36 of 44 tests. In a fresh world, the archived 0.20.3 source reproduced all eight failures with the same messages. They concern healing, energy, quarry fluid supplies, courier delivery, crafting and a mage route. The older version also failed a hostile-targeting test that passed on 0.20.4.
+
+All 61 handbook pages passed validation. The packaged JAR matched all 493 authored resources. The project installer backed up the previous release, installed the handbook and verified the 0.20.4 JAR in Rackworks Tester.
+
 # Release verification - 0.20.3
 
 All 75 required Forge GameTests passed in the combined quarry, elevator, forestry, scooter and kit run. At night, a resident with a daytime path error walked from ground below the upper landing, outside a rotated quarry, into its assigned Oak Gable and began resting. The quarry stayed paused. The elevator tests also exercised underground returns and calls from both docks.

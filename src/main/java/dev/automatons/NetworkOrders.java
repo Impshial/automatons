@@ -700,9 +700,7 @@ public final class NetworkOrders {
 
   private String siteName(UUID id) {
     Station site = network.station(id);
-    return site == null
-        ? "Unavailable worksite"
-        : site.customName.isBlank() ? site.purpose.label : site.customName;
+    return site == null ? "Unavailable worksite" : site.buildingName();
   }
 
   private String workerName(ServerLevel level, UUID id) {

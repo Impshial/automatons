@@ -201,7 +201,11 @@ public final class CourtyardVisualReview {
         throw new IllegalStateException("Powered-down eye precedence failed");
       capture("guard-powered-down");
     }
-    if (tick == 270) server(CourtyardVisualReview::openSite);
+    if (tick == 270) server(p -> {
+      var site = (Station)p.serverLevel().getBlockEntity(SITE);
+      site.project().ready = false;
+      openSite(p);
+    });
     if (tick == 300) {
       capture("totem-overview");
       press("Build List");
@@ -215,6 +219,7 @@ public final class CourtyardVisualReview {
     if (tick == 350) capture("small-window-build-list");
     if (tick == 360) {
       mc.screen.keyPressed(256, 0, 0);
+      server(p -> ((Station)p.serverLevel().getBlockEntity(SITE)).project().ready = true);
       press("Workers");
     }
     if (tick == 395) press("Find Worker");

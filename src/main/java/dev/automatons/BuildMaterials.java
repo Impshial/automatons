@@ -39,7 +39,7 @@ public final class BuildMaterials {
   private static CompoundTag networkEntry(BuildingProject plan, Station site, boolean mine) {
     CompoundTag entry = new CompoundTag();
     entry.putString("Key", plan.id.toString() + (mine ? ":mine" : ""));
-    entry.putString("Title", mine ? "Mine Infrastructure" : plan.purpose.label);
+    entry.putString("Title", mine ? "Mine Infrastructure" : site == null ? plan.displayName() : site.buildingName());
     entry.putString(
         "Location", plan.anchor.getX() + ", " + plan.anchor.getY() + ", " + plan.anchor.getZ());
     entry.putBoolean("Loaded", site != null);

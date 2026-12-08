@@ -46,15 +46,15 @@ When a Builder finishes a house, up to two unhoused workers from the same Pedest
 | Workers | See assigned workers and guards |
 | Settings | Change options for this profession |
 
-Use **Rename…** to name the site. **Workers** shows all six production workers, with guards listed separately. Click a worker’s name to open their screen when you are within eight blocks. **Find Worker** highlights that worker for 30 seconds, and **Unassign** releases their assignment. **Assign…** opens a list of eligible nearby workers to choose from.
+The building's name and icon appear at the top of the menu. Use **Rename…** to give the building a name such as **North Quarry**. Houses have one tab, **Overview**, which shows the design, resident count and residents' names once built.
 
-For construction supplies, open **Build List**. If a problem needs attention, **Details** gives the location and what needs fixing.
+At workplaces, **Workers** shows up to six production workers, with guards listed separately. Click a worker’s name to open their screen when you are within eight blocks. **Find Worker** highlights that worker for 30 seconds, and **Unassign** releases their assignment. **Assign…** opens a list of eligible nearby workers to choose from.
+
+During construction, open **Build List** to check supplies. The button disappears when the building is complete. If a problem needs attention, **Details** gives the location and what needs fixing.
 
 ## Work areas
 
-On **Overview**, choose **Show Range** to see the edge of the site's work area. A yellow line follows ground, block faces and fluid surfaces. Trees and other vegetation are ignored. You can also see the Pedestal perimeter at the same time. Choose **Hide Range** to turn off the site's outline.
-
-Hunters, Operators and Guards roam or patrol, so they do not have this button. Operators use Machines rather than production Totems.
+At a Farm, Lumber Yard, Mine or Quarry, choose **Show Range** on **Overview** to see the edge of its work area. A yellow line follows ground, block faces and fluid surfaces. Trees and other vegetation are ignored. You can also see the Pedestal perimeter at the same time. Choose **Hide Range** to turn off the site's outline.
 
 Breaking a Totem releases its building, quarry or mine, and farm reservations. The server also checks every five seconds for abandoned plots whose Totem is missing. Unloaded sites are left alone until their anchor chunk loads. Cleanup removes reservation records, not the remaining building blocks, chest contents or your wand-protected chunks.
 

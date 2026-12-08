@@ -122,6 +122,9 @@ if '--infusion-review' in sys.argv:jvm.append('-Dautomatons.infusionReview=true'
 if '--mining-review' in sys.argv:jvm.append('-Dautomatons.miningReview=true')
 if '--running-review' in sys.argv:jvm.append('-Dautomatons.runningReview=true')
 if '--worksite-review' in sys.argv:jvm.append('-Dautomatons.worksiteReview=true')
+if '--building-menu-review' in sys.argv:
+    assert '--isolated' in sys.argv
+    jvm.extend(['-Dautomatons.worksiteReview=true', '-Dautomatons.buildingMenuReview=true'])
 if '--lumina-review' in sys.argv:jvm.append('-Dautomatons.luminaReview=true')
 if '--current-review' in sys.argv:jvm.append('-Dautomatons.currentReview=true')
 if '--luminall-review' in sys.argv:jvm.append('-Dautomatons.luminallReview=true')
@@ -254,6 +257,8 @@ try:
         if '--machine-review' in sys.argv and 'MACHINE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Machine review did not complete.',flush=True)
+        if '--building-menu-review' in sys.argv and 'BUILDING_MENU_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
+            result=1
         if '--worksite-review' in sys.argv and 'AUTOMATONS_WORKSITE_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Worksite review did not complete.',flush=True)

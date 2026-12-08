@@ -84,7 +84,7 @@ public final class SettlementMap {
     for (BuildingProject project : world.buildings.values()) {
       if (!owner.equals(project.owner) || project.anchor == null) continue;
       Station site = station(level, project.anchor, project.totem, owner);
-      String name = site != null && !site.customName.isBlank() ? site.customName : project.purpose.label;
+      String name = site != null ? site.buildingName() : project.displayName();
       var row = marker("site:" + project.id, "building", project.anchor, name);
       row.putString("Profession", project.purpose.label);
       row.putBoolean("Live", site != null);

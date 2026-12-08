@@ -339,6 +339,7 @@ public class WorkMenu extends AbstractContainerMenu {
         Network.buildConflicts((ServerPlayer) p, station);
       }
       if (action == 240) {
+        if (station.purpose == WorksitePurpose.HOUSE) return false;
         station.recalled = !station.recalled;
         station.changed();
       }
@@ -476,11 +477,7 @@ public class WorkMenu extends AbstractContainerMenu {
       buildStation = null;
       BuildingProject active = worker.building.active();
       if (active != null) {
-        n.putString(
-            "BuildingName",
-            active.purpose == WorksitePurpose.BUILDER
-                ? "Builder's Workshop"
-                : active.purpose.label);
+        n.putString("BuildingName", active.displayName());
         n.putString("BuildingLocation", active.anchor.toShortString());
       }
       if (active != null
@@ -488,15 +485,15 @@ public class WorkMenu extends AbstractContainerMenu {
           && player.level().getBlockEntity(active.anchor) instanceof Station destination
           && destination.identity.equals(active.totem)) {
         buildStation = destination;
-        if (!destination.customName.isBlank())
-          n.putString("BuildingName", n.getString("BuildingName") + " — " + destination.customName);
+        n.putString("BuildingName", destination.buildingName());
       }
     }
+    if (isTotem && (station.project() == null || station.worksiteReady())) buildStation = null;
     n.putBoolean("HasBuild", buildStation != null);
     if (buildStation != null) {
       n.put("MineBuild", BuildMaterials.describe(buildStation, worker, false));
       n.put("WarehouseBuild", BuildMaterials.describe(buildStation, worker, true));
-      n.putString("BuildTitle", buildStation.purpose.label + " — Build List");
+      n.putString("BuildTitle", buildStation.buildingName() + " — Build List");
     }
     if (worker != null && worker.job() == WorkerJob.CRAFTERTON) {
       n.put("WarehouseBuild", worker.crafting.ingredientRows());
@@ -616,7 +613,7 @@ public class WorkMenu extends AbstractContainerMenu {
       add(lines, station.recalled ? "Work disabled" : "Work enabled");
       for (BuildingProject project : WorldData.get((ServerLevel) player.level()).buildings.values())
         if (station.identity.equals(project.home))
-          add(lines, project.purpose.label + ": " + project.reason);
+          add(lines, project.displayName() + ": " + project.reason);
       Ledger ledger = Ledger.get(player.getServer());
       for (UUID id : station.workers.stream().sorted().toList()) {
         CompoundTag record = ledger.workers.get(id);
@@ -948,7 +945,7 @@ public class WorkMenu extends AbstractContainerMenu {
           if (LogisticsNetwork.siteEnergy(d)) {
             Station destination = network.station(d.totem);
             name =
-                (destination == null ? "Building" : destination.purpose.label)
+                (destination == null ? "Building" : destination.buildingName())
                     + " recharge reserve";
           }
           translated(

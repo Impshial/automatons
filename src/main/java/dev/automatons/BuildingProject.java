@@ -16,6 +16,12 @@ public final class BuildingProject {
   public UUID home, owner, totem;
   public UUID id = UUID.randomUUID();
   public WorksitePurpose purpose = WorksitePurpose.WAREHOUSE;
+  public String customName = "";
+
+  public String displayName() {
+    return customName.isBlank() ? purpose.label : customName;
+  }
+
   public HouseDesign houseDesign = HouseDesign.OAK_GABLE;
   final UUID[] residents = new UUID[2];
   public long created, generation;
@@ -1335,6 +1341,7 @@ public final class BuildingProject {
     n.put("ConstructionSupply", supplies.save());
     n.put("TreeCleanup", trees.save());
     n.putInt("Purpose", purpose.ordinal());
+    if (!customName.isBlank()) n.putString("BuildingName", customName);
     if (purpose == WorksitePurpose.HOUSE) {
       n.putInt("HouseDesign", houseDesign.ordinal());
       for (int i = 0; i < residents.length; i++)
@@ -1378,6 +1385,7 @@ public final class BuildingProject {
 
   public static BuildingProject load(CompoundTag n) {
     BuildingProject p = new BuildingProject();
+    p.customName = n.getString("BuildingName");
     for (int index : n.getIntArray("Stands")) p.completedStands.add(index);
     p.supplies.load(n.getCompound("ConstructionSupply"));
     p.trees.load(n.getCompound("TreeCleanup"));

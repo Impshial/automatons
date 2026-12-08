@@ -21,7 +21,7 @@ public final class TownOverview {
               && s.identity.equals(p.totem) ? s : null;
           CompoundTag group = new CompoundTag();
           group.putString("Key", p.totem.toString());
-          String name = site != null && !site.customName.isBlank() ? site.customName : p.purpose.label;
+          String name = site != null ? site.buildingName() : p.displayName();
           group.putString("Name", name);
           group.putString("Location", p.anchor.toShortString());
           group.putString("Status", (site == null ? "Unloaded - last known: " : "")

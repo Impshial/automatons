@@ -982,16 +982,20 @@ public final class ExpansionGameTests {
     }
     h.assertTrue(level.getBlockEntity(marker) == chest && chest.getItem(0).is(Items.DIAMOND)
             && chest.getItem(0).getCount() == 7, "Retired action changed the worksite chest");
+    WorksiteGameTests.readyFixture(site, WorksitePurpose.HOUSE);
+    var house = site.project();
+    h.assertTrue(menu.describe().getString("Name").equals("House"), "Missing default building name");
     WorkActions.handle(player, new WorkActions.Action(50, "name", "Wrong menu"));
-    h.assertTrue(site.customName.isEmpty(), "Stale menu packet renamed a totem");
-    WorkActions.handle(player, new WorkActions.Action(51, "name", "East Field"));
-    h.assertTrue(
-        site.getDisplayName().getString().equals("East Field")
-            && site.saveWithoutMetadata().getString("CustomName").equals("East Field"),
-        "Totem name did not persist");
+    h.assertTrue(house.customName.isEmpty(), "Stale menu packet renamed the building");
+    WorkActions.handle(player, new WorkActions.Action(51, "name", "Bilal's House"));
+    h.assertTrue(menu.describe().getString("Name").equals("Bilal's House")
+            && BuildingProject.load(house.save()).displayName().equals("Bilal's House")
+            && site.saveWithoutMetadata().getString("CustomName").isEmpty(),
+        "The name must persist on the building");
+    h.assertTrue(!menu.clickMenuButton(player, 240) && !site.recalled, "House accepted Pause Work");
     site.owner = UUID.randomUUID();
     WorkActions.handle(player, new WorkActions.Action(51, "name", "Foreign name"));
-    h.assertTrue(site.customName.equals("East Field"), "Foreign owner changed totem name");
+    h.assertTrue(house.customName.equals("Bilal's House"), "Foreign owner changed building name");
     h.succeed();
   }
 

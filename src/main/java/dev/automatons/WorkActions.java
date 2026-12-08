@@ -68,6 +68,11 @@ public final class WorkActions {
             }
             menu.worker.setCustomName(Component.literal(name));
             WorkerIdentity.update(menu.worker, "Deployed");
+          } else if (menu.isTotem) {
+            var project = menu.station.project();
+            if (project == null) return;
+            project.customName = name;
+            WorldData.get(player.serverLevel()).setDirty();
           } else {
             menu.station.customName = name;
             menu.station.changed();

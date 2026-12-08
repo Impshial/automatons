@@ -219,7 +219,8 @@ public final class RangeSettingsReview {
       if (t == 340) {
         for (WorksitePurpose purpose : WorksitePurpose.values()) {
           var s = screen().getMenu().station; var original = s.purpose; s.purpose = purpose;
-          require(RangeOverlay.available(s) == (purpose != WorksitePurpose.UNCONFIGURED && purpose != WorksitePurpose.HUNT), "Wrong Totem range eligibility");
+          require(RangeOverlay.available(s) == java.util.EnumSet.of(WorksitePurpose.FARM, WorksitePurpose.LUMBER,
+              WorksitePurpose.MINE, WorksitePurpose.QUARRY).contains(purpose), "Wrong Totem range eligibility: " + purpose);
           s.purpose = original;
         }
         System.out.println("RANGE_SETTINGS_VISUAL_COMPLETE"); mc.stop();

@@ -69,6 +69,12 @@ public class Station extends BlockEntity implements MenuProvider {
     return project() != null && project().ready;
   }
 
+  public String buildingName() {
+    var plan = project();
+    if (plan != null && !plan.customName.isBlank()) return plan.customName;
+    return customName.isBlank() && purpose != WorksitePurpose.UNCONFIGURED ? purpose.label : getDisplayName().getString();
+  }
+
   public boolean configure(WorksitePurpose value) {
     return configure(value,null);
   }
@@ -91,6 +97,7 @@ public class Station extends BlockEntity implements MenuProvider {
     plan.anchor = worldPosition;
     plan.front = orientation;
     plan.purpose = value;
+    plan.customName = customName;
     plan.houseDesign = houseDesign;
     if(value==WorksitePurpose.BRIDGE) {
       if(bridge==null){setupIssue="Place a new Totem to choose both bridge banks";return false;}
@@ -385,6 +392,11 @@ public class Station extends BlockEntity implements MenuProvider {
       WorldEvents.requestScan(s);
     if (level.getGameTime() % 20 == 0) {
       var project = s.project();
+      if (level instanceof ServerLevel server && project != null && project.customName.isEmpty() && !s.customName.isBlank()) {
+        // Earlier releases saved building names on the anchor block.
+        project.customName = s.customName;
+        WorldData.get(server).setDirty();
+      }
       if (level instanceof ServerLevel server && project != null && project.recoverRepairCheck(server)) s.changed();
       if (level instanceof ServerLevel server && project != null && project.ready && level.getGameTime() % 100 == 0)
         PatientBed.housing(server,project,true);

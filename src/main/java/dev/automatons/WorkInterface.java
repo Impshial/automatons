@@ -43,9 +43,7 @@ public final class WorkInterface {
       Station site = w.isGuard() ? w.guarding.assigned() : w.station();
       n.putString(
           "Assignment",
-          site == null
-              ? "Unassigned"
-              : site.getDisplayName().getString() + " — " + site.purpose.label);
+          site == null ? "Unassigned" : site.buildingName());
       if (w.isGuard()) {
         ListTag sites = new ListTag();
         WorldData.get(level).buildings.values().stream()
@@ -62,10 +60,8 @@ public final class WorkInterface {
                   entry.putString(
                       "Label",
                       (loaded
-                              ? ((Station) level.getBlockEntity(p.anchor))
-                                  .getDisplayName()
-                                  .getString()
-                              : p.purpose.label)
+                              ? ((Station) level.getBlockEntity(p.anchor)).buildingName()
+                              : p.displayName())
                           + " ("
                           + WorkMenu.xyz(p.anchor)
                           + ")");
@@ -79,7 +75,7 @@ public final class WorkInterface {
     if (!menu.isTotem) return;
     Station s = menu.station;
     BuildingProject p = s.project();
-    n.putString("Name", s.getDisplayName().getString());
+    n.putString("Name", s.buildingName());
     n.putBoolean("WorksiteReady", s.worksiteReady());
     if (p != null && p.purpose == WorksitePurpose.HOUSE) {
       n.putString("HouseDesign", p.houseDesign.label);

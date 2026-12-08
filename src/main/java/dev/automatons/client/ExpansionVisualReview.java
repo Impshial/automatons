@@ -68,6 +68,23 @@ public final class ExpansionVisualReview {
       throw new IllegalStateException("Unexpected Settings for " + purpose + ", ready=" + ready);
   }
 
+  private static void checkOverview(WorksitePurpose purpose, boolean ready) {
+    var screen = (ProfessionScreen)Minecraft.getInstance().screen;
+    var snapshot = screen.getMenu().snapshot;
+    var buttons = new HashSet<String>();
+    for (var widget : screen.children())
+      if (widget instanceof Button b && b.visible) buttons.add(b.getMessage().getString());
+    boolean house = purpose == WorksitePurpose.HOUSE;
+    boolean range = EnumSet.of(WorksitePurpose.MINE, WorksitePurpose.LUMBER, WorksitePurpose.FARM,
+        WorksitePurpose.QUARRY).contains(purpose);
+    if (snapshot.getInt("Purpose") != purpose.ordinal() || snapshot.getBoolean("WorksiteReady") != ready
+        || screen.getMenu().view != 0 || buttons.contains("Build List") != !ready
+        || buttons.contains("Workers") != !house || buttons.contains("Settings") != !house
+        || buttons.contains("Pause Work") != (ready && !house) || buttons.contains("Show Range") != range
+        || Boolean.getBoolean("automatons.buildingMenuReview") && !snapshot.getString("Name").equals(purpose.label))
+      throw new IllegalStateException("Unexpected " + purpose + " overview, ready=" + ready + ": " + buttons);
+  }
+
   private static void site(ServerPlayer p, WorksitePurpose purpose) {
     var l = p.serverLevel();
     p.closeContainer();
@@ -84,8 +101,8 @@ public final class ExpansionVisualReview {
     s.owner = p.getUUID();
     s.logisticsHome = home.identity;
     s.purpose = purpose;
-    s.customName =
-        purpose == WorksitePurpose.UNCONFIGURED ? "New Worksite" : purpose.label + " at Eastfield";
+    if (!Boolean.getBoolean("automatons.buildingMenuReview"))
+      s.customName = purpose == WorksitePurpose.UNCONFIGURED ? "New Worksite" : purpose.label + " at Eastfield";
     if (purpose != WorksitePurpose.UNCONFIGURED) {
       BuildingProject project = new BuildingProject();
       project.owner = p.getUUID();
@@ -94,6 +111,7 @@ public final class ExpansionVisualReview {
       project.anchor = SITE;
       project.front = Direction.SOUTH;
       project.purpose = purpose;
+      if (purpose == WorksitePurpose.BRIDGE) project.bridge(BridgePlan.create(SITE, SITE.south(9), 3, true));
       project.approved = true;
       project.reason = "Waiting for construction supplies";
       WorldData.get(l).buildings.put(s.identity, project);
@@ -260,17 +278,21 @@ public final class ExpansionVisualReview {
       int start = 120 + (i - 1) * 80;
       if (tick == start) server(p -> site(p, WorksitePurpose.of(index)));
       if (tick == start + 10) server(ExpansionVisualReview::openSite);
-      if (tick == start + 25)
+      var purpose = WorksitePurpose.of(i);
+      boolean house = purpose == WorksitePurpose.HOUSE;
+      if (tick == start + 25) {
+        checkOverview(purpose, false);
         shot(
             String.format(
                 Locale.ROOT,
                 "%02d-%s-overview",
                 i,
-                WorksitePurpose.of(i).name().toLowerCase(Locale.ROOT)));
-      if (tick == start + 28) press("Settings");
-      if (tick == start + 32) checkTotemSettings(WorksitePurpose.of(i), false);
+                purpose.name().toLowerCase(Locale.ROOT)));
+      }
+      if (tick == start + 28) press(house ? "Build List" : "Settings");
+      if (tick == start + 32 && !house) checkTotemSettings(purpose, false);
       if (tick == start + 35) {
-        press("Overview");
+        if (!house) press("Overview");
         server(p -> {
           var station = (Station) p.serverLevel().getBlockEntity(SITE);
           station.project().ready = true;
@@ -278,9 +300,28 @@ public final class ExpansionVisualReview {
           station.changed();
         });
       }
-      if (tick == start + 54) shot(String.format(Locale.ROOT, "%02d-operational-overview", index));
-      if (tick == start + 58) press("Settings");
-      if (tick == start + 65) {
+      if (tick == start + 54) {
+        checkOverview(purpose, true);
+        if (((ProfessionScreen)mc.screen).buildPopup) throw new IllegalStateException("Completed build list stayed open");
+        shot(String.format(Locale.ROOT, "%02d-operational-overview", index));
+      }
+      if (tick == start + 58) press(house ? "Rename…" : "Settings");
+      if (tick == start + 65 && house) {
+        var field = mc.screen.children().stream().filter(EditBox.class::isInstance)
+            .map(EditBox.class::cast).findFirst().orElseThrow();
+        field.setValue("Bilal's House");
+        press("Save name");
+      }
+      if (tick == start + 76 && house) {
+        if (!((ProfessionScreen)mc.screen).getMenu().snapshot.getString("Name").equals("Bilal's House"))
+          throw new IllegalStateException("Building rename did not reach the open menu");
+        shot("renamed-house");
+        if (Boolean.getBoolean("automatons.buildingMenuReview")) {
+          System.out.println("BUILDING_MENU_REVIEW_COMPLETE");
+          mc.stop();
+        }
+      }
+      if (tick == start + 65 && !house) {
         checkTotemSettings(WorksitePurpose.of(i), true);
         shot(
             String.format(
