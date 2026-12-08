@@ -14,7 +14,7 @@ A Totem's building type is fixed once you confirm placement. Place a new Totem f
 
 <Recipe id="automatons:totem" />
 
-Each Totem supports **six workers** from the same owner and home Pedestal. Assigned Guardingtons protect the site without using those six places. Operatortons work at Machines instead of production Totems.
+Each production Totem supports **six workers** from the same owner and home Pedestal. Assigned Guardingtons protect the site without using those six places. Operatortons work at Machines instead of production Totems.
 
 <a name="preview-a-new-building" />
 
@@ -29,6 +29,14 @@ The preview starts facing away from you, in the direction you faced when you pla
 A red preview is invalid. The message explains the conflict, such as **Overlaps Lumber Yard** or **Protected area**. The complete worksite is checked, including empty courtyards and pastures, existing buildings and unfinished or paused projects. Ordinary terrain that the Builder can clear does not count as protected land. You can freeze an invalid preview for inspection, but must resolve its conflict or reposition before confirming.
 
 Press **Esc** to cancel and get your Totem back. If your inventory is full, it drops beside you. Disconnecting, dying or leaving the dimension also cancels placement. In Creative, the original Totem stays in your inventory and cancellation does not add another one. Existing placed Totems continue to open their usual control screens.
+
+## Houses
+
+Under **Houses**, choose **House**. The preview starts with one of eight designs. Press **B** to open the design selector. Scroll over the design name or use the arrows, then choose **Done**. You can change the design before or after freezing the preview. The Totem stays two blocks in front of the lower door. The floor meets the approach at walking height.
+
+The selector cycles through Oak Gable, Spruce Lean-to, Birch Porch, Stone End Cottage, Offset Gable, Oak Hip Cottage, Corner Nook and High Window Cottage. A larger roof or footprint can turn a previously valid preview red. Once you confirm, **Build List** shows the materials for that design.
+
+When a Builder finishes a house, up to two unhoused workers from the same Pedestal network move in automatically. Guardingtons continue their patrols. Open the house Totem's **Overview** to see its residents. A resident keeps their workplace and profession. Additional workers can move in when a place opens.
 
 ## Using the Totem
 

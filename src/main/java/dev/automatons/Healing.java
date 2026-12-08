@@ -22,6 +22,7 @@ final class Healing {
   private Vec3 chestProgress;
   private long chestMovedAt;
   private UUID patient;
+  boolean responding() { return patient != null; }
   private long searchAt, movedAt, started = -1;
   private Vec3 progress;
   private int lastTick = -1;
@@ -153,7 +154,8 @@ final class Healing {
   void tick(Station site) {
     lastTick = w.tickCount;
     ServerLevel l = (ServerLevel) w.level();
-    if (!Infirmary.member(w, site) || Threats.nightOrStorm(l)) {
+    if (!Infirmary.member(w, site) || l.isThundering()
+        || Threats.afterDusk(l) && !(responding() && Housing.residence(w) != null)) {
       interrupt();
       w.state("Waiting at Infirmary");
       return;

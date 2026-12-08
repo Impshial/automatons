@@ -1,3 +1,15 @@
+# Release verification - 0.20.0
+
+The focused Forge run passed all 30 housing and placement tests. The server cycled all eight designs in both directions, checked all four rotations, rejected a larger locked design at the network boundary and refunded a cancelled Totem. Two Builders completed Oak Gable and Corner Nook using real supplies after a project save and reload. Four of five workers received distinct resident slots. A worker changing networks freed a slot for the fifth worker. Removing the house released its residents.
+
+Two residents walked through the same Corner Nook door to separate resting places. The test measured 0.2 charge points over 40 resting ticks, advanced the clock to sunrise and checked that the skipped time earned no charge. A separate test attacked a worker near a fully occupied Oak Gable. It sheltered there, received no visitor charge and returned to its own house once the area was safe. The night skip was simulated by advancing the server clock.
+
+All 13 tests in the isolated command and ore suite passed, including a Birch Porch construction kit using the confirmed house bill. The broader run passed 71 of 85 tests. All 14 failures reproduced in an isolated checkout of 0.19.4. They include courtyard construction and supply, guard service routes, the unregistered-house door check and an ore sweep. The ore sweep passed in isolation on 0.20.0. The logs and client screenshots are archived under `F:/Minecraft/Automatons/verification/0.20.0`.
+
+Two isolated Rackworks clients ran the release JAR, one with Jade 11.13.3 and one without Jade. Both selected House, rotated and froze it, inspected all eight designs from another position, verified that off-selector scrolling did not switch designs and confirmed the selected variant. The Jade screenshot shows one charge line reading `123.5 / 800.0` with a capacity module installed. Oak Gable's exterior was visually checked for the door second from the left and window second from the right.
+
+All eight original Sponge files match the attachment byte for byte. Every occupied block and its state matches the imported plan relative to the Totem. The packaged JAR matches all 493 authored resources. Asset validation, 61 handbook pages and all six handbook installer tests passed. Rackworks Tester has the only active Automatons JAR at version 0.20.0 and all 85 enabled handbook files match the release. JAR SHA-256 is `190b1a5a276160f1a13eeab97747841cb350f51bcea7519f22b61dacd510f39d`. The installer preserved 0.19.4 in `.automatons-release-backups/20261208-024639-851`.
+
 # Release verification - 0.19.4
 
 The packaged client opened Settings on each of the 15 building types during construction and after completion. All 30 checks passed. It also opened the initial building chooser, worker roster, assignment dialog, and rename dialog. Later in the broader visual review, a legacy check expected exactly 40 handbook pages and stopped when GuideME reported 61. The separate handbook validator passed all 61 pages.

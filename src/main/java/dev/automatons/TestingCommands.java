@@ -43,6 +43,7 @@ public final class TestingCommands {
       case GUARD_TOWER -> "guard";
       case BRIDGE -> "bridge";
       case INFIRMARY -> "infirmary";
+      case HOUSE -> "house";
       default -> throw new IllegalArgumentException("No building");
     };
   }
@@ -173,14 +174,21 @@ public final class TestingCommands {
     ServerPlayer player = source.getPlayerOrException();
     WorksitePurpose purpose = NAMES.get(normalize(name));
     if (purpose == null) throw UNKNOWN.create(name);
-    Map<Item,Integer> bill;
-    if(purpose==WorksitePurpose.BRIDGE) {
-      var project=WorldData.get(source.getLevel()).buildings.values().stream()
-          .filter(p->p.bridge!=null&&p.approved&&!p.ready&&Objects.equals(p.owner,player.getUUID()))
-          .min(Comparator.comparingDouble(p->p.anchor.distToCenterSqr(player.position()))).orElse(null);
-      if(project==null){source.sendFailure(Component.literal("Confirm a Bridge plan first; its kit uses that span's remaining materials"));return 0;}
-      bill=new LinkedHashMap<>(project.remaining(source.getLevel()));bill.merge(Items.CHEST,1,Integer::sum);
-    } else bill=materials(source.getLevel(), purpose);
+    Map<Item, Integer> bill;
+    boolean usesProject = purpose == WorksitePurpose.BRIDGE || purpose == WorksitePurpose.HOUSE;
+    if (usesProject) {
+      var project = WorldData.get(source.getLevel()).buildings.values().stream()
+          .filter(p -> p.purpose == purpose && p.approved && !p.ready && Objects.equals(p.owner, player.getUUID()))
+          .min(Comparator.comparingDouble(p -> p.anchor.distToCenterSqr(player.position()))).orElse(null);
+      if (project == null) {
+        source.sendFailure(Component.literal("Confirm a " + purpose.label + " plan first."));
+        return 0;
+      }
+      bill = new LinkedHashMap<>(project.remaining(source.getLevel()));
+      bill.merge(Items.CHEST, 1, Integer::sum);
+    } else {
+      bill = materials(source.getLevel(), purpose);
+    }
     // Use a real inventory handler: Inventory.add may discard overflow in creative mode.
     var inventory = new PlayerMainInvWrapper(player.getInventory());
     int total = 0, dropped = 0;
@@ -213,7 +221,7 @@ public final class TestingCommands {
                     + purpose.label
                     + " kit: "
                     + count
-                    + (purpose==WorksitePurpose.BRIDGE?" items for the nearest unfinished Bridge and a construction chest.":" items, including a Totem and construction chest.")
+                    + (usesProject ? " items for the nearest unfinished " + purpose.label + " and a construction chest.":" items, including a Totem and construction chest.")
                     + (overflow > 0
                         ? " Inventory full: " + overflow + " items dropped at your feet."
                         : "")

@@ -153,6 +153,78 @@ public final class PlacementGameTests {
 
   private static final String QUARRY_FLUID_ERROR = "Quarry cannot be placed over fluids.";
 
+  @GameTest(template = "empty", timeoutTicks = 80)
+  public static void house_cycle_freeze_and_commit_match_saved_plan(GameTestHelper h) {
+    var level = h.getLevel();
+    try (Fixture f = new Fixture(h)) {
+      f.begin();
+      f.select(WorksitePurpose.HOUSE);
+      HouseDesign first = f.s().houseDesign;
+      for (int step : List.of(-1, 1)) {
+        Set<HouseDesign> seen = EnumSet.noneOf(HouseDesign.class);
+        for (int i = 0; i < HouseDesign.values().length; i++) {
+          var previous = f.s().houseDesign;
+          f.action(TotemPlacement.CYCLE_HOUSE, step, f.anchor, Direction.NORTH, false);
+          var p = f.s().plan(f.p);
+          h.assertTrue(p.houseDesign == previous.cycle(step) && seen.add(p.houseDesign), "Cycle order");
+          for (var front : Direction.Plane.HORIZONTAL) {
+            f.action(TotemPlacement.MOVE, 0, f.anchor, front, false);
+            var t = p.template(level);
+            h.assertTrue(p.entrance(level).equals(f.anchor.relative(front.getOpposite(), 2))
+                && p.bounds(level).minY == f.anchor.getY()-1, "Door or floor height " + p.houseDesign);
+            var saved = BuildingProject.load(p.save());
+            h.assertTrue(saved.front == front && saved.anchor.equals(f.anchor) && saved.houseDesign == p.houseDesign
+                && saved.remaining(level).equals(p.remaining(level)), "Reload changed the materials");
+            for (var cell : t.cells) {
+              var real = t.world(f.anchor, front, cell.local());
+              h.assertTrue(p.bounds(level).contains(Vec3.atCenterOf(real)), "Roof outside reservation");
+            }
+          }
+        }
+        h.assertTrue(f.s().houseDesign == first, "Design cycle did not wrap");
+      }
+      f.action(TotemPlacement.MOVE, 0, f.anchor, Direction.EAST, false);
+      f.click();
+      f.action(TotemPlacement.MOVE, 0, f.anchor.north(4), Direction.WEST, false);
+      f.action(TotemPlacement.CYCLE_HOUSE, 1, f.anchor, Direction.NORTH, false);
+      var ghost = f.s().plan(f.p);
+      h.assertTrue(f.s().frozen && ghost.anchor.equals(f.anchor) && ghost.front == Direction.EAST,
+          "Cycling during inspection moved the ghost");
+      f.click();
+      var station = (Station) level.getBlockEntity(f.anchor);
+      var built = station.project();
+      h.assertTrue(f.s() == null && built.houseDesign == ghost.houseDesign && built.front == ghost.front
+          && built.bounds(level).equals(ghost.bounds(level)) && built.remaining(level).equals(ghost.remaining(level)),
+          "Committed a different preview");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 80)
+  public static void larger_house_revalidates_frozen_footprint_before_commit(GameTestHelper h) {
+    try (Fixture f = new Fixture(h)) {
+      f.begin();
+      f.select(WorksitePurpose.HOUSE);
+      while (f.s().houseDesign != HouseDesign.OAK_HIP)
+        f.action(TotemPlacement.CYCLE_HOUSE, 1, f.anchor, Direction.NORTH, false);
+      var level = h.getLevel();
+      var data = WorldData.get(level);
+      // Place the small house just inside the Pedestal boundary. The longer design crosses it.
+      data.setHome(f.s().home, f.p.getUUID(), f.anchor.north(121), false, true);
+      f.click();
+      h.assertTrue(f.s().reason.isEmpty(), "Small design rejected: " + f.s().reason);
+      while (f.s().houseDesign != HouseDesign.SPRUCE_LEAN_TO)
+        f.action(TotemPlacement.CYCLE_HOUSE, 1, f.anchor, Direction.NORTH, false);
+      h.assertTrue(f.s().reason.contains("network"), "Cycling did not revalidate the larger roof");
+      f.click();
+      h.assertTrue(f.s() != null && f.s().frozen && f.s().reason.contains("network")
+          && data.buildings.get(f.s().token) == null, "Invalid roof footprint committed");
+      f.action(TotemPlacement.CANCEL);
+      h.assertTrue(f.s() == null && f.items() == 2, "House cancellation lost the Totem");
+    }
+    h.succeed();
+  }
+
   @GameTest(template = "empty", timeoutTicks = 60)
   public static void quarry_checks_only_the_three_surface_layers_inside_the_fence(GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {

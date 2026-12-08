@@ -35,6 +35,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public final WorkerModules modules = new WorkerModules(this);
   public final WorkerDoors doors = new WorkerDoors(this);
   public final Threats threats = new Threats(this);
+  long lastHouseChargeTick = Long.MIN_VALUE;
   public final WorkerCombat combat = new WorkerCombat(this);
   public final GuardTowerVisit towerVisit = new GuardTowerVisit(this);
   public final GuardEmergency emergency = new GuardEmergency(this);
@@ -805,6 +806,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     float healthBefore = getHealth();
     boolean hit = super.hurt(source, amount);
     if (hit && !level().isClientSide) {
+      if (!isGuard() && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity) threats.attacked();
       if (source.getEntity() instanceof Mob attacker) guarding.attacked(attacker);
       emergency.damaged(healthBefore);
     }
@@ -884,6 +886,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   private void tickWorker() {
+    if (isAlive() && operating() == 0 && !level().isClientSide) Housing.recharge(this);
     if (isAlive() && operating() == 0) {
       shutdown.begin();
       super.tick();
@@ -928,6 +931,12 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       doors.tick();
     }
     // Direct attacks and Help responses interrupt routine activity, including mourning.
+    if (!level().isClientSide && isAlive() && !packing && !super.isNoAi()
+        && threats.attackedRecently() && threats.tick()) {
+      energy.passiveTick();
+      combat.endTick();
+      return;
+    }
     if (!level().isClientSide && isAlive() && !packing && !super.isNoAi()
         && isGuard() && (guarding.retaliate() || guarding.respond())) {
       energy.passiveTick();

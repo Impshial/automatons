@@ -31,6 +31,9 @@ if '--isolated' in sys.argv:
     if '--without-jer' in sys.argv:
         for p in (INSTANCE/'mods').glob('*.jar'):
             if 'justenoughresources' in p.name.lower(): p.unlink()
+    if '--without-jade' in sys.argv:
+        for p in (INSTANCE/'mods').glob('Jade-*.jar'):
+            p.unlink()
 INSTALL=Path(r'C:\Users\impsh\curseforge\minecraft\Install')
 JAVA=Path(r'C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot\bin\java.exe')
 BASE=json.loads((INSTALL/'versions/1.20.1/1.20.1.json').read_text(encoding='utf-8'))
@@ -124,6 +127,7 @@ if '--current-review' in sys.argv:jvm.append('-Dautomatons.currentReview=true')
 if '--luminall-review' in sys.argv:jvm.append('-Dautomatons.luminallReview=true')
 if '--machine-review' in sys.argv:jvm.append('-Dautomatons.machineReview=true')
 if '--ghost-review' in sys.argv:jvm.append('-Dautomatons.ghostReview=true')
+if '--housing-review' in sys.argv:jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.housingReview=true'])
 if '--infusion-update-review' in sys.argv:jvm.append('-Dautomatons.infusionUpdateReview=true')
 if '--range-settings-review' in sys.argv:jvm.append('-Dautomatons.rangeSettingsReview=true')
 if '--handbook-catalog-review' in sys.argv:jvm.append('-Dautomatons.handbookCatalogReview=true')
@@ -252,6 +256,8 @@ try:
         if '--ghost-review' in sys.argv and 'AUTOMATONS_GHOST_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
             result=1
             print('Ghost placement review did not complete.',flush=True)
+        if '--housing-review' in sys.argv and 'AUTOMATONS_HOUSING_VISUAL_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):
+            result=1
 finally:
     if '--isolated' not in sys.argv:
         if original is not None:options.write_bytes(original)

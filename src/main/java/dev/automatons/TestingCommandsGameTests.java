@@ -49,6 +49,11 @@ public final class TestingCommandsGameTests {
     var p = player(h);
     for (var purpose : WorksitePurpose.values()) {
       if (purpose == WorksitePurpose.UNCONFIGURED) continue;
+      if (purpose == WorksitePurpose.BRIDGE || purpose == WorksitePurpose.HOUSE) {
+        h.assertTrue(run(h, p, "automatons kit " + TestingCommands.key(purpose)) == 0,
+            "Kit granted without a confirmed project");
+        continue;
+      }
       p.getInventory().clearContent();
       var expected = new HashMap<>(BuildingTemplate.load(h.getLevel(), purpose.blueprint).materials);
       expected.merge(Items.CHEST, 1, Integer::sum);
@@ -56,6 +61,30 @@ public final class TestingCommandsGameTests {
       int total = run(h, p, "automatons kit " + TestingCommands.key(purpose));
       h.assertTrue(total == expected.values().stream().mapToInt(Integer::intValue).sum(), "Wrong command result");
       h.assertTrue(received(h, p, true).equals(expected), "Lost/duplicated materials for " + purpose.label);
+    }
+    h.succeed();
+  }
+
+  @GameTest(template="empty", timeoutTicks=40)
+  public static void house_kit_matches_committed_variant(GameTestHelper h) throws Exception {
+    var player = player(h);
+    var level = h.getLevel();
+    var project = new BuildingProject();
+    project.purpose = WorksitePurpose.HOUSE;
+    project.houseDesign = HouseDesign.BIRCH_PORCH;
+    project.owner = player.getUUID();
+    project.totem = UUID.randomUUID();
+    project.anchor = player.blockPosition().north(4);
+    project.approved = true;
+    WorldData.get(level).buildings.put(project.totem, project);
+    try {
+      var expected = new HashMap<>(project.remaining(level));
+      expected.merge(Items.CHEST, 1, Integer::sum);
+      run(h, player, "automatons kit house");
+      h.assertTrue(expected.containsKey(Items.BIRCH_DOOR) && expected.equals(received(h, player, true)),
+          "House kit differs from the confirmed Birch Porch");
+    } finally {
+      WorldData.get(level).buildings.remove(project.totem);
     }
     h.succeed();
   }

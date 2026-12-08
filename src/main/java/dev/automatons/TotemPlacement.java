@@ -27,6 +27,7 @@ public final class TotemPlacement {
   static final String ESCROW = "AutomatonsTotemPlacement";
   public static final int SELECT = 0, MOVE = 1, PRESS = 2, RELEASE = 3, CANCEL = 4, NETWORK = 5, BRIDGE_OPTIONS=6;
   public static final double AIM_RANGE = 32;
+  public static final int CYCLE_HOUSE = 7;
   private static final Map<UUID, Session> sessions = new HashMap<>();
 
   public static final class Session {
@@ -39,6 +40,7 @@ public final class TotemPlacement {
     public BlockPos endpoint;
     public int bridgeWidth=3;
     public boolean bridgeWood=true;
+    public HouseDesign houseDesign = HouseDesign.OAK_GABLE;
     public WorksitePurpose purpose = WorksitePurpose.UNCONFIGURED;
     public boolean frozen, armed;
     public int revision;
@@ -60,6 +62,7 @@ public final class TotemPlacement {
         plan.owner = player.getUUID();
         plan.totem = token;
         plan.purpose = purpose;
+        plan.houseDesign = houseDesign;
       }
       // Keep the parsed schematic while moving; preview validation never uses build progress.
       plan.anchor = anchor;
@@ -229,6 +232,8 @@ public final class TotemPlacement {
       WorksitePurpose purpose = WorksitePurpose.of(a.purpose);
       if (purpose == WorksitePurpose.UNCONFIGURED) return;
       s.purpose = purpose;
+      if (purpose == WorksitePurpose.HOUSE)
+        s.houseDesign = HouseDesign.of(player.getRandom().nextInt(HouseDesign.values().length));
       s.bridgeWidth=Math.max(3,Math.min(5,a.bridgeWidth));s.bridgeWood=a.bridgeWood;
       s.revision++;
       s.armed = false;
@@ -237,6 +242,16 @@ public final class TotemPlacement {
       return;
     }
     if (s.purpose == WorksitePurpose.UNCONFIGURED) return;
+    if (a.operation == CYCLE_HOUSE && s.purpose == WorksitePurpose.HOUSE
+        && (a.purpose == -1 || a.purpose == 1)) {
+      s.houseDesign = s.houseDesign.cycle(a.purpose);
+      s.plan = null;
+      s.revision++;
+      s.placementDenied = false;
+      s.reason = validate(player, s);
+      send(player, s);
+      return;
+    }
     if(a.operation==BRIDGE_OPTIONS&&s.purpose==WorksitePurpose.BRIDGE&&!s.frozen) {
       s.bridgeWidth=Math.max(3,Math.min(5,a.bridgeWidth));s.bridgeWood=a.bridgeWood;s.plan=null;
       s.revision++;s.armed=false;s.reason=validate(player,s);send(player,s);return;
@@ -375,7 +390,7 @@ public final class TotemPlacement {
     ItemStack item = ItemStack.of(persistent(player).getCompound(ESCROW).getCompound("Item"));
     if (item.hasCustomHoverName()) station.customName = item.getHoverName().getString();
     // configure() repeats the existing reservation checks in the same server tick as commit.
-    if (!station.configure(s.purpose,s.plan(player).bridge)) {
+    if (!station.configure(s.purpose, s.plan(player).bridge, s.houseDesign)) {
       s.reason = station.setupIssue;
       level.setBlock(s.anchor, old, 3);
       send(player, s);
@@ -439,6 +454,7 @@ public final class TotemPlacement {
     n.putLong("Anchor", s.anchor.asLong());
     n.putInt("Front", s.front.get3DDataValue());
     n.putInt("Purpose", s.purpose.ordinal());
+    if (s.purpose == WorksitePurpose.HOUSE) n.putInt("HouseDesign", s.houseDesign.ordinal());
     n.putBoolean("Frozen", s.frozen);
     n.putString("Reason", s.reason);
     n.putString("Dimension", s.dimension);

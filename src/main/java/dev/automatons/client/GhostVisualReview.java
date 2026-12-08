@@ -20,6 +20,8 @@ public final class GhostVisualReview {
   private static final BlockPos SITE = new BlockPos(256, 100, 256);
   private static BlockPos frozenAnchor;
   private static Direction frozenFront;
+  private static HouseDesign selectedHouse;
+  private static volatile boolean houseCommitted;
   private static void server(java.util.function.Consumer<ServerPlayer> action) {
     var mc = Minecraft.getInstance();
     mc.getSingleplayerServer().execute(() -> {
@@ -84,9 +86,20 @@ public final class GhostVisualReview {
           level.setBlock(SITE.offset(6, 0, 4), Blocks.OAK_LOG.defaultBlockState(), 3);
           level.setBlock(SITE.offset(6, 1, 4), Blocks.OAK_LOG.defaultBlockState(), 3);
           level.setBlock(SITE.offset(6, 2, 4), Blocks.OAK_LEAVES.defaultBlockState(), 3);
+          if (Boolean.getBoolean("automatons.housingReview")) {
+            BlockPos pos = SITE.west(28);
+            level.setBlock(pos, Automatons.PEDESTAL.get().defaultBlockState(), 3);
+            var pedestal = (Station) level.getBlockEntity(pos);
+            pedestal.owner = p.getUUID();
+            pedestal.registerHome();
+          }
           begin(p);
           ready = true;
         });
+      }
+      if (Boolean.getBoolean("automatons.housingReview")) {
+        housing(t);
+        return;
       }
       if (t == 60) shot("01-selector");
       if (t == 65) choose(WorksitePurpose.LUMBER);
@@ -142,5 +155,59 @@ public final class GhostVisualReview {
       error.printStackTrace(); System.out.println("AUTOMATONS_GHOST_VISUAL_FAILED " + error);
       mc.stop();
     }
+  }
+
+  private static void housing(int t) {
+    var mc = Minecraft.getInstance();
+    if (t == 60) { shot("housing-selector"); choose(WorksitePurpose.HOUSE); }
+    if (t == 85) {
+      selectedHouse = GhostPlacement.houseDesign;
+      GhostPlacement.key(new InputEvent.Key(GLFW.GLFW_KEY_R, 0, GLFW.GLFW_PRESS, 0));
+    }
+    if (t == 100) click(false);
+    if (t == 120) {
+      if (!GhostPlacement.frozen) throw new IllegalStateException("House did not freeze");
+      frozenAnchor = GhostPlacement.anchor;
+      frozenFront = GhostPlacement.front;
+      server(p -> camera(p, frozenAnchor, .5 + 10 * frozenFront.getStepX(), 2.5, .5 + 10 * frozenFront.getStepZ()));
+      GhostPlacement.key(new InputEvent.Key(GLFW.GLFW_KEY_B, 0, GLFW.GLFW_PRESS, 0));
+    }
+    if (t >= 140 && t < 300 && (t-140)%20 == 0) {
+      if (!(mc.screen instanceof GhostPlacement.HouseOptions selector)
+          || GhostPlacement.houseDesign != selectedHouse || !frozenAnchor.equals(GhostPlacement.anchor)
+          || frozenFront != GhostPlacement.front) throw new IllegalStateException("House selector lost placement");
+      shot("housing-" + selectedHouse.blueprint);
+      if (selector.mouseScrolled(0, 0, -1)) throw new IllegalStateException("Off-selector scroll captured");
+      selector.mouseScrolled(selector.width/2.0, selector.height-60, -1);
+      selectedHouse = selectedHouse.cycle(1);
+    }
+    if (t == 310) {
+      if (selectedHouse != GhostPlacement.houseDesign) throw new IllegalStateException("House scroll failed to wrap");
+      mc.screen.onClose();
+      server(p -> camera(p, frozenAnchor, .5, 0, -3));
+    }
+    if (t == 335) click(false);
+    if (t == 355) server(p -> {
+      var level = p.serverLevel();
+      if (!(level.getBlockEntity(frozenAnchor) instanceof Station s) || s.project() == null
+          || s.project().houseDesign != selectedHouse || s.project().front != frozenFront) return;
+      var w = Automatons.LUMBERTON.get().create(level);
+      BlockPos at = SITE.east(16);
+      w.moveTo(Vec3.atBottomCenterOf(at));
+      w.setNoAi(true);
+      w.modules.setStackInSlot(0, new ItemStack(Automatons.CHARGE_MODULE.get()));
+      w.operating(123_500);
+      level.addFreshEntity(w);
+      p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+      camera(p, at, .5, 0, -2.5);
+      houseCommitted = true;
+    });
+    if (t == 415) {
+      if (!houseCommitted || GhostPlacement.active()
+          || !(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Lumberton))
+        throw new IllegalStateException("Committed house or charge tooltip target missing");
+      shot("housing-charge");
+    }
+    if (t == 430) { System.out.println("AUTOMATONS_HOUSING_VISUAL_COMPLETE"); mc.stop(); }
   }
 }

@@ -9,10 +9,14 @@ import net.minecraft.world.phys.*;
 /** A closed door remains a barrier while a hostile mob is waiting on its outdoor side. */
 public final class DoorSafety {
   public static boolean safeToOpen(Lumberton worker, BlockPos door) {
+    return safeToOpen(worker, door, true);
+  }
+
+  static boolean safeToOpen(Lumberton worker, BlockPos door, boolean observeNightLock) {
     boolean wide = worker.level().getBlockState(door).getBlock() instanceof GuardDoor;
     if (wide) door = GuardDoor.root(door, worker.level().getBlockState(door));
     if (worker.isGuard() && (!wide || !worker.towerVisit.permitsDoor(door))) return false;
-    if (worker.threats.stayingInside()
+    if (observeNightLock && worker.threats.stayingInside()
         && Threats.nightOrStorm((net.minecraft.server.level.ServerLevel) worker.level())) return false;
     var level = worker.level();
     if (!level.hasChunkAt(door)

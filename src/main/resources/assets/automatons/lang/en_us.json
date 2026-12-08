@@ -1,4 +1,6 @@
 {
+  "config.jade.plugin_automatons.charge": "Automaton charge",
+  "automatons.jade.charge": "Charge: %s / %s",
   "itemGroup.automatons": "Automatons",
   "block.automatons.pedestal": "Automaton Pedestal",
   "block.automatons.totem": "Automaton Totem",

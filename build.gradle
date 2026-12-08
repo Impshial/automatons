@@ -129,6 +129,7 @@ minecraft {
             if (project.hasProperty('bridgeTests')) property 'forge.enabledGameTestNamespaces', 'automatons_bridges,automatons_repairs'
             if (project.hasProperty('scooterTests')) property 'forge.enabledGameTestNamespaces', 'automatons_scooters,automatons_recipes'
             if (project.hasProperty('infirmaryTests')) property 'forge.enabledGameTestNamespaces', 'automatons_infirmary'
+            if (project.hasProperty('housingTests')) property 'forge.enabledGameTestNamespaces', 'automatons_housing,automatons_placement'
             if (project.hasProperty('indoorTests')) property 'forge.enabledGameTestNamespaces', 'automatons_runner_access,automatons_indoor,automatons_dispatch,automatons_movement,automatons_shelter,automatons_scooters,automatons_recipes'
             if (project.hasProperty('runnerAccessTests')) property 'forge.enabledGameTestNamespaces', 'automatons_runner_access'
             if (project.hasProperty('indoorOnlyTests')) property 'forge.enabledGameTestNamespaces', 'automatons_indoor'
@@ -227,6 +228,7 @@ dependencies {
     runtimeOnly fg.deobf("org.appliedenergistics:guideme:${guideme_version}")
     // Exact official Modrinth release ID: JER Forge 1.20.1, version 1.4.0.247.
     compileOnly fg.deobf("maven.modrinth:just-enough-resources-jer:${jer_release_id}")
+    compileOnly fg.deobf("maven.modrinth:jade:xJQHCmWJ")
     if (project.hasProperty('withJer')) {
         runtimeOnly fg.deobf("maven.modrinth:just-enough-resources-jer:${jer_release_id}")
     }

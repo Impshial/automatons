@@ -78,6 +78,22 @@ public final class Threats {
   private Mob danger;
   private Mob shelterIntruder;
   private long clearAt, nextScan;
+  private long attackUntil;
+  private BuildingProject nightHouse;
+
+  boolean restingAtHome() { return nightHouse != null && stayingInside; }
+
+  void attacked() {
+    attackUntil = worker.level().getGameTime() + 100;
+    clearAt = attackUntil;
+    nextScan = 0;
+    nightHouse = null;
+    shelter = null;
+    stayingInside = false;
+    shelters.restart();
+  }
+
+  boolean attackedRecently() { return worker.level().getGameTime() < attackUntil; }
   private ShelterFinder.Place shelter;
   private final ShelterFinder shelters;
   public boolean escaping;
@@ -161,8 +177,33 @@ public final class Threats {
         }
       }
     }
-    if (shelter != null && !DoorSafety.safeToOpen(worker, shelter.door()))
+    if (nightHouse == null && shelter != null && !DoorSafety.safeToOpen(worker, shelter.door(), false))
       clearAt = level.getGameTime() + 80;
+    boolean emergency = danger != null || level.getGameTime() < clearAt;
+    var residence = Housing.residence(worker);
+    var home = night && !storm && !emergency ? residence : null;
+    if (residence != null && (worker.job() == WorkerJob.RUNNERTON || worker.job() == WorkerJob.CRAFTERTON)
+        && (night || storm || emergency)) {
+      var network = WorldData.get(level).logistics.get(worker.homeId);
+      var parcel = network == null ? null : network.parcels.get(worker.getUUID());
+      if (parcel != null) {
+        // Keep the physical cargo and its pickup reservation together until work resumes.
+        parcel.touched = level.getGameTime();
+        if (home != null && !parcel.returning && parcel.request.contains(":rescue:")) return false;
+      }
+    }
+    if (home != null && (worker.healing.responding() || worker.patientBed.active())) {
+      nightHouse = null;
+      stayingInside = false;
+      return false;
+    }
+    if (nightHouse != home) {
+      nightHouse = home;
+      shelter = null;
+      stayingInside = false;
+      shelters.restart();
+      worker.resetWorkPath();
+    }
     if (!night && !storm && danger == null && level.getGameTime() >= clearAt
         && (shelterIntruder == null || !shelterIntruder.isAlive() || stayingInside)) {
       if (escaping) worker.resetWorkPath();
@@ -182,7 +223,7 @@ public final class Threats {
       worker.farming.release();
       worker.building.release();
       worker.mining.releaseWork();
-      worker.running.release();
+      if (residence == null) worker.running.release();
       worker.getNavigation().stop();
       escaping = true;
       if (worker.getVehicle() instanceof Machine machine) {
@@ -194,15 +235,28 @@ public final class Threats {
       }
     }
     if (worker.mining.returnToSurface()) return true;
+    if (home != null) {
+      if (!level.hasChunkAt(home.anchor)) {
+        WorkerMovement.walk(worker, home.anchor, "Going home");
+        return true;
+      }
+      var target = new ShelterFinder.Place(home.entrance(level), Housing.restPosition(worker, home));
+      if (!shelters.valid(target)) {
+        stayingInside = false;
+        worker.state("Home resting space blocked");
+        return true;
+      }
+      shelter = target;
+    }
     if (shelter != null && !shelters.valid(shelter)) {
       shelters.release(); shelter = null; stayingInside = false;
     }
     if (shelter == null) {
-      shelter = shelters.find();
+      shelter = shelters.find(emergency);
       shelterProgress = worker.position();
       shelterMovedAt = level.getGameTime();
     }
-    if (shelter != null && !stayingInside) {
+    if (home == null && shelter != null && !stayingInside) {
       if (shelterProgress == null || worker.position().distanceToSqr(shelterProgress) > .25) {
         shelterProgress = worker.position(); shelterMovedAt = level.getGameTime();
       } else if (level.getGameTime() - shelterMovedAt >= 200) {
@@ -224,11 +278,11 @@ public final class Threats {
                   == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)
             worker.doors.open(p);
         }
-      if (WorkerMovement.walk(worker, shelter.inside(), storm ? "Going indoors for storm"
+      if (WorkerMovement.walk(worker, shelter.inside(), home != null ? "Going home" : storm ? "Going indoors for storm"
           : night ? "Going indoors for the night" : "Taking shelter in nearby building")) {
         stayingInside = true;
         ((WorkerMoveControl) worker.getMoveControl()).stop();
-        worker.state(storm ? "Sheltering from storm"
+        worker.state(home != null ? "Resting at home" : storm ? "Sheltering from storm"
             : night ? "Sheltering for the night - resumes at dawn" : "Sheltering from danger");
         for (BlockPos p :
             BlockPos.betweenClosed(

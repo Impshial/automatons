@@ -99,6 +99,7 @@ public final class WorkerEnergy {
   }
 
   public void passiveTick() {
+    if (Housing.recharge(worker)) return;
     if (++elapsed >= 1200) {
       elapsed = 0;
       worker.operating(worker.operating() - 2000);
@@ -110,6 +111,7 @@ public final class WorkerEnergy {
    */
   public boolean tick() {
     if (worker.operating() > LOW) return false;
+    if (Housing.residence(worker) != null && worker.threats.tick()) return true;
     worker.clearChop();
     worker.hunting.release();
     worker.ranching.release();

@@ -16,6 +16,7 @@ public final class Assignments {
     if (site.purpose == WorksitePurpose.GUARD_TOWER)
       return "Guard Towers provide shared recovery; no production assignment";
     if (site.purpose == WorksitePurpose.BRIDGE) return "Bridges do not accept worker assignments";
+    if (site.purpose == WorksitePurpose.HOUSE) return "Residents are assigned automatically";
     if (worker.isGuard()) return "Guardingtons use protection assignments";
     if (site.purpose == WorksitePurpose.UNCONFIGURED) return "Choose the totem's profession first";
     if (site.logisticsHome != null && !site.logisticsHome.equals(worker.homeId))

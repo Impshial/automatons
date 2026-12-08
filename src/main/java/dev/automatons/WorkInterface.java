@@ -81,6 +81,13 @@ public final class WorkInterface {
     BuildingProject p = s.project();
     n.putString("Name", s.getDisplayName().getString());
     n.putBoolean("WorksiteReady", s.worksiteReady());
+    if (p != null && p.purpose == WorksitePurpose.HOUSE) {
+      n.putString("HouseDesign", p.houseDesign.label);
+      ListTag residents = new ListTag();
+      for (UUID id : p.residents)
+        if (id != null) residents.add(worker(level, id));
+      n.put("Residents", residents);
+    }
     if (p != null) {
       n.putInt("BuildDone", p.completed.size());
       n.putInt("BuildTotal", p.template(level).cells.size());

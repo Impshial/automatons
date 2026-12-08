@@ -16,6 +16,8 @@ public final class BuildingProject {
   public UUID home, owner, totem;
   public UUID id = UUID.randomUUID();
   public WorksitePurpose purpose = WorksitePurpose.WAREHOUSE;
+  public HouseDesign houseDesign = HouseDesign.OAK_GABLE;
+  final UUID[] residents = new UUID[2];
   public long created, generation;
   public final Set<Integer> completedFrames = new HashSet<>();
   public final Set<Integer> completedStands = new HashSet<>();
@@ -241,7 +243,7 @@ public final class BuildingProject {
                               ? "crafterton_workshop_v1"
                               : purpose == WorksitePurpose.INFIRMARY && blueprintVersion < 14
                                   ? "infirmary_v13"
-                                  : purpose.blueprint);
+                                  : purpose == WorksitePurpose.HOUSE ? houseDesign.blueprint : purpose.blueprint);
     return template;
   }
 
@@ -299,6 +301,16 @@ public final class BuildingProject {
 
   /** Used by the Totem preview and by the first registration of a new project. */
   boolean reserveForPlacement(ServerLevel level) {
+    if (purpose == WorksitePurpose.HOUSE) {
+      var network = WorldData.get(level).homes.get(home);
+      var area = bounds(level);
+      if (network == null || !network.exists() || !Objects.equals(owner, network.owner()))
+        return fail("House requires an active Pedestal");
+      for (int x : new int[] {(int) area.minX, (int) area.maxX - 1})
+        for (int z : new int[] {(int) area.minZ, (int) area.maxZ - 1})
+          if (!PedestalNetworks.contains(network.pos(), new BlockPos(x, anchor.getY(), z)))
+            return fail("House extends outside the Pedestal network");
+    }
     if (purpose == WorksitePurpose.QUARRY) {
       String issue = new SiteLayout(this, level).quarryPlacementIssue();
       if (!issue.isEmpty()) return fail(issue);
@@ -630,6 +642,7 @@ public final class BuildingProject {
     }
     ready = true;
     PatientBed.housing(l,this,true);
+    if (purpose == WorksitePurpose.HOUSE) Housing.reconcile(l);
     reason = purpose.label + " ready";
     dirty(l);
     return true;
@@ -971,6 +984,7 @@ public final class BuildingProject {
     }
     ready = true;
     PatientBed.housing(l,this,true);
+    if (purpose == WorksitePurpose.HOUSE) Housing.reconcile(l);
     reason = purpose.label + " ready";
     if (purpose == WorksitePurpose.QUARRY) QuarryElevator.initialize(s);
     TownAdvancements.construction(w, this);
@@ -1321,6 +1335,11 @@ public final class BuildingProject {
     n.put("ConstructionSupply", supplies.save());
     n.put("TreeCleanup", trees.save());
     n.putInt("Purpose", purpose.ordinal());
+    if (purpose == WorksitePurpose.HOUSE) {
+      n.putInt("HouseDesign", houseDesign.ordinal());
+      for (int i = 0; i < residents.length; i++)
+        if (residents[i] != null) n.putUUID("Resident" + i, residents[i]);
+    }
     if(bridge!=null)n.put("Bridge",bridge.save());
     n.putLong("Created", created);
     n.putLong("Generation", generation);
@@ -1367,6 +1386,11 @@ public final class BuildingProject {
     p.purpose =
         n.contains("Purpose") ? WorksitePurpose.of(n.getInt("Purpose")) : WorksitePurpose.WAREHOUSE;
     p.created = n.getLong("Created");
+    if (p.purpose == WorksitePurpose.HOUSE) {
+      p.houseDesign = HouseDesign.of(n.getInt("HouseDesign"));
+      for (int i = 0; i < p.residents.length; i++)
+        if (n.hasUUID("Resident" + i)) p.residents[i] = n.getUUID("Resident" + i);
+    }
     p.generation = n.getLong("Generation");
     p.builder = n.hasUUID("Builder") ? n.getUUID("Builder") : null;
     for (Tag helper : n.getList("Builders", Tag.TAG_INT_ARRAY))

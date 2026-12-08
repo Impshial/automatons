@@ -17,7 +17,8 @@ public enum WorksitePurpose {
   LANDSCAPE("Landscaper's Shack", "landscaper_shack"),
   GUARD_TOWER("Guard Tower", "guard_tower"),
   BRIDGE("Bridge", "bridge"),
-  INFIRMARY("Infirmary", "infirmary");
+  INFIRMARY("Infirmary", "infirmary"),
+  HOUSE("House", "house1");
   public final String label, blueprint;
 
   WorksitePurpose(String label, String blueprint) {

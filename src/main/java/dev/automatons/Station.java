@@ -74,6 +74,10 @@ public class Station extends BlockEntity implements MenuProvider {
   }
 
   public boolean configure(WorksitePurpose value,BridgePlan bridge) {
+    return configure(value, bridge, HouseDesign.OAK_GABLE);
+  }
+
+  boolean configure(WorksitePurpose value, BridgePlan bridge, HouseDesign houseDesign) {
     if (!(level instanceof ServerLevel l)
         || !isTotem()
         || owner == null
@@ -87,6 +91,7 @@ public class Station extends BlockEntity implements MenuProvider {
     plan.anchor = worldPosition;
     plan.front = orientation;
     plan.purpose = value;
+    plan.houseDesign = houseDesign;
     if(value==WorksitePurpose.BRIDGE) {
       if(bridge==null){setupIssue="Place a new Totem to choose both bridge banks";return false;}
       plan.bridge(bridge);plan.front=bridge.direction;

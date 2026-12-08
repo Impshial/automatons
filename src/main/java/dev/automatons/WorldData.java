@@ -21,6 +21,7 @@ public class WorldData extends SavedData {
   public final Map<UUID, MinePlan> mines = new HashMap<>();
   // Runtime cache revision; saved projects remain in the existing NBT format.
   public long buildingsRevision;
+  final Map<UUID, BuildingProject> residences = new HashMap<>();
   public final Map<UUID, BuildingProject> buildings =
       new HashMap<>() {
         @Override

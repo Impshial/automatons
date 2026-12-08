@@ -34,6 +34,8 @@ At **four points or less**, they stop work and return for a full Luminall Bottle
 
 At zero charge, they stop moving and their eyes go dark. Right-click them with a full Luminall Bottle to restart them.
 
+A resident resting inside their own completed house recovers **0.1 charge per second** at normal server speed, up to their current capacity. Walking home, taking shelter in another building and skipping the night add no charge. With Jade installed, look at a worker to see current and maximum charge.
+
 **Charge and health are separate.** Bottles restore energy. A [Wizard](../professions/luminariton.md) heals damage.
 
 <a name="shelter" />
@@ -42,6 +44,8 @@ At zero charge, they stop moving and their eyes go dark. Right-click them with a
 At dusk or during a thunderstorm, workers stop their jobs and head into an enclosed building. They resume once it is daytime, the thunderstorm has ended and the area is safe. Ordinary rain does not stop work. They do not need beds.
 
 Provide a roof, walls, an accessible wooden door and room to stand inside. Workers can use completed worksite buildings or nearby player-built houses. A tree canopy is not a shelter.
+
+At sunset, residents return to their assigned [house](totems.md). Each uses a separate resting spot and resumes their ordinary schedule at sunrise. An attacked worker first seeks the nearest reachable completed building on their network. A house can shelter a visitor even when both resident places are filled.
 
 They close doors after entering and leaving, allowing nearby Automatons through before closing the doorway. While sheltering, they keep doors closed when hostile mobs are waiting outside. If a hostile gets inside, workers leave for another reachable shelter and avoid the invaded house while it remains unsafe.
 

@@ -27,6 +27,7 @@ public final class GhostPlacement {
   static Direction front;
   static WorksitePurpose purpose = WorksitePurpose.UNCONFIGURED;
   static BuildingTemplate template;
+  static HouseDesign houseDesign = HouseDesign.OAK_GABLE;
   static BridgePlan bridge;
   private static BlockPos endpoint;
   private static int bridgeWidth=3;
@@ -81,12 +82,14 @@ public final class GhostPlacement {
     frozen = n.getBoolean("Frozen");
     dimension = n.getString("Dimension");
     WorksitePurpose selected = WorksitePurpose.of(n.getInt("Purpose"));
-    if (selected != purpose || fresh) {
+    HouseDesign design = HouseDesign.of(n.getInt("HouseDesign"));
+    if (selected != purpose || fresh || selected == WorksitePurpose.HOUSE && design != houseDesign) {
       purpose = selected;
+      houseDesign = design;
       template =
           selected == WorksitePurpose.BRIDGE&&bridge!=null?bridge.template():selected == WorksitePurpose.UNCONFIGURED || mc.level == null
               ? null
-              : BuildingTemplate.load(mc.level, selected.blueprint);
+              : BuildingTemplate.load(mc.level, selected == WorksitePurpose.HOUSE ? design.blueprint : selected.blueprint);
     }
     if (changedStage || n.getLong("Sequence") >= sequence) pending = false;
     if (purpose == WorksitePurpose.UNCONFIGURED) {
@@ -128,7 +131,7 @@ public final class GhostPlacement {
     sentAnchor = null;
     sentFront = null;
     var mc = Minecraft.getInstance();
-    if (mc.screen instanceof Selector||mc.screen instanceof BridgeOptions) {
+    if (mc.screen instanceof Selector || mc.screen instanceof BridgeOptions || mc.screen instanceof HouseOptions) {
       suppressOpening = true;
       mc.setScreen(null);
       suppressOpening = false;
@@ -227,7 +230,12 @@ public final class GhostPlacement {
 
   @SubscribeEvent
   public static void key(InputEvent.Key e) {
-    if (!active() || Minecraft.getInstance().screen != null || pending || frozen) return;
+    if (!active() || Minecraft.getInstance().screen != null || pending) return;
+    if (purpose == WorksitePurpose.HOUSE && e.getKey() == GLFW.GLFW_KEY_B && e.getAction() == GLFW.GLFW_PRESS) {
+      Minecraft.getInstance().setScreen(new HouseOptions());
+      return;
+    }
+    if (frozen) return;
     if(purpose==WorksitePurpose.BRIDGE) {
       if(e.getKey()==GLFW.GLFW_KEY_B&&e.getAction()==GLFW.GLFW_PRESS)Minecraft.getInstance().setScreen(new BridgeOptions());
       return;
@@ -242,7 +250,8 @@ public final class GhostPlacement {
 
   @SubscribeEvent(priority = EventPriority.HIGHEST)
   public static void opening(ScreenEvent.Opening e) {
-    if (!active() || suppressOpening || e.getNewScreen() instanceof Selector||e.getNewScreen() instanceof BridgeOptions) return;
+    if (!active() || suppressOpening || e.getNewScreen() instanceof Selector
+        || e.getNewScreen() instanceof BridgeOptions || e.getNewScreen() instanceof HouseOptions) return;
     if (e.getNewScreen() instanceof PauseScreen) {
       e.setCanceled(true);
       cancel();
@@ -263,6 +272,7 @@ public final class GhostPlacement {
         purpose==WorksitePurpose.BRIDGE?(frozen?"Right-click: Confirm · Shift + Right-click: Reposition · Esc: Cancel":"Aim at the end landing · Right-click: Freeze · B: Bridge options · Esc: Cancel"):frozen
             ? "Right-click Totem: Confirm · Shift + Right-click Totem: Reposition · Esc: Cancel"
             : "R: Rotate · Right-click: Freeze · Esc: Cancel";
+    if (purpose == WorksitePurpose.HOUSE) controls += " · B: House designs";
     int width = Math.min(mc.getWindow().getGuiScaledWidth() - 16, 400);
     var lines = mc.font.split(Component.literal(controls), width - 16);
     int x = (mc.getWindow().getGuiScaledWidth() - width) / 2;
@@ -271,7 +281,8 @@ public final class GhostPlacement {
     VanillaGui.panel(g, x, top, width, height);
     g.drawString(
         mc.font,
-        purpose.label + " · " + anchor.toShortString() + " · " + front.getName(),
+        (purpose == WorksitePurpose.HOUSE ? houseDesign.selection() : purpose.label)
+            + " · " + anchor.toShortString() + " · " + front.getName(),
         x + 8,
         top + 7,
         0x303030,
@@ -304,14 +315,17 @@ public final class GhostPlacement {
   }
 
   static final class Selector extends Screen {
+    private int rows() { return (WorksitePurpose.HOUSE.ordinal()) / 2; }
+    private int rowHeight() { return Math.min(24, (height - 86) / rows()); }
+    private int panelHeight() { return 78 + rows() * rowHeight(); }
     Selector() {
       super(Component.literal(chooseNetwork ? "Choose Automaton Pedestal" : "Choose a building"));
     }
 
     @Override
     protected void init() {
-      int w = Math.min(390, width - 24), x = (width - w) / 2, y = Math.max(12, (height - 220) / 2);
-      int rowHeight = Math.min(25, (height - 76) / ((WorksitePurpose.values().length) / 2));
+      int w = Math.min(390, width - 24), x = (width - w) / 2, y = (height - panelHeight()) / 2;
+      int rowHeight = rowHeight();
       if (chooseNetwork) {
         for (int i = 0; i < networks.size(); i++) {
           final int index = networks.getCompound(i).getInt("Index");
@@ -345,14 +359,16 @@ public final class GhostPlacement {
                                   if (child instanceof Button b) b.active = false;
                                 });
                       })
-                  .bounds(x + 8 + (i % 2) * (w / 2), y + 34 + (i / 2) * rowHeight, w / 2 - 16, 20)
+                  .bounds(option == WorksitePurpose.HOUSE ? x + 8 : x + 8 + (i % 2) * (w / 2),
+                      option == WorksitePurpose.HOUSE ? y + 50 + rows() * rowHeight : y + 34 + (i / 2) * rowHeight,
+                      w / 2 - 16, Math.min(rowHeight, 20))
                   .build());
         }
       addRenderableWidget(
           Button.builder(Component.literal("Cancel"), button -> cancel())
               .bounds(
-                  x + w / 2 - 50,
-                  y + 36 + rowHeight * (WorksitePurpose.values().length / 2),
+                  x + w - 108,
+                  y + 50 + rowHeight * rows(),
                   100,
                   20)
               .build());
@@ -371,9 +387,9 @@ public final class GhostPlacement {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
       renderBackground(g);
-      int w = Math.min(390, width - 24), x = (width - w) / 2, y = Math.max(12, (height - 220) / 2);
-      int rowHeight = Math.min(25, (height - 76) / ((WorksitePurpose.values().length) / 2));
-      VanillaGui.panel(g, x, y, w, 64 + rowHeight * (WorksitePurpose.values().length / 2));
+      int w = Math.min(390, width - 24), x = (width - w) / 2, y = (height - panelHeight()) / 2;
+      VanillaGui.panel(g, x, y, w, panelHeight());
+      if (!chooseNetwork) g.drawString(font, "Houses", x + 8, y + 38 + rows() * rowHeight(), 0x303030, false);
       g.drawString(font, title, x + 8, y + 10, 0x303030, false);
       g.drawString(
           font,
@@ -385,6 +401,34 @@ public final class GhostPlacement {
           0x303030,
           false);
       super.render(g, mouseX, mouseY, partialTick);
+    }
+  }
+
+  static final class HouseOptions extends Screen {
+    HouseOptions() { super(Component.literal("House design")); }
+    @Override public boolean isPauseScreen() { return false; }
+    private void cycle(int step) {
+      if (pending) return;
+      pending = true;
+      send(TotemPlacement.CYCLE_HOUSE, step, false);
+    }
+    @Override protected void init() {
+      int x = width / 2, y = height - 64;
+      addRenderableWidget(Button.builder(Component.literal("<"), b -> cycle(-1)).bounds(x-125,y,24,20).build());
+      addRenderableWidget(Button.builder(Component.literal(">"), b -> cycle(1)).bounds(x+101,y,24,20).build());
+      addRenderableWidget(Button.builder(Component.literal("Done"), b -> onClose()).bounds(x-40,y+23,80,20).build());
+    }
+    @Override public boolean mouseScrolled(double x, double y, double delta) {
+      if (Math.abs(x - width / 2.0) > 125 || y < height-64 || y >= height-44 || delta == 0)
+        return super.mouseScrolled(x, y, delta);
+      cycle(delta > 0 ? -1 : 1);
+      return true;
+    }
+    @Override public void render(GuiGraphics g, int x, int y, float partial) {
+      VanillaGui.panel(g, width/2-132, height-70, 264, 54);
+      String label = houseDesign.selection();
+      g.drawString(font, label, (width - font.width(label)) / 2, height - 58, 0x303030, false);
+      super.render(g, x, y, partial);
     }
   }
 

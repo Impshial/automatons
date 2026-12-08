@@ -20,6 +20,9 @@ public final class ShelterFinder {
   private BlockPos origin;
   private final List<BlockPos> scan = new ArrayList<>();
   private int cursor;
+  private boolean emergencyScan;
+
+  void restart() { release(); origin = null; }
   private static final Map<Lumberton, Place> claimed = new WeakHashMap<>();
   private final Map<BlockPos, Long> rejected = new HashMap<>();
 
@@ -64,26 +67,33 @@ public final class ShelterFinder {
   }
 
   public Place find() {
+    return find(false);
+  }
+
+  public Place find(boolean emergency) {
     ServerLevel level = (ServerLevel) worker.level();
     // Ground navigation cannot evaluate routes during the initial falling/spawn tick.
     // Keep the search cursor at the nearest doors until routes can actually be tested,
     // rather than skipping them and committing to a much more distant building.
     if (!worker.onGround() && !worker.isInWater() && !worker.isPassenger()) return null;
-    if (origin == null || origin.distSqr(worker.blockPosition()) > 64) {
+    if (origin == null || emergencyScan != emergency || origin.distSqr(worker.blockPosition()) > 64) {
+      emergencyScan = emergency;
       origin = worker.blockPosition();
       cursor = 0;
       scan.clear();
       // Prefer known nearby doors; the worksite need not belong to this worker's profession.
       for (BuildingProject project : WorldData.get(level).buildings.values())
-        if (project.ready && project.anchor.distSqr(origin) <= 160 * 160)
+        if (project.ready && project.anchor.distSqr(origin) <= 160 * 160
+            && (!emergency || Objects.equals(project.home, worker.homeId) && Objects.equals(project.owner, worker.owner)))
           for (var cell : project.template(level).cells)
             if (cell.state().getBlock() instanceof DoorBlock
                 && cell.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER)
               scan.add(project.template(level).world(project.anchor, project.front, cell.local()));
+      scan.sort(Comparator.comparingDouble(origin::distSqr));
+      int preferred = emergency ? scan.size() : 0;
       if (worker.home != null && level.hasChunkAt(worker.home))
         for (BlockPos p : BlockPos.betweenClosed(worker.home.offset(-8, -2, -8), worker.home.offset(8, 3, 8)))
           if (level.hasChunkAt(p) && DoorBlock.isWoodenDoor(level, p)) scan.add(p.immutable());
-      scan.sort(Comparator.comparingDouble(origin::distSqr));
       // Near doors first. Scan at most 256 cells per call, sharing the global work budget.
       for (int radius = 0; radius <= 16; radius++)
         for (int x = -radius; x <= radius; x++)
@@ -91,7 +101,7 @@ public final class ShelterFinder {
             if (Math.max(Math.abs(x), Math.abs(z)) != radius) continue;
             for (int y = -4; y <= 4; y++) scan.add(origin.offset(x, y, z));
           }
-      scan.sort(Comparator.comparingDouble(origin::distSqr));
+      scan.subList(preferred, scan.size()).sort(Comparator.comparingDouble(origin::distSqr));
     }
     int checked = 0;
     while (cursor < scan.size() && checked++ < 256) {
@@ -125,7 +135,7 @@ public final class ShelterFinder {
         if (!WorldEvents.pathBudget()) { cursor--; return null; }
         var path = worker.getNavigation().createPath(inside, 0);
         if (path != null && (path.canReach()
-            || worker.position().distanceToSqr(point) > 16 * 16
+            || !emergency && worker.position().distanceToSqr(point) > 16 * 16
                 && WorkerMovement.advances(worker, path, inside))) {
           claimed.put(worker, place);
           return place;

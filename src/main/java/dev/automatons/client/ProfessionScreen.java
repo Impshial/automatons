@@ -198,7 +198,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             this::editable,
             p == WorksitePurpose.GUARD_TOWER
                 ? "Shared Guardington recovery"
-                : "Assigns " + jobName(p.job()));
+                : p == WorksitePurpose.HOUSE ? "Houses two residents" : "Assigns " + jobName(p.job()));
       }
       button(
           12,
@@ -903,6 +903,11 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     details.add("Entrance: " + data().getString("Orientation"));
     switch (purpose()) {
       case INFIRMARY -> medicalDetails(details);
+      case HOUSE -> {
+        details.add(data().getString("HouseDesign"));
+        details.add("Residents: " + list("Residents").size() + " / 2");
+        for (Tag t : list("Residents")) details.add(((CompoundTag) t).getString("Label"));
+      }
       case MINE -> {
         for (Tag t : data().getList("MiningLines", 8)) details.add(t.getAsString());
       }
@@ -1152,7 +1157,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           case QUARRY -> Items.DIAMOND_PICKAXE;
           case LUMINA -> Luminall.BOTTLE.get();
           case LANDSCAPE -> Items.IRON_SHOVEL;
-            case INFIRMARY -> Items.BREWING_STAND;
+          case INFIRMARY -> Items.BREWING_STAND;
+          case HOUSE -> Items.OAK_DOOR;
           default -> Automatons.TOTEM.get().asItem();
         });
   }
