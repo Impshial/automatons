@@ -1,3 +1,9 @@
+# Release verification - 0.20.2
+
+All 12 quarry elevator Forge GameTests passed. In a rotated quarry, a player called the platform from the second row at the lower dock and then at the upper dock. The test checked all four call positions at each entrance, the third row, the side boundary and positions one block above and below. It also checked that the call prompt cleared when the platform arrived and that the saved surface call identified the correct dock. The two 2×2 footprints were checked against the schematic in all four rotations.
+
+The packaged JAR matched all 493 authored resources. The handbook validator passed all 61 pages.
+
 # Release verification - 0.20.1
 
 The Pedestal network suite passed all 14 Forge GameTests. The building choosers use the same display order and send the original saved building IDs when a player selects a button.

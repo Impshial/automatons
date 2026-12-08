@@ -15,6 +15,48 @@ import net.minecraftforge.gametest.*;
 public final class QuarryElevatorGameTests {
   record Rig(Station site, Station home, QuarryElevatorLayout layout) {}
 
+  @GameTest(template = "empty", batch = "player_elevator_calls", timeoutTicks = 400)
+  public static void players_call_from_two_rows_at_either_dock(GameTestHelper h) {
+    var rig = rig(h, Direction.EAST, 5);
+    var lift = QuarryElevator.get(rig.site());
+    var player = net.minecraftforge.common.util.FakePlayerFactory.get(h.getLevel(),
+        new com.mojang.authlib.GameProfile(UUID.randomUUID(), "ElevatorCaller"));
+    h.getLevel().addNewPlayer(player);
+    checkCallArea(h, lift, player, rig.layout().lower, lift.lowerY() + 1);
+    lift.request(player);
+    boolean[] calledTop = {false};
+    h.onEachTick(() -> {
+      if (!calledTop[0] && lift.atLower()) {
+        h.assertTrue(lift.playerAction(player) == 0, "Lower landing still offers a call after arrival");
+        checkCallArea(h, lift, player, rig.layout().upper, rig.layout().top + 1);
+        lift.request(player);
+        var persisted = lift.saveWithoutId(new CompoundTag()).getList("PlayerCalls", Tag.TAG_COMPOUND);
+        h.assertTrue(persisted.size() == 1 && persisted.getCompound(0).getBoolean("UpperDock"),
+            "Surface call did not record the requested dock");
+        calledTop[0] = true;
+      } else if (calledTop[0] && lift.atUpper()) {
+        h.assertTrue(lift.playerAction(player) == 0, "Upper landing still offers a call after arrival");
+        h.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        h.succeed();
+      }
+    });
+  }
+
+  private static void checkCallArea(GameTestHelper h, QuarryElevator lift,
+      net.minecraft.server.level.ServerPlayer player, List<BlockPos> rows, int y) {
+    for (int i = 0; i < rows.size(); i++) {
+      player.setPos(Vec3.atBottomCenterOf(rows.get(i).atY(y)));
+      h.assertTrue(lift.playerAction(player) == (i < 4 ? 1 : 0), "Incorrect call area at " + player.blockPosition());
+    }
+    BlockPos outer = rows.get(3).atY(y);
+    BlockPos sideways = rows.get(3).subtract(rows.get(2));
+    for (BlockPos outside : List.of(outer.offset(sideways), outer.above(), outer.below())) {
+      player.setPos(Vec3.atBottomCenterOf(outside));
+      h.assertTrue(lift.playerAction(player) == 0, "Accepted a call outside the landing at " + outside);
+    }
+    player.setPos(Vec3.atBottomCenterOf(outer));
+  }
+
   static Rig rig(GameTestHelper h, Direction front, int depth) {
     var l = h.getLevel();
     BlockPos anchor = h.absolutePos(new BlockPos(44, 20, 44));

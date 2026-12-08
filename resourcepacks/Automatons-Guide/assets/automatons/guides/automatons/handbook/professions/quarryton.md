@@ -85,7 +85,7 @@ Helmet paint, apron, goggle band and boots vary independently between workers. [
 
 ## Riding the elevator
 
-The single prompt is **Press [key] to activate elevator**. The default key is **V**. Stand on either solid approach block in front of the lower shaft and press it to call the platform. Aboard the upper dock, the same key lowers it; aboard the lower dock, it raises it. Rebinding the key updates the prompt. A departure request allows a short boarding window. Players can ride without a worker present; a call does not interrupt a Quarryton's mining job.
+To call the platform, stand in the **2×2 area** just outside either entrance and press **V** (default). The upper entrance opens to the side of the building. The lower entrance opens into the pit. Both call areas are two blocks wide and extend two blocks out from the shaft. On the platform, the same key starts a trip to the other dock after a short boarding window. The prompt shows your current key binding. You can ride while Quarrytons continue mining or when no worker is present.
 
 The two oak gates are included in the Builder's material bill. They travel with the deck, stay closed above and during travel, and open at the flush lower landing. Keep the threshold clear before ascending. The gate-opening sound plays once per opening.
 

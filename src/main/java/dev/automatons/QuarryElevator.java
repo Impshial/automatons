@@ -31,7 +31,7 @@ public final class QuarryElevator extends Entity {
   private boolean gatesInstalled, gatesOpen;
   private long departureAt;
   private boolean requestedUp;
-  private final Map<UUID, Long> playerCalls = new LinkedHashMap<>();
+  private final Map<UUID, PlayerCall> playerCalls = new LinkedHashMap<>();
   private final Map<UUID, Vec3> playerOffsets = new LinkedHashMap<>();
   private final GatePart[] gates = {new GatePart(this), new GatePart(this)};
   private boolean dataReady;
@@ -42,6 +42,7 @@ public final class QuarryElevator extends Entity {
   private final Map<UUID, Long> boardingStarted = new HashMap<>(), retryBoarding = new HashMap<>();
 
   private record Call(boolean up, long touched) {}
+  private record PlayerCall(boolean upperDock, long requestedAt) {}
 
   public QuarryElevator(EntityType<? extends QuarryElevator> type, Level level) {
     super(type, level);
@@ -171,7 +172,7 @@ public final class QuarryElevator extends Entity {
   public int lowerY() {
     if (level().isClientSide) return entityData.get(MOTION).getInt("Lower");
     Station station = station();
-    if (station != null && station.mine != null && station.mine.quarry != null)
+    if (layout != null && station != null && station.mine != null && station.mine.quarry != null)
       lastLower = layout.top - station.mine.quarry.elevatorDepth;
     return lastLower;
   }
@@ -281,8 +282,9 @@ public final class QuarryElevator extends Entity {
       gateOffsets.add(g);
     }
     n.put("Gates", gateOffsets);
-    n.putLongArray(
-        "LowerApproach", layout.lower.subList(0, 2).stream().mapToLong(BlockPos::asLong).toArray());
+    // Each approach is ordered by row, starting with the two cells nearest its entrance.
+    n.putLongArray("UpperApproach", layout.upper.stream().limit(4).mapToLong(BlockPos::asLong).toArray());
+    n.putLongArray("LowerApproach", layout.lower.stream().limit(4).mapToLong(BlockPos::asLong).toArray());
     ListTag players = new ListTag();
     playerOffsets.forEach(
         (id, offset) -> {
@@ -682,7 +684,8 @@ public final class QuarryElevator extends Entity {
       return;
     }
     if (level().getGameTime() % 20 == 0) publish();
-    playerCalls.entrySet().removeIf(e -> now - e.getValue() > 400 || !waitingPlayer(e.getKey()));
+    playerCalls.entrySet().removeIf(e -> now - e.getValue().requestedAt > 400
+        || !waitingPlayer(e.getKey(), e.getValue().upperDock));
     calls.entrySet().removeIf(e -> now - e.getValue().touched > 80 || !eligible(e.getKey()));
     seats
         .keySet()
@@ -788,11 +791,10 @@ public final class QuarryElevator extends Entity {
                 getBoundingBox().expandTowards(0, 2, 0))
             .stream()
             .anyMatch(this::supported);
-    if (aboard) return;
-    if (upper && (!playerCalls.isEmpty() || calls.values().stream().anyMatch(Call::up)))
-      depart(false);
-    else if (!upper && playerCalls.isEmpty() && (!waiting || now - dockedAt >= EMPTY_RETURN_TICKS))
-      depart(true);
+    if (aboard || playerCalls.values().stream().anyMatch(call -> call.upperDock == upper)) return;
+    if (!playerCalls.isEmpty()
+        || (upper ? calls.values().stream().anyMatch(Call::up) : !waiting || now - dockedAt >= EMPTY_RETURN_TICKS))
+      depart(destinationUp);
   }
 
   private boolean eligible(UUID id) {
@@ -1090,20 +1092,24 @@ public final class QuarryElevator extends Entity {
         && Math.abs(p.minY - b.maxY) < .15;
   }
 
-  private boolean inCallZone(Entity player) {
-    for (long packed : entityData.get(MOTION).getLongArray("LowerApproach")) {
-      BlockPos p = BlockPos.of(packed).atY(lowerY() + 1);
-      if (player.blockPosition().equals(p) && Math.abs(player.getY() - p.getY()) < .2) return true;
+  private boolean inCallZone(Entity player, boolean upperDock) {
+    BlockPos feet = player.blockPosition();
+    if (Math.abs(player.getY() - feet.getY()) >= .2 || !upperDock && feet.getY() != lowerY() + 1)
+      return false;
+    for (long packed : entityData.get(MOTION).getLongArray(upperDock ? "UpperApproach" : "LowerApproach")) {
+      BlockPos cell = BlockPos.of(packed);
+      if (feet.getX() == cell.getX() && feet.getZ() == cell.getZ()
+          && (!upperDock || feet.getY() == cell.getY())) return true;
     }
     return false;
   }
 
-  private boolean waitingPlayer(UUID id) {
+  private boolean waitingPlayer(UUID id, boolean upperDock) {
     Entity e = ((ServerLevel) level()).getEntity(id);
     return e instanceof net.minecraft.world.entity.player.Player p
         && p.isAlive()
         && !p.isSpectator()
-        && (inCallZone(p) || supported(p));
+        && (inCallZone(p, upperDock) || upper == upperDock && supported(p));
   }
 
   /** 0 none, 1 call, 2 lower, 3 raise, 4 committed departure. */
@@ -1112,14 +1118,19 @@ public final class QuarryElevator extends Entity {
     if ((supported(player) || player.getVehicle() == this) && (moving() || departureAt > 0))
       return 4;
     if (!moving() && supported(player)) return upper ? 2 : 3;
-    return !atLower() && inCallZone(player) ? 1 : 0;
+    if (!atUpper() && inCallZone(player, true)) return 1;
+    return !atLower() && inCallZone(player, false) ? 1 : 0;
   }
 
   public void request(net.minecraft.server.level.ServerPlayer player) {
     if (project() == null || project().elevatorUpgrade) return;
     int action = playerAction(player);
-    if (action == 1) playerCalls.putIfAbsent(player.getUUID(), level().getGameTime());
-    else if ((action == 2 || action == 3) && departureAt == 0) {
+    if (action == 1) {
+      boolean upperDock = inCallZone(player, true);
+      PlayerCall previous = playerCalls.get(player.getUUID());
+      if (previous == null || previous.upperDock != upperDock)
+        playerCalls.put(player.getUUID(), new PlayerCall(upperDock, level().getGameTime()));
+    } else if ((action == 2 || action == 3) && departureAt == 0) {
       requestedUp = action == 3;
       departureAt = level().getGameTime() + 20;
       playerCalls.remove(player.getUUID());
@@ -1168,10 +1179,11 @@ public final class QuarryElevator extends Entity {
     n.putBoolean("RequestedUp", requestedUp);
     ListTag waitingPlayers = new ListTag();
     playerCalls.forEach(
-        (id, t) -> {
+        (id, call) -> {
           CompoundTag c = new CompoundTag();
           c.putUUID("Player", id);
-          c.putLong("At", t);
+          c.putBoolean("UpperDock", call.upperDock);
+          c.putLong("At", call.requestedAt);
           waitingPlayers.add(c);
         });
     n.put("PlayerCalls", waitingPlayers);
@@ -1208,7 +1220,8 @@ public final class QuarryElevator extends Entity {
     requestedUp = n.getBoolean("RequestedUp");
     for (Tag t : n.getList("PlayerCalls", Tag.TAG_COMPOUND)) {
       CompoundTag c = (CompoundTag) t;
-      playerCalls.put(c.getUUID("Player"), c.getLong("At"));
+      // Older saves only had calls from the lower landing.
+      playerCalls.put(c.getUUID("Player"), new PlayerCall(c.getBoolean("UpperDock"), c.getLong("At")));
     }
     upper = n.getBoolean("Upper");
     dockedAt = n.getLong("Docked");
