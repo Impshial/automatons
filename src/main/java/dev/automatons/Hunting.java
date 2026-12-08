@@ -70,7 +70,8 @@ public final class Hunting {
   }
 
   public static boolean eligible(Mob animal, BlockPos center) {
-    if (!(animal instanceof Animal || animal instanceof AbstractFish)
+    if (!(animal instanceof Animal)
+        || animal instanceof Bee
         || !animal.isAlive()
         || animal.isBaby()
         || animal instanceof AbstractHorse
@@ -80,7 +81,7 @@ public final class Hunting {
         || animal.getType().is(EXCLUDED)
         || animal instanceof OwnableEntity owned && owned.getOwnerUUID() != null
         || AnimalTasks.managed(animal)) return false;
-    if (!(animal instanceof AbstractFish) && animal.getType().getCategory() != MobCategory.CREATURE
+    if (animal.getType().getCategory() != MobCategory.CREATURE
         && !animal.getType().is(PREY))
       return false;
     double dx = animal.getX() - (center.getX() + .5), dz = animal.getZ() - (center.getZ() + .5);
@@ -175,10 +176,10 @@ public final class Hunting {
       return;
     }
     AABB area = new AABB(center).inflate(RANGE, 64, RANGE);
-    for (Mob candidate :
+    for (Animal candidate :
         level
             .getEntitiesOfClass(
-                Mob.class, area, a -> eligible(a, center) && AnimalTasks.available(a, worker))
+                Animal.class, area, a -> eligible(a, center) && AnimalTasks.available(a, worker))
             .stream()
             .sorted(Comparator.comparingDouble(worker::distanceToSqr))
             .limit(12)

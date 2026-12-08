@@ -1,3 +1,9 @@
+# Release verification - 0.20.7
+
+Both Hunter Forge GameTests passed. A Hunter rejected a nearby bee, cod, salmon, tropical fish and pufferfish. An adult cow remained eligible at 96 blocks and fell outside the hunting range at 97. Restoring saved bee and cod hunts released their claims and lowered the bow. On its next search, the Hunter passed over the nearer bee and cod and aimed at the cow.
+
+All 61 handbook pages passed validation. The JAR matched all 494 authored resources. The Rackworks Tester installer backed up 0.20.6 and installed the updated handbook and 0.20.7 JAR. Its SHA-256 is `460365B92B4B49B47E3E58CA2FA33AB0139036AAAF014D7E1B17368E699BC5D2`.
+
 # Release verification - 0.20.6
 
 All 79 focused Forge GameTests passed. Hunter tests covered bees and all four vanilla fish at the 96-block range boundary. A bow-equipped Hunter claimed a cod in water and aimed from dry ground.
