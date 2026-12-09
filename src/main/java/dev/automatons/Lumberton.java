@@ -405,6 +405,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
           @Override
           public boolean canUse() {
             return building.controlsLook()
+                || landscaping.controlsLook()
                 || fishing.controlsLook()
                 || isGuard()
                     && (!getNavigation().isDone() || getMoveControl().hasWanted() || combat.busy());

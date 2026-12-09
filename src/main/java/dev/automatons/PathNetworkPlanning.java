@@ -55,10 +55,10 @@ public final class PathNetworkPlanning {
     ServerLevel level=(ServerLevel)w.level();TownPaths data=TownPaths.get(level);data.maintain(level);
     State state=STATES.computeIfAbsent(level,k->new HashMap<>()).computeIfAbsent(w.homeId,k->new State());
     if(state.tick==level.getGameTime())return state.issue;state.tick=level.getGameTime();
+    if(state.planner==null && level.getGameTime()<state.next)return state.issue;
     List<BuildingProject> buildings=WorldData.get(level).buildings.values().stream()
         .filter(b->b.ready&&b.purpose!=WorksitePurpose.BRIDGE&&!b.paused&&Objects.equals(b.owner,w.owner)&&Objects.equals(b.home,w.homeId))
         .sorted(Comparator.comparingLong((BuildingProject b)->b.created).thenComparing(b->b.id)).toList();
-    PathRules rules=new PathRules(level,w.owner,w.homeId);
     if(state.planner!=null) {
       BuildingProject building=buildings.stream().filter(b->b.id.equals(state.building)).findFirst().orElse(null);
       if(building==null||!building.ready||!Objects.equals(building.home,w.homeId)) {state.planner=null;return "Connection cancelled — building changed";}
@@ -92,6 +92,7 @@ public final class PathNetworkPlanning {
         data.routes.put(r.id,r);data.index();
       }
       data.setDirty();state.planner=null;state.issue="";
+      if(!state.corridor)return "Starting path construction";
     }
     if(level.getGameTime()<state.next)return state.issue;
     state.next=level.getGameTime()+TownBalance.NETWORK_RECHECK_TICKS;
@@ -104,8 +105,16 @@ public final class PathNetworkPlanning {
         if(level.hasChunkAt(step.feet)&&!PathRules.usable(level,step)){r.complete=false;r.cursor=0;r.issue="Repairing damaged route";data.index();data.setDirty();break;}
       }
     }
-    for(BuildingProject b:buildings) if(!data.corridors.containsKey(b.id)) {
-      if(state.retry.getOrDefault(b.id,0L)>level.getGameTime())continue;
+    if(buildings.isEmpty())return "";
+    BuildingProject root=buildings.get(0);
+    var destinations=buildings.stream().filter(b->b!=root && state.retry.getOrDefault(b.id,0L)<=level.getGameTime()
+        && data.routes.values().stream().noneMatch(r->r.building.equals(b.id)&&r.blockedAt==null)).toList();
+    boolean canConnect=data.corridors.containsKey(root.id) && destinations.stream().anyMatch(b->data.corridors.containsKey(b.id));
+    PathRules rules=new PathRules(level,w.owner,w.homeId);
+    // Start the first available connection before surveying entrances for later jobs.
+    List<BuildingProject> entrances = canConnect ? List.of() : buildings;
+    for(BuildingProject b:entrances) {
+      if(data.corridors.containsKey(b.id) || state.retry.getOrDefault(b.id,0L)>level.getGameTime())continue;
       if(!level.hasChunkAt(b.anchor)){state.issue="Building area unloaded";continue;}
       var door=BuildingEntrances.settlement(b,level);
       BlockPos start=door.outside();
@@ -138,11 +147,8 @@ public final class PathNetworkPlanning {
       return "Planning entrance corridor: "+b.purpose.label;
     }
     if(buildings.size()<2)return "";
-    BuildingProject root=buildings.get(0);
-    for(BuildingProject b:buildings) {
-      if(state.retry.getOrDefault(b.id,0L)>level.getGameTime())continue;
-      if(b==root||!data.corridors.containsKey(b.id)||!data.corridors.containsKey(root.id)
-          || data.routes.values().stream().anyMatch(r->r.building.equals(b.id)&&r.blockedAt==null))continue;
+    for(BuildingProject b:destinations) {
+      if(!data.corridors.containsKey(b.id)||!data.corridors.containsKey(root.id))continue;
       List<BlockPos> goals=new ArrayList<>();
       for(TownPaths.Route r:existing)for(TownPaths.Step s:r.steps)if(s.stair==null&&rules.outsideAreas(s.feet))goals.add(s.feet);
       if(goals.isEmpty())goals.add(data.corridors.get(root.id).gate());

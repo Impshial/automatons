@@ -46,7 +46,7 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:oak_fence" /> | 61 |
 | <ItemLink id="minecraft:oak_fence_gate" /> | 1 |
 | <ItemLink id="minecraft:oak_log" /> | 13 |
-| <ItemLink id="minecraft:oak_planks" /> | 144 |
+| <ItemLink id="minecraft:oak_planks" /> | 143 |
 | <ItemLink id="minecraft:oak_slab" /> | 7 |
 | <ItemLink id="minecraft:oak_stairs" /> | 56 |
 | <ItemLink id="minecraft:shears" /> | 1 |

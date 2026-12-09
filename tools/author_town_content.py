@@ -65,7 +65,7 @@ emit('data/automatons/forge/biome_modifier/ashwisp.json',{'type':'forge:add_spaw
 for tag,values in [('campfires',['lumina_campfire']),('mineable/axe',['lumina_campfire']),('mineable/pickaxe',['lumina_lamp','lumina_lantern'])]:
     path=RES/f'data/minecraft/tags/blocks/{tag}.json';old=json.loads(path.read_text()) if path.exists() else {'replace':False,'values':[]}
     old['values']=sorted(set(old['values']+[f'automatons:{x}' for x in values]));write(path,old)
-# Native 5x5 shack, 3x3 clear interior; all positions are relative to embedded front Totem.
+# Native 5x5 shack with a rear-wall Totem and a north entrance.
 blocks={}
 def put(x,y,z,state):blocks[(x,y,z)]=state
 for x in range(5):
@@ -73,11 +73,11 @@ for x in range(5):
   put(x,0,z,'minecraft:cobblestone')
   for y in range(1,4):put(x,y,z,'minecraft:oak_planks' if x in (0,4) or z in (0,4) else 'minecraft:air')
   put(x,4,z,'minecraft:oak_slab[type=bottom,waterlogged=false]')
-put(1,1,0,'automatons:totem')
+put(3,1,4,'automatons:totem')
 for y,half in [(1,'lower'),(2,'upper')]:put(2,y,0,f'minecraft:oak_door[facing=north,half={half},hinge=left,open=false,powered=false]')
 put(1,1,3,'minecraft:chest[facing=north,type=left,waterlogged=false]');put(2,1,3,'minecraft:chest[facing=north,type=right,waterlogged=false]')
-shack={'version':4,'size':[5,5,5],'anchor':[1,1,0],'kind':'worksite','blocks':[dict(x=x,y=y,z=z,state=s) for (x,y,z),s in sorted(blocks.items())],
- 'features':{'door':[2,1,0],'totem':[1,1,0]},'frames':[{'tile':[2,3,-1],'item':'minecraft:iron_shovel','facing':2}],
+shack={'version':4,'size':[5,5,5],'anchor':[3,1,4],'kind':'worksite','blocks':[dict(x=x,y=y,z=z,state=s) for (x,y,z),s in sorted(blocks.items())],
+ 'features':{'door':[2,1,0],'totem':[3,1,4]},'frames':[{'tile':[2,3,-1],'item':'minecraft:iron_shovel','facing':2}],
  'worksite':{'entrances':[{'feature':'door','outward':'north','role':'settlement'}],'storage_groups':[{'name':'landscaping supplies','blocks':[[1,1,3],[2,1,3]],'double_chests':1,'empty':True}]}}
 shack['materials']=costs(shack)
 emit('data/automatons/buildings/landscaper_shack.json',shack)

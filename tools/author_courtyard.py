@@ -57,8 +57,12 @@ def native_nbt(manifest):
         pos = struct.pack('>ddd', x+.5-dx*.46875, y+.5, z+.5-dz*.46875)
         tile = b''.join(integer(n) for n in f['tile'])
         item = compound([(8, 'id', string(f['item'])), (1, 'Count', bytes([1]))])
-        nbt = compound([(8, 'id', string('minecraft:item_frame')), (1, 'Facing', bytes([face])),
-                        (3, 'TileX', integer(x)), (3, 'TileY', integer(y)), (3, 'TileZ', integer(z)), (10, 'Item', item)])
+        fields = [(8, 'id', string('minecraft:item_frame')), (1, 'Facing', bytes([face])),
+                  (3, 'TileX', integer(x)), (3, 'TileY', integer(y)), (3, 'TileZ', integer(z)), (10, 'Item', item)]
+        if 'Rotation' in f:
+            fields.extend([(1, 'ItemRotation', bytes([f['ItemRotation']])),
+                           (9, 'Rotation', bytes([5])+integer(2)+struct.pack('>ff', *f['Rotation']))])
+        nbt = compound(fields)
         entities.append(compound([(9, 'pos', bytes([6])+integer(3)+pos),
                                   (9, 'blockPos', bytes([3])+integer(3)+tile), (10, 'nbt', nbt)]))
     data = compound([(3, 'DataVersion', integer(3465)),

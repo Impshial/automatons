@@ -39,7 +39,7 @@ public final class BuildingProject {
   public final Map<Long, BlockState> original = new LinkedHashMap<>();
   public final Set<Long> completed = new HashSet<>();
   public int cursor;
-  public int blueprintVersion = 14;
+  public int blueprintVersion = 15;
   public boolean elevatorUpgrade;
   public UUID elevatorId;
   public final Set<Long> stagingChests = new HashSet<>();
@@ -231,26 +231,24 @@ public final class BuildingProject {
 
   public BuildingTemplate template(ServerLevel l) {
     if(bridge!=null)return template=bridge.template();
-    if (template == null)
-      template =
-          BuildingTemplate.load(
-              l,
-              purpose == WorksitePurpose.LUMINA && blueprintVersion < 4
-                  ? "luminariton_tower_courtyard_v1"
-                  : purpose == WorksitePurpose.LUMBER && blueprintVersion < 5
-                      ? "lumber_v1"
-                      : purpose == WorksitePurpose.FISH && blueprintVersion < 9
-                          ? "fisherton_hut_dock_v1"
-                          : purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 12
-                              ? "warehouse_v11"
-                          : purpose == WorksitePurpose.WAREHOUSE && blueprintVersion < 13
-                              ? "warehouse_v12"
-                          : purpose == WorksitePurpose.CRAFT && blueprintVersion < 6
-                              ? "crafterton_workshop_v1"
-                              : purpose == WorksitePurpose.INFIRMARY && blueprintVersion < 14
-                                  ? "infirmary_v13"
-                                  : purpose == WorksitePurpose.HOUSE ? houseDesign.blueprint : purpose.blueprint);
+    if (template == null) template = BuildingTemplate.load(l, blueprintName());
     return template;
+  }
+
+  private String blueprintName() {
+    String name = purpose == WorksitePurpose.HOUSE ? houseDesign.blueprint : purpose.blueprint;
+    return switch (purpose) {
+      case LUMINA -> blueprintVersion < 4 ? "luminariton_tower_courtyard_v1" : name;
+      case LUMBER -> blueprintVersion < 5 ? "lumber_v1" : name;
+      case WAREHOUSE -> blueprintVersion < 12 ? "warehouse_v11" : blueprintVersion < 13 ? "warehouse_v12" : name;
+      case INFIRMARY -> blueprintVersion < 14 ? "infirmary_v13" : name;
+      case FISH, CRAFT, LANDSCAPE, QUARRY, RANCH, HOUSE -> {
+        if (purpose == WorksitePurpose.FISH && blueprintVersion < 9) yield "fisherton_hut_dock_v1";
+        if (purpose == WorksitePurpose.CRAFT && blueprintVersion < 6) yield "crafterton_workshop_v1";
+        yield blueprintVersion < 15 ? "v14/" + name : name;
+      }
+      default -> name;
+    };
   }
 
   public BlockPos at(ServerLevel l, int x, int y, int z) {

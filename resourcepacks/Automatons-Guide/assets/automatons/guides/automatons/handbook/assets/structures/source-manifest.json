@@ -142,7 +142,7 @@
   },
   "crafterton_workshop": {
     "source": "src/main/resources/data/automatons/buildings/crafterton_workshop.json",
-    "sha256": "74bb23ff9d6967fe414fb4b9fbb7b853ac3e71dba73741eab93ecfbe8b1959b6",
+    "sha256": "10021a5e819876987e273eec1aa960a0e47892b7bbac221e128096fbdcd0a7ff",
     "size": [
       7,
       8,
@@ -151,7 +151,7 @@
     "anchor": [
       3,
       1,
-      1
+      0
     ],
     "framesRenderedByPage": [
       {
@@ -174,32 +174,32 @@
   },
   "fisherton_hut_dock": {
     "source": "src/main/resources/data/automatons/buildings/fisherton_hut_dock.json",
-    "sha256": "e61a27f950c775cba50311e683cd181e7bb411c37223382e9cdb266f97e69539",
+    "sha256": "5124819f07577f5665a6cfc9972360cb14be89806d3836faddbf0e821bd7dc14",
     "size": [
       11,
       9,
       17
     ],
     "anchor": [
-      5,
       2,
-      0
+      2,
+      4
     ],
     "framesRenderedByPage": [],
     "armorStandsRenderedByPage": []
   },
   "rancherton_ranch": {
     "source": "src/main/resources/data/automatons/buildings/rancherton_ranch.json",
-    "sha256": "c595ed20ece6a86d82624ded107ee122472cf081de20c738d7a18c7ba848995f",
+    "sha256": "1b55dc98e9a0e73080f4597d6110656abc4ef6c147564ed8b55dd2444c5ce57c",
     "size": [
       23,
       9,
       17
     ],
     "anchor": [
+      3,
       1,
-      1,
-      8
+      4
     ],
     "framesRenderedByPage": [
       {
@@ -216,16 +216,16 @@
   },
   "quarryton_surface": {
     "source": "src/main/resources/data/automatons/buildings/quarryton_surface.json",
-    "sha256": "37c212b5b2db9c2ea94f83bfe09c84a7d67197e3ba932770d8df9925e0415407",
+    "sha256": "46de9bdd4fc8b2c700d02aa2b3c6178d7af5b4a2f6d608f381a28bd0aae6b19f",
     "size": [
       17,
       8,
       26
     ],
     "anchor": [
-      8,
+      9,
       1,
-      0
+      6
     ],
     "framesRenderedByPage": [
       {
@@ -258,16 +258,16 @@
   },
   "landscaper_shack": {
     "source": "src/main/resources/data/automatons/buildings/landscaper_shack.json",
-    "sha256": "760c634250cc1c5b257a8ecef5b4e56dbffd76baa10d413a2ba0a5460eff6d91",
+    "sha256": "619bbda336463456f223d7d31b398892c7fa4a2845964cd467523688690f6af6",
     "size": [
       5,
       5,
       5
     ],
     "anchor": [
+      3,
       1,
-      1,
-      0
+      4
     ],
     "framesRenderedByPage": [
       {

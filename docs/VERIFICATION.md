@@ -1,3 +1,11 @@
+# Release verification - 0.20.11
+
+All 31 housing and placement Forge GameTests passed. Each of the eight house designs and five revised worksites has its Totem embedded in the rear wall in all four orientations. The tests checked preview and construction agreement, reloaded both unfinished and finished version 14 projects, built two houses, and exercised resident access. Comparing the old and new structures confirmed that house doors and rest spaces retained their positions relative to the house, and that the five worksite previews and native structures preserved their other blocks and displays.
+
+All 16 focused paving and infrastructure GameTests passed. A Landscaper with an iron shovel paved the same ten two-block-wide grass rows in 114 ticks, down from 413 before the change, using 20 shovel durability. The three-building planning test started the first connection after surveying two entrances. In the wider settlement suite, 16 of 21 tests passed. The five guard, campfire and wizard failures matched the previous run.
+
+All 61 handbook pages passed validation. The release JAR matched all 507 authored resources. Its SHA-256 is `C9E0996653BEDF966DC45652DD0B6BFADA8E8B766163240B5FEA4ABC70DAE4C2`.
+
 # Release verification - 0.20.10
 
 All 32 quarry lining, boundary, cargo and dock Forge GameTests passed. The new cave case timed out with the old pathfinder. With the fix, a Quarryton approached a corner opening from the uncut ledge two blocks above the missing floor, placed one carried cobblestone and then excavated and floored the next cell. The test checked that the worker stayed out of the cave and that the open space and water below the patch survived.

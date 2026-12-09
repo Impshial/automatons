@@ -1,6 +1,7 @@
 // Keep courier protection in sync with every packaged schematic, including legacy layouts.
 tasks.register('constructionMaterials') {
-    def blueprints = fileTree('src/main/resources/data/automatons/buildings') { include '*.json' }
+    def blueprintRoot = file('src/main/resources/data/automatons/buildings')
+    def blueprints = fileTree(blueprintRoot) { include '**/*.json' }
     def table = file('src/main/resources/data/automatons/construction_materials.json')
     def csv = file('docs/CONSTRUCTION_MATERIALS.csv')
     inputs.files(blueprints)
@@ -11,8 +12,8 @@ tasks.register('constructionMaterials') {
         def substitutes = ['minecraft:grass_block':'minecraft:dirt', 'minecraft:dirt_path':'minecraft:dirt',
             'minecraft:farmland':'minecraft:dirt', 'minecraft:wall_torch':'minecraft:torch',
             'minecraft:water':'minecraft:water_bucket']
-        blueprints.files.sort { it.name }.each { blueprint ->
-            def name = blueprint.name.replaceFirst(/\.json$/, '')
+        blueprints.files.sort().each { blueprint ->
+            def name = blueprintRoot.toPath().relativize(blueprint.toPath()).toString().replace('\\', '/').replaceFirst(/\.json$/, '')
             names.add(name)
             def data = new groovy.json.JsonSlurper().parse(blueprint)
             def add = { String item ->

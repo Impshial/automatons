@@ -10,8 +10,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.*;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -170,7 +172,10 @@ public final class PlacementGameTests {
           for (var front : Direction.Plane.HORIZONTAL) {
             f.action(TotemPlacement.MOVE, 0, f.anchor, front, false);
             var t = p.template(level);
-            h.assertTrue(p.entrance(level).equals(f.anchor.relative(front.getOpposite(), 2))
+            var door = t.cells.stream().filter(c -> c.state().getBlock() instanceof DoorBlock
+                && c.state().getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER)
+                .findFirst().orElseThrow();
+            h.assertTrue(p.entrance(level).equals(t.world(f.anchor, front, door.local()))
                 && p.bounds(level).minY == f.anchor.getY()-1, "Door or floor height " + p.houseDesign);
             var saved = BuildingProject.load(p.save());
             h.assertTrue(saved.front == front && saved.anchor.equals(f.anchor) && saved.houseDesign == p.houseDesign
@@ -210,7 +215,8 @@ public final class PlacementGameTests {
       var level = h.getLevel();
       var data = WorldData.get(level);
       // Place the small house just inside the Pedestal boundary. The longer design crosses it.
-      data.setHome(f.s().home, f.p.getUUID(), f.anchor.north(121), false, true);
+      f.action(TotemPlacement.MOVE, 0, f.anchor, Direction.NORTH, false);
+      data.setHome(f.s().home, f.p.getUUID(), f.anchor.south(123), false, true);
       f.click();
       h.assertTrue(f.s().reason.isEmpty(), "Small design rejected: " + f.s().reason);
       while (f.s().houseDesign != HouseDesign.SPRUCE_LEAN_TO)

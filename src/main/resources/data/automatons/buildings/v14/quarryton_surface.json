@@ -1,0 +1,4376 @@
+{
+  "version": 4,
+  "size": [
+    17,
+    8,
+    26
+  ],
+  "anchor": [
+    8,
+    1,
+    0
+  ],
+  "logical_min": [
+    -1,
+    -1,
+    0
+  ],
+  "default_front": "south",
+  "kind": "worksite",
+  "blocks": [
+    {
+      "x": 5,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 0,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 1,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 2,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 3,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 4,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 5,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": 6,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": 7,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": 8,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 9,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 10,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 10,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 11,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 11,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 12,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 12,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 13,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 13,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 14,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 14,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 15,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 15,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 16,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 16,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 17,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 17,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 18,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 18,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 19,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 19,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 20,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 20,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 21,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 21,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 22,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 22,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 23,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 23,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 24,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 24,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 1,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 0,
+      "z": 25,
+      "state": "minecraft:cobblestone",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:oak_door[facing=north,half=lower,hinge=left,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 0,
+      "state": "automatons:totem",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 0,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:chest[facing=east,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:chest[facing=west,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:chest[facing=east,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:chest[facing=west,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:chest[facing=east,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:chest[facing=west,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:chest[facing=east,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:chest[facing=west,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_door[facing=south,half=lower,hinge=left,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 1,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 1,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 1,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=true,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence_gate[facing=south,in_wall=false,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence_gate[facing=south,in_wall=false,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 9,
+      "state": "minecraft:oak_fence[east=false,north=false,south=true,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 10,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 10,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 11,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 11,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 12,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 12,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 13,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 13,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 14,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 14,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 15,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 15,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 16,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 16,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 17,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 17,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 18,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 18,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 19,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 19,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 20,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 20,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 21,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 21,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 22,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 22,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 23,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 23,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 24,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 24,
+      "state": "minecraft:oak_fence[east=false,north=true,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 0,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=true,south=false,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 1,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 2,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 3,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 16,
+      "y": 1,
+      "z": 25,
+      "state": "minecraft:oak_fence[east=false,north=true,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:oak_door[facing=north,half=upper,hinge=left,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 0,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:chest[facing=east,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:chest[facing=west,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:chest[facing=east,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:chest[facing=west,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:glass",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 3,
+      "state": "minecraft:glass",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:chest[facing=east,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:chest[facing=west,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:chest[facing=east,type=right,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:chest[facing=west,type=left,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_door[facing=south,half=upper,hinge=left,open=false,powered=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 2,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 2,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 2,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 2,
+      "z": 9,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 2,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 2,
+      "z": 9,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 2,
+      "z": 9,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 2,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 0,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:lantern[hanging=true,waterlogged=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 9,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 10,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 11,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 3,
+      "z": 9,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 12,
+      "y": 3,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 3,
+      "z": 9,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 14,
+      "y": 3,
+      "z": 9,
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
+    },
+    {
+      "x": 15,
+      "y": 3,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 0,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 1,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 2,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 3,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 4,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 5,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 11,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=x]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=x]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 4,
+      "z": 6,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:oak_log[axis=z]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 4,
+      "z": 7,
+      "state": "minecraft:oak_log[axis=z]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 8,
+      "state": "minecraft:oak_log[axis=z]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 4,
+      "z": 8,
+      "state": "minecraft:oak_log[axis=z]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 12,
+      "y": 4,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 4,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=x]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 4,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=x]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 15,
+      "y": 4,
+      "z": 9,
+      "state": "minecraft:oak_log[axis=y]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:oak_fence[east=true,north=false,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": 7,
+      "state": "minecraft:oak_fence[east=false,north=false,south=true,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 5,
+      "z": 8,
+      "state": "minecraft:oak_fence[east=true,north=true,south=false,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 5,
+      "z": 8,
+      "state": "minecraft:oak_fence[east=false,north=true,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:oak_fence[east=true,north=false,south=true,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 6,
+      "z": 7,
+      "state": "minecraft:oak_fence[east=false,north=false,south=true,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 6,
+      "z": 8,
+      "state": "minecraft:oak_fence[east=true,north=true,south=false,waterlogged=false,west=false]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 6,
+      "z": 8,
+      "state": "minecraft:oak_fence[east=false,north=true,south=false,waterlogged=false,west=true]",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 7,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 7,
+      "z": 7,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 13,
+      "y": 7,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    },
+    {
+      "x": 14,
+      "y": 7,
+      "z": 8,
+      "state": "minecraft:oak_planks",
+      "role": "structure",
+      "operation": "place"
+    }
+  ],
+  "frames": [
+    {
+      "tile": [
+        8,
+        3,
+        7
+      ],
+      "item": "minecraft:stone_pickaxe",
+      "facing": 3
+    }
+  ],
+  "armor_stands": [],
+  "materials": {
+    "minecraft:chest": 16,
+    "minecraft:cobblestone": 127,
+    "minecraft:glass": 2,
+    "minecraft:item_frame": 1,
+    "minecraft:lantern": 1,
+    "minecraft:oak_door": 2,
+    "minecraft:oak_fence": 70,
+    "minecraft:oak_fence_gate": 2,
+    "minecraft:oak_log": 36,
+    "minecraft:oak_planks": 128,
+    "minecraft:stone_pickaxe": 1
+  },
+  "material_bill": {
+    "construction_items": {
+      "minecraft:chest": 16,
+      "minecraft:cobblestone": 127,
+      "minecraft:glass": 2,
+      "minecraft:item_frame": 1,
+      "minecraft:lantern": 1,
+      "minecraft:oak_door": 2,
+      "minecraft:oak_fence": 70,
+      "minecraft:oak_fence_gate": 2,
+      "minecraft:oak_log": 36,
+      "minecraft:oak_planks": 128,
+      "minecraft:stone_pickaxe": 1
+    },
+    "terrain_fill_if_not_reused": {},
+    "fluid_operations": {},
+    "already_placed_anchor_items": {
+      "automatons:totem": 1
+    }
+  },
+  "features": {
+    "door": [
+      6,
+      0,
+      0
+    ],
+    "totem": [
+      7,
+      0,
+      0
+    ],
+    "pit_door": [
+      7,
+      0,
+      6
+    ],
+    "quarry_origin": [
+      7,
+      0,
+      9
+    ],
+    "elevator_upper": [
+      11,
+      0,
+      7
+    ],
+    "elevator_lower": [
+      12,
+      0,
+      10
+    ]
+  },
+  "worksite": {
+    "storage_groups": [
+      {
+        "name": "quarry storage",
+        "blocks": [
+          [
+            5,
+            0,
+            1
+          ],
+          [
+            5,
+            0,
+            2
+          ],
+          [
+            5,
+            1,
+            1
+          ],
+          [
+            5,
+            1,
+            2
+          ]
+        ],
+        "double_chests": 2,
+        "empty": true
+      },
+      {
+        "name": "quarry storage",
+        "blocks": [
+          [
+            5,
+            0,
+            4
+          ],
+          [
+            5,
+            0,
+            5
+          ],
+          [
+            5,
+            1,
+            4
+          ],
+          [
+            5,
+            1,
+            5
+          ]
+        ],
+        "double_chests": 2,
+        "empty": true
+      },
+      {
+        "name": "quarry storage",
+        "blocks": [
+          [
+            9,
+            0,
+            2
+          ],
+          [
+            9,
+            0,
+            1
+          ],
+          [
+            9,
+            1,
+            2
+          ],
+          [
+            9,
+            1,
+            1
+          ]
+        ],
+        "double_chests": 2,
+        "empty": true
+      },
+      {
+        "name": "quarry storage",
+        "blocks": [
+          [
+            9,
+            0,
+            5
+          ],
+          [
+            9,
+            0,
+            4
+          ],
+          [
+            9,
+            1,
+            5
+          ],
+          [
+            9,
+            1,
+            4
+          ]
+        ],
+        "double_chests": 2,
+        "empty": true
+      }
+    ],
+    "quarry": {
+      "footprint_xz": [
+        [
+          0,
+          10
+        ],
+        [
+          14,
+          24
+        ]
+      ],
+      "width": 15,
+      "length": 15,
+      "do_not_preexcavate": true,
+      "bottom": "runtime bedrock or selected Y",
+      "restricted_approach_xz": [
+        [
+          10,
+          7
+        ],
+        [
+          14,
+          9
+        ]
+      ]
+    },
+    "entrances": [
+      {
+        "feature": "door",
+        "outward": "north",
+        "role": "settlement"
+      },
+      {
+        "feature": "pit_door",
+        "outward": "south",
+        "role": "quarry"
+      }
+    ],
+    "elevator": {
+      "platform": [
+        [
+          12,
+          -1,
+          7
+        ],
+        [
+          13,
+          -1,
+          7
+        ],
+        [
+          12,
+          -1,
+          8
+        ],
+        [
+          13,
+          -1,
+          8
+        ],
+        [
+          12,
+          -1,
+          9
+        ],
+        [
+          13,
+          -1,
+          9
+        ]
+      ],
+      "seats": [
+        [
+          12,
+          0,
+          7
+        ],
+        [
+          13,
+          0,
+          7
+        ],
+        [
+          12,
+          0,
+          8
+        ],
+        [
+          13,
+          0,
+          8
+        ]
+      ],
+      "upper_wait": [
+        [
+          11,
+          0,
+          7
+        ],
+        [
+          11,
+          0,
+          8
+        ],
+        [
+          10,
+          0,
+          7
+        ],
+        [
+          10,
+          0,
+          8
+        ],
+        [
+          9,
+          0,
+          7
+        ],
+        [
+          9,
+          0,
+          8
+        ]
+      ],
+      "lower_wait": [
+        [
+          12,
+          0,
+          10
+        ],
+        [
+          13,
+          0,
+          10
+        ],
+        [
+          12,
+          0,
+          11
+        ],
+        [
+          13,
+          0,
+          11
+        ],
+        [
+          12,
+          0,
+          12
+        ],
+        [
+          13,
+          0,
+          12
+        ]
+      ],
+      "upper_outward": "west",
+      "lower_outward": "south",
+      "gates": [
+        [
+          12,
+          0,
+          9
+        ],
+        [
+          13,
+          0,
+          9
+        ]
+      ]
+    }
+  },
+  "layout_revision": 6
+}

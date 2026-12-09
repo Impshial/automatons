@@ -6,9 +6,9 @@
     26
   ],
   "anchor": [
-    8,
+    9,
     1,
-    0
+    6
   ],
   "logical_min": [
     -1,
@@ -1110,7 +1110,7 @@
       "x": 8,
       "y": 1,
       "z": 0,
-      "state": "automatons:totem",
+      "state": "minecraft:oak_planks",
       "role": "structure",
       "operation": "place"
     },
@@ -1454,8 +1454,8 @@
       "x": 9,
       "y": 1,
       "z": 6,
-      "state": "minecraft:oak_planks",
-      "role": "structure",
+      "state": "automatons:totem",
+      "role": "anchor",
       "operation": "place"
     },
     {
@@ -4063,9 +4063,9 @@
       0
     ],
     "totem": [
-      7,
+      8,
       0,
-      0
+      6
     ],
     "pit_door": [
       7,
@@ -4372,5 +4372,5 @@
       ]
     }
   },
-  "layout_revision": 6
+  "layout_revision": 7
 }

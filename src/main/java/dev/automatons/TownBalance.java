@@ -6,7 +6,7 @@ public final class TownBalance {
 
   public static final int PATH_WIDTH = 2, BRIDGE_WIDTH = 4, MAX_BRIDGE_LENGTH = 16;
   public static final int PLAN_NODES_PER_TICK = 64, PLAN_NODE_LIMIT = 8192, PLAN_RANGE = 128;
-  public static final int NETWORK_RECHECK_TICKS = 100, LANDSCAPE_WORK_TICKS = 12;
+  public static final int NETWORK_RECHECK_TICKS = 100, LANDSCAPE_WORK_TICKS = 3;
   public static final int WIZARD_TASK_TICKS = 200;
   public static final float INFUSION_VOLUME = .60f;
   public static final int RUNE_LIFETIME = 10, RUNE_LIMIT = 2, LIGHT_LEVEL = 15;

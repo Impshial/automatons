@@ -13,6 +13,61 @@ import net.minecraftforge.items.ItemHandlerHelper;
 @GameTestHolder("automatons_housing")
 @PrefixGameTestTemplate(false)
 public class HousingGameTests {
+  @GameTest(template="empty")
+  public static void rear_wall_placements_keep_saved_buildings_at_their_original_anchors(GameTestHelper h) {
+    for (var design : HouseDesign.values())
+      checkRearWall(h, WorksitePurpose.HOUSE, design, null);
+    checkRearWall(h, WorksitePurpose.CRAFT, null, new BlockPos(3, 1, 1));
+    checkRearWall(h, WorksitePurpose.RANCH, null, new BlockPos(1, 1, 8));
+    checkRearWall(h, WorksitePurpose.LANDSCAPE, null, new BlockPos(1, 1, 0));
+    checkRearWall(h, WorksitePurpose.QUARRY, null, new BlockPos(8, 1, 0));
+    checkRearWall(h, WorksitePurpose.FISH, null, new BlockPos(5, 2, 0));
+    h.succeed();
+  }
+
+  private static void checkRearWall(GameTestHelper h, WorksitePurpose purpose, HouseDesign design, BlockPos oldPivot) {
+    var project = new BuildingProject();
+    project.purpose = purpose;
+    if (design != null) project.houseDesign = design;
+    project.owner = UUID.randomUUID();
+    project.totem = UUID.randomUUID();
+    project.anchor = h.absolutePos(new BlockPos(2, 1, 2));
+    var template = project.template(h.getLevel());
+    var name = design == null ? purpose.blueprint : design.blueprint;
+    var preview = BuildingTemplate.load(h.getLevel(), name);
+    h.assertTrue(preview.anchor.equals(template.anchor) && preview.cells.equals(template.cells),
+        name + " preview and build differ");
+    h.assertTrue(template.cells.stream().filter(c -> c.state().is(Automatons.TOTEM.get()))
+        .map(BuildingTemplate.Cell::local).toList().equals(List.of(template.anchor))
+        && template.placements().stream().noneMatch(c -> c.local().equals(template.anchor)),
+        name + " must use the placed totem exactly once");
+    for (var front : Direction.Plane.HORIZONTAL) {
+      project.front = front;
+      var entrance = BuildingEntrances.settlement(project, h.getLevel());
+      var outward = entrance.outward();
+      var offset = entrance.door().subtract(project.anchor);
+      h.assertTrue(offset.getX() * outward.getStepX() + offset.getZ() * outward.getStepZ() >= 2
+          && template.feature(project.anchor, front, "totem", BlockPos.ZERO).equals(project.anchor),
+          name + " rear wall or entrance incorrect facing " + front);
+      for (var side : List.of(outward.getClockWise(), outward.getCounterClockWise())) {
+        var expected = project.anchor.relative(side);
+        h.assertTrue(template.cells.stream().anyMatch(c -> !c.state().isAir()
+            && template.world(project.anchor, front, c.local()).equals(expected)), name + " rear wall gap");
+      }
+      for (boolean ready : List.of(false, true)) {
+        var saved = project.save();
+        saved.putInt("BlueprintVersion", 14);
+        saved.putBoolean("Ready", ready);
+        var restored = BuildingProject.load(saved);
+        var legacy = restored.template(h.getLevel());
+        h.assertTrue(restored.ready == ready && restored.anchor.equals(project.anchor)
+            && (design == null ? legacy.anchor.equals(oldPivot)
+                : BuildingEntrances.settlement(restored, h.getLevel()).door().equals(project.anchor.relative(front.getOpposite(), 2))),
+            name + " moved an existing project facing " + front);
+      }
+    }
+  }
+
   private static Station network(GameTestHelper h) {
     for (int x = 1; x < 35; x++)
       for (int z = 1; z < 32; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
@@ -144,7 +199,7 @@ public class HousingGameTests {
         worker(level, home, Housing.restPosition(level, near, 1)));
     Housing.reconcile(level);
     var far = house(h, home, 26, HouseDesign.CORNER_NOOK, true).project();
-    var traveler = worker(level, home, near.anchor.north(2).east());
+    var traveler = worker(level, home, BuildingEntrances.settlement(near, level).outside().east());
     Housing.reconcile(level);
     h.assertTrue(Housing.residence(traveler) == far && residents.stream().allMatch(w -> Housing.residence(w) == near),
         "Fixture did not fill the nearby house before assigning the traveler");
@@ -185,8 +240,9 @@ public class HousingGameTests {
     var level = h.getLevel();
     var home = network(h);
     var site = house(h, home, 17, HouseDesign.CORNER_NOOK, true);
-    var residents = List.of(worker(level, home, site.getBlockPos().north(4).west()),
-        worker(level, home, site.getBlockPos().north(5).east()));
+    var entrance = BuildingEntrances.settlement(site.project(), level);
+    var residents = List.of(worker(level, home, entrance.door().relative(entrance.outward(), 3).west()),
+        worker(level, home, entrance.door().relative(entrance.outward(), 4).east()));
     Housing.reconcile(level);
     level.setWeatherParameters(20000, 0, false, false);
     level.setDayTime(12000);

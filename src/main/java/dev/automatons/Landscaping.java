@@ -22,6 +22,9 @@ public final class Landscaping {
   private BlockPos recheckedStep;
   private long occupiedSince;
   private int breakTicks;
+  private int lookUntil = -1;
+  private record Approach(TownPaths.Step step, BlockPos target, BlockState state, String activity) {}
+  private Approach approach;
   public Landscaping(Lumberton w){this.w=w;}
   public CompoundTag save(){var n=new CompoundTag();if(routeId!=null)n.putUUID("Route",routeId);if(breaking!=null)n.putLong("Breaking",breaking.asLong());n.putInt("Progress",breakTicks);if(decorationTarget!=null)n.putLong("Decoration",decorationTarget.asLong());return n;}
   public void load(CompoundTag n){routeId=n.hasUUID("Route")?n.getUUID("Route"):null;breaking=n.contains("Breaking")?BlockPos.of(n.getLong("Breaking")):null;breakTicks=n.getInt("Progress");decorationTarget=n.contains("Decoration")?BlockPos.of(n.getLong("Decoration")):null;}
@@ -30,26 +33,26 @@ public final class Landscaping {
   public boolean needsPick(){for(int i=0;i<w.tools.getSlots();i++)if(Inventories.pick(w.tools.getStackInSlot(i)))return false;return true;}
   public void tick(Station site) {
     ServerLevel level=(ServerLevel)w.level();TownPaths paths=TownPaths.get(level);
-    String planning=PathNetworkPlanning.tick(w);
+    paths.maintain(level);
     TownPaths.Route route=routeId==null?null:paths.routes.get(routeId);
-    if(route!=null&&(!Objects.equals(route.owner,w.owner)||!Objects.equals(route.home,w.homeId)||route.complete||route.blockedAt!=null))route=null;
-    if(route==null)route=paths.routes.values().stream().filter(r->!r.designated&&!r.complete&&r.blockedAt==null&&Objects.equals(r.owner,w.owner)&&Objects.equals(r.home,w.homeId))
-        .filter(r->r.worker==null||r.worker.equals(w.getUUID())||r.lease<level.getGameTime()).findFirst().orElse(null);
+    if(route==null || !canClaim(route,level.getGameTime()))
+      route=paths.routes.values().stream().filter(r->canClaim(r,level.getGameTime())).findFirst().orElse(null);
     if(route==null) {
+      approach=null;
+      String planning=PathNetworkPlanning.tick(w);
       if(!planning.isEmpty()){w.state(planning);return;}
       if(decorate(site))return;
       if(WorkSupplies.deposit(w,site,keep()))return;
       if (w.patientBed.idle()) return;
       w.running.idle("Paths maintained — waiting at Landscaper's Shack");return;
     }
-    if(route.worker!=null&&!route.worker.equals(w.getUUID())&&route.lease>=level.getGameTime()){w.state("Waiting for another Landscaper");return;}
     if(!route.id.equals(routeId))recheckedStep=null;
     routeId=route.id;route.worker=w.getUUID();route.lease=level.getGameTime()+100;
+    if(level.getGameTime()<nextAction)return;
     if(needsShovel()){if(!WorkSupplies.equipment(w,site,Inventories::shovel))w.state("Waiting for a usable shovel");return;}
     if(needsPick()){if(!WorkSupplies.equipment(w,site,Inventories::pick))w.state("Waiting for a usable pickaxe");return;}
     if(WorkSupplies.full(w)&&WorkSupplies.deposit(w,site,keep()))return;
     for(var help:paths.trees.values())if(help.route.equals(route.id)) {waitForTree(help);return;}
-    if(level.getGameTime()<nextAction)return;
     if(route.cursor>=route.steps.size()) {
       if(recoverOldStair(site,paths,route))return;
       // Register only after the entire connection and all bridge railings really exist.
@@ -67,47 +70,73 @@ public final class Landscaping {
       }
       recheckedStep=null;route.complete=true;route.worker=null;route.issue="";paths.index();paths.setDirty();w.state("Path connection complete");return;
     }
-    TownPaths.Step step=route.steps.get(route.cursor);
-    PathRules rules=new PathRules(level,w.owner,w.homeId);
+    if(approach!=null && approach.step()==route.steps.get(route.cursor)
+        && level.hasChunkAt(approach.target()) && level.getBlockState(approach.target()).equals(approach.state())
+        && !w.inReach(approach.target()) && !w.travelStalled(approach.target())) {
+      reach(approach.target(),approach.activity());
+      return;
+    }
+    approach=null;
+    var rules=new PathRules(level,w.owner,w.homeId);
+    // A shared stretch can already be paved. Advance several finished rows without a work cooldown.
+    for(int checked=0; checked<8 && route.cursor<route.steps.size(); checked++) {
+      if(!buildRow(site,paths,route,rules))return;
+      route.cursor++;
+      paths.setDirty();
+    }
+  }
+
+  private boolean canClaim(TownPaths.Route route,long now) {
+    return !route.designated && !route.complete && route.blockedAt==null
+        && Objects.equals(route.owner,w.owner) && Objects.equals(route.home,w.homeId)
+        && (route.worker==null || route.worker.equals(w.getUUID()) || route.lease<now);
+  }
+
+  private boolean buildRow(Station site,TownPaths paths,TownPaths.Route route,PathRules rules) {
+    var level=rules.level;
+    var step=route.steps.get(route.cursor);
     if(!rules.step(step,null)){
       if(step.floors().stream().allMatch(level::hasChunkAt)){
         PathNetworkPlanning.blocked(w,route,step.feet);breaking=null;breakTicks=0;
       } else w.state("Route area unloaded");
-      return;
+      return false;
     }
     for(BlockPos floor:step.floors()) for(int y=1;y<=3;y++) {
       BlockPos p=floor.above(y);BlockState s=level.getBlockState(p);
       if(step.bridge&&y==1&&s.is(Blocks.OAK_FENCE))continue;
+      if(s.isAir())continue;
       if(rules.tree(p)) {
         BlockPos root=treeRoot(level,p);
-        if(root!=null){waitForTree(paths.request(route,root));return;}
-        if(s.is(BlockTags.LOGS)){w.state("Waiting for Lumberton — tree cannot be safely identified");return;}
+        if(root!=null){waitForTree(paths.request(route,root));return false;}
+        if(s.is(BlockTags.LOGS)){w.state("Waiting for Lumberton — tree cannot be safely identified");return false;}
       }
-      if(!s.isAir()&&(PathRules.small(s)||s.is(BlockTags.LEAVES))) {clear(p,s);return;}
+      if(PathRules.small(s)||s.is(BlockTags.LEAVES)) {clear(p,s);return false;}
     }
     for(BlockPos floor:step.floors()) {
       BlockState current=level.getBlockState(floor);
       if(step.stair!=null && step.walking().contains(floor.above())) {
-        if(!PathStairs.matches(current,step.stair)){stair(site,floor,current,step.stair);return;}
+        if(!PathStairs.matches(current,step.stair)){stair(site,floor,current,step.stair);return false;}
         continue;
       }
       if(step.bridge) {
-        if(!current.is(Blocks.OAK_PLANKS)){place(site,floor,Blocks.OAK_PLANKS.defaultBlockState(),Items.OAK_PLANKS);return;}
+        if(!current.is(Blocks.OAK_PLANKS)){place(site,floor,Blocks.OAK_PLANKS.defaultBlockState(),Items.OAK_PLANKS);return false;}
       } else if(!current.is(Blocks.DIRT_PATH)&&!WorldData.get(level).buildingProtected(level,floor)
           && !WorldData.get(level).placedBlocks.contains(floor.asLong())&&PathRules.replacement(current)) {
-        surface(site,floor,current);return;
+        surface(site,floor,current);return false;
       }
     }
     if(step.bridge) for(BlockPos rail:List.of(step.feet.relative(step.side,-1),step.feet.relative(step.side,2))) {
-      if(!level.getBlockState(rail).is(Blocks.OAK_FENCE)){place(site,rail,Blocks.OAK_FENCE.defaultBlockState(),Items.OAK_FENCE);return;}
+      if(!level.getBlockState(rail).is(Blocks.OAK_FENCE)){place(site,rail,Blocks.OAK_FENCE.defaultBlockState(),Items.OAK_FENCE);return false;}
     }
-    route.cursor++;paths.setDirty();nextAction=level.getGameTime()+w.speed.duration(TownBalance.LANDSCAPE_WORK_TICKS);
+    return true;
   }
   private Map<Item,Integer> keep(){var m=new HashMap<>(supplies());m.put(Luminall.BOTTLE.get(),1);for(int i=0;i<w.cargo.getSlots();i++){var s=w.cargo.getStackInSlot(i);if(decoration(s))m.put(s.getItem(),16);}return m;}
   private int slot(Item item){for(int i=0;i<w.cargo.getSlots();i++)if(w.cargo.getStackInSlot(i).is(item))return i;return -1;}
   private boolean material(Station site,Item item){if(slot(item)>=0)return true;if(!WorkSupplies.take(w,site,item,supplies().getOrDefault(item,16)))w.state("Waiting for materials: "+item.getDescription().getString());return false;}
   private boolean reach(BlockPos p,String action) {
+    lookUntil = w.tickCount + TownBalance.LANDSCAPE_WORK_TICKS;
     if(w.travelTo(p,action,action)) {
+      w.getLookControl().setLookAt(Vec3.atCenterOf(p));
       var body=w.getBoundingBox();
       // The worker's feet can be inside the floor block on a path, slab, or lower stair tread.
       AABB sole=new AABB(body.minX+.001,body.minY-.001,body.minZ+.001,
@@ -116,13 +145,18 @@ public final class Landscaping {
       w.state("Waiting for footing");
       return false;
     }
-    if(!w.pathDeferred&&w.travelStalled(p)&&w.level().hasChunkAt(p)){
-      var route=TownPaths.get((ServerLevel)w.level()).routes.get(routeId);
-      if(route!=null&&route.cursor<route.steps.size()&&!route.complete&&route.blockedAt==null){
+    var route=TownPaths.get((ServerLevel)w.level()).routes.get(routeId);
+    if(route!=null&&route.cursor<route.steps.size()&&!route.complete&&route.blockedAt==null&&w.level().hasChunkAt(p)){
+      if(!w.pathDeferred&&w.travelStalled(p)){
         PathNetworkPlanning.blocked(w,route,p);breaking=null;breakTicks=0;
-      }
+        approach=null;
+      } else if(approach==null) approach=new Approach(route.steps.get(route.cursor),p,w.level().getBlockState(p),action);
     }
     return false;
+  }
+
+  boolean controlsLook() {
+    return w.job() == WorkerJob.LANDSCAPER && w.authorized && w.tickCount <= lookUntil;
   }
 
   private boolean placementClear(BlockPos pos,BlockState desired) {

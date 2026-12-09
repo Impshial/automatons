@@ -32,7 +32,7 @@ Press **Esc** to cancel and get your Totem back. If your inventory is full, it d
 
 ## Houses
 
-Choose **House** beside **Bridge** on the last row. The workplaces above them are listed A–Z, left to right. The preview starts with one of eight designs. Press **B** to open the design selector. Scroll over the design name or use the arrows, then choose **Done**. You can change the design before or after freezing the preview. The Totem stays two blocks in front of the lower door. The floor meets the approach at walking height.
+Choose **House** beside **Bridge** on the last row. The workplaces above them are listed A–Z, left to right. The preview starts with one of eight designs. Press **B** to open the design selector. Scroll over the design name or use the arrows, then choose **Done**. You can change the design before or after freezing the preview. The Totem sits in the rear wall. Rotate the preview to face the entrance toward the village path. The floor meets the approach at walking height.
 
 The selector cycles through Oak Gable, Spruce Lean-to, Birch Porch, Stone End Cottage, Offset Gable, Oak Hip Cottage, Corner Nook and High Window Cottage. A larger roof or footprint can turn a previously valid preview red. Once you confirm, **Build List** shows the materials for that design.
 
@@ -58,7 +58,7 @@ At a Farm, Lumber Yard, Mine or Quarry, choose **Show Range** on **Overview** to
 
 Breaking a Totem releases its building, quarry or mine, and farm reservations. The server also checks every five seconds for abandoned plots whose Totem is missing. Unloaded sites are left alone until their anchor chunk loads. Cleanup removes reservation records, not the remaining building blocks, chest contents or your wand-protected chunks.
 
-To recover a lost building plot, choose the same building and align the ghost Totem with the original anchor and rotation. After confirmation, matching blocks and displays count as already built. Correctly positioned chests keep their contents; only missing or mismatched blocks need materials. A Builder still performs the final site checks. Misplaced chests that must be cleared drop the chest and its contents on the ground, while protected chests and the active construction chest stay intact.
+To recover a lost building plot, choose the same design and rotate the preview until its doors and walls line up with the building. New placements use the current design's anchor. For an older building with a porch or interior Totem, clear the rear-wall block shown by the preview so the replacement Totem can fit. After confirmation, matching blocks and displays count as already built. Correctly positioned chests keep their contents; only missing or mismatched blocks need materials. A Builder still performs the final site checks. Misplaced chests that must be cleared drop the chest and its contents on the ground, while protected chests and the active construction chest stay intact.
 
 Work areas depend on the profession. Lumber Yards and Farms have a default **32-block range**. Hunters travel up to **96 blocks from their home Pedestal**. Ranchertons work inside their pasture, Fishertons use the dock, and Quarrytons excavate their marked pit. Mine levels have their own passages and storage.
 

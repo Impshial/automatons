@@ -49,7 +49,7 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:lantern" /> | 1 |
 | <ItemLink id="minecraft:oak_door" /> | 1 |
 | <ItemLink id="minecraft:oak_log" /> | 13 |
-| <ItemLink id="minecraft:oak_planks" /> | 74 |
+| <ItemLink id="minecraft:oak_planks" /> | 73 |
 | <ItemLink id="minecraft:oak_slab" /> | 7 |
 | <ItemLink id="minecraft:oak_stairs" /> | 42 |
 | <ItemLink id="automatons:wrench" /> | 1 |

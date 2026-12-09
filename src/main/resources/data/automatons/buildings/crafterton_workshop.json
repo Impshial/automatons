@@ -8,7 +8,7 @@
   "anchor": [
     3,
     1,
-    1
+    0
   ],
   "logical_min": [
     0,
@@ -966,17 +966,17 @@
       "x": 3,
       "y": 1,
       "z": 0,
-      "state": "minecraft:oak_planks",
-      "role": "structure",
+      "state": "automatons:totem",
+      "role": "anchor",
       "operation": "place"
     },
     {
       "x": 3,
       "y": 1,
       "z": 1,
-      "state": "automatons:totem",
-      "role": "anchor",
-      "operation": "place"
+      "state": "minecraft:air",
+      "role": "clear",
+      "operation": "clear"
     },
     {
       "x": 3,
@@ -2161,7 +2161,7 @@
     "minecraft:item_frame": 1,
     "minecraft:lantern": 1,
     "minecraft:oak_log": 13,
-    "minecraft:oak_planks": 74,
+    "minecraft:oak_planks": 73,
     "minecraft:oak_door": 1,
     "minecraft:oak_slab": 7,
     "minecraft:oak_stairs": 42
@@ -2179,7 +2179,7 @@
       "minecraft:item_frame": 1,
       "minecraft:lantern": 1,
       "minecraft:oak_log": 13,
-      "minecraft:oak_planks": 74,
+      "minecraft:oak_planks": 73,
       "minecraft:oak_door": 1,
       "minecraft:oak_slab": 7,
       "minecraft:oak_stairs": 42
@@ -2199,7 +2199,7 @@
     "totem": [
       3,
       0,
-      1
+      0
     ],
     "crafting_table": [
       1,
@@ -2243,5 +2243,5 @@
       }
     ]
   },
-  "layout_revision": 3
+  "layout_revision": 4
 }

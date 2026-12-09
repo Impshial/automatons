@@ -50,12 +50,18 @@ public final class TownServiceGameTests {
   public static void three_buildings_form_two_connections_with_shared_network(GameTestHelper h) {
     var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);site(h,r,new BlockPos(23,1,6));site(h,r,new BlockPos(23,1,23));
     var data=TownPaths.get(h.getLevel());
+    boolean[] firstConnection = {true};
     h.onEachTick(()->{
       String status=PathNetworkPlanning.tick(r.w);
       // This checks autonomous planning and journal transitions, not a construction playthrough.
       for(var route:data.routes.values()) {if(!route.home.equals(r.home.identity))continue;route.complete=true;for(var s:route.steps)for(var floor:s.floors())h.getLevel().setBlock(floor,Blocks.DIRT_PATH.defaultBlockState(),2);}
       data.index();
       var own=data.routes.values().stream().filter(q->q.home.equals(r.home.identity)).toList();
+      if(firstConnection[0] && !own.isEmpty()) {
+        long entrances = data.corridors.values().stream().filter(c->c.home.equals(r.home.identity)).count();
+        h.assertTrue(entrances == 2, "Surveyed the third entrance before issuing the first path");
+        firstConnection[0] = false;
+      }
       if(h.getTick()==999)h.fail("Planning stalled: "+status+" corridors="+data.corridors.size()+" routes="+own.size());
       if(own.size()==2) {
         h.assertTrue(data.corridors.values().stream().filter(c->c.home.equals(r.home.identity)).count()==3,"Missing unique entrance corridors: "+status);

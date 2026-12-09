@@ -11,6 +11,39 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_stairs")
 @PrefixGameTestTemplate(false)
 public final class PathStairGameTests {
+  @GameTest(template="empty",batch="landscaper_paving",timeoutTicks=600)
+  public static void landscaper_paves_a_planned_ten_row_path_in_one_pass(GameTestHelper h) {
+    var rig = TownExpansionGameTests.rig(h, WorksitePurpose.LANDSCAPE, WorkerJob.LANDSCAPER);
+    var worker = rig.worker();
+    var level = h.getLevel();
+    BlockPos start = worker.blockPosition().south();
+    BlockPos[] rows = new BlockPos[10];
+    for (int i = 0; i < rows.length; i++) rows[i] = start.east(i);
+    var route = TownExpansionGameTests.route(rig, rows);
+    worker.tools.setStackInSlot(0, new ItemStack(Items.IRON_SHOVEL));
+    worker.tools.setStackInSlot(1, new ItemStack(Items.IRON_PICKAXE));
+    worker.setNoAi(false);
+    boolean[] focused = {false};
+    h.onEachTick(() -> {
+      if (worker.landscaping.controlsLook()) focused[0] = true;
+      if (!route.complete) {
+        if (h.getTick() == 580) h.fail("Stopped at row " + route.cursor + " with " + worker.status());
+        return;
+      }
+      worker.setNoAi(true);
+      for (var row : route.steps)
+        for (BlockPos floor : row.floors())
+          h.assertTrue(level.getBlockState(floor).is(Blocks.DIRT_PATH), "Unpaved block at " + floor);
+      h.assertTrue(worker.tools.getStackInSlot(0).getDamageValue() == 20, "Wrong shovel wear");
+      h.assertTrue(focused[0], "Idle look goals retained control during path work");
+      System.out.println("Landscaper paved 20 grass blocks in " + h.getTick() + " ticks");
+      h.assertTrue(h.getTick() <= 160, "Too many pauses between paving steps");
+      h.assertTrue(!TownPaths.get(level).corridors.containsKey(rig.site().project().id),
+          "Started surveying another entrance while paving an assigned route");
+      h.succeed();
+    });
+  }
+
   @GameTest(template="empty",timeoutTicks=260)
   public static void landscaper_finishes_paving_from_a_lowered_dirt_path(GameTestHelper h) {
     var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);

@@ -27,7 +27,7 @@ Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and f
 
 ## Work cycle
 
-The Landscaper plans an entire feasible connection before clearing anything. It reuses existing suitable Dirt Paths and completed routes, connecting new buildings to a shared network instead of making a road for every building pair. If an approach fails, the Landscaper tries another direction. If a worksite exit leads to a dead end, it looks for an exit on another side. If a new obstruction blocks an accepted path, it plans a detour to the same network. Work waits for unloaded areas.
+The Landscaper surveys a connection before starting work, then follows the saved route and paves both lanes. It skips finished sections and starts surveying the next connection after finishing its assigned path. It reuses existing suitable Dirt Paths and completed routes, connecting new buildings to a shared network instead of making a road for every building pair. If an approach fails, the Landscaper tries another direction. If a worksite exit leads to a dead end, it looks for an exit on another side. If a new obstruction blocks an accepted path, it plans a detour to the same network. Work waits for unloaded areas.
 
 Paths are normally two blocks wide with headroom for Guardingtons. At a change in height, both stairs sit side by side and face uphill. The Landscaper makes turns on the landing and can keep paving while standing on a Dirt Path. Small vegetation is cleared; suitable soil becomes Dirt Path. Natural surface replacement needs the right tool and supplied dirt before the old block is removed. This worker does not level hills, dig tunnels, farm, hunt or mine for supplies.
 

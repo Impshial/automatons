@@ -6,9 +6,9 @@
     5
   ],
   "anchor": [
+    3,
     1,
-    1,
-    0
+    4
   ],
   "kind": "worksite",
   "blocks": [
@@ -196,7 +196,7 @@
       "x": 1,
       "y": 1,
       "z": 0,
-      "state": "automatons:totem"
+      "state": "minecraft:oak_planks"
     },
     {
       "x": 1,
@@ -520,7 +520,7 @@
       "x": 3,
       "y": 1,
       "z": 4,
-      "state": "minecraft:oak_planks"
+      "state": "automatons:totem"
     },
     {
       "x": 3,
@@ -770,9 +770,9 @@
       0
     ],
     "totem": [
+      3,
       1,
-      1,
-      0
+      4
     ]
   },
   "frames": [
@@ -822,5 +822,6 @@
     "minecraft:oak_door": 1,
     "minecraft:oak_planks": 45,
     "minecraft:oak_slab": 25
-  }
+  },
+  "layout_revision": 2
 }
