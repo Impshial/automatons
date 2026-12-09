@@ -1,3 +1,9 @@
+# Release verification - 0.20.10
+
+All 32 quarry lining, boundary, cargo and dock Forge GameTests passed. The new cave case timed out with the old pathfinder. With the fix, a Quarryton approached a corner opening from the uncut ledge two blocks above the missing floor, placed one carried cobblestone and then excavated and floored the next cell. The test checked that the worker stayed out of the cave and that the open space and water below the patch survived.
+
+All 61 handbook pages passed validation. The JAR matched all 494 authored resources. Its SHA-256 is `4E51B9E4DACE388B93A546D36993447342852DF0FE0BA9B165ED973F8EE6B545`.
+
 # Release verification - 0.20.9
 
 All 15 focused stairs and infrastructure Forge GameTests passed. A Landscaper reproduced Tiago's saved stance at the 15/16 height of a Dirt Path and finished paving both lanes. The planner rejected an inline pair of downhill stairs and found a route with the two treads side by side. A saved-route repair recovered one obsolete tread, used one dirt, and preserved a player-placed stair. An occupied stair cell triggered replanning without consuming supplies.

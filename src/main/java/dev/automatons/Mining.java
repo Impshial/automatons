@@ -2129,6 +2129,16 @@ public final class Mining {
   }
 
   /** Prefer the neighboring row so walking does not occupy the next excavation cell. */
+  boolean quarryOpening(BlockPos pos) {
+    if (w.job() != WorkerJob.QUARRYTON) return false;
+    var state = w.level().getBlockState(pos);
+    if (!state.getFluidState().isEmpty()) return true;
+    if (!state.isAir() || access == null || access.quarry == null) return false;
+    var quarry = access.quarry;
+    return pos.getY() == quarry.y() - 1 && quarry.contains(pos)
+        || pos.getY() == quarry.y() && quarry.ring(pos);
+  }
+
   boolean besideQuarryRow(BlockPos block, BlockPos feet) {
     return access != null
         && access.quarry != null

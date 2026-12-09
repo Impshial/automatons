@@ -1104,15 +1104,15 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   boolean visibleWorkTarget(Vec3 eye, BlockPos p) {
     boolean falling = excavator() && level() instanceof ServerLevel l && MiningRules.fallingRisk(l,p);
-    boolean quarryFluid = job() == WorkerJob.QUARRYTON && !level().getFluidState(p).isEmpty();
+    boolean quarryOpening = mining.quarryOpening(p);
     double pathSurface = 0;
     if(job()==WorkerJob.LANDSCAPER && eye.y>p.getY()){
       var shape=level().getBlockState(p).getCollisionShape(level(),p);
       if(!shape.isEmpty())pathSurface=shape.max(Direction.Axis.Y)-.01;
     }
-    int points = quarryFluid ? 10 : level().getBlockEntity(p) instanceof Reservoir || falling || pathSurface>0 ? 2 : 1;
+    int points = quarryOpening ? 10 : level().getBlockEntity(p) instanceof Reservoir || falling || pathSurface>0 ? 2 : 1;
     for (int i = 0; i < points; i++) {
-      Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : falling || quarryFluid ? .49 : .45, 0);
+      Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : falling || quarryOpening ? .49 : .45, 0);
       if(i==1 && pathSurface>0)aim=Vec3.atBottomCenterOf(p).add(0,pathSurface,0);
       if (i >= 2) {
         var face = Direction.from2DDataValue((i - 2) % 4);
@@ -1145,7 +1145,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         && (cached.path() == null || !cached.path().isDone())) return cached.path();
     List<BlockPos> candidates = new ArrayList<>();
     int horizontalReach = job() == 3 ? 3 : 2;
-    int aboveTarget = job() == WorkerJob.QUARRYTON && !level().getFluidState(p).isEmpty() ? 3 : 1;
+    // A miner on the uncut ledge stands two blocks above a missing cave floor.
+    int aboveTarget = mining.quarryOpening(p) ? 3 : 1;
     for (int dx = -horizontalReach; dx <= horizontalReach; dx++)
       for (int dz = -horizontalReach; dz <= horizontalReach; dz++)
         for (int dy = job() >= WorkerJob.LUMBERTON ? -5 : -1; dy <= aboveTarget; dy++) {

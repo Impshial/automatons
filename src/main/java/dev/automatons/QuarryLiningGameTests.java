@@ -59,6 +59,48 @@ public final class QuarryLiningGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 500)
+  public static void worker_lines_a_cave_from_the_uncut_ledge(GameTestHelper h) {
+    var r = QuarryElevatorGameTests.rig(h, Direction.SOUTH, 4);
+    var site = r.site();
+    var q = site.mine.quarry;
+    int index = QuarryPlan.rowCell(14, 0);
+    var cut = q.cell(site.mine, index);
+    var next = q.cell(site.mine, QuarryPlan.rowCell(14, 1));
+    var floor = cut.below();
+    var level = h.getLevel();
+    for (BlockPos p : BlockPos.betweenClosed(cut.offset(-5, -4, -5), floor)) {
+      level.setBlock(p, (p.getY() == cut.getY() - 4 ? Blocks.WATER : Blocks.CAVE_AIR)
+          .defaultBlockState(), 18);
+    }
+    level.setBlock(cut, Blocks.AIR.defaultBlockState(), 18);
+    var w = QuarryElevatorGameTests.worker(h, r, 0);
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 4));
+    w.setPos(Vec3.atBottomCenterOf(cut.offset(-4, 1, 0)));
+    w.mining.tick(site);
+    h.assertTrue(q.claim(w, site) == index, "Worker must own the open corner cell");
+    w.setPos(Vec3.atBottomCenterOf(cut.offset(-1, 1, -3)));
+    w.setNoAi(false);
+    boolean[] lined = {false};
+    h.onEachTick(() -> {
+      h.assertTrue(w.getY() >= cut.getY(), "Worker descended into the cave");
+      if (!q.done.get(index)) return;
+      if (!lined[0]) {
+        h.assertTrue(level.getBlockState(floor).is(Blocks.COBBLESTONE)
+            && w.mining.carried(Items.COBBLESTONE) == 3, "Expected one paid floor block");
+        h.assertTrue(level.isEmptyBlock(floor.below())
+            && level.getFluidState(cut.below(4)).isSource(), "Cave below the floor was changed");
+        lined[0] = true;
+      }
+      if (q.done.get(QuarryPlan.rowCell(14, 1))) {
+        h.assertTrue(level.isEmptyBlock(next) && level.getBlockState(next.below()).is(Blocks.COBBLESTONE),
+            "Worker did not excavate and line the next cell");
+        w.setNoAi(true);
+        h.succeed();
+      }
+    });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 500)
   public static void waterlogged_quarry_floor_keeps_its_solid_block(GameTestHelper h) {
     var r = rig(h, Direction.SOUTH, 112);
     var site = r.site();

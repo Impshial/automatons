@@ -51,7 +51,7 @@ Keep both entrances and the shaft clear. **Elevator landing blocked** means the 
 
 ## Cave floors and walls
 
-After clearing a cell, a Quarryton fills air immediately beneath it with one carried Cobblestone, or Dirt if no Cobblestone is available. It works from supported ground. Solid ground needs no filler; deeper air does not cause a warning or a trip to the surface.
+After clearing a cell, a Quarryton fills air immediately beneath it with one carried Cobblestone, or Dirt if no Cobblestone is available. It can stand on the uncut ledge beside the opening to lay the floor. Solid ground needs no filler. The cave and any water farther below stay in place until excavation reaches them.
 
 When water, lava or another fluid is exposed in the pit or its floor, workers plug it with carried filler. Fluid beneath a solid floor waits until the covering layer is mined. Workers seal openings in the wall with Cobblestone or Dirt and leave the deposit beyond the wall in place. Quarries saved with the old outside-fluid warning resume automatically.
 
