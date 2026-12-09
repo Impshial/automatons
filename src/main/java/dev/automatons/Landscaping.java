@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Physical executor: each mutation checks stock, permission and normal drops before committing. */
@@ -17,6 +18,9 @@ public final class Landscaping {
   private UUID routeId;
   private long nextAction,nextDecoration;
   private BlockPos breaking, decorationTarget;
+  private BlockPos occupiedCell;
+  private BlockPos recheckedStep;
+  private long occupiedSince;
   private int breakTicks;
   public Landscaping(Lumberton w){this.w=w;}
   public CompoundTag save(){var n=new CompoundTag();if(routeId!=null)n.putUUID("Route",routeId);if(breaking!=null)n.putLong("Breaking",breaking.asLong());n.putInt("Progress",breakTicks);if(decorationTarget!=null)n.putLong("Decoration",decorationTarget.asLong());return n;}
@@ -39,6 +43,7 @@ public final class Landscaping {
       w.running.idle("Paths maintained — waiting at Landscaper's Shack");return;
     }
     if(route.worker!=null&&!route.worker.equals(w.getUUID())&&route.lease>=level.getGameTime()){w.state("Waiting for another Landscaper");return;}
+    if(!route.id.equals(routeId))recheckedStep=null;
     routeId=route.id;route.worker=w.getUUID();route.lease=level.getGameTime()+100;
     if(needsShovel()){if(!WorkSupplies.equipment(w,site,Inventories::shovel))w.state("Waiting for a usable shovel");return;}
     if(needsPick()){if(!WorkSupplies.equipment(w,site,Inventories::pick))w.state("Waiting for a usable pickaxe");return;}
@@ -46,12 +51,21 @@ public final class Landscaping {
     for(var help:paths.trees.values())if(help.route.equals(route.id)) {waitForTree(help);return;}
     if(level.getGameTime()<nextAction)return;
     if(route.cursor>=route.steps.size()) {
+      if(recoverOldStair(site,paths,route))return;
       // Register only after the entire connection and all bridge railings really exist.
       for(var s:route.steps) {
         if(!level.hasChunkAt(s.feet)){w.state("Route area unloaded");return;}
-        if(!PathRules.usable(level,s)){route.cursor=route.steps.indexOf(s);paths.setDirty();return;}
+        if(!PathRules.usable(level,s)){
+          if(s.feet.equals(recheckedStep)){
+            recheckedStep=null;
+            PathNetworkPlanning.blocked(w,route,s.feet);
+          } else {
+            recheckedStep=s.feet;route.cursor=route.steps.indexOf(s);paths.setDirty();
+          }
+          return;
+        }
       }
-      route.complete=true;route.worker=null;route.issue="";paths.index();paths.setDirty();w.state("Path connection complete");return;
+      recheckedStep=null;route.complete=true;route.worker=null;route.issue="";paths.index();paths.setDirty();w.state("Path connection complete");return;
     }
     TownPaths.Step step=route.steps.get(route.cursor);
     PathRules rules=new PathRules(level,w.owner,w.homeId);
@@ -93,13 +107,83 @@ public final class Landscaping {
   private int slot(Item item){for(int i=0;i<w.cargo.getSlots();i++)if(w.cargo.getStackInSlot(i).is(item))return i;return -1;}
   private boolean material(Station site,Item item){if(slot(item)>=0)return true;if(!WorkSupplies.take(w,site,item,supplies().getOrDefault(item,16)))w.state("Waiting for materials: "+item.getDescription().getString());return false;}
   private boolean reach(BlockPos p,String action) {
-    // Vanilla travelTo finds a supported stance; never stand on the unbuilt bridge target.
-    if(w.travelTo(p,action,action))return WorkerMovement.standingPoint(w,w.blockPosition())!=null;
+    if(w.travelTo(p,action,action)) {
+      var body=w.getBoundingBox();
+      // The worker's feet can be inside the floor block on a path, slab, or lower stair tread.
+      AABB sole=new AABB(body.minX+.001,body.minY-.001,body.minZ+.001,
+          body.maxX-.001,body.minY,body.maxZ-.001);
+      if(!w.isPassenger() && w.level().getBlockCollisions(w,sole).iterator().hasNext())return true;
+      w.state("Waiting for footing");
+      return false;
+    }
     if(!w.pathDeferred&&w.travelStalled(p)&&w.level().hasChunkAt(p)){
       var route=TownPaths.get((ServerLevel)w.level()).routes.get(routeId);
       if(route!=null&&route.cursor<route.steps.size()&&!route.complete&&route.blockedAt==null){
         PathNetworkPlanning.blocked(w,route,p);breaking=null;breakTicks=0;
       }
+    }
+    return false;
+  }
+
+  private boolean placementClear(BlockPos pos,BlockState desired) {
+    ServerLevel level=(ServerLevel)w.level();
+    if(level.isUnobstructed(desired,pos,net.minecraft.world.phys.shapes.CollisionContext.empty())){
+      occupiedCell=null;
+      return true;
+    }
+    if(!w.inReach(pos)){reach(pos,"Walking to path work");return false;}
+    if(!pos.equals(occupiedCell)){occupiedCell=pos;occupiedSince=level.getGameTime();}
+    if(level.getGameTime()-occupiedSince>=100){
+      var paths=TownPaths.get(level);
+      var route=paths.routes.get(routeId);
+      if(route!=null && route.cursor<route.steps.size())PathNetworkPlanning.blocked(w,route,pos);
+      else if(route!=null && route.retiredStairs.remove(pos)!=null)paths.setDirty();
+      occupiedCell=null;
+      return false;
+    }
+    var volume=desired.getCollisionShape(level,pos).move(pos.getX(),pos.getY(),pos.getZ());
+    if(volume.toAabbs().stream().anyMatch(box->box.intersects(w.getBoundingBox()))){
+      for(Direction d:Direction.Plane.HORIZONTAL)for(int dy:new int[]{1,0,2,-1}){
+        BlockPos beside=pos.relative(d).above(dy);
+        if(WorkerMovement.standingPoint(w,beside)!=null){
+          WorkerMovement.walkGround(w,beside,"Stepping clear of path work");
+          return false;
+        }
+      }
+    }
+    w.state("Waiting for path cell to clear");
+    return false;
+  }
+
+  private boolean recoverOldStair(Station site,TownPaths paths,TownPaths.Route route) {
+    ServerLevel level=(ServerLevel)w.level();
+    var data=WorldData.get(level);
+    var it=route.retiredStairs.entrySet().iterator();
+    while(it.hasNext()){
+      var cell=it.next();
+      BlockPos pos=cell.getKey();
+      if(!level.hasChunkAt(pos)){w.state("Route area unloaded");return true;}
+      var current=level.getBlockState(pos);
+      if(PathStairs.matches(current,cell.getValue())
+          && !data.placedBlocks.contains(pos.asLong()) && !data.buildingProtected(level,pos)
+          && !data.protectedAt(pos) && !data.mineProtected(pos,null) && !data.farmProtected(pos)
+          && Permissions.allowed(level,pos,w.owner,Permissions.Action.CUT)
+          && Permissions.allowed(level,pos,w.owner,Permissions.Action.PROCESS)
+          && !(w.travelStalled(pos) && !w.pathDeferred && !w.inReach(pos))
+          && paths.routes.values().stream().noneMatch(r->r.blockedAt==null && r.steps.stream()
+              .anyMatch(s->(s.stair!=null || s.bridge) && s.floors().contains(pos)))) {
+        // Reuse the normal paid dirt replacement and its exact-once drops. The original
+        // terrain of an old route was never saved, so leave a supported surface here.
+        surface(site,pos,current);
+        if(!level.getBlockState(pos).equals(current)){
+          it.remove();
+          for(int i=0;i<route.steps.size();i++)
+            if(route.steps.get(i).floors().contains(pos)){route.cursor=i;break;}
+          paths.setDirty();
+        }
+        return true;
+      }
+      it.remove();paths.setDirty();
     }
     return false;
   }
@@ -123,7 +207,7 @@ public final class Landscaping {
     }
     if(tool<0){w.state("Waiting for "+MiningRules.requiredTool(original));return;}
     w.activateTool(tool);
-    if(!reach(p,"Making settlement path"))return;
+    if(!placementClear(p,(soil?Blocks.DIRT_PATH:Blocks.DIRT).defaultBlockState())||!reach(p,"Making settlement path"))return;
     if(!Permissions.allowed(l,p,w.owner,Permissions.Action.CUT)||MiningRules.breakPermission(w,p,original)<0){w.state("Protected path surface");return;}
     if(!soil) {
       if(!p.equals(breaking)){breaking=p;breakTicks=0;}
@@ -146,7 +230,7 @@ public final class Landscaping {
     } else w.state("Path surface blocked");
   }
   private void place(Station site,BlockPos p,BlockState block,Item item) {
-    if(!material(site,item)||!reach(p,"Building safe bridge"))return;
+    if(!material(site,item)||!placementClear(p,block)||!reach(p,"Building safe bridge"))return;
     ServerLevel l=(ServerLevel)w.level();
     if(!Permissions.allowed(l,p,w.owner,Permissions.Action.PROCESS)){w.state("Protected bridge cell");return;}
     if(MiningRules.place(w,p,block)){w.cargo.extractItem(slot(item),1,false);worked();}else w.state("Bridge placement blocked");
@@ -154,11 +238,12 @@ public final class Landscaping {
   private void stair(Station site,BlockPos p,BlockState original,BlockState desired) {
     ServerLevel level=(ServerLevel)w.level();
     var data=WorldData.get(level);
+    boolean rotate=original.is(desired.getBlock());
     if(data.buildingProtected(level,p)||data.placedBlocks.contains(p.asLong())
         ||(!original.isAir()&&!PathRules.replacement(original)&&!original.is(Blocks.DIRT_PATH)
-            &&!original.is(BlockTags.PLANKS))) {w.state("Path stair position occupied");return;}
+            &&!original.is(BlockTags.PLANKS)&&!rotate)) {w.state("Path stair position occupied");return;}
     Item item=desired.getBlock().asItem();
-    if(!material(site,item)||!reach(p,"Building path stairs"))return;
+    if((!rotate&&!material(site,item))||!placementClear(p,desired)||!reach(p,"Building path stairs"))return;
     if(!original.isAir()) {
       int selected=-1;
       for(int i=0;i<w.tools.getSlots();i++) {
@@ -172,6 +257,12 @@ public final class Landscaping {
     if(!Permissions.allowed(level,p,w.owner,Permissions.Action.CUT)
         ||!Permissions.allowed(level,p,w.owner,Permissions.Action.PROCESS)
         ||(!original.isAir()&&MiningRules.breakPermission(w,p,original)<0)){w.state("Protected path stair position");return;}
+    if(rotate){
+      if(MiningRules.place(w,p,desired)){
+        data.placedBlocks.remove(p.asLong());data.setDirty();worked();
+      } else w.state("Path stair placement blocked");
+      return;
+    }
     var drops=Block.getDrops(original,level,p,null,w,w.activeTool());
     if(!Inventories.fits(w.cargo,drops)){w.state("Unload path-clearing cargo");return;}
     level.setBlock(p,Blocks.AIR.defaultBlockState(),2);

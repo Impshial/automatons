@@ -144,7 +144,7 @@ public final class PathNetworkPlanning {
       if(b==root||!data.corridors.containsKey(b.id)||!data.corridors.containsKey(root.id)
           || data.routes.values().stream().anyMatch(r->r.building.equals(b.id)&&r.blockedAt==null))continue;
       List<BlockPos> goals=new ArrayList<>();
-      for(TownPaths.Route r:existing)for(TownPaths.Step s:r.steps)if(rules.outsideAreas(s.feet))goals.add(s.feet);
+      for(TownPaths.Route r:existing)for(TownPaths.Step s:r.steps)if(s.stair==null&&rules.outsideAreas(s.feet))goals.add(s.feet);
       if(goals.isEmpty())goals.add(data.corridors.get(root.id).gate());
       BlockPos start=data.corridors.get(b.id).gate();
       // Nearest network nodes, not all building pairs. The established trunk remains stable.

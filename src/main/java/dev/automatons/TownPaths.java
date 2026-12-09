@@ -4,6 +4,8 @@ import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,12 +37,20 @@ public final class TownPaths extends SavedData {
     public int cursor;
     public BlockPos blockedAt;
     public long retryAt;
+    public final Map<BlockPos,BlockState> retiredStairs = new LinkedHashMap<>();
     public CompoundTag save() {
       var n = new CompoundTag(); n.putUUID("Id", id); n.putUUID("Owner", owner); n.putUUID("Home", home); n.putUUID("Building", building);
       if (worker != null) n.putUUID("Worker", worker);
       n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
       n.putBoolean("Designated",designated);
       if(blockedAt!=null){n.putLong("BlockedAt",blockedAt.asLong());n.putLong("RetryAt",retryAt);}
+      if(!retiredStairs.isEmpty()){
+        var repairs=new ListTag();
+        retiredStairs.forEach((p,state)->{
+          var cell=new CompoundTag();cell.putLong("Pos",p.asLong());cell.put("Stair",NbtUtils.writeBlockState(state));repairs.add(cell);
+        });
+        n.put("RetiredStairs",repairs);
+      }
       ListTag list = new ListTag(); for (Step s : steps) list.add(s.save()); n.put("Steps", list); return n;
     }
     static Route load(CompoundTag n) {
@@ -48,7 +58,25 @@ public final class TownPaths extends SavedData {
       r.worker=n.hasUUID("Worker")?n.getUUID("Worker"):null; r.complete=n.getBoolean("Complete"); r.cursor=n.getInt("Cursor"); r.issue=n.getString("Issue");
       r.designated=n.getBoolean("Designated");
       if(n.contains("BlockedAt")){r.blockedAt=BlockPos.of(n.getLong("BlockedAt"));r.retryAt=n.getLong("RetryAt");}
-      for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag)); return r;
+      for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag));
+      for(Tag tag:n.getList("RetiredStairs",10)){
+        var cell=(CompoundTag)tag;
+        var stair=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),cell.getCompound("Stair"));
+        if(stair.getBlock() instanceof StairBlock)r.retiredStairs.put(BlockPos.of(cell.getLong("Pos")),stair);
+      }
+      if(!r.designated)r.checkSavedSlopes();
+      return r;
+    }
+    private void checkSavedSlopes() {
+      for(int i=1;i<steps.size();i++){
+        if(PathStairs.aligned(steps,i))continue;
+        int high=steps.get(i).feet.getY()>steps.get(i-1).feet.getY()?i:i-1;
+        var row=steps.get(high);
+        if(row.stair!=null && !row.bridge && (complete || high<=cursor))
+          for(var feet:row.walking())retiredStairs.putIfAbsent(feet.below(),row.stair);
+        if(blockedAt==null)blockedAt=row.feet;
+      }
+      if(blockedAt!=null){complete=false;worker=null;}
     }
   }
   public static final class Corridor {
@@ -118,7 +146,7 @@ public final class TownPaths extends SavedData {
   }
   public static TownPaths load(CompoundTag n) {
     var data=new TownPaths();for(Tag tag:n.getList("Routes",10)) {Route r=Route.load((CompoundTag)tag);data.routes.put(r.id,r);}
-    for(Tag tag:n.getList("Corridors",10)) {var v=(CompoundTag)tag;var c=new Corridor();c.building=v.getUUID("Building");c.owner=v.getUUID("Owner");c.home=v.getUUID("Home");for(Tag s:v.getList("Steps",10))c.steps.add(Step.load((CompoundTag)s));if(!c.steps.isEmpty())data.corridors.put(c.building,c);}
+    for(Tag tag:n.getList("Corridors",10)) {var v=(CompoundTag)tag;var c=new Corridor();c.building=v.getUUID("Building");c.owner=v.getUUID("Owner");c.home=v.getUUID("Home");for(Tag s:v.getList("Steps",10))c.steps.add(Step.load((CompoundTag)s));if(!c.steps.isEmpty() && PathStairs.misaligned(c.steps)<0)data.corridors.put(c.building,c);}
     for(Tag tag:n.getList("Trees",10)) {var t=TreeHelp.load((CompoundTag)tag);data.trees.put(t.id,t);}
     for(Tag tag:n.getList("Decorations",10)) {var v=(CompoundTag)tag;data.decorations.put(v.getLong("Pos"),v.getUUID("Owner"));}data.index();return data;
   }

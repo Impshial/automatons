@@ -8,8 +8,9 @@ import net.minecraft.world.level.block.Blocks;
 
 /** Incremental A* over supported outdoor surfaces; long gaps are single, fully checked edges. */
 public final class PathPlanner {
-  private record Node(BlockPos pos,double cost,double score) {}
-  private record Link(BlockPos from,List<TownPaths.Step> edge) {}
+  private record Arrival(BlockPos pos,Direction heading,boolean climbed) {}
+  private record Node(Arrival at,double cost,double score) {}
+  private record Link(Arrival from,List<TownPaths.Step> edge) {}
   private record Move(BlockPos from,Direction direction) {}
   private final PathRules rules;
   private final BlockPos start;
@@ -20,9 +21,9 @@ public final class PathPlanner {
   private final Set<Move> rejected=new HashSet<>();
   private boolean oppositeSide;
   private final PriorityQueue<Node> open=new PriorityQueue<>(Comparator.comparingDouble(Node::score));
-  private final Map<BlockPos,Double> scores=new HashMap<>();
-  private final Map<BlockPos,Link> links=new HashMap<>();
-  private final Set<BlockPos> closed=new HashSet<>();
+  private final Map<Arrival,Double> scores=new HashMap<>();
+  private final Map<Arrival,Link> links=new HashMap<>();
+  private final Set<Arrival> closed=new HashSet<>();
   public List<TownPaths.Step> result;
   public boolean done;
   public String issue="Planning complete connection";
@@ -37,7 +38,8 @@ public final class PathPlanner {
   }
   private void restart() {
     open.clear();closed.clear();links.clear();scores.clear();
-    scores.put(start,0.0);open.add(new Node(start,0,estimate(start)));
+    var origin=new Arrival(start,null,false);
+    scores.put(origin,0.0);open.add(new Node(origin,0,estimate(start)));
   }
   private double estimate(BlockPos p) {
     double distance=goals.stream().mapToDouble(g->Math.abs(g.getX()-p.getX())
@@ -48,30 +50,35 @@ public final class PathPlanner {
   public void advance() {
     for(int budget=0;budget<TownBalance.PLAN_NODES_PER_TICK&&!done;budget++) {
       if(open.isEmpty()||closed.size()>=TownBalance.PLAN_NODE_LIMIT) {otherSide();return;}
-      Node node=open.poll();if(!closed.add(node.pos))continue;
-      if(goals.contains(node.pos)) {
-        if(!start.equals(node.pos)){finish(node.pos);return;}
+      Node node=open.poll();if(!closed.add(node.at))continue;
+      BlockPos pos=node.at.pos;
+      if(goals.contains(pos)) {
+        if(!start.equals(pos)){finish(node.at);return;}
         for(Direction side:Direction.Plane.HORIZONTAL){
           var single=List.of(new TownPaths.Step(start,side,false));
           if(allowed(single.get(0))&&joins.test(single)){result=single;done=true;issue="";return;}
         }
       }
       for(Direction d:Direction.Plane.HORIZONTAL) {
-        if(node.pos.distSqr(start)>TownBalance.PLAN_RANGE*TownBalance.PLAN_RANGE)continue;
-        if(rejected.contains(new Move(node.pos,d)))continue;
-        List<TownPaths.Step> edge=edge(node.pos,d);
+        if(pos.distSqr(start)>TownBalance.PLAN_RANGE*TownBalance.PLAN_RANGE)continue;
+        if(node.at.heading!=null && (d==node.at.heading.getOpposite() || node.at.climbed && d!=node.at.heading))continue;
+        if(rejected.contains(new Move(pos,d)))continue;
+        List<TownPaths.Step> edge=edge(pos,d);
         if(edge==null)continue;
         BlockPos end=edge.get(edge.size()-1).feet;
-        if(closed.contains(end))continue;
+        int rise=end.getY()-pos.getY();
+        if(rise!=0 && node.at.heading!=null && d!=node.at.heading || rise<0 && node.at.climbed)continue;
+        var arrival=new Arrival(end,d,rise>0);
+        if(end.equals(start)||closed.contains(arrival))continue;
         double extra=0;
         for(var s:edge) {
           extra+=s.bridge?6:rules.level.getBlockState(s.feet.below()).is(Blocks.DIRT_PATH)?.25:1.0;
-          extra+=Math.abs(s.feet.getY()-node.pos.getY())*.5;
+          extra+=Math.abs(s.feet.getY()-pos.getY())*.5;
           for(BlockPos p:s.walking())for(int y=0;y<3;y++)if(rules.tree(p.above(y)))extra+=12;
         }
         double cost=node.cost+extra;
-        if(cost>=scores.getOrDefault(end,Double.MAX_VALUE))continue;
-        scores.put(end,cost);links.put(end,new Link(node.pos,edge));open.add(new Node(end,cost,cost+estimate(end)));
+        if(cost>=scores.getOrDefault(arrival,Double.MAX_VALUE))continue;
+        scores.put(arrival,cost);links.put(arrival,new Link(node.at,edge));open.add(new Node(arrival,cost,cost+estimate(end)));
       }
     }
   }
@@ -113,9 +120,9 @@ public final class PathPlanner {
     if(d==null||rejected.size()>=8||!rejected.add(new Move(from,d)))otherSide();
     else restart();
   }
-  private void finish(BlockPos end) {
+  private void finish(Arrival end) {
     List<List<TownPaths.Step>> reverse=new ArrayList<>();
-    while(!end.equals(start)) {Link l=links.get(end);if(l==null){done=true;issue="Incomplete route";return;}reverse.add(l.edge);end=l.from;}
+    while(end.heading!=null) {Link l=links.get(end);if(l==null){done=true;issue="Incomplete route";return;}reverse.add(l.edge);end=l.from;}
     Collections.reverse(reverse);List<TownPaths.Step> path=new ArrayList<>();
     if(!reverse.isEmpty())path.add(new TownPaths.Step(start,reverse.get(0).get(0).side,false));
     for(var edge:reverse)path.addAll(edge);
@@ -128,7 +135,7 @@ public final class PathPlanner {
     result=List.copyOf(path);done=true;issue="";
   }
   static boolean compatibleFootprints(List<TownPaths.Step> path) {
-    return railConflict(path)<0;
+    return PathStairs.misaligned(path)<0 && railConflict(path)<0;
   }
   private static int railConflict(List<TownPaths.Step> path) {
     Set<BlockPos> rails=new HashSet<>();

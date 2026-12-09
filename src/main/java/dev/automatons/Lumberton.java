@@ -1085,7 +1085,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public boolean inReach(BlockPos p) {
-    if (excavator()) return visibleWorkTarget(getEyePosition(),p);
+    if (excavator() || job()==WorkerJob.LANDSCAPER) return visibleWorkTarget(getEyePosition(),p);
     if (job() >= WorkerJob.LUMBERTON || p.equals(fallObstruction)
         ? getEyePosition().distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
@@ -1094,7 +1094,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   private boolean reachesFrom(Vec3 feet, BlockPos p) {
-    if(excavator())return visibleWorkTarget(feet.add(0,getEyeHeight(),0),p);
+    if(excavator() || job()==WorkerJob.LANDSCAPER)return visibleWorkTarget(feet.add(0,getEyeHeight(),0),p);
     if (job() >= WorkerJob.LUMBERTON || p.equals(fallObstruction)
         ? feet.add(0, getEyeHeight(), 0).distanceToSqr(Vec3.atCenterOf(p))
             > Math.pow(Balance.MINING_REACH.get(), 2)
@@ -1105,9 +1105,15 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   boolean visibleWorkTarget(Vec3 eye, BlockPos p) {
     boolean falling = excavator() && level() instanceof ServerLevel l && MiningRules.fallingRisk(l,p);
     boolean quarryFluid = job() == WorkerJob.QUARRYTON && !level().getFluidState(p).isEmpty();
-    int points = quarryFluid ? 10 : level().getBlockEntity(p) instanceof Reservoir || falling ? 2 : 1;
+    double pathSurface = 0;
+    if(job()==WorkerJob.LANDSCAPER && eye.y>p.getY()){
+      var shape=level().getBlockState(p).getCollisionShape(level(),p);
+      if(!shape.isEmpty())pathSurface=shape.max(Direction.Axis.Y)-.01;
+    }
+    int points = quarryFluid ? 10 : level().getBlockEntity(p) instanceof Reservoir || falling || pathSurface>0 ? 2 : 1;
     for (int i = 0; i < points; i++) {
       Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : falling || quarryFluid ? .49 : .45, 0);
+      if(i==1 && pathSurface>0)aim=Vec3.atBottomCenterOf(p).add(0,pathSurface,0);
       if (i >= 2) {
         var face = Direction.from2DDataValue((i - 2) % 4);
         aim = Vec3.atCenterOf(p).add(.499 * face.getStepX(), i < 6 ? 0 : .49, .499 * face.getStepZ());

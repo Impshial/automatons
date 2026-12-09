@@ -1,3 +1,11 @@
+# Release verification - 0.20.9
+
+All 15 focused stairs and infrastructure Forge GameTests passed. A Landscaper reproduced Tiago's saved stance at the 15/16 height of a Dirt Path and finished paving both lanes. The planner rejected an inline pair of downhill stairs and found a route with the two treads side by side. A saved-route repair recovered one obsolete tread, used one dirt, and preserved a player-placed stair. An occupied stair cell triggered replanning without consuming supplies.
+
+The settlement suite passed 16 of 21 tests, including paving after a material delivery, planting shrubs, path detours, bridges, and entrance corridors. The five guard, campfire and wizard failures matched the 0.20.8 run.
+
+The JAR matched all 494 authored resources. All 61 handbook pages passed validation. The release JAR SHA-256 is `3F1D6B80D41BD7EF31B27CE4BA713DA77E5AB619E0EC687644F3CDE96695A31C`.
+
 # Release verification - 0.20.8
 
 All six forestry Forge GameTests passed. A Lumberton climbed with borrowed birch logs, reloaded mid-climb, harvested three oak logs from the same pillar and recovered all 32 birch logs. A marked player-placed spruce log stayed in place. A second worker processed two reachable sections of fallen timber before descending for the remaining section lower down.

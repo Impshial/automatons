@@ -81,11 +81,22 @@ public final class PathRules {
       if(!permit(floor)||!allowedArea(floor.above(),corridor))return false;
       var state=level.getBlockState(floor);
       boolean plannedStair=step.stair!=null && step.walking().contains(floor.above());
+      if(plannedStair && !PathStairs.matches(state,step.stair)){
+        var data=WorldData.get(level);
+        if(data.buildingProtected(level,floor) || data.placedBlocks.contains(floor.asLong())
+            || !(state.isAir() || replacement(state) || state.is(Blocks.DIRT_PATH) || state.is(BlockTags.PLANKS)
+                || state.is(step.stair.getBlock()))
+            || !Permissions.allowed(level,floor,owner,Permissions.Action.CUT)
+            || !Permissions.allowed(level,floor,owner,Permissions.Action.PROCESS)){
+          reason="Path stair position protected or occupied";
+          return false;
+        }
+      }
       boolean missingStair=plannedStair && state.isAir()
           && level.getBlockState(floor.below()).isFaceSturdy(level,floor.below(),Direction.UP);
       if(step.bridge) {
         if(!(state.isAir()||state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)||state.is(Blocks.OAK_PLANKS)
-            ||plannedStair&&PathStairs.matches(state,step.stair))) {reason="Bridge deck obstructed";return false;}
+            ||plannedStair&&state.is(step.stair.getBlock()))) {reason="Bridge deck obstructed";return false;}
       } else if(!missingStair && (dangerous(state)||state.getCollisionShape(level,floor).isEmpty()||!state.getFluidState().isEmpty()
           || state.is(BlockTags.LEAVES)||state.getBlock() instanceof FenceBlock||state.getBlock() instanceof WallBlock)) return false;
       if(!step.bridge && replacement(state) && !WorldData.get(level).buildingProtected(level,floor)
