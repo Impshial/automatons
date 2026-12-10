@@ -237,6 +237,69 @@ public final class QuarryPlan {
   private long nextShaftCheck = Long.MIN_VALUE;
   private BlockPos shaftRepair;
 
+  // Use the saved deck coordinates so the wall follows the actual shaft in older villages.
+  private List<BlockPos> casingColumns;
+
+  void restoreMissingFootprint(Station site) {
+    if (!elevatorFootprint.isEmpty() || site.project() == null) return;
+    var level = (ServerLevel) site.getLevel();
+    if (!site.project().template(level).worksite().has("elevator")) return;
+    elevatorFootprint = new QuarryElevatorLayout(site.project(), level).floor;
+    casingColumns = null;
+    site.changed();
+  }
+  List<BlockPos> casingColumns() {
+    if (casingColumns == null) {
+      Set<BlockPos> outside = new LinkedHashSet<>();
+      for (var deck : elevatorFootprint)
+        for (var side : Direction.Plane.HORIZONTAL) {
+          var p = deck.relative(side);
+          if (!contains(p) && !elevatorFootprint.contains(p)) outside.add(p);
+        }
+      casingColumns = List.copyOf(outside);
+    }
+    return casingColumns;
+  }
+
+  boolean casingColumn(BlockPos p) {
+    return !elevatorFootprint.isEmpty()
+        && casingColumns().contains(p.atY(elevatorFootprint.get(0).getY()));
+  }
+
+  static boolean casingGap(ServerLevel level, BlockPos p) {
+    var state = level.getBlockState(p);
+    return state.isAir() || !state.getFluidState().isEmpty();
+  }
+
+  private long nextCasingCheck = Long.MIN_VALUE;
+  private int checkedDepth = -1;
+  private final List<BlockPos> casingGaps = new ArrayList<>();
+
+  // Share the survey across the crew. The world is authoritative after reload or a denied placement.
+  List<BlockPos> casingGaps(ServerLevel level) {
+    if (elevatorFootprint.isEmpty()) return List.of();
+    int top = elevatorFootprint.get(0).getY();
+    if (level.getGameTime() >= nextCasingCheck || checkedDepth != elevatorDepth) {
+      casingGaps.clear();
+      int bottom = Math.max(level.getMinBuildHeight(), top - elevatorDepth);
+      for (var column : casingColumns()) {
+        if (!level.hasChunkAt(column)) continue;
+        for (int y = bottom; y < top; y++) {
+          var p = column.atY(y);
+          if (casingGap(level, p)) casingGaps.add(p);
+        }
+      }
+      if (bottom > level.getMinBuildHeight())
+        for (var deck : elevatorFootprint) {
+          var p = deck.atY(bottom - 1);
+          if (level.hasChunkAt(p) && casingGap(level, p)) casingGaps.add(p);
+        }
+      checkedDepth = elevatorDepth;
+      nextCasingCheck = level.getGameTime() + 20;
+    }
+    return casingGaps;
+  }
+
   // A saved quarry may already have published this stop before water reached the shaft.
   BlockPos shaftRepair(ServerLevel level) {
     if (shaftRepair != null && level.hasChunkAt(shaftRepair)
@@ -453,12 +516,22 @@ public final class QuarryPlan {
   boolean fluidWall(Station site, BlockPos p) {
     if (contains(p) || accessCell(site.mine, p) || site.getLevel().getFluidState(p).isEmpty())
       return false;
-    if (p.getY() < topY && Direction.Plane.HORIZONTAL.stream()
-        .anyMatch(d -> accessCell(site.mine, p.relative(d)))) return true;
+    if (p.getY() < topY && casingColumn(p)) return true;
     return ring(p) && !liningAccess(site, p);
   }
 
   boolean wallPlacement(Station site, MinePlan.Task task) {
+    if (task.activity().equals("Lining quarry elevator shaft") && task.placement()
+        && task.place().is(Blocks.COBBLESTONE) && !elevatorFootprint.isEmpty()) {
+      int top = elevatorFootprint.get(0).getY();
+      var p = task.pos();
+      int bottom = top - elevatorDepth;
+      // A pending extension may cover more than one layer when upgrading an old shaft.
+      int nextBottom = extensionWorker == null ? bottom : Math.min(bottom, y() - 2);
+      return casingGap((ServerLevel) site.getLevel(), p)
+          && (p.getY() < top && p.getY() >= nextBottom && casingColumn(p)
+              || p.getY() < bottom && p.getY() >= nextBottom - 1 && accessCell(site.mine, p));
+    }
     return task.placement()
         && task.activity().equals("Lining quarry wall")
         && task.place().is(Blocks.COBBLESTONE)

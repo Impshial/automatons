@@ -258,6 +258,9 @@ public final class QuarryLiningGameTests {
     Set<BlockPos> ring = new HashSet<>();
     for (int i = 0; i < 225; i++) ring.addAll(q.walls(q.cell(s.mine, i)));
     h.assertTrue(ring.size() == 60, "Outside walls must omit the four diagonal corners");
+    // This fixture measures only pit work. An opening beside the elevator is a separate
+    // repair, and a hole under the deck is now a separately paid shaft floor.
+    ring.removeIf(cell -> q.casingColumn(cell) || q.accessCell(s.mine, cell));
     for (var wall : ring)
       for (int d = 0; d < 2; d++)
         h.getLevel().setBlock(wall.below(d), Blocks.CAVE_AIR.defaultBlockState(), 18);

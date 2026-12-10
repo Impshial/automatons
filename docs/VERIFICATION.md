@@ -1,3 +1,9 @@
+# Release verification - 0.20.15
+
+Forge verified that a replacement Quarryton could reach a flooded shaft from the surface, seal the inlet with one Cobblestone and leave the external water source intact. In a separate dry cave, a Quarryton used sixteen Dirt blocks to close a two-block-high opening around the back and sides of the shaft. The restored wall blocked a zombie-sized body and left the deck and pit entrance clear. The extension test checked the wall and floor before the next stop opened.
+
+All 35 quarry lining and dock GameTests and all 26 elevator, rider safety and recovery GameTests passed in fresh test worlds. A prior run in a reused world timed out on the two-rider dismount. Its saved entities showed six workers occupying the lower landing. The handbook validator checked 58 pages, and the release JAR matched all 476 authored assets, data and structures. The JAR SHA-256 is `8456ADC6018C93C5710111D8C7FC774B059E7D9088FD03DC484522B03438DF35`.
+
 # Release verification - 0.20.14
 
 Forge verified that the Lumina Campfire, Lantern, Lamp, Ember, Ashwisp and spawn egg are absent from the active registries. The Guard burst and mourning sounds still register. The release JAR contains the original implementation classes. Inspection found no retired models, recipes, loot tables, spawn modifiers or other references in its packaged assets and data. All 476 active resources matched the source, and the handbook validator passed all 58 pages. The JAR SHA-256 is `D83DBE2314741AC82E42CCE9D2589C4160CF307DE2ED65D7EE341AC9311C6247`.

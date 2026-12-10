@@ -14,6 +14,103 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_quarry_lining")
 @PrefixGameTestTemplate(false)
 public final class QuarryBoundaryGameTests {
+  @GameTest(template = "empty", timeoutTicks = 1200)
+  public static void crew_repairs_open_cave_halfway_down_a_saved_shaft(GameTestHelper h) {
+    var r = QuarryElevatorGameTests.rig(h, Direction.EAST, 13);
+    var site = r.site();
+    var level = h.getLevel();
+    var saved = site.mine.save();
+    saved.getCompound("Quarry").remove("ElevatorFootprint");
+    site.mine = MinePlan.load(saved);
+    var q = site.mine.quarry;
+    var w = QuarryElevatorGameTests.worker(h, r, 0);
+    w.cargo.setStackInSlot(0, new ItemStack(Items.TORCH, 16));
+    w.cargo.setStackInSlot(1, new ItemStack(Items.DIRT, 16));
+    w.mining.tick(site);
+    h.assertTrue(q.elevatorFootprint.equals(r.layout().floor), "Saved shaft footprint was not restored");
+    int cave = r.layout().top - 7;
+    var outside = q.casingColumns();
+    h.assertTrue(outside.size() == 8, "Expected two side walls and the back of the shaft");
+    for (var column : outside)
+      for (int y = cave; y < cave + 2; y++) level.setBlock(column.atY(y), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    var back = r.layout().facing.getOpposite();
+    var doorway = r.layout().floor.get(0).atY(cave).relative(back);
+    var cavern = doorway.relative(back);
+    level.setBlock(cavern, Blocks.CAVE_AIR.defaultBlockState(), 18);
+    level.setBlock(cavern.above(), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    var mobBox = net.minecraft.world.entity.EntityType.ZOMBIE.getDimensions()
+        .makeBoundingBox(Vec3.atBottomCenterOf(doorway));
+    h.assertTrue(level.noCollision(mobBox), "Fixture did not open a mob-sized entrance");
+    w.setNoAi(false);
+    h.succeedWhen(() -> {
+      for (var column : outside)
+        for (int y = cave; y < cave + 2; y++)
+          h.assertTrue(level.getBlockState(column.atY(y)).is(Blocks.DIRT),
+              "Unsealed cave at " + column.atY(y) + " " + w.status() + " " + w.blockPosition());
+      h.assertTrue(w.mining.carried(Items.DIRT) == 0, "Expected one carried block per opening");
+      h.assertTrue(!level.noCollision(mobBox) && level.isEmptyBlock(cavern), "Cave entrance still passable");
+      for (var deck : r.layout().floor)
+        h.assertTrue(level.isEmptyBlock(deck.atY(cave)), "Wall encroached on the elevator");
+      for (var lane : r.layout().lower.subList(0, 2))
+        h.assertTrue(level.isEmptyBlock(lane.atY(cave)), "Wall encroached on the pit entrance");
+      w.setNoAi(true);
+    });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 1200)
+  public static void replacement_miner_seals_a_flooded_shaft_from_the_surface(GameTestHelper h) {
+    var r = QuarryElevatorGameTests.rig(h, Direction.NORTH, 13);
+    var l = h.getLevel();
+    var back = r.layout().facing.getOpposite();
+    var cut = r.layout().floor.get(0).below(7);
+    var wall = cut.relative(back);
+    var spring = wall.relative(back);
+    var flowing = net.minecraft.world.level.material.Fluids.FLOWING_WATER;
+    l.setBlock(spring, Blocks.WATER.defaultBlockState(), 3);
+    l.setBlock(wall, flowing.getFlowing(7, false).createLegacyBlock(), 3);
+    l.setBlock(cut, flowing.getFlowing(6, false).createLegacyBlock(), 3);
+    var w = QuarryElevatorGameTests.worker(h, r, 0);
+    w.cargo.setStackInSlot(0, new ItemStack(Items.TORCH, 16));
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 8));
+    w.setNoAi(false);
+    h.succeedWhen(() -> {
+      h.assertTrue(l.getBlockState(wall).is(Blocks.COBBLESTONE) && l.getFluidState(cut).isEmpty()
+          && l.getFluidState(spring).isSource(), "Flooded shaft at " + wall + " " + w.status() + " " + w.blockPosition());
+      h.assertTrue(w.isAlive() && w.mining.carried(Items.COBBLESTONE) == 7, "Unexpected loss of worker or material");
+      w.setNoAi(true);
+    });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 600)
+  public static void extension_closes_cave_and_floor_before_lowering_stop(GameTestHelper h) {
+    var r = QuarryElevatorGameTests.rig(h, Direction.WEST, 5);
+    var site = r.site();
+    var level = h.getLevel();
+    var q = site.mine.quarry;
+    int next = r.layout().top - 6;
+    for (var lane : r.layout().lower.subList(0, 2))
+      level.setBlock(lane.atY(next + 1), Blocks.AIR.defaultBlockState(), 18);
+    for (var deck : r.layout().floor)
+      level.setBlock(deck.atY(next), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    var gap = r.layout().floor.get(0).atY(next - 1);
+    level.setBlock(gap, Blocks.CAVE_AIR.defaultBlockState(), 18);
+    var walls = q.casingColumns();
+    for (var column : walls) level.setBlock(column.atY(next), Blocks.CAVE_AIR.defaultBlockState(), 18);
+    var w = QuarryElevatorGameTests.worker(h, r, 0);
+    w.setPos(Vec3.atBottomCenterOf(r.layout().lower.get(0).atY(next + 1)));
+    w.cargo.setStackInSlot(0, new ItemStack(Items.TORCH, 16));
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 9));
+    w.mining.tick(site);
+    h.onEachTick(() -> {
+      if (!QuarryElevatorAccess.extend(w, site)) return;
+      h.assertTrue(q.elevatorDepth == 6 && level.getBlockState(gap).is(Blocks.COBBLESTONE),
+          "Elevator lowered above an open cave");
+      for (var column : walls)
+        h.assertTrue(level.getBlockState(column.atY(next)).is(Blocks.COBBLESTONE), "Missing shaft wall");
+      h.assertTrue(w.mining.carried(Items.COBBLESTONE) == 0, "Incorrect shaft lining cost");
+      h.succeed();
+    });
+  }
   @GameTest(template = "empty", timeoutTicks = 600)
   public static void canceled_wall_placement_keeps_cell_pending_and_does_not_consume(
       GameTestHelper h) {
@@ -223,7 +320,10 @@ public final class QuarryBoundaryGameTests {
     var wall = q.walls(cut).stream().filter(p -> !r.layout().column(p))
         .min(Comparator.comparingDouble(p -> p.distSqr(deck))).orElseThrow();
     var outward = wall.subtract(cut);
-    var spring = wall.offset(outward);
+    // The previous spring position can itself be part of the shaft casing.
+    var spring = Direction.Plane.HORIZONTAL.stream().map(wall::relative)
+        .filter(p -> !q.contains(p) && !q.casingColumn(p) && !r.layout().column(p) && !q.ring(p))
+        .findFirst().orElse(wall.offset(outward));
     level.setBlock(cut, Blocks.DIRT.defaultBlockState(), 18);
     level.setBlock(spring, Blocks.WATER.defaultBlockState(), 3);
     level.setBlock(wall, net.minecraft.world.level.material.Fluids.FLOWING_WATER.getFlowing(7, false).createLegacyBlock(), 3);

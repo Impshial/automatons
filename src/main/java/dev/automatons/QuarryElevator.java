@@ -36,6 +36,8 @@ public final class QuarryElevator extends Entity {
   private final GatePart[] gates = {new GatePart(this), new GatePart(this)};
   private boolean dataReady;
   private String blockedReason = "";
+  private boolean maintenanceDescent;
+  private int maintenanceWait;
   private final Map<UUID, Call> calls = new LinkedHashMap<>();
   private final Map<UUID, Integer> seats = new LinkedHashMap<>();
   private final Set<UUID> exiting = new HashSet<>();
@@ -490,13 +492,20 @@ public final class QuarryElevator extends Entity {
   }
 
   private boolean clearTravel(double next) {
+    return clearTravel(next, null);
+  }
+
+  private boolean clearTravel(double next, QuarryPlan repair) {
     // Include headroom and the complete six-cell swept deck. Never force a chunk.
     AABB sweep = getBoundingBox().minmax(layout.box(next)).expandTowards(0, 2, 0).deflate(.001);
     for (BlockPos p :
         BlockPos.betweenClosed(
             BlockPos.containing(sweep.minX, sweep.minY, sweep.minZ),
             BlockPos.containing(sweep.maxX, sweep.maxY, sweep.maxZ))) {
-      if (!level().hasChunkAt(p) || !level().getFluidState(p).isEmpty()) return false;
+      if (!level().hasChunkAt(p)) return false;
+      if (repair != null && (repair.plugs.contains(p.asLong())
+          || !level().getFluidState(p).isEmpty() && level().getBlockState(p).getCollisionShape(level(), p).isEmpty())) continue;
+      if (!level().getFluidState(p).isEmpty()) return false;
       if (!level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return false;
     }
     return true;
@@ -504,6 +513,7 @@ public final class QuarryElevator extends Entity {
 
   private void depart(boolean up) {
     if (project() != null && project().elevatorUpgrade) return;
+    boolean approachBreach = false;
     if (!up) {
       Station site = station();
       if (site == null || site.mine == null || site.mine.quarry == null) return;
@@ -515,8 +525,15 @@ public final class QuarryElevator extends Entity {
       }
       // Check the complete route before leaving, not just the next movement increment.
       if (!clearTravel(lowerY())) {
-        blockedReason = "Elevator shaft blocked";
-        return;
+        // A repair crew can approach a flooded section. Actual movement still checks every
+        // swept cell and stops on the dry side, within reach of the leaking wall.
+        approachBreach = getPassengers().stream().anyMatch(e ->
+            e instanceof Lumberton w && w.mining.repairRide(site))
+            && clearTravel(lowerY(), site.mine.quarry);
+        if (!approachBreach) {
+          blockedReason = "Elevator shaft blocked";
+          return;
+        }
       }
     }
     if (up && !thresholdClear()) {
@@ -570,6 +587,8 @@ public final class QuarryElevator extends Entity {
       }
     }
     gatesOpen = false;
+    maintenanceDescent = approachBreach;
+    maintenanceWait = 0;
     departureAt = 0;
     from = getY();
     to = destination;
@@ -623,6 +642,15 @@ public final class QuarryElevator extends Entity {
       double y = height(now);
       if (!clearTravel(y)) {
         started++;
+        if (maintenanceDescent && ++maintenanceWait >= 100 && clearTravel(layout.top)) {
+          // Return the crew to storage if an obstruction or shortage persists.
+          from = getY();
+          to = layout.top;
+          started = now;
+          duration = Math.max(1, travelTicks(to - from));
+          upper = true;
+          maintenanceDescent = false;
+        }
         publish();
         blockedReason = "Elevator travel blocked";
         return;
@@ -647,6 +675,7 @@ public final class QuarryElevator extends Entity {
         }
       }
       setPos(getX(), y, getZ());
+      maintenanceWait = 0;
       // Keep server positions attached even before vanilla reaches each passenger's tick.
       for (Entity passenger : getPassengers()) positionRider(passenger, Entity::setPos);
       if (now - started >= duration) {
@@ -1171,6 +1200,7 @@ public final class QuarryElevator extends Entity {
 
   @Override
   protected void addAdditionalSaveData(CompoundTag n) {
+    n.putBoolean("MaintenanceDescent", maintenanceDescent);
     if (anchor != null) n.putLong("Anchor", anchor.asLong());
     if (front != null) n.putInt("Facing", front.get2DDataValue());
     n.putInt("Lower", lastLower);
@@ -1208,6 +1238,7 @@ public final class QuarryElevator extends Entity {
 
   @Override
   protected void readAdditionalSaveData(CompoundTag n) {
+    maintenanceDescent = n.getBoolean("MaintenanceDescent");
     anchor = BlockPos.of(n.getLong("Anchor"));
     front = net.minecraft.core.Direction.from2DDataValue(n.getInt("Facing"));
     lastLower = n.getInt("Lower");

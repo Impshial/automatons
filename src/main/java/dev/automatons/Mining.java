@@ -47,6 +47,7 @@ public final class Mining {
   private boolean shovelInStorage;
   private BlockPos yieldBlock;
   private long yieldBlockUntil;
+  private boolean shaftRepairTrip;
 
   public Mining(Lumberton worker) {
     w = worker;
@@ -63,6 +64,7 @@ public final class Mining {
   }
 
   public void releaseWork() {
+    shaftRepairTrip = false;
     if (access != null) {
       if (access.quarry != null) access.quarry.release(w.getUUID());
       if (w.getUUID().equals(access.builder)) access.builder = null;
@@ -410,7 +412,8 @@ public final class Mining {
   }
 
   boolean availableForElevator(boolean returning) {
-    return (returning || !servicing) && !needsTool();
+    return (!servicing || returning && !(serviceReason.equals("Needs cobblestone or dirt")
+        && carried(Items.COBBLESTONE) + carried(Items.DIRT) == 0)) && !needsTool();
   }
 
   void clearWorkPosition(BlockPos block) {
@@ -781,6 +784,7 @@ public final class Mining {
       s.changed();
     }
     MinePlan m = s.mine;
+    if (m.quarry != null) m.quarry.restoreMissingFootprint(s);
     if (access != null && !access.id.equals(m.id) && returnToSurface()) return;
     WorksiteCleanup.bindMine(s);
     access = m;
@@ -796,6 +800,10 @@ public final class Mining {
     if (m.quarry != null && s.project().elevatorId == null && !QuarryElevator.initialize(s)) {
       reason(s, "Elevator platform incomplete", 16);
       return;
+    }
+    if (m.quarry != null && m.quarry.bedrockComplete() && !m.paused) {
+      if (servicing) { serviceTick(s); return; }
+      if (repairShaftCasing(s)) return;
     }
     if (m.quarry != null && !m.quarry.canExcavate(s, m.quarry.y() - 1)) {
       releaseWork();
@@ -1083,6 +1091,7 @@ public final class Mining {
     QuarryPlan quarry = mine.quarry;
     quarry.refreshRefills(level(), mine, false);
     if (quarry.complete && !quarry.hasRefills()) {
+      if (repairShaftCasing(s)) return;
       if (hasOutput()) {
         service(s, "Cargo full", Lumberton.CARGO);
         return;
@@ -1112,6 +1121,7 @@ public final class Mining {
       elevatorCut(s, shaftRepair);
       return;
     }
+    if (repairShaftCasing(s)) return;
     if (quarry.hasRefills()) {
       if (!w.forestryAccess.active() && QuarryElevatorAccess.travel(w, false)) return;
       BlockPos refill = quarry.claimRefill(w, s);
@@ -1194,6 +1204,79 @@ public final class Mining {
       return;
     }
     execute(site, new MinePlan.Task(pos, Blocks.COBBLESTONE.defaultBlockState(), "Lining quarry wall"));
+  }
+
+  boolean lineShaft(Station site, BlockPos p) {
+    if (carried(Items.COBBLESTONE) + carried(Items.DIRT) == 0) {
+      service(site, "Needs cobblestone or dirt", 0);
+      return false;
+    }
+    return execute(site, new MinePlan.Task(p, Blocks.COBBLESTONE.defaultBlockState(),
+        "Lining quarry elevator shaft"));
+  }
+
+  private boolean repairShaftCasing(Station site) {
+    var q = site.mine.quarry;
+    shaftRepairTrip = false;
+    if (q.extensionWorker != null && level().getGameTime() < q.extensionUntil) return false;
+    BlockPos gap = null;
+    double nearest = Double.MAX_VALUE;
+    for (var p : q.casingGaps(level())) {
+      if (!level().hasChunkAt(p) || !QuarryPlan.casingGap(level(), p)) continue;
+      if (w.position().closerThan(Vec3.atCenterOf(p), 7) && w.inReach(p)) {
+        lineShaft(site, p);
+        return true;
+      }
+      double distance = w.distanceToSqr(Vec3.atCenterOf(p));
+      if (distance < nearest) { gap = p; nearest = distance; }
+    }
+    if (gap == null) return false;
+    if (carried(Items.COBBLESTONE) + carried(Items.DIRT) == 0) {
+      service(site, "Needs cobblestone or dirt", 0);
+      return true;
+    }
+    // Approach low breaches from the pit. Higher ones can be reached from the moving deck.
+    final BlockPos breach = gap;
+    var layout = new QuarryElevatorLayout(site.project(), level());
+    boolean underground = w.getY() < layout.top + .8
+        && (q.contains(w.blockPosition()) || layout.column(w.blockPosition()));
+    if (underground && !layout.column(w.blockPosition())
+        && gap.getY() <= layout.top - q.elevatorDepth + 2) {
+      var landing = layout.lowerLandings(level(), q).stream()
+          .min(Comparator.comparingDouble(p -> p.distSqr(breach))).orElse(null);
+      var lift = QuarryElevator.get(site);
+      if (lift != null && landing != null && !lift.approachLanding(w, landing, "Approaching shaft wall"))
+        return true;
+    }
+    shaftRepairTrip = true;
+    QuarryElevatorAccess.travel(w, underground);
+    return true;
+  }
+
+  boolean repairRide(Station site) {
+    return shaftRepairTrip && w.authorized && !w.packing && w.isAlive() && w.operating() > 0
+        && site != null && !site.recalled && Objects.equals(w.totemId, site.identity)
+        && site.mine == access && access != null && access.quarry != null
+        && !access.paused && revision == access.revision && !servicing;
+  }
+
+  void repairFromDeck() {
+    if (!shaftRepairTrip) return;
+    Station site = w.station();
+    if (!repairRide(site)) return;
+    var q = access.quarry;
+    boolean stocked = carried(Items.COBBLESTONE) + carried(Items.DIRT) > 0;
+    for (var p : q.casingGaps(level())) {
+      if (stocked && w.position().closerThan(Vec3.atCenterOf(p), 7)
+          && level().hasChunkAt(p) && QuarryPlan.casingGap(level(), p) && w.inReach(p)) {
+        lineShaft(site, p);
+        return;
+      }
+    }
+    var cut = q.shaftRepair(level());
+    if (cut != null && w.inReach(cut)
+        && (q.plugs.contains(cut.asLong()) || stocked && level().getFluidState(cut).isSource()))
+      elevatorCut(site, cut);
   }
 
   private boolean lineQuarryCell(Station site, BlockPos cell) {
@@ -1903,7 +1986,7 @@ public final class Mining {
       // Drain waterlogged solid blocks in place. The next pass mines the host normally
       // inside the excavation or keeps it as an existing floor/wall.
       if (MiningRules.wetSolid(state)
-          && (task.activity().equals("Plugging quarry fluid") || task.activity().equals("Lining quarry wall"))) {
+          && (task.activity().equals("Plugging quarry fluid") || s.mine.quarry != null && s.mine.quarry.wallPlacement(s, task))) {
         if (!w.inReach(p) || MiningRules.breakPermission(w, p, state) < 0) {
           reason(s, "Fluid removal denied", 16);
         } else if (MiningRules.place(w, p, state.setValue(
@@ -2136,7 +2219,8 @@ public final class Mining {
     if (!state.isAir() || access == null || access.quarry == null) return false;
     var quarry = access.quarry;
     return pos.getY() == quarry.y() - 1 && quarry.contains(pos)
-        || pos.getY() == quarry.y() && quarry.ring(pos);
+        || pos.getY() == quarry.y() && quarry.ring(pos)
+        || quarry.casingColumn(pos) || quarry.accessCell(access, pos);
   }
 
   boolean besideQuarryRow(BlockPos block, BlockPos feet) {

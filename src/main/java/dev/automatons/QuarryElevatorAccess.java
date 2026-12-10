@@ -97,6 +97,7 @@ public final class QuarryElevatorAccess {
       if (!worker.level().isClientSide) {
         worker.energy.passiveTick();
         worker.state(lift.riderStatus());
+        worker.mining.repairFromDeck();
       }
       return true;
     }
@@ -262,6 +263,27 @@ public final class QuarryElevatorAccess {
         cutFromLanding(worker, station, lift, work, cell);
         return false;
       }
+    // Close the sides and underside of the new section before publishing a deeper stop.
+    // The temporary bottom becomes the next ordinary shaft cut when the quarry descends.
+    List<BlockPos> lining = new ArrayList<>();
+    for (var column : quarry.casingColumns())
+      for (int y = current - 1; y >= desired; y--) lining.add(column.atY(y));
+    if (desired > level.getMinBuildHeight())
+      for (var deck : layout.floor) lining.add(deck.atY(desired - 1));
+    for (var cell : lining) {
+      if (!level.hasChunkAt(cell)) {
+        worker.state("Elevator excavation unloaded");
+        return false;
+      }
+      if (!QuarryPlan.casingGap(level, cell)) continue;
+      if (!worker.inReach(cell)) {
+        var near = layout.lowerLandings(level, quarry).stream()
+            .min(Comparator.comparingDouble(p -> p.distSqr(cell))).orElse(work);
+        if (!lift.approachLanding(worker, near, "Approaching shaft wall")) return false;
+      }
+      worker.mining.lineShaft(station, cell);
+      return false;
+    }
     // All six cells and a supported, clear walk-on landing must be ready together.
     if (!level.noCollision(
         worker,
