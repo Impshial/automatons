@@ -16,6 +16,7 @@ public final class PathRules {
   private final List<BuildingProject> buildings;
   private final Map<UUID,AABB> bounds = new HashMap<>();
   private final Set<Long> sharedCorridorColumns = new HashSet<>();
+  TownPaths.SurveyHold survey;
   public PathRules(ServerLevel level, UUID owner, UUID home) {
     this.level=level;this.owner=owner;this.home=home;buildings=List.copyOf(WorldData.get(level).buildings.values());
     for(var c:TownPaths.get(level).corridors.values())
@@ -66,7 +67,13 @@ public final class PathRules {
   public static boolean replacement(BlockState s) {return soil(s)||s.is(Blocks.STONE)||s.is(Blocks.ANDESITE)||s.is(Blocks.DIORITE)||s.is(Blocks.GRANITE)||s.is(Blocks.DEEPSLATE)||s.is(Blocks.SAND)||s.is(Blocks.RED_SAND)||s.is(Blocks.GRAVEL);}
   public static boolean small(BlockState s) {return s.is(Blocks.GRASS)||s.is(Blocks.TALL_GRASS)||s.is(Blocks.FERN)||s.is(Blocks.LARGE_FERN)||s.is(BlockTags.FLOWERS)||s.is(BlockTags.REPLACEABLE_BY_TREES)&&!s.is(BlockTags.LOGS)&&!s.is(BlockTags.LEAVES)&&s.getFluidState().isEmpty();}
   public boolean permit(BlockPos p) {
-    if(!level.hasChunkAt(p)) {reason="Area unloaded";return false;}
+    boolean loaded=level.hasChunkAt(p);
+    if(survey!=null){
+      long chunk=net.minecraft.world.level.ChunkPos.asLong(p);
+      survey.checked.add(chunk);
+      if(!loaded)survey.unloaded.add(chunk);
+    }
+    if(!loaded) {reason="Area unloaded";return false;}
     if(WorldData.get(level).protectedAt(p)||WorldData.get(level).mineProtected(p,null)) {reason="Protected area";return false;}
     return true;
   }
@@ -119,6 +126,22 @@ public final class PathRules {
     return true;
   }
   public static boolean dangerous(BlockState s) { return s.is(Blocks.MAGMA_BLOCK)||s.is(Blocks.CACTUS)||s.is(Blocks.CAMPFIRE)||s.is(Blocks.SOUL_CAMPFIRE)||s.is(TownContent.CAMPFIRE.get())||s.is(Blocks.SWEET_BERRY_BUSH); }
+  /** Inspect the built surface. Clearance for a particular traveler is checked when it walks here. */
+  static boolean built(ServerLevel level,TownPaths.Step step) {
+    var data=WorldData.get(level);
+    for(var floor:step.floors()){
+      if(!level.hasChunkAt(floor))return false;
+      var actual=level.getBlockState(floor);
+      if(step.stair!=null && step.walking().contains(floor.above())){
+        if(!PathStairs.matches(actual,step.stair))return false;
+      }else if(step.bridge){
+        if(!actual.is(step.deck.getBlock()))return false;
+      }else if(actual.getCollisionShape(level,floor).isEmpty() || !actual.getFluidState().isEmpty()
+          || replacement(actual) && !data.placedBlocks.contains(floor.asLong()) && !data.buildingProtected(level,floor))return false;
+    }
+    return !step.bridge || level.getBlockState(step.feet.relative(step.side,-1)).is(Blocks.OAK_FENCE)
+        && level.getBlockState(step.feet.relative(step.side,step.width)).is(Blocks.OAK_FENCE);
+  }
   public static boolean usable(ServerLevel level,TownPaths.Step s) {
     for(BlockPos p:s.walking()) {
       if(s.stair!=null && !PathStairs.matches(level.getBlockState(p.below()),s.stair))return false;

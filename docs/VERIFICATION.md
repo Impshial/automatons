@@ -1,3 +1,11 @@
+# Release verification - 0.20.12
+
+The combined settlement, path, stair and repair Forge run passed 32 of 37 tests. All path-planning, construction and repair cases passed. The five guard, campfire and wizard failures also occurred in the 0.20.11 settlement run.
+
+Three completed buildings produced two connected routes before the first paving job could be claimed. A fourth building received one branch to an existing route. The two original routes kept their saved rows and completion state. Regression cases covered draft plans across reloads, a missing legacy entrance, an omitted root entrance, an obstruction cleared after saving, and failed surveys waiting for relevant terrain or network changes. A Lumberton could claim an advance tree request. An idle Landscaper used one supplied flower on a finished path border, passing over a leaf stack and an old planting target away from the road. The 20-block paving benchmark finished in 114 ticks.
+
+The JAR matched all 507 authored resources and all 61 handbook pages passed validation. The release JAR SHA-256 is `5AA4BCABD0BA5707847AEA46E24731A82A7CAD5B97A4EA43A2588E261EFC435C`.
+
 # Release verification - 0.20.11
 
 All 31 housing and placement Forge GameTests passed. Each of the eight house designs and five revised worksites has its Totem embedded in the rear wall in all four orientations. The tests checked preview and construction agreement, reloaded both unfinished and finished version 14 projects, built two houses, and exercised resident access. Comparing the old and new structures confirmed that house doors and rest spaces retained their positions relative to the house, and that the five worksite previews and native structures preserved their other blocks and displays.

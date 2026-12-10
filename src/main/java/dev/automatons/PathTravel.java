@@ -21,7 +21,10 @@ public final class PathTravel {
     var step=j.route.get(j.cursor);
     if(QuarryAccess.forbiddenFeet(w,step.feet)){j.route=List.of();return false;}
     if(!level.hasChunkAt(step.feet)){w.state("Path area unloaded");return true;}
-    if(!PathRules.usable(level,step)){TownPaths.get(level).damaged(step.feet);j.route=List.of();return false;}
+    if(!PathRules.usable(level,step)){
+      if(!PathRules.built(level,step))TownPaths.get(level).damaged(step.feet);
+      j.route=List.of();return false;
+    }
     if(w.distanceToSqr(Vec3.atBottomCenterOf(step.feet))<2.25){j.cursor++;if(j.cursor>=j.route.size())return false;step=j.route.get(j.cursor);}
     j.following=true;try {WorkerMovement.walkGround(w,step.feet,activity+" — following settlement path");}finally{j.following=false;}
     return true;

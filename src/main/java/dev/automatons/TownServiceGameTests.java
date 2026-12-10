@@ -27,6 +27,38 @@ public final class TownServiceGameTests {
     h.setBlock(at,Automatons.TOTEM.get());var s=(Station)h.getLevel().getBlockEntity(h.absolutePos(at));s.owner=r.home.owner;s.logisticsHome=r.home.identity;WorksiteGameTests.readyFixture(s,WorksitePurpose.LANDSCAPE);s.project().created=h.getLevel().getGameTime();return s;
   }
   @GameTest(template="empty",timeoutTicks=40)
+  public static void legacy_routes_recover_missing_entrance_and_root_from_saved_rows(GameTestHelper h) {
+    var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var l=h.getLevel();var data=TownPaths.get(l);
+    var oldRoot=r.site.project();
+    var site=site(h,r,new BlockPos(23,1,6)).project();
+    var rootDoor=BuildingEntrances.settlement(oldRoot,l);
+    var door=BuildingEntrances.settlement(site,l);
+    var first=door.outside();
+    var other=rootDoor.outside();
+    var gate=other.relative(rootDoor.outward(),2);
+    var rootCorridor=new TownPaths.Corridor();
+    rootCorridor.owner=r.w.owner;rootCorridor.home=r.w.homeId;rootCorridor.building=oldRoot.id;
+    for(int i=0;i<=2;i++)rootCorridor.steps.add(new TownPaths.Step(other.relative(rootDoor.outward(),i),rootDoor.outward().getClockWise(),false));
+    data.corridors.put(oldRoot.id,rootCorridor);
+    var branch=new TownPaths.Route();branch.owner=r.w.owner;branch.home=r.w.homeId;branch.building=site.id;
+    for(var p:List.of(first,first.relative(door.outward()),first.relative(door.outward()),gate))
+      branch.steps.add(new TownPaths.Step(p,door.outward().getClockWise(),false));
+    branch.cursor=branch.steps.size();branch.blockedAt=first;branch.issue="Planning another path";
+    data.routes.put(branch.id,branch);data.index();
+    PathNetworkPlanning.tick(r.w);
+    h.assertTrue(oldRoot.id.equals(data.roots.get(r.w.homeId)) && data.corridors.get(site.id).steps.get(0).feet.equals(first),
+        "Failed to recover both endpoints of the saved road");
+    h.assertTrue(data.routes.get(branch.id)==branch && branch.cursor==4 && branch.blockedAt==null
+        && branch.steps.get(branch.steps.size()-1).feet.equals(other),
+        "Lost the old route or its progress while restoring the root entrance");
+    var saved=TownPaths.load(data.save(new net.minecraft.nbt.CompoundTag()));
+    h.assertTrue(saved.roots.get(r.w.homeId).equals(oldRoot.id) && saved.routes.get(branch.id).cursor==4,
+        "Recovered road did not survive reload");
+    h.succeed();
+  }
+
+  @GameTest(template="empty",timeoutTicks=40)
   public static void fishing_side_door_and_surface_validation_all_rotations(GameTestHelper h) {
     var l=h.getLevel();int i=0;
     for(Direction front:Direction.Plane.HORIZONTAL) {
@@ -50,24 +82,46 @@ public final class TownServiceGameTests {
   public static void three_buildings_form_two_connections_with_shared_network(GameTestHelper h) {
     var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);site(h,r,new BlockPos(23,1,6));site(h,r,new BlockPos(23,1,23));
     var data=TownPaths.get(h.getLevel());
-    boolean[] firstConnection = {true};
+    var original=new LinkedHashMap<UUID,List<net.minecraft.nbt.CompoundTag>>();
+    boolean[] drafted={false};UUID[] addition={null};
     h.onEachTick(()->{
-      String status=PathNetworkPlanning.tick(r.w);
-      // This checks autonomous planning and journal transitions, not a construction playthrough.
-      for(var route:data.routes.values()) {if(!route.home.equals(r.home.identity))continue;route.complete=true;for(var s:route.steps)for(var floor:s.floors())h.getLevel().setBlock(floor,Blocks.DIRT_PATH.defaultBlockState(),2);}
-      data.index();
-      var own=data.routes.values().stream().filter(q->q.home.equals(r.home.identity)).toList();
-      if(firstConnection[0] && !own.isEmpty()) {
-        long entrances = data.corridors.values().stream().filter(c->c.home.equals(r.home.identity)).count();
-        h.assertTrue(entrances == 2, "Surveyed the third entrance before issuing the first path");
-        firstConnection[0] = false;
+      r.w.landscaping.tick(r.site);
+      var roads=data.routes.values().stream().filter(q->q.home.equals(r.home.identity)).toList();
+      if(h.getTick()==999)h.fail("Network plan stalled: "+r.w.status());
+      if(addition[0]==null) {
+        if(roads.stream().anyMatch(route->route.draft)){
+          drafted[0]=true;
+          h.assertTrue(roads.stream().allMatch(route->route.draft && route.worker==null && route.cursor==0),
+              "A worker took a partial network plan");
+          var saved=TownPaths.load(data.save(new net.minecraft.nbt.CompoundTag()));
+          h.assertTrue(saved.roots.get(r.home.identity).equals(data.roots.get(r.home.identity))
+              && roads.stream().allMatch(route->saved.routes.get(route.id).draft),"Reload published an unfinished plan");
+          return;
+        }
+        if(roads.size()!=2)return;
+        h.assertTrue(drafted[0] && roads.stream().allMatch(route->route.treesSurveyed),"Missing initial survey");
+        h.assertTrue(data.corridors.values().stream().filter(c->c.home.equals(r.home.identity)).count()==3,
+            "Network plan omitted an entrance");
+        var first=new HashSet<BlockPos>();roads.get(0).steps.forEach(step->first.add(step.feet));
+        h.assertTrue(first.contains(roads.get(1).steps.get(roads.get(1).steps.size()-1).feet),
+            "Second branch did not meet the first");
+        for(var road:roads) {
+          original.put(road.id,road.steps.stream().map(TownPaths.Step::save).toList());
+          for(var step:road.steps)for(var floor:step.floors())h.getLevel().setBlock(floor,Blocks.DIRT_PATH.defaultBlockState(),2);
+          road.complete=true;road.cursor=road.steps.size();road.worker=null;
+        }
+        data.index();addition[0]=site(h,r,new BlockPos(6,1,23)).project().id;
+        return;
       }
-      if(h.getTick()==999)h.fail("Planning stalled: "+status+" corridors="+data.corridors.size()+" routes="+own.size());
-      if(own.size()==2) {
-        h.assertTrue(data.corridors.values().stream().filter(c->c.home.equals(r.home.identity)).count()==3,"Missing unique entrance corridors: "+status);
-        var routes=new ArrayList<>(own);var first=new HashSet<BlockPos>();for(var s:routes.get(0).steps)first.add(s.feet);
-        h.assertTrue(routes.get(1).steps.stream().anyMatch(s->first.contains(s.feet)),"Second branch failed to join established network");h.succeed();
-      }
+      for(var road:roads)if(original.containsKey(road.id))
+        h.assertTrue(road.complete && original.get(road.id).equals(road.steps.stream().map(TownPaths.Step::save).toList()),
+            "Added building reopened an existing road");
+      if(roads.size()!=3 || roads.stream().anyMatch(road->road.draft))return;
+      var branch=roads.stream().filter(road->road.building.equals(addition[0])).findFirst().orElseThrow();
+      var join=branch.steps.get(branch.steps.size()-1).feet;
+      h.assertTrue(roads.stream().filter(road->original.containsKey(road.id)).flatMap(road->road.steps.stream())
+          .anyMatch(step->step.feet.equals(join)), "Addition missed the existing paths");
+      h.succeed();
     });
   }
   @GameTest(template="empty",timeoutTicks=600)

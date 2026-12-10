@@ -15,7 +15,7 @@ Most jobs use an ordinary Automaton. **Guardingtons** need armored bodies, and *
 <SubPages icons={true} />
 ## Landscaper
 
-[Landscaper](landscaper.md) connects buildings, constructs small bridges, and decorates safe outdoor spaces with supplied flowers and leaves.
+[Landscaper](landscaper.md) plans village roads, builds paths and small bridges, and plants supplied flowers beside completed paths.
 
 ## Healerton
 

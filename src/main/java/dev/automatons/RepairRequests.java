@@ -85,7 +85,7 @@ public final class RepairRequests extends SavedData {
     if(!r.missing.isEmpty())return false;
     if(r.route||TownPaths.get(level).routes.containsKey(r.id)) {
       var route=TownPaths.get(level).routes.get(r.id);
-      if(route!=null&&route.steps.stream().allMatch(s->PathRules.usable(level,s))) {
+      if(route!=null&&route.steps.stream().allMatch(s->PathRules.built(level,s))) {
         route.complete=true;route.worker=null;route.issue="";
         TownPaths.get(level).index();TownPaths.get(level).setDirty();
       }

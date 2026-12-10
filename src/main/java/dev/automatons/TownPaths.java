@@ -32,17 +32,20 @@ public final class TownPaths extends SavedData {
     public final List<Step> steps = new ArrayList<>();
     public boolean complete;
     public boolean designated;
+    public boolean draft, treesSurveyed, needsRegrade;
     public long lease;
     public String issue = "";
     public int cursor;
     public BlockPos blockedAt;
     public long retryAt;
     public final Map<BlockPos,BlockState> retiredStairs = new LinkedHashMap<>();
+    boolean awaitingRepair() { return !complete && issue.equals("Repairing damaged route"); }
     public CompoundTag save() {
       var n = new CompoundTag(); n.putUUID("Id", id); n.putUUID("Owner", owner); n.putUUID("Home", home); n.putUUID("Building", building);
       if (worker != null) n.putUUID("Worker", worker);
       n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
       n.putBoolean("Designated",designated);
+      n.putBoolean("Draft",draft); n.putBoolean("TreesSurveyed",treesSurveyed);
       if(blockedAt!=null){n.putLong("BlockedAt",blockedAt.asLong());n.putLong("RetryAt",retryAt);}
       if(!retiredStairs.isEmpty()){
         var repairs=new ListTag();
@@ -57,6 +60,7 @@ public final class TownPaths extends SavedData {
       Route r = new Route(); r.id=n.getUUID("Id"); r.owner=n.getUUID("Owner"); r.home=n.getUUID("Home"); r.building=n.getUUID("Building");
       r.worker=n.hasUUID("Worker")?n.getUUID("Worker"):null; r.complete=n.getBoolean("Complete"); r.cursor=n.getInt("Cursor"); r.issue=n.getString("Issue");
       r.designated=n.getBoolean("Designated");
+      r.draft=n.getBoolean("Draft"); r.treesSurveyed=n.getBoolean("TreesSurveyed");
       if(n.contains("BlockedAt")){r.blockedAt=BlockPos.of(n.getLong("BlockedAt"));r.retryAt=n.getLong("RetryAt");}
       for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag));
       for(Tag tag:n.getList("RetiredStairs",10)){
@@ -70,6 +74,7 @@ public final class TownPaths extends SavedData {
     private void checkSavedSlopes() {
       for(int i=1;i<steps.size();i++){
         if(PathStairs.aligned(steps,i))continue;
+        needsRegrade=true;
         int high=steps.get(i).feet.getY()>steps.get(i-1).feet.getY()?i:i-1;
         var row=steps.get(high);
         if(row.stair!=null && !row.bridge && (complete || high<=cursor))
@@ -96,11 +101,30 @@ public final class TownPaths extends SavedData {
     static TreeHelp load(CompoundTag n) { var t=new TreeHelp();t.id=n.getUUID("Id");t.route=n.getUUID("Route");t.owner=n.getUUID("Owner");t.home=n.getUUID("Home");t.root=BlockPos.of(n.getLong("Root"));t.lumberton=n.hasUUID("Worker")?n.getUUID("Worker"):null;t.status=n.getString("Status");if(n.hasUUID("Timber")){t.timber=n.getUUID("Timber");t.timberPos=BlockPos.of(n.getLong("TimberPos"));}return t; }
   }
   public final Map<UUID, Route> routes = new LinkedHashMap<>();
+  final Map<UUID, UUID> roots = new HashMap<>();
+  static final class SurveyHold {
+    final Set<Long> checked=new HashSet<>(), unloaded=new HashSet<>();
+    int branches;
+  }
+  final Map<UUID,SurveyHold> failedSurveys=new HashMap<>();
+  boolean needsSurvey(ServerLevel level,UUID building,int branches) {
+    var hold=failedSurveys.get(building);
+    if(hold==null)return true;
+    if(hold.branches==branches && hold.unloaded.stream().noneMatch(c->
+        level.hasChunk(net.minecraft.world.level.ChunkPos.getX(c),net.minecraft.world.level.ChunkPos.getZ(c))))return false;
+    failedSurveys.remove(building);setDirty();return true;
+  }
+  void terrainChanged(BlockPos at) {
+    long chunk=net.minecraft.world.level.ChunkPos.asLong(at);
+    if(failedSurveys.values().removeIf(f->f.checked.contains(chunk)))setDirty();
+  }
   public final Map<UUID, Corridor> corridors = new LinkedHashMap<>();
   public final Map<UUID, TreeHelp> trees = new LinkedHashMap<>();
   public final Map<Long, UUID> decorations = new HashMap<>();
   public final Set<Long> incompleteBridgeColumns = new HashSet<>();
   private final Set<Long> reservedColumns = new HashSet<>();
+  private final Map<UUID,List<BlockPos>> flowerBorders = new HashMap<>();
+  List<BlockPos> flowerBorders(UUID home) { return flowerBorders.getOrDefault(home,List.of()); }
   private long maintenance;
   public static long column(BlockPos p) { return BlockPos.asLong(p.getX(), 0, p.getZ()); }
   public static TownPaths get(ServerLevel level) { return level.getDataStorage().computeIfAbsent(TownPaths::load, TownPaths::new, "automatons_paths"); }
@@ -109,6 +133,18 @@ public final class TownPaths extends SavedData {
     reservedColumns.clear(); incompleteBridgeColumns.clear();
     for(Corridor c:corridors.values()) {c.index(); reservedColumns.addAll(c.footprint);}
     for(Route r:routes.values()) for(Step s:r.steps) { for(BlockPos p:s.floors()) reservedColumns.add(column(p)); if(s.bridge&&!r.complete)for(BlockPos p:s.walking())incompleteBridgeColumns.add(p.asLong()); }
+    flowerBorders.clear();
+    Map<UUID,Set<BlockPos>> edges = new HashMap<>();
+    for (Route r : routes.values()) if (r.complete && !r.designated) {
+      var border = edges.computeIfAbsent(r.home, key -> new LinkedHashSet<>());
+      for (Step s : r.steps) if (!s.bridge && s.stair == null) {
+        for (int lane : new int[]{-1, s.width}) {
+          var edge = s.feet.relative(s.side,lane);
+          if (!reserved(edge)) border.add(edge);
+        }
+      }
+    }
+    edges.forEach((home,border) -> flowerBorders.put(home,List.copyOf(border)));
   }
   public void maintain(ServerLevel level) {
     if(level.getGameTime()<maintenance)return; maintenance=level.getGameTime()+TownBalance.NETWORK_RECHECK_TICKS;
@@ -116,6 +152,10 @@ public final class TownPaths extends SavedData {
     for(var b:WorldData.get(level).buildings.values()) buildings.add(b.id);
     // Saved project records include unloaded sites. Only confirmed removal invalidates a job.
     boolean changed=corridors.keySet().removeIf(id->!buildings.contains(id));
+    changed |= failedSurveys.keySet().removeIf(id->!buildings.contains(id));
+    for(Route r:routes.values())if(r.awaitingRepair() && r.steps.stream().allMatch(s->PathRules.built(level,s))){
+      r.complete=true;r.worker=null;r.issue="";changed=true;
+    }
     changed |= routes.values().removeIf(r->(!r.complete||r.designated)&&!buildings.contains(r.building));
     changed |= trees.values().removeIf(t->!routes.containsKey(t.route)
         || level.hasChunkAt(t.root)&&!level.getBlockState(t.root).is(net.minecraft.tags.BlockTags.LOGS)
@@ -134,11 +174,20 @@ public final class TownPaths extends SavedData {
     return get(level).trees.values().stream().anyMatch(t->t.root.equals(root)&&Objects.equals(t.owner,site.owner)&&Objects.equals(t.home,site.logisticsHome));
   }
   public void damaged(BlockPos feet) {
-    for(Route r:routes.values()) if(r.complete && r.steps.stream().anyMatch(s->s.feet.distSqr(feet)<4)) {
+    for(Route r:routes.values()) if(r.complete && r.steps.stream().anyMatch(s->s.feet.equals(feet))) {
       r.complete=false;r.cursor=0;r.issue="Repairing damaged route";index();setDirty();
     }
   }
   @Override public CompoundTag save(CompoundTag n) {
+    var networks=new ListTag();
+    roots.forEach((home,root)->{var v=new CompoundTag();v.putUUID("Home",home);v.putUUID("Root",root);networks.add(v);});
+    n.put("NetworkRoots",networks);
+    var failed=new ListTag();
+    failedSurveys.forEach((id,f)->{
+      var v=new CompoundTag();v.putUUID("Building",id);v.putInt("Branches",f.branches);
+      v.putLongArray("Checked",new ArrayList<>(f.checked));v.putLongArray("Unloaded",new ArrayList<>(f.unloaded));failed.add(v);
+    });
+    n.put("FailedSurveys",failed);
     var rs=new ListTag();for(Route r:routes.values())rs.add(r.save());n.put("Routes",rs);
     var cs=new ListTag();for(Corridor c:corridors.values()) {var v=new CompoundTag();v.putUUID("Building",c.building);v.putUUID("Owner",c.owner);v.putUUID("Home",c.home);var steps=new ListTag();for(Step s:c.steps)steps.add(s.save());v.put("Steps",steps);cs.add(v);}n.put("Corridors",cs);
     var ts=new ListTag();for(TreeHelp t:trees.values())ts.add(t.save());n.put("Trees",ts);
@@ -146,6 +195,13 @@ public final class TownPaths extends SavedData {
   }
   public static TownPaths load(CompoundTag n) {
     var data=new TownPaths();for(Tag tag:n.getList("Routes",10)) {Route r=Route.load((CompoundTag)tag);data.routes.put(r.id,r);}
+    for(Tag tag:n.getList("NetworkRoots",10)) {var v=(CompoundTag)tag;data.roots.put(v.getUUID("Home"),v.getUUID("Root"));}
+    for(Tag tag:n.getList("FailedSurveys",10)){
+      var v=(CompoundTag)tag;var hold=new SurveyHold();hold.branches=v.getInt("Branches");
+      for(long c:v.getLongArray("Checked"))hold.checked.add(c);
+      for(long c:v.getLongArray("Unloaded"))hold.unloaded.add(c);
+      data.failedSurveys.put(v.getUUID("Building"),hold);
+    }
     for(Tag tag:n.getList("Corridors",10)) {var v=(CompoundTag)tag;var c=new Corridor();c.building=v.getUUID("Building");c.owner=v.getUUID("Owner");c.home=v.getUUID("Home");for(Tag s:v.getList("Steps",10))c.steps.add(Step.load((CompoundTag)s));if(!c.steps.isEmpty() && PathStairs.misaligned(c.steps)<0)data.corridors.put(c.building,c);}
     for(Tag tag:n.getList("Trees",10)) {var t=TreeHelp.load((CompoundTag)tag);data.trees.put(t.id,t);}
     for(Tag tag:n.getList("Decorations",10)) {var v=(CompoundTag)tag;data.decorations.put(v.getLong("Pos"),v.getUUID("Owner"));}data.index();return data;

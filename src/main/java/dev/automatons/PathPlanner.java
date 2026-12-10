@@ -15,6 +15,7 @@ public final class PathPlanner {
   private final PathRules rules;
   private final BlockPos start;
   private final Set<BlockPos> goals;
+  private final Map<BlockPos,Double> goalDistances=new HashMap<>();
   private final UUID corridor;
   private final BlockPos obstruction;
   private final Predicate<List<TownPaths.Step>> joins;
@@ -42,8 +43,8 @@ public final class PathPlanner {
     scores.put(origin,0.0);open.add(new Node(origin,0,estimate(start)));
   }
   private double estimate(BlockPos p) {
-    double distance=goals.stream().mapToDouble(g->Math.abs(g.getX()-p.getX())
-        +Math.abs(g.getZ()-p.getZ())+Math.abs(g.getY()-p.getY())).min().orElse(0);
+    double distance=goalDistances.computeIfAbsent(p, pos -> goals.stream().mapToDouble(g->Math.abs(g.getX()-pos.getX())
+        +Math.abs(g.getZ()-pos.getZ())+Math.abs(g.getY()-pos.getY())).min().orElse(0));
     // First favor existing cheap paths. On the second search, prioritize reaching the connection.
     return distance*(oppositeSide?1:.25);
   }
@@ -131,11 +132,49 @@ public final class PathPlanner {
     for(int i=0;i<path.size();i++)if(!allowed(path.get(i))){detour(path,i,rules.reason);return;}
     int rail=railConflict(path);
     if(rail>=0){detour(path,rail,"Bridge approach conflicts with railing");return;}
+    int overlap=Footprint.conflict(path);
+    if(overlap>=0){detour(path,overlap,"Path rows require conflicting blocks");return;}
     if(!joins.test(path)){detour(path,path.size()-1,"Blocked connection to entrance corridor");return;}
     result=List.copyOf(path);done=true;issue="";
   }
   static boolean compatibleFootprints(List<TownPaths.Step> path) {
-    return PathStairs.misaligned(path)<0 && railConflict(path)<0;
+    return PathStairs.misaligned(path)<0 && railConflict(path)<0 && Footprint.conflict(path)<0;
+  }
+  /** A branch may share level path cells but must preserve every previously scheduled tread and railing. */
+  static final class Footprint {
+    private final Map<Long,TownPaths.Step> lanes=new HashMap<>();
+    private final Set<Long> rails=new HashSet<>();
+    static int conflict(List<TownPaths.Step> steps) {
+      var seen=new Footprint();
+      for(int i=0;i<steps.size();i++){
+        var row=List.of(steps.get(i));
+        if(!seen.accepts(row))return i;
+        seen.add(row);
+      }
+      return -1;
+    }
+    void add(List<TownPaths.Step> steps) {
+      for(var step:steps){
+        for(var p:step.walking())lanes.put(TownPaths.column(p),step);
+        if(step.bridge){
+          rails.add(TownPaths.column(step.feet.relative(step.side,-1)));
+          rails.add(TownPaths.column(step.feet.relative(step.side,step.width)));
+        }
+      }
+    }
+    boolean accepts(List<TownPaths.Step> steps) {
+      for(var step:steps){
+        if(step.bridge && (lanes.containsKey(TownPaths.column(step.feet.relative(step.side,-1)))
+            || lanes.containsKey(TownPaths.column(step.feet.relative(step.side,step.width)))))return false;
+        for(var p:step.walking()){
+          long column=TownPaths.column(p);
+          var prior=lanes.get(column);
+          if(rails.contains(column) || prior!=null && (prior.feet.getY()!=p.getY()
+              || prior.bridge!=step.bridge || !Objects.equals(prior.stair,step.stair)))return false;
+        }
+      }
+      return true;
+    }
   }
   private static int railConflict(List<TownPaths.Step> path) {
     Set<BlockPos> rails=new HashSet<>();

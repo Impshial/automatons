@@ -8,7 +8,7 @@ navigation:
 
 # Settlement paths
 
-A [Landscaper](../professions/landscaper.md) creates a shared outdoor path network between completed buildings belonging to the same owner and Network.
+The first [Landscaper](../professions/landscaper.md) plans the roads between completed buildings in the Pedestal network before paving begins. Later buildings connect to the saved network through their settlement entrance. Workers share the plan and its construction progress across reloads.
 
 Ordinary supply trips and travel between buildings prefer useful connected paths and complete bridges. Workers leave a route at a practical point for their own trees, crops, animals or other work targets. They still use ordinary safe navigation when a path would be an excessive detour or no useful connection exists.
 

@@ -50,11 +50,9 @@ public final class WorkActions {
               player.serverLevel(), player.getUUID(), UUID.fromString(action.value));
           Network.snapshot(player, menu.containerId, menu.describe());
         }
-        case "flowers", "shrubs" -> {
+        case "flowers" -> {
           if (!menu.isTotem || menu.station.purpose != WorksitePurpose.LANDSCAPE) return;
-          if (action.kind.equals("flowers"))
-            menu.station.landscapeFlowers = !menu.station.landscapeFlowers;
-          else menu.station.landscapeShrubs = !menu.station.landscapeShrubs;
+          menu.station.landscapeFlowers = !menu.station.landscapeFlowers;
           menu.station.changed();
         }
         case "name" -> {

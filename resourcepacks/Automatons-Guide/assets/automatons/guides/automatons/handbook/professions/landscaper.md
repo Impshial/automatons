@@ -23,15 +23,17 @@ Landscapers connect completed buildings in your Network with useful outdoor path
 
 Choose **Landscaper's Shack** at a new Totem, inspect the ghost, and confirm its position. The tiny shack has a double chest, a door, a roof and a framed shovel. Assign a worker after construction.
 
-Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runnertons can deliver missing tools and materials. Flowers and vanilla leaf blocks are optional decorative stock.
+Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runnertons can deliver missing tools and materials. Stock the shack with flowers for planting along completed paths.
 
 ## Work cycle
 
-The Landscaper surveys a connection before starting work, then follows the saved route and paves both lanes. It skips finished sections and starts surveying the next connection after finishing its assigned path. It reuses existing suitable Dirt Paths and completed routes, connecting new buildings to a shared network instead of making a road for every building pair. If an approach fails, the Landscaper tries another direction. If a worksite exit leads to a dead end, it looks for an exit on another side. If a new obstruction blocks an accepted path, it plans a detour to the same network. Work waits for unloaded areas.
+When you assign the first Landscaper, it surveys the completed village buildings and saves the entrances, junctions, bridges and stairs before paving. Workers in the same Pedestal network share this plan. Each new building gets one connection from its settlement entrance to a reachable junction on the existing path network. At a Quarry, the settlement entrance is the door facing the village.
+
+A Landscaper follows the saved rows and resumes at its recorded position after a reload. If a row is obstructed, its status shows the coordinates. Clearing that space lets the worker continue on the same route. If a building has no accessible connection during the survey, other feasible connections can proceed.
 
 Paths are normally two blocks wide with headroom for Guardingtons. At a change in height, both stairs sit side by side and face uphill. The Landscaper makes turns on the landing and can keep paving while standing on a Dirt Path. Small vegetation is cleared; suitable soil becomes Dirt Path. Natural surface replacement needs the right tool and supplied dirt before the old block is removed. This worker does not level hills, dig tunnels, farm, hunt or mine for supplies.
 
-For an obstructing tree, the Landscaper requests a same-Network Lumberton and waits outside the fall area. The specific tree job survives shelter, recharge, unloading and reloads. Lumbertons do not replant into reserved routes.
+During the survey, the Landscaper sends tree-clearing requests to Lumbertons in the same network. It can pave clear sections while tree work is pending and waits outside the fall area when necessary. The specific tree job survives shelter, recharge, unloading and reloads. Lumbertons do not replant into reserved routes.
 
 ## Working areas and bridges
 
@@ -39,11 +41,9 @@ Each building gets one entrance corridor through its workspace. A neighboring bu
 
 Bridges use a **four-block-wide oak-plank deck**, fences on its two outer columns, and two clear walking columns. The starting unsupported limit is **16 blocks**. Supply every plank and fence. Other workers only use completed, safe connections; damage schedules repairs.
 
-## Flowers and shrubs
+## Flowers
 
-Under the Totem's **Settings**, **Flowers: ON/OFF** and **Shrubs: ON/OFF** both start enabled. Flowers use supplied vanilla flowers, excluding Wither Roses. Shrubs use vanilla leaf blocks placed persistently so they do not decay. No custom shrub item is needed.
-
-Decorations avoid work areas, paths, bridge approaches, doors and storage access. Workers leave tracked decorations alone. Turning a setting off stops future placement and leaves existing decorations intact. Connections and repairs take priority over decorating.
+After paving, the Landscaper plants supplied vanilla flowers along the sides of completed paths. It keeps the walking lanes, stair treads, bridges, work areas and storage access clear. Wither Roses are excluded. Use **Flowers** in the shack’s **Settings** to turn planting on or off. Planted flowers stay in place.
 
 [How all workers use paths](../network/paths.md)
 

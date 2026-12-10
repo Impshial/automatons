@@ -43,7 +43,7 @@ public class Station extends BlockEntity implements MenuProvider {
       };
   public boolean showNames = true;
   public MinePlan mine;
-  public boolean landscapeFlowers = true, landscapeShrubs = true;
+  public boolean landscapeFlowers = true;
   public FarmPlan farm;
   public final RanchPlan ranch = new RanchPlan();
   public final Map<Integer, UUID> dockSlots = new HashMap<>();
@@ -717,7 +717,6 @@ public class Station extends BlockEntity implements MenuProvider {
     if (logisticsHome != null) n.putUUID("LogisticsHome", logisticsHome);
     n.putBoolean("Recall", recalled);
     n.putBoolean("LandscapeFlowers", landscapeFlowers);
-    n.putBoolean("LandscapeShrubs", landscapeShrubs);
     n.putBoolean("ShowNames", showNames);
     n.putInt("Alerts", alerts);
     n.put("Inventory", inventory.serializeNBT());
@@ -773,7 +772,6 @@ public class Station extends BlockEntity implements MenuProvider {
     logisticsHome = n.hasUUID("LogisticsHome") ? n.getUUID("LogisticsHome") : null;
     recalled = n.getBoolean("Recall");
     landscapeFlowers = !n.contains("LandscapeFlowers") || n.getBoolean("LandscapeFlowers");
-    landscapeShrubs = !n.contains("LandscapeShrubs") || n.getBoolean("LandscapeShrubs");
     showNames = !n.contains("ShowNames") || n.getBoolean("ShowNames");
     alerts = n.getInt("Alerts");
     mine = n.contains("Mine") ? MinePlan.load(n.getCompound("Mine")) : null;

@@ -91,7 +91,7 @@ public final class PathStairGameTests {
   }
 
   @GameTest(template="empty",timeoutTicks=700)
-  public static void occupied_stair_cell_replans_without_spending_stock(GameTestHelper h) {
+  public static void occupied_stair_cell_waits_without_spending_stock(GameTestHelper h) {
     var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
     var w=r.worker();var level=h.getLevel();
     BlockPos feet=w.blockPosition().east(2);
@@ -184,8 +184,9 @@ public final class PathStairGameTests {
       h.assertTrue(step.walking().stream().allMatch(p->PathStairs.matches(level.getBlockState(p.below()),step.stair)),"Stair lane missing");
       var broken=step.feet.below();
       if(repairs[0]++==0) {
-        level.setBlock(broken,step.stair.setValue(StairBlock.FACING,Direction.NORTH),3);
+        level.setBlock(broken,Blocks.AIR.defaultBlockState(),3);
         TownPaths.get(level).damaged(step.feet);
+        level.setBlock(broken,step.stair,3);
       } else if(repairs[0]==2) {
         level.setBlock(broken,Blocks.AIR.defaultBlockState(),3);
         TownPaths.get(level).damaged(step.feet);

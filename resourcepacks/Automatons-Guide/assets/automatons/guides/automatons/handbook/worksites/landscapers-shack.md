@@ -10,7 +10,7 @@ categories:
 
 # Landscaper's Shack
 
-Choose **Landscaper's Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths, plus optional flowers and leaves.
+Choose **Landscaper's Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths, plus optional flowers for the path edges.
 
 <a name="generated-building-preview-start" />
 

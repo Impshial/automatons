@@ -38,7 +38,7 @@ public final class TownExpansionGameTests {
   static void plan(PathPlanner planner) {for(int i=0;i<200&&!planner.done;i++)planner.advance();}
 
   @GameTest(template="empty",timeoutTicks=240)
-  public static void landscaper_replans_an_obstructed_accepted_connection(GameTestHelper h) {
+  public static void landscaper_resumes_the_saved_connection_after_an_obstruction(GameTestHelper h) {
     var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
     var level=h.getLevel();
     var paths=TownPaths.get(level);
@@ -57,19 +57,21 @@ public final class TownExpansionGameTests {
     r.worker.tools.setStackInSlot(0,new ItemStack(Items.IRON_SHOVEL));
     r.worker.tools.setStackInSlot(1,new ItemStack(Items.IRON_PICKAXE));
     for(int y=0;y<4;y++)level.setBlock(blocked.above(y),Blocks.BRICKS.defaultBlockState(),3);
-    boolean[] replanning={false};
+    var savedSteps=route.steps.stream().map(TownPaths.Step::save).toList();
+    boolean[] observed={false};
     h.onEachTick(()->{
       r.worker.landscaping.tick(r.site);
       if(route.blockedAt!=null){
-        replanning[0]=true;
-        h.assertTrue(blocked.equals(TownPaths.load(paths.save(new CompoundTag())).routes.get(route.id).blockedAt),
-            "Saved route lost its blocked position");return;
+        observed[0]=true;
+        var reloaded=TownPaths.load(paths.save(new CompoundTag())).routes.get(route.id);
+        h.assertTrue(blocked.equals(reloaded.blockedAt) && reloaded.cursor==1,"Lost blocked cell or progress");
+        for(int y=0;y<4;y++)level.removeBlock(blocked.above(y),false);
+        return;
       }
-      if(!replanning[0])return;
-      h.assertTrue(paths.routes.get(route.id)==route && route.steps.get(0).feet.equals(start)
-          && route.steps.get(route.steps.size()-1).feet.equals(end),"Replacement lost the original connection");
-      h.assertTrue(route.steps.stream().flatMap(s->s.walking().stream()).noneMatch(p->TownPaths.column(p)==TownPaths.column(blocked))
-          && level.getBlockState(blocked).is(Blocks.BRICKS),"New route crosses the obstruction");
+      if(!observed[0])return;
+      h.assertTrue(paths.routes.size()>=1 && paths.routes.get(route.id)==route
+          && route.steps.stream().map(TownPaths.Step::save).toList().equals(savedSteps)
+          && paths.corridors.containsKey(other.project().id),"Obstruction changed the accepted path or entrance");
       h.succeed();
     });
   }
@@ -83,6 +85,22 @@ public final class TownExpansionGameTests {
         "Retried the same side while another exit direction was available");
     h.assertTrue(PathNetworkPlanning.alternativeExits(door,goals,Set.of(deadEnd,north,west)).equals(List.of(nearby)),
         "Dropped a viable second exit on a previously tried side");
+    h.succeed();
+  }
+
+  @GameTest(template="empty",timeoutTicks=40)
+  public static void failed_survey_sleeps_until_the_surveyed_area_or_network_changes(GameTestHelper h) {
+    var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);var level=h.getLevel();
+    var pos=r.site.getBlockPos();var id=r.site.project().id;
+    var paths=TownPaths.get(level);var hold=new TownPaths.SurveyHold();hold.branches=2;
+    hold.checked.add(net.minecraft.world.level.ChunkPos.asLong(pos));paths.failedSurveys.put(id,hold);
+    var saved=TownPaths.load(paths.save(new CompoundTag()));
+    saved.terrainChanged(pos.east(128));
+    h.assertTrue(!saved.needsSurvey(level,id,2),"Unrelated edits restarted a saved survey");
+    saved.terrainChanged(pos);
+    h.assertTrue(saved.needsSurvey(level,id,2),"Clearing the surveyed entrance did not wake the job");
+    saved.failedSurveys.put(id,hold);
+    h.assertTrue(saved.needsSurvey(level,id,3),"New branch did not offer a new connection");
     h.succeed();
   }
 
@@ -214,16 +232,26 @@ public final class TownExpansionGameTests {
     h.assertTrue(TownContent.LAMP.get().defaultBlockState().getLightEmission()==15&&TownContent.LANTERN.get().defaultBlockState().getLightEmission()==15,"Light levels differ from defaults");h.succeed();
   }
   @GameTest(template="empty",timeoutTicks=40)
-  public static void decorations_obey_toggles_persist_leaves_and_remain_registered(GameTestHelper h) {
-    var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);var w=r.worker;var data=TownPaths.get(h.getLevel());
-    var corridor=new TownPaths.Corridor();corridor.building=r.site.project().id;corridor.owner=w.owner;corridor.home=w.homeId;corridor.steps.add(new TownPaths.Step(r.site.getBlockPos().north(),Direction.EAST,false));data.corridors.put(corridor.building,corridor);data.index();
-    BlockPos target=w.blockPosition().east();w.cargo.setStackInSlot(0,new ItemStack(Items.DANDELION,2));w.cargo.setStackInSlot(1,new ItemStack(Items.OAK_LEAVES,2));
-    r.site.landscapeFlowers=false;r.site.landscapeShrubs=false;var tag=new CompoundTag();tag.putLong("Decoration",target.asLong());w.landscaping.load(tag);w.landscaping.tick(r.site);
-    h.assertTrue(h.getLevel().isEmptyBlock(target)&&w.mining.carried(Items.DANDELION)==2,"Disabled decorations changed terrain or stock");
-    r.site.landscapeShrubs=true;var work=new Landscaping(w);work.load(tag);work.tick(r.site);
-    var block=h.getLevel().getBlockState(target);h.assertTrue(block.is(Blocks.OAK_LEAVES)&&block.getValue(LeavesBlock.PERSISTENT)&&w.mining.carried(Items.OAK_LEAVES)==1,"Shrub was not persistent or consumed wrong stock");
-    h.assertTrue(data.decorations.containsKey(target.asLong())&&w.mining.carried(Items.DANDELION)==2,"Decoration registration or flower toggle failed");
-    r.site.landscapeShrubs=false;var restored=new Station(r.site.getBlockPos(),r.site.getBlockState());restored.load(r.site.saveWithoutMetadata());h.assertTrue(!restored.landscapeFlowers&&!restored.landscapeShrubs&&h.getLevel().getBlockState(target).is(Blocks.OAK_LEAVES),"Toggle reload removed decoration or lost settings");h.succeed();
+  public static void idle_landscaper_plants_only_beside_completed_paths(GameTestHelper h) {
+    var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var w=r.worker;var level=h.getLevel();var data=TownPaths.get(level);
+    var road=route(r,w.blockPosition().east(2));road.complete=true;
+    for(var floor:road.steps.get(0).floors())level.setBlock(floor,Blocks.DIRT_PATH.defaultBlockState(),3);
+    data.index();w.setOnGround(true);
+    var target=road.steps.get(0).feet.north();
+    var offRoad=w.blockPosition().west();
+    var tag=new CompoundTag();tag.putLong("Decoration",offRoad.asLong());
+    w.cargo.setStackInSlot(0,new ItemStack(Items.OAK_LEAVES,2));
+    w.cargo.setStackInSlot(1,new ItemStack(Items.DANDELION,2));
+    r.site.landscapeFlowers=false;w.landscaping.load(tag);w.landscaping.tick(r.site);
+    h.assertTrue(w.mining.carried(Items.DANDELION)==2,"Flowers planted while disabled");
+    var restored=new Station(r.site.getBlockPos(),r.site.getBlockState());restored.load(r.site.saveWithoutMetadata());
+    h.assertTrue(!restored.landscapeFlowers,"Lost the flower setting on reload");
+    r.site.landscapeFlowers=true;w.landscaping.load(tag);w.landscaping.tick(r.site);
+    h.assertTrue(level.getBlockState(target).is(Blocks.DANDELION) && data.decorations.containsKey(target.asLong())
+        && level.isEmptyBlock(offRoad) && w.mining.carried(Items.OAK_LEAVES)==2
+        && w.mining.carried(Items.DANDELION)==1,"Expected one supplied flower on the saved path border");
+    h.succeed();
   }
   @GameTest(template="empty",timeoutTicks=40)
   public static void tree_help_is_one_owned_request_outside_normal_lumber_range(GameTestHelper h) {
@@ -231,7 +259,8 @@ public final class TownExpansionGameTests {
     for(int y=0;y<5;y++)l.setBlock(root.above(y),Blocks.OAK_LOG.defaultBlockState(),2);
     for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)l.setBlock(root.offset(x,5,z),Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE,1),2);
     var tree=TreeFinder.inspect(l,root,null).tree();h.assertTrue(tree!=null&&!TreeFinder.rootWithin(r.site,tree),"Tree fixture is not outside ordinary range");
-    var route=route(r,root);var data=TownPaths.get(l);var request=data.request(route,root);h.assertTrue(data.request(route,root)==request,"Duplicate tree-removal request");
+    var route=route(r,root);var data=TownPaths.get(l);Landscaping.requestTrees(l,data,route);var request=data.trees.values().stream()
+        .filter(t->t.route.equals(route.id)).findFirst().orElseThrow();h.assertTrue(data.request(route,root)==request,"Duplicate tree-removal request");
     h.assertTrue(TreeFinder.rootWithin(r.site,tree)&&PathTreeHelp.claim(r.worker)==request,"Approved obstruction cannot be claimed outside normal harvesting area");
     var copy=TownPaths.load(data.save(new CompoundTag()));h.assertTrue(copy.trees.get(request.id).root.equals(root)&&copy.reserved(root),"Reload lost the exact obstruction or no-replant corridor");
     r.worker.setJob(WorkerJob.LANDSCAPER);copy.maintain(l);h.assertTrue(copy.trees.get(request.id).lumberton==null,"Reassignment retained stale tree claim");h.succeed();

@@ -538,24 +538,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   private void settingsControls() {
     switch (purpose()) {
-      case LANDSCAPE -> {
-        button(
-            12,
-            84,
-            152,
-            () -> "Flowers: " + (data().getBoolean("LandscapeFlowers") ? "ON" : "OFF"),
-            () -> send("flowers", ""),
-            this::editable,
-            "Stops future placement; existing flowers remain");
-        button(
-            188,
-            84,
-            160,
-            () -> "Shrubs: " + (data().getBoolean("LandscapeShrubs") ? "ON" : "OFF"),
-            () -> send("shrubs", ""),
-            this::editable,
-            "Uses supplied vanilla leaves; existing shrubs remain");
-      }
+      case LANDSCAPE -> button(12,84,152,
+          () -> "Flowers: " + (data().getBoolean("LandscapeFlowers") ? "ON" : "OFF"),
+          () -> send("flowers", ""), this::editable, "Plant supplied flowers beside completed paths");
       case FARM -> {
         button(
             188,
@@ -1062,24 +1047,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private void renderSettings(GuiGraphics g) {
     text(g, siteName(purpose()) + " settings", 12, 47, 166);
     switch (purpose()) {
-      case LANDSCAPE -> {
-        button(
-            12,
-            84,
-            152,
-            () -> "Flowers: " + (data().getBoolean("LandscapeFlowers") ? "ON" : "OFF"),
-            () -> send("flowers", ""),
-            this::editable,
-            "Stops future placement; existing flowers remain");
-        button(
-            188,
-            84,
-            160,
-            () -> "Shrubs: " + (data().getBoolean("LandscapeShrubs") ? "ON" : "OFF"),
-            () -> send("shrubs", ""),
-            this::editable,
-            "Uses supplied vanilla leaves; existing shrubs remain");
-      }
+      case LANDSCAPE -> { }
       case FARM -> {
         int[] crops = data().getIntArray("Crops");
         for (int i = 0; i < 3; i++) {

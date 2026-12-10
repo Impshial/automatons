@@ -30,7 +30,7 @@ JOBS = ['lumberton','minington','runnerton','buildington','farmington','operator
 INTRO = {
     'infirmary': 'Two double chests hold medical supplies. Two brewing stands, a water cauldron and two patient beds are inside. Assign a Healerton after construction.',
     'guard-tower': 'Choose **Guard Tower** at a new Totem. This shared recovery building serves Guardingtons on the same Pedestal Network without assigning them to it.',
-    'landscapers-shack': 'Choose **Landscaper\'s Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths, plus optional flowers and leaves.',
+    'landscapers-shack': 'Choose **Landscaper\'s Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths, plus optional flowers for the path edges.',
     'hunting-shed': 'Choose **Hunting Shed** at a Totem. The shed is a supply base; Huntertons hunt within six chunks of the home Pedestal.',
     'crafting-workshop': 'Choose **Crafting Workshop** at a Totem. The workshop provides crafting and smelting stations, storage and a Wrench display above the door.',
     'fishing-dock': 'Choose **Fishing Dock** at a Totem. Keep the dock and its water clear, then supply fishing rods and assign Fishertons.',

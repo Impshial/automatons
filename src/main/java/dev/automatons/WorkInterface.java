@@ -90,7 +90,6 @@ public final class WorkInterface {
     }
     n.putBoolean("WorkPaused", s.recalled);
     n.putBoolean("LandscapeFlowers", s.landscapeFlowers);
-    n.putBoolean("LandscapeShrubs", s.landscapeShrubs);
     n.putInt("StorageCount", s.chests.size());
     n.putString(
         "SiteStatus", p == null ? s.setupIssue : p.paused ? "Construction paused" : p.reason);
