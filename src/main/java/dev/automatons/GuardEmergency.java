@@ -78,7 +78,7 @@ public final class GuardEmergency {
     level.playSound(
         null,
         worker.blockPosition(),
-        TownContent.BURST_SOUND.get(),
+        Automatons.BURST_SOUND.get(),
         SoundSource.HOSTILE,
         TownBalance.BURST_VOLUME,
         1);

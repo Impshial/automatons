@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
@@ -36,6 +37,12 @@ public final class Automatons {
       DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
   public static final DeferredRegister<Item> ITEMS =
       DeferredRegister.create(ForgeRegistries.ITEMS, ID);
+  public static final DeferredRegister<SoundEvent> SOUNDS =
+      DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, ID);
+  public static final RegistryObject<SoundEvent> BURST_SOUND =
+      SOUNDS.register("guard_burst", () -> SoundEvent.createVariableRangeEvent(id("guard_burst")));
+  public static final RegistryObject<SoundEvent> MOURNING_SOUND =
+      SOUNDS.register("mourning_bagpipes", () -> SoundEvent.createVariableRangeEvent(id("mourning_bagpipes")));
   public static final DeferredRegister<EntityType<?>> ENTITIES =
       DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
   public static final RegistryObject<EntityType<WorkerFishingHook>> FISHING_HOOK =
@@ -246,7 +253,9 @@ public final class Automatons {
     IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
     if (Boolean.getBoolean("automatons.plantingTests")) PlantingTestFixtures.register();
     Luminall.register(bus);
-    TownContent.register(bus);
+    // Paused Lumina lights, campfire and Ashwisp. Their resources are in reference/disabled-town-content.
+    // TownContent.register(bus);
+    SOUNDS.register(bus);
     Graves.register();
     MachineParts.register();
     ScooterContent.register(bus);

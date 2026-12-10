@@ -1,3 +1,11 @@
+# Release verification - 0.20.14
+
+Forge verified that the Lumina Campfire, Lantern, Lamp, Ember, Ashwisp and spawn egg are absent from the active registries. The Guard burst and mourning sounds still register. The release JAR contains the original implementation classes. Inspection found no retired models, recipes, loot tables, spawn modifiers or other references in its packaged assets and data. All 476 active resources matched the source, and the handbook validator passed all 58 pages. The JAR SHA-256 is `D83DBE2314741AC82E42CCE9D2589C4160CF307DE2ED65D7EE341AC9311C6247`.
+
+The settlement run passed 34 of 37 tests, including the new registry check. The Guard emergency reserve check and two Wizard checks failed at the same assertions as in 0.20.13. Four tests specific to the paused content are retained with their GameTest annotations commented out.
+
+A disposable copy of the 0.20.13 Forge test world loaded and saved under 0.20.14. Forge reported ten missing registry entries, all belonging to the disabled features, and skipped an old campfire block entity. Continuing an upgrade can remove these entries from a save. In that world, 12 of 13 Pedestal tests passed. The shift-click arm-slot test failed.
+
 # Release verification - 0.20.13
 
 The Forge settlement, paths, stairs and repairs run passed 35 of 40 tests. All Landscaper cases passed. The five guard, campfire and Wizard failures matched the 0.20.12 run.

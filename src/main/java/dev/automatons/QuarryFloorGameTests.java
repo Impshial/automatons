@@ -29,9 +29,9 @@ public final class QuarryFloorGameTests {
     var l=h.getLevel();var g=Automatons.GUARDINGTON.get().create(l);
     g.setJob(WorkerJob.GUARDINGTON);g.owner=UUID.randomUUID();g.setNoAi(true);
     g.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(16,3,16))));l.addFreshEntity(g);
-    List<Ashwisp> enemies=new ArrayList<>();
+    List<Mob> enemies=new ArrayList<>();
     for(Vec3 offset:List.of(new Vec3(16,0,0),new Vec3(0,16,0),new Vec3(16.1,0,0),new Vec3(13,0,13))) {
-      var e=TownContent.ASHWISP.get().create(l);e.setNoAi(true);e.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);e.setHealth(100);
+      var e=EntityType.SPIDER.create(l);e.setNoAi(true);e.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);e.setHealth(100);
       e.setPos(g.position().add(offset));l.addFreshEntity(e);enemies.add(e);
     }
     BlockPos block=g.blockPosition().east(5);l.setBlock(block,Blocks.GLASS.defaultBlockState(),18);
@@ -72,7 +72,7 @@ public final class QuarryFloorGameTests {
     var a=guard(h,owner,home,9);var b=guard(h,owner,home,13);var busy=guard(h,owner,home,17);
     var recovering=guard(h,owner,home,21);recovering.emergency.recovering=true;
     var foreign=guard(h,UUID.randomUUID(),home,25);var otherNetwork=guard(h,owner,UUID.randomUUID(),29);
-    var enemy=TownContent.ASHWISP.get().create(h.getLevel());enemy.setNoAi(true);enemy.setPos(caller.position().add(0,0,6));h.getLevel().addFreshEntity(enemy);
+    var enemy=EntityType.SPIDER.create(h.getLevel());enemy.setNoAi(true);enemy.setPos(caller.position().add(0,0,6));h.getLevel().addFreshEntity(enemy);
     busy.combat.fight(enemy);caller.hurt(caller.damageSources().mobAttack(enemy),1);
     h.assertTrue(a.guarding.responding()&&b.guarding.responding(),"Available guards were not called");
     h.assertTrue(!busy.guarding.responding()&&!recovering.guarding.responding()&&!foreign.guarding.responding()&&!otherNetwork.guarding.responding(),"Busy/recovering/foreign guard recruited");

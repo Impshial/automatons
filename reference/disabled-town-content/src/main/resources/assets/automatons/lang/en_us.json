@@ -1,0 +1,9 @@
+{
+  "block.automatons.lumina_lamp": "Lumina Lamp",
+  "block.automatons.lumina_lantern": "Lumina Lantern",
+  "block.automatons.lumina_campfire": "Lumina Campfire",
+  "item.automatons.lumina_ember": "Lumina Ember",
+  "entity.automatons.ashwisp": "Ashwisp",
+  "item.automatons.ashwisp_spawn_egg": "Ashwisp Spawn Egg",
+  "subtitles.automatons.ashwisp": "Ashwisp resonates"
+}

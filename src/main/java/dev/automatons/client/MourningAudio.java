@@ -54,7 +54,7 @@ public final class MourningAudio {
   static final class Recording extends AbstractTickableSoundInstance {
     int age;
     Recording(BlockPos grave) {
-      super(TownContent.MOURNING_SOUND.get(), SoundSource.NEUTRAL, RandomSource.create());
+      super(Automatons.MOURNING_SOUND.get(), SoundSource.NEUTRAL, RandomSource.create());
       x = grave.getX() + .5; y = grave.getY() + .5; z = grave.getZ() + .5;
       volume = 1; pitch = 1; looping = false; relative = false;
       attenuation = Attenuation.LINEAR;

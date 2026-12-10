@@ -13,6 +13,3 @@ navigation:
 Start by gathering Lumina and mining Lumite, then use an Infusing Pedestal to charge the shards.
 
 <SubPages icons={true} />
-## Lights and safe rest
-
-[Lumina lights](lighting.md) illuminate your settlement. Hunt an [Ashwisp](ashwisp.md) for the Ember used in a [Lumina Campfire](lumina-campfire.md).

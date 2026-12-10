@@ -6,8 +6,9 @@ BOOK=ROOT/'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/ha
 for p in BOOK.rglob('*.md'):
  s=p.read_text(encoding='utf-8').replace('Luminariton Tower',"Wizard's Tower").replace('Luminaritons','Wizards').replace('Luminariton','Wizard')
  p.write_text(s,encoding='utf-8')
-def page(path,title,parent,position,icon,body,items=()):
- p=BOOK/path
+PAUSED_BOOK=ROOT/'reference/disabled-town-content'/BOOK.relative_to(ROOT)
+def page(path,title,parent,position,icon,body,items=(),book=BOOK):
+ p=book/path
  text=f'---\nnavigation:\n  title: "{title}"\n  parent: "{parent}"\n  position: {position}\n  icon: "{icon}"\n'
  if items:text+='item_ids:\n'+''.join(f'  - "automatons:{i}"\n' for i in items)
  text+='---\n\n# '+title+'\n\n'+body.strip()+'\n';p.write_text(text,encoding='utf-8')
@@ -77,7 +78,7 @@ A purple magical flame inside a metal frame. Place it on a surface or hang it un
 **Recipe:** eight Iron Nuggets around one Infused Lumite Shard. Produces one Lantern.
 
 [Resting and healing at a Lumina Campfire](lumina-campfire.md)
-""",('lumina_lamp','lumina_lantern'))
+""",('lumina_lamp','lumina_lantern'),book=PAUSED_BOOK)
 page('magic/lumina-campfire.md','Lumina Campfire','magic/index.md',9,'automatons:lumina_campfire',"""
 The Lumina Campfire cooks food like a normal campfire and burns with a purple flame. Its ordinary level-15 light and cooking continue when its magical healing reserve is empty.
 
@@ -96,7 +97,7 @@ Breaking and collecting the campfire preserves its reserve in the dropped campfi
 Stand within **five blocks**, with an unobstructed view from the fire, and avoid damage for at least **ten seconds**. The fire can restore up to **half a heart every five seconds**, spending **two Lumina per health point actually restored**. Partial healing costs only the restored amount.
 
 Taking damage restarts the safe-rest delay. Overlapping campfires share the player's healing cooldown. Solid barriers block healing. An extinguished or empty campfire does not heal. Wizards heal workers; this campfire's aura is for players.
-""",('lumina_campfire',))
+""",('lumina_campfire',),book=PAUSED_BOOK)
 page('magic/ashwisp.md','Ashwisp','magic/index.md',10,'automatons:lumina_ember',"""
 Ashwisps are rare hostile Nether creatures found near lava. A purple flame floats among orbiting fragments of blackened stone. Their flare brightens before a short magical attack, giving you time to move behind terrain.
 
@@ -108,7 +109,7 @@ Ashwisps are rare hostile Nether creatures found near lava. A purple flame float
 Starting balance: **eight hearts**, **one and a half hearts of base flare damage**, **ten-block attack reach**, a **one-second warning**, and a **four-second attack cooldown**. Natural spawning has weight **3**, in groups of one, in suitable Nether locations near lava.
 
 Flares do not destroy blocks or start fires. Guardingtons recognize Ashwisps as hostile. Each Ashwisp drops one **Lumina Ember**, used to craft the [Lumina Campfire](lumina-campfire.md). Its continuing fuel is Infused Lumite Shards, not more Embers.
-""",('lumina_ember','ashwisp_spawn_egg'))
+""",('lumina_ember','ashwisp_spawn_egg'),book=PAUSED_BOOK)
 add('professions/guardington.md','Emergency Lumina burst',"""
 Armor becomes more purple as health falls and returns toward its normal color as the guard heals. After surviving a hit that crosses down to **three hearts or less**, an armed emergency ability releases a sphere of light up to **eight blocks** away.
 
@@ -126,7 +127,7 @@ Wizards can bottle Luminall from both Collectors and the tower Tank. They rotate
 
 A paused, recalled, incomplete or otherwise unavailable Wizard worksite is not offered to injured workers as a service destination. Multiple Wizards share the Infuser's transfer rate, and stock transfers remain real inventory operations.
 
-Wizards use the same shard placement sound, louder transfer sound, restrained runes and steady upward-fill display as player infusion. They do not heal players or directly recharge other workers. Players can rest at a [Lumina Campfire](../magic/lumina-campfire.md).
+Wizards use the same shard placement sound, louder transfer sound, restrained runes and steady upward-fill display as player infusion. They do not heal players or directly recharge other workers.
 """)
 add('magic/infusing-pedestal.md','Placement sound and runes',"""
 A successful raw-shard placement plays one short crystalline sound. Actual Lumina transfer plays a louder, distance-attenuated magical tone. Four occupied corners share the pedestal's sound cadence.
@@ -146,7 +147,7 @@ A same-Network Landscaper can request removal of one specific tree obstructing a
 """)
 add('professions/index.md','Landscaper', '[Landscaper](landscaper.md) connects buildings, constructs small bridges, and decorates safe outdoor spaces with supplied flowers and leaves.')
 add('network/index.md','Shared paths','[Settlement paths](paths.md) explain Landscaper routes, protected workspaces, bridges and ordinary worker travel.')
-add('magic/index.md','Lights and safe rest','[Lumina lights](lighting.md) illuminate your settlement. Hunt an [Ashwisp](ashwisp.md) for the Ember used in a [Lumina Campfire](lumina-campfire.md).')
+# add('magic/index.md','Lights and safe rest','[Lumina lights](lighting.md) illuminate your settlement. Hunt an [Ashwisp](ashwisp.md) for the Ember used in a [Lumina Campfire](lumina-campfire.md).')
 add('worksites/index.md',"Landscaper's Shack","[Landscaper's Shack](landscapers-shack.md) provides a small supply base for autonomous paths and settlement decoration.")
 # Catalog configuration is maintained alongside this authoring script.
 manifest_path=BOOK/'assets/structures/source-manifest.json';manifest=json.loads(manifest_path.read_text())

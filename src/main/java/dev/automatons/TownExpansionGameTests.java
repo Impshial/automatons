@@ -194,8 +194,8 @@ public final class TownExpansionGameTests {
   @GameTest(template="empty",timeoutTicks=40)
   public static void guard_burst_crossing_spends_exact_energy_filters_targets_and_persists(GameTestHelper h) {
     var r=rig(h,WorksitePurpose.HUNT,WorkerJob.GUARDINGTON);var g=r.worker;g.operating(50000);g.setHealth(7);
-    var enemy=TownContent.ASHWISP.get().create(h.getLevel());enemy.setNoAi(true);enemy.setPos(g.position().add(3,0,0));h.getLevel().addFreshEntity(enemy);
-    var outside=TownContent.ASHWISP.get().create(h.getLevel());outside.setNoAi(true);outside.setPos(g.position().add(13,0,13));h.getLevel().addFreshEntity(outside);
+    var enemy=EntityType.SPIDER.create(h.getLevel());enemy.setNoAi(true);enemy.setPos(g.position().add(3,0,0));h.getLevel().addFreshEntity(enemy);
+    var outside=EntityType.SPIDER.create(h.getLevel());outside.setNoAi(true);outside.setPos(g.position().add(13,0,13));h.getLevel().addFreshEntity(outside);
     var sheep=EntityType.SHEEP.create(h.getLevel());sheep.setNoAi(true);sheep.setPos(g.position().add(2,0,0));h.getLevel().addFreshEntity(sheep);float sheepHealth=sheep.getHealth();
     h.assertTrue(g.hurt(g.damageSources().magic(),2),"Damage was rejected");
     h.assertTrue(g.emergency.recovering&&g.operating()==10000,"Downward crossing did not retain exactly 10 Lumina");
@@ -212,7 +212,7 @@ public final class TownExpansionGameTests {
     var fatal=Automatons.GUARDINGTON.get().create(h.getLevel());fatal.setJob(WorkerJob.GUARDINGTON);fatal.setHealth(7);fatal.operating(200000);h.getLevel().addFreshEntity(fatal);fatal.hurt(fatal.damageSources().fellOutOfWorld(),1000);
     h.assertTrue(!fatal.isAlive()&&!fatal.emergency.recovering&&fatal.operating()==200000,"Fatal damage resurrected or burst");h.succeed();
   }
-  @GameTest(template="empty",timeoutTicks=40)
+  // @GameTest(template="empty",timeoutTicks=40)
   public static void campfire_whole_fuel_save_type_and_shared_healing_budget(GameTestHelper h) {
     ground(h);var a=fire(h,new BlockPos(10,1,10));var b=fire(h,new BlockPos(12,1,10));var p=resting(h,new BlockPos(11,1,12));
     h.assertTrue(a.fuel()&&a.charge==25000,"Shard fuel incorrect");a.charge=76000;h.assertTrue(!a.fuel()&&a.charge==76000,"Partial fuel accepted");a.charge=100000;b.charge=100000;
@@ -221,7 +221,7 @@ public final class TownExpansionGameTests {
     CompoundTag save=a.saveWithFullMetadata();h.assertTrue(save.getString("id").equals("automatons:lumina_campfire"),"Custom block entity saved vanilla type");
     var restored=BlockEntity.loadStatic(a.getBlockPos(),a.getBlockState(),save);h.assertTrue(restored instanceof LuminaCampfire c&&c.charge==98000,"Campfire reserve did not survive reload");h.succeed();
   }
-  @GameTest(template="empty",timeoutTicks=40)
+  // @GameTest(template="empty",timeoutTicks=40)
   public static void campfire_damage_delay_barriers_extinguishing_and_fractional_healing(GameTestHelper h) {
     ground(h);var f=fire(h,new BlockPos(10,1,10));f.charge=100000;var p=resting(h,new BlockPos(10,1,13));
     p.getPersistentData().putLong("AutomatonsLastDamage",h.getLevel().getGameTime());h.assertTrue(f.heal(p)==0,"Damage did not reset safe delay");p.getPersistentData().putLong("AutomatonsLastDamage",h.getLevel().getGameTime()-200);
@@ -230,7 +230,7 @@ public final class TownExpansionGameTests {
     p.setHealth(19.5f);h.assertTrue(f.heal(p)==.5f&&f.charge==99000,"Charged for healing beyond actual missing health");h.succeed();
   }
 
-  @GameTest(template="empty",timeoutTicks=40)
+  // @GameTest(template="empty",timeoutTicks=40)
   public static void new_recipes_and_campfire_drop_preserve_charge(GameTestHelper h) {
     for(String name:List.of("lumina_lamp","lumina_lantern","lumina_campfire"))h.assertTrue(h.getLevel().getRecipeManager().byKey(Automatons.id(name)).isPresent(),"Recipe failed to load: "+name);
     var f=fire(h,new BlockPos(10,1,10));f.charge=37000;
@@ -238,6 +238,22 @@ public final class TownExpansionGameTests {
     h.assertTrue(drops.size()==1&&drops.get(0).is(TownContent.CAMPFIRE.get().asItem()),"Campfire did not drop exactly one reusable block");
     var saved=BlockItem.getBlockEntityData(drops.get(0));h.assertTrue(saved!=null&&saved.getInt("Charge")==37000,"Pickup lost reserve");
     h.assertTrue(TownContent.LAMP.get().defaultBlockState().getLightEmission()==15&&TownContent.LANTERN.get().defaultBlockState().getLightEmission()==15,"Light levels differ from defaults");h.succeed();
+  }
+  @GameTest(template="empty",timeoutTicks=40)
+  public static void paused_lights_and_ashwisp_are_absent(GameTestHelper h) {
+    var level=h.getLevel();
+    for(String name:List.of("lumina_lamp","lumina_lantern","lumina_campfire","lumina_ember","ashwisp_spawn_egg")){
+      var id=Automatons.id(name);
+      h.assertTrue(!net.minecraftforge.registries.ForgeRegistries.ITEMS.containsKey(id),"Registered item "+id);
+      h.assertTrue(!net.minecraftforge.registries.ForgeRegistries.BLOCKS.containsKey(id),"Registered block "+id);
+      h.assertTrue(level.getRecipeManager().byKey(id).isEmpty(),"Loaded recipe "+id);
+    }
+    h.assertTrue(!net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.containsKey(Automatons.id("ashwisp"))
+        && !net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.containsKey(Automatons.id("ashwisp"))
+        && !net.minecraftforge.registries.ForgeRegistries.BLOCK_ENTITY_TYPES.containsKey(Automatons.id("lumina_campfire")),
+        "Ashwisp or campfire is still registered");
+    h.assertTrue(Automatons.BURST_SOUND.isPresent() && Automatons.MOURNING_SOUND.isPresent(),"Missing active town sounds");
+    h.succeed();
   }
   @GameTest(template="empty",timeoutTicks=40)
   public static void idle_landscaper_plants_only_beside_completed_paths(GameTestHelper h) {
@@ -273,7 +289,7 @@ public final class TownExpansionGameTests {
     var copy=TownPaths.load(data.save(new CompoundTag()));h.assertTrue(copy.trees.get(request.id).root.equals(root)&&copy.reserved(root),"Reload lost the exact obstruction or no-replant corridor");
     r.worker.setJob(WorkerJob.LANDSCAPER);copy.maintain(l);h.assertTrue(copy.trees.get(request.id).lumberton==null,"Reassignment retained stale tree claim");h.succeed();
   }
-  @GameTest(template="empty",timeoutTicks=40)
+  // @GameTest(template="empty",timeoutTicks=40)
   public static void ash_wisp_telegraphs_damage_without_terrain_changes(GameTestHelper h) {
     ground(h);var l=h.getLevel();var wisp=TownContent.ASHWISP.get().create(l);wisp.setNoAi(true);wisp.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(12,2,12))));l.addFreshEntity(wisp);
     var sheep=EntityType.SHEEP.create(l);sheep.setNoAi(true);sheep.setPos(wisp.position().add(3,0,0));l.addFreshEntity(sheep);wisp.setTarget(sheep);float before=sheep.getHealth();

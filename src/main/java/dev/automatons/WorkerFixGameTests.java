@@ -111,7 +111,7 @@ public final class WorkerFixGameTests {
   public static void guard_melee_cancels_stale_movement_and_retains_target(GameTestHelper h) {
     var l=h.getLevel();var w=Automatons.GUARDINGTON.get().create(l);w.setJob(WorkerJob.GUARDINGTON);w.operating(200000);w.owner=UUID.randomUUID();w.authorized=true;
     w.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(8,2,8))));
-    var target=TownContent.ASHWISP.get().create(l);target.setPos(w.position().add(1.5,0,0));target.setNoAi(true);l.addFreshEntity(target);
+    var target=net.minecraft.world.entity.EntityType.SPIDER.create(l);target.setPos(w.position().add(1.5,0,0));target.setNoAi(true);l.addFreshEntity(target);
     w.tools.setStackInSlot(0,new ItemStack(Items.IRON_SWORD));w.getMoveControl().setWantedPosition(w.getX()-5,w.getY(),w.getZ(),1);
     float before=target.getHealth();w.combat.fight(target);
     h.assertTrue(!w.getMoveControl().hasWanted()&&target.getHealth()<before,"Guard kept walking away during melee");

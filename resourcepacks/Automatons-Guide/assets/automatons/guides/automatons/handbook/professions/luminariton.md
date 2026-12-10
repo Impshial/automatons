@@ -65,7 +65,7 @@ Wizards can bottle Luminall from both Collectors and the tower Tank. They rotate
 
 A paused, recalled, incomplete or otherwise unavailable Wizard worksite is not offered to injured workers as a service destination. Multiple Wizards share the Infuser's transfer rate, and stock transfers remain real inventory operations.
 
-Wizards use the same shard placement sound, louder transfer sound, restrained runes and steady upward-fill display as player infusion. They do not heal players or directly recharge other workers. Players can rest at a [Lumina Campfire](../magic/lumina-campfire.md).
+Wizards use the same shard placement sound, louder transfer sound, restrained runes and steady upward-fill display as player infusion. They do not heal players or directly recharge other workers.
 
 ## Outfit colors
 

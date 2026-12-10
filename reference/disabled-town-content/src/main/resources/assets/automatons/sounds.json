@@ -1,0 +1,12 @@
+{
+  "ashwisp": {
+    "subtitle": "subtitles.automatons.ashwisp",
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  }
+}

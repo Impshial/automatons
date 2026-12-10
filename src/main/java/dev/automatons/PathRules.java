@@ -125,7 +125,9 @@ public final class PathRules {
     }
     return true;
   }
-  public static boolean dangerous(BlockState s) { return s.is(Blocks.MAGMA_BLOCK)||s.is(Blocks.CACTUS)||s.is(Blocks.CAMPFIRE)||s.is(Blocks.SOUL_CAMPFIRE)||s.is(TownContent.CAMPFIRE.get())||s.is(Blocks.SWEET_BERRY_BUSH); }
+  public static boolean dangerous(BlockState s) { return s.is(Blocks.MAGMA_BLOCK)||s.is(Blocks.CACTUS)||s.is(Blocks.CAMPFIRE)||s.is(Blocks.SOUL_CAMPFIRE)
+      // ||s.is(TownContent.CAMPFIRE.get())
+      ||s.is(Blocks.SWEET_BERRY_BUSH); }
   /** Inspect the built surface. Clearance for a particular traveler is checked when it walks here. */
   static boolean built(ServerLevel level,TownPaths.Step step) {
     var data=WorldData.get(level);

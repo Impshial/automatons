@@ -10,7 +10,9 @@ import colorsys
 import json
 import zipfile
 from PIL import Image
-from asset_pixels import RES, atomic_write
+from asset_pixels import ROOT, atomic_write
+
+RES = ROOT/'reference/disabled-town-content/src/main/resources'
 
 DEFAULT_GAME = Path('C:/Users/impsh/curseforge/minecraft/Install/versions/1.20.1/1.20.1.jar')
 TEXTURE = 'assets/automatons/textures/block/lumina_campfire_fire.png'
