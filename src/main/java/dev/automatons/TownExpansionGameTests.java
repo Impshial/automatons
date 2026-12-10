@@ -37,6 +37,14 @@ public final class TownExpansionGameTests {
   }
   static void plan(PathPlanner planner) {for(int i=0;i<200&&!planner.done;i++)planner.advance();}
 
+  static Lumberton hireLandscaper(Station site,Lumberton first) {
+    var level=(ServerLevel)site.getLevel();
+    var helper=Automatons.LUMBERTON.get().create(level);
+    helper.owner=first.owner;helper.homeId=first.homeId;helper.home=first.home;helper.homeDimension=first.homeDimension;
+    helper.setNoAi(true);helper.setPos(first.position());level.addFreshEntity(helper);helper.assign(site);
+    return helper;
+  }
+
   @GameTest(template="empty",timeoutTicks=240)
   public static void landscaper_resumes_the_saved_connection_after_an_obstruction(GameTestHelper h) {
     var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);

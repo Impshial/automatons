@@ -540,7 +540,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     switch (purpose()) {
       case LANDSCAPE -> button(12,84,152,
           () -> "Flowers: " + (data().getBoolean("LandscapeFlowers") ? "ON" : "OFF"),
-          () -> send("flowers", ""), this::editable, "Plant supplied flowers beside completed paths");
+          () -> send("flowers", ""), this::editable, "Gather wildflowers and plant flowers beside completed paths");
       case FARM -> {
         button(
             188,

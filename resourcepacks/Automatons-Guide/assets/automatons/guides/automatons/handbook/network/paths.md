@@ -8,7 +8,7 @@ navigation:
 
 # Settlement paths
 
-The first [Landscaper](../professions/landscaper.md) plans the roads between completed buildings in the Pedestal network before paving begins. Later buildings connect to the saved network through their settlement entrance. Workers share the plan and its construction progress across reloads.
+The first [Landscaper](../professions/landscaper.md) plans the roads between completed buildings in the Pedestal network before paving begins. Later buildings connect to the saved network through their settlement entrance. Additional Landscapers help pave unfinished rows of the same roads. The plan and construction progress survive reloads.
 
 Ordinary supply trips and travel between buildings prefer useful connected paths and complete bridges. Workers leave a route at a practical point for their own trees, crops, animals or other work targets. They still use ordinary safe navigation when a path would be an excessive detour or no useful connection exists.
 

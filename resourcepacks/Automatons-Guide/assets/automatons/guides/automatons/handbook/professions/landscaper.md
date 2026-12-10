@@ -23,11 +23,11 @@ Landscapers connect completed buildings in your Network with useful outdoor path
 
 Choose **Landscaper's Shack** at a new Totem, inspect the ghost, and confirm its position. The tiny shack has a double chest, a door, a roof and a framed shovel. Assign a worker after construction.
 
-Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runnertons can deliver missing tools and materials. Stock the shack with flowers for planting along completed paths.
+Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runnertons can deliver missing tools and materials. Flowers in the shack chest are optional.
 
 ## Work cycle
 
-When you assign the first Landscaper, it surveys the completed village buildings and saves the entrances, junctions, bridges and stairs before paving. Workers in the same Pedestal network share this plan. Each new building gets one connection from its settlement entrance to a reachable junction on the existing path network. At a Quarry, the settlement entrance is the door facing the village.
+When you assign the first Landscaper, it surveys the completed village buildings and saves the entrances, junctions, bridges and stairs before paving. Later hires join the saved plan. They can pave another branch or help from the far end of the same unfinished road. Each new building gets one connection from its settlement entrance to a reachable junction on the existing path network. At a Quarry, the settlement entrance is the door facing the village.
 
 A Landscaper follows the saved rows and resumes at its recorded position after a reload. If a row is obstructed, its status shows the coordinates. Clearing that space lets the worker continue on the same route. If a building has no accessible connection during the survey, other feasible connections can proceed.
 
@@ -43,7 +43,7 @@ Bridges use a **four-block-wide oak-plank deck**, fences on its two outer column
 
 ## Flowers
 
-After paving, the Landscaper plants supplied vanilla flowers along the sides of completed paths. It keeps the walking lanes, stair treads, bridges, work areas and storage access clear. Wither Roses are excluded. Use **Flowers** in the shack’s **Settings** to turn planting on or off. Planted flowers stay in place.
+Between paving jobs, Landscapers plant flowers beside finished paths. They use flowers they carry or find in the shack chest. When those run out, they walk to wildflowers within the Pedestal network, pick them and bring them back to the roadside. They leave player-planted flowers, roadside decorations and flowers in work areas alone. They keep walking lanes, stairs, bridges and storage access clear. Wither Roses are excluded. Use **Flowers** in the shack’s **Settings** to turn gathering and planting on or off. Planted flowers stay in place.
 
 [How all workers use paths](../network/paths.md)
 

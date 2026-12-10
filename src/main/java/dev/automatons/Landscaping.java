@@ -15,8 +15,9 @@ import net.minecraft.world.phys.Vec3;
 /** Physical executor: each mutation checks stock, permission and normal drops before committing. */
 public final class Landscaping {
   private final Lumberton w;
+  private final FlowerForaging foraging=new FlowerForaging();
   private UUID routeId;
-  private long nextAction,nextDecoration;
+  private long nextAction,nextDecoration,nextStockCheck;
   private BlockPos breaking, decorationTarget;
   private BlockPos occupiedCell;
   private BlockPos recheckedStep;
@@ -26,6 +27,9 @@ public final class Landscaping {
   private int lookUntil = -1;
   private record Approach(TownPaths.Step step, BlockPos target, BlockState state, String activity) {}
   private Approach approach;
+  private int helperRow=-1;
+  private long nextHelperSearch;
+  private TownPaths.Step workStep;
   public Landscaping(Lumberton w){this.w=w;}
   public CompoundTag save(){var n=new CompoundTag();if(routeId!=null)n.putUUID("Route",routeId);if(breaking!=null)n.putLong("Breaking",breaking.asLong());n.putInt("Progress",breakTicks);n.putInt("FlowerCursor",flowerCursor);if(decorationTarget!=null)n.putLong("Decoration",decorationTarget.asLong());return n;}
   public void load(CompoundTag n){routeId=n.hasUUID("Route")?n.getUUID("Route"):null;breaking=n.contains("Breaking")?BlockPos.of(n.getLong("Breaking")):null;breakTicks=n.getInt("Progress");flowerCursor=n.getInt("FlowerCursor");decorationTarget=n.contains("Decoration")?BlockPos.of(n.getLong("Decoration")):null;}
@@ -35,11 +39,17 @@ public final class Landscaping {
   public void tick(Station site) {
     ServerLevel level=(ServerLevel)w.level();TownPaths paths=TownPaths.get(level);
     String planning=PathNetworkPlanning.tick(w);
+    if(!paths.surveyedHomes.contains(w.homeId) && !w.getUUID().equals(paths.surveyors.get(w.homeId))){
+      w.state(planning);return;
+    }
+    long now=level.getGameTime();
     TownPaths.Route route=routeId==null?null:paths.routes.get(routeId);
-    if(route==null || !canClaim(route,level.getGameTime()))
-      route=paths.routes.values().stream().filter(r->canClaim(r,level.getGameTime())).findFirst().orElse(null);
+    if(route==null || !canClaim(route,now))
+      route=paths.routes.values().stream().filter(r->canClaim(r,now)).findFirst().orElse(null);
+    if(route==null)route=helpWithRow(level,paths,now);
+    else helperRow=-1;
     if(route==null) {
-      approach=null;
+      routeId=null;workStep=null;approach=null;
       if(!planning.isEmpty()){w.state(planning);return;}
       for(var pending:paths.routes.values())if(w.homeId.equals(pending.home) && w.owner.equals(pending.owner)
           && !pending.designated && !pending.complete && !pending.awaitingRepair()){
@@ -51,8 +61,14 @@ public final class Landscaping {
       w.running.idle("Waiting for new buildings or flowers");return;
     }
     if(!route.id.equals(routeId))recheckedStep=null;
-    routeId=route.id;route.worker=w.getUUID();route.lease=level.getGameTime()+100;
-    if(route.blockedAt!=null){route.blockedAt=null;route.issue="";paths.setDirty();}
+    foraging.cancel();
+    routeId=route.id;
+    if(helperRow<0){
+      route.worker=w.getUUID();route.lease=now+100;
+      if(route.blockedAt!=null){route.blockedAt=null;route.issue="";paths.setDirty();}
+    }
+    int row=helperRow<0?route.cursor:helperRow;
+    workStep=row<route.steps.size()?route.steps.get(row):null;
     if(!route.treesSurveyed)requestTrees(level,paths,route);
     if(level.getGameTime()<nextAction)return;
     if(needsShovel()){if(!WorkSupplies.equipment(w,site,Inventories::shovel))w.state("Waiting for a usable shovel");return;}
@@ -79,7 +95,7 @@ public final class Landscaping {
       }
       recheckedStep=null;route.complete=true;route.worker=null;route.issue="";paths.index();paths.setDirty();w.state("Path connection complete");return;
     }
-    if(approach!=null && approach.step()==route.steps.get(route.cursor)
+    if(approach!=null && approach.step()==workStep
         && level.hasChunkAt(approach.target()) && level.getBlockState(approach.target()).equals(approach.state())
         && !w.inReach(approach.target()) && !w.travelStalled(approach.target())) {
       reach(approach.target(),approach.activity());
@@ -87,27 +103,79 @@ public final class Landscaping {
     }
     approach=null;
     var rules=new PathRules(level,w.owner,w.homeId);
+    if(helperRow>=0){
+      if(buildRow(site,route,rules)){
+        route.helpers.remove(helperRow);helperRow=-1;
+      }
+      return;
+    }
     // A shared stretch can already be paved. Advance several finished rows without a work cooldown.
     for(int checked=0; checked<8 && route.cursor<route.steps.size(); checked++) {
-      if(!buildRow(site,paths,route,rules))return;
+      workStep=route.steps.get(route.cursor);
+      if(!buildRow(site,route,rules))return;
       route.cursor++;
       paths.setDirty();
     }
   }
 
-  private boolean canClaim(TownPaths.Route route,long now) {
+  private boolean pavingJob(TownPaths.Route route) {
     return !route.designated && !route.complete && !route.draft && !route.needsRegrade && !route.awaitingRepair()
-        && (route.blockedAt==null || now>=route.retryAt)
-        && Objects.equals(route.owner,w.owner) && Objects.equals(route.home,w.homeId)
+        && Objects.equals(route.owner,w.owner) && Objects.equals(route.home,w.homeId);
+  }
+  private boolean canClaim(TownPaths.Route route,long now) {
+    return pavingJob(route) && (route.blockedAt==null || now>=route.retryAt)
         && (route.worker==null || route.worker.equals(w.getUUID()) || route.lease<now);
   }
 
-  private boolean buildRow(Station site,TownPaths paths,TownPaths.Route route,PathRules rules) {
+  private TownPaths.Route helpWithRow(ServerLevel level,TownPaths paths,long now) {
+    var previous=paths.routes.get(routeId);
+    if(previous!=null && helperRow>previous.cursor && pavingJob(previous)){
+      var claim=previous.helpers.get(helperRow);
+      if(claim!=null && w.getUUID().equals(claim.worker()) && helperRow<previous.steps.size()){
+        previous.helpers.put(helperRow,new TownPaths.Route.RowClaim(w.getUUID(),now+100));
+        return previous;
+      }
+    }
+    helperRow=-1;
+    if(now<nextHelperSearch)return null;
+    nextHelperSearch=now+20;
+    for(var road:paths.routes.values()){
+      if(!pavingJob(road) || road.worker==null)continue;
+      road.helpers.entrySet().removeIf(e->e.getKey()<=road.cursor || e.getValue().until()<now);
+      // Start at the other end so the primary worker and helpers have room to pave.
+      road.helperEnd=Math.min(road.helperEnd,road.steps.size()-1);
+      for(int i=road.helperEnd;i>road.cursor;i--){
+        var step=road.steps.get(i);
+        if(road.helpers.containsKey(i) || !step.floors().stream().allMatch(level::hasChunkAt))continue;
+        if(PathRules.built(level,step)){
+          if(i==road.helperEnd)road.helperEnd--;
+          continue;
+        }
+        helperRow=i;
+        road.helpers.put(i,new TownPaths.Route.RowClaim(w.getUUID(),now+100));
+        nextHelperSearch=now;
+        return road;
+      }
+    }
+    return null;
+  }
+
+  private void rowBlocked(TownPaths.Route route,BlockPos pos) {
+    if(helperRow<0)PathNetworkPlanning.blocked(w,route,pos);
+    else{
+      // Leave this row to retry later while the crew keeps its other work.
+      route.helpers.put(helperRow,new TownPaths.Route.RowClaim(null,w.level().getGameTime()+TownBalance.NETWORK_RECHECK_TICKS));
+      helperRow=-1;w.resetWorkPath();
+    }
+    approach=null;breaking=null;breakTicks=0;
+  }
+
+  private boolean buildRow(Station site,TownPaths.Route route,PathRules rules) {
     var level=rules.level;
-    var step=route.steps.get(route.cursor);
+    var step=workStep;
     if(!rules.step(step,null)){
       if(step.floors().stream().allMatch(level::hasChunkAt)){
-        PathNetworkPlanning.blocked(w,route,step.feet);breaking=null;breakTicks=0;
+        rowBlocked(route,step.feet);
       } else w.state("Route area unloaded");
       return false;
     }
@@ -117,7 +185,7 @@ public final class Landscaping {
       if(s.isAir())continue;
       if(rules.tree(p)) {
         BlockPos root=treeRoot(level,p);
-        if(root!=null){waitForTree(paths.request(route,root));return false;}
+        if(root!=null){waitForTree(TownPaths.get(level).request(route,root));return false;}
         if(s.is(BlockTags.LOGS)){w.state("Waiting for Lumberton — tree cannot be safely identified");return false;}
       }
       if(PathRules.small(s)||s.is(BlockTags.LEAVES)) {clear(p,s);return false;}
@@ -156,11 +224,10 @@ public final class Landscaping {
       return false;
     }
     var route=TownPaths.get((ServerLevel)w.level()).routes.get(routeId);
-    if(route!=null&&route.cursor<route.steps.size()&&!route.complete&&route.blockedAt==null&&w.level().hasChunkAt(p)){
+    if(route!=null&&workStep!=null&&!route.complete&&w.level().hasChunkAt(p)){
       if(!w.pathDeferred&&w.travelStalled(p)){
-        PathNetworkPlanning.blocked(w,route,p);breaking=null;breakTicks=0;
-        approach=null;
-      } else if(approach==null) approach=new Approach(route.steps.get(route.cursor),p,w.level().getBlockState(p),action);
+        rowBlocked(route,p);
+      } else if(approach==null) approach=new Approach(workStep,p,w.level().getBlockState(p),action);
     }
     return false;
   }
@@ -180,7 +247,7 @@ public final class Landscaping {
     if(level.getGameTime()-occupiedSince>=100){
       var paths=TownPaths.get(level);
       var route=paths.routes.get(routeId);
-      if(route!=null && route.cursor<route.steps.size())PathNetworkPlanning.blocked(w,route,pos);
+      if(route!=null && workStep!=null)rowBlocked(route,pos);
       else if(route!=null && route.retiredStairs.remove(pos)!=null)paths.setDirty();
       occupiedCell=null;
       return false;
@@ -369,24 +436,28 @@ public final class Landscaping {
   }
 
   private boolean decorate(Station site) {
-    if(!site.landscapeFlowers){decorationTarget=null;return false;}
+    if(!site.landscapeFlowers){decorationTarget=null;foraging.cancel();return false;}
     var level=(ServerLevel)w.level();
     var paths=TownPaths.get(level);
     var border=paths.flowerBorders(w.homeId);
-    if(border.isEmpty()){decorationTarget=null;return false;}
     long now=level.getGameTime();
     if(decorationTarget==null && now<nextDecoration)return false;
     int slot=-1;
     for(int i=0;i<w.cargo.getSlots();i++)if(decoration(w.cargo.getStackInSlot(i))){slot=i;break;}
     if(slot<0){
-      for(var chest:site.chests){
-        var stock=Storage.handler(level,chest,site);
-        if(stock==null)continue;
-        for(int i=0;i<stock.getSlots();i++)if(decoration(stock.getStackInSlot(i)))
-          return WorkSupplies.take(w,site,stock.getStackInSlot(i).getItem(),16);
+      if(now>=nextStockCheck){
+        for(var chest:site.chests){
+          var stock=Storage.handler(level,chest,site);
+          if(stock==null)continue;
+          for(int i=0;i<stock.getSlots();i++)if(decoration(stock.getStackInSlot(i))
+              && WorkSupplies.take(w,site,stock.getStackInSlot(i).getItem(),16))return true;
+        }
+        nextStockCheck=now+40;
       }
-      nextDecoration=now+40;return false;
+      return foraging.tick(w);
     }
+    foraging.cancel();
+    if(border.isEmpty()){decorationTarget=null;return false;}
     var flower=w.cargo.getStackInSlot(slot);
     var rules=new PathRules(level,w.owner,w.homeId);
     if(decorationTarget!=null && (!border.contains(decorationTarget) || !plantingSite(level,rules,paths,decorationTarget,flower)

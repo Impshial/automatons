@@ -1,3 +1,13 @@
+# Release verification - 0.20.13
+
+The Forge settlement, paths, stairs and repairs run passed 35 of 40 tests. All Landscaper cases passed. The five guard, campfire and Wizard failures matched the 0.20.12 run.
+
+Two Landscapers shared a single ten-row road and used exactly 20 points of shovel durability between them. A third hire left the finished plan intact through the next network check. The network test also checked that the first assignee retained the initial survey when a second worker ticked first, that two workers claimed separate saved branches, and that adding a fourth building preserved both original roads. The single-worker paving benchmark took 114 ticks.
+
+An idle worker walked to a wild poppy nine blocks away and planted it on a completed road border. Player-planted flowers and existing decorations survived, and disabling Flowers prevented the trip. A full inventory left both halves of a rose bush intact. Making room allowed one harvest with one item and no loose drops.
+
+All 61 handbook pages passed validation. The JAR matched all 507 authored resources. Its SHA-256 is `6E4371FC5FA4B902E8B02D20F2E169568384BBEF68352A1F0874097AB592D702`.
+
 # Release verification - 0.20.12
 
 The combined settlement, path, stair and repair Forge run passed 32 of 37 tests. All path-planning, construction and repair cases passed. The five guard, campfire and wizard failures also occurred in the 0.20.11 settlement run.

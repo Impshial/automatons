@@ -83,9 +83,15 @@ public final class TownServiceGameTests {
     var r=rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);site(h,r,new BlockPos(23,1,6));site(h,r,new BlockPos(23,1,23));
     var data=TownPaths.get(h.getLevel());
     var original=new LinkedHashMap<UUID,List<net.minecraft.nbt.CompoundTag>>();
+    var helper=TownExpansionGameTests.hireLandscaper(r.site,r.w);
+    helper.landscaping.tick(r.site);
+    var savedBeforeSurvey=TownPaths.load(data.save(new CompoundTag()));
+    h.assertTrue(r.w.getUUID().equals(savedBeforeSurvey.surveyors.get(r.w.homeId))
+        && !data.roots.containsKey(r.w.homeId),"Second hire started the initial survey");
     boolean[] drafted={false};UUID[] addition={null};
     h.onEachTick(()->{
       r.w.landscaping.tick(r.site);
+      helper.landscaping.tick(r.site);
       var roads=data.routes.values().stream().filter(q->q.home.equals(r.home.identity)).toList();
       if(h.getTick()==999)h.fail("Network plan stalled: "+r.w.status());
       if(addition[0]==null) {
@@ -99,6 +105,8 @@ public final class TownServiceGameTests {
           return;
         }
         if(roads.size()!=2)return;
+        h.assertTrue(data.surveyedHomes.contains(r.w.homeId) && roads.stream().map(road->road.worker).distinct().count()==2,
+            "Crew did not take separate branches of the published plan");
         h.assertTrue(drafted[0] && roads.stream().allMatch(route->route.treesSurveyed),"Missing initial survey");
         h.assertTrue(data.corridors.values().stream().filter(c->c.home.equals(r.home.identity)).count()==3,
             "Network plan omitted an entrance");

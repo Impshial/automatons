@@ -725,6 +725,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     totemDimension = level().dimension().location().toString();
     target.workers.add(getUUID());
     if (homeId != null) target.logisticsHome = homeId;
+    if (job() == WorkerJob.LANDSCAPER && level() instanceof ServerLevel level)
+      TownPaths.get(level).assignSurveyor(this);
     authorized = true;
     WorkerIdentity.update(this, "Deployed");
     target.invalidateTrees();

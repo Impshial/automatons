@@ -34,6 +34,10 @@ public final class TownPaths extends SavedData {
     public boolean designated;
     public boolean draft, treesSurveyed, needsRegrade;
     public long lease;
+    // Row claims are short-lived. The saved cursor and the physical road survive unloading.
+    record RowClaim(UUID worker,long until) {}
+    final Map<Integer,RowClaim> helpers=new HashMap<>();
+    int helperEnd=Integer.MAX_VALUE;
     public String issue = "";
     public int cursor;
     public BlockPos blockedAt;
@@ -102,6 +106,12 @@ public final class TownPaths extends SavedData {
   }
   public final Map<UUID, Route> routes = new LinkedHashMap<>();
   final Map<UUID, UUID> roots = new HashMap<>();
+  final Map<UUID,UUID> surveyors = new HashMap<>();
+  final Set<UUID> surveyedHomes = new HashSet<>();
+  void assignSurveyor(Lumberton worker) {
+    if(worker.homeId!=null && !surveyedHomes.contains(worker.homeId)
+        && surveyors.putIfAbsent(worker.homeId,worker.getUUID())==null)setDirty();
+  }
   static final class SurveyHold {
     final Set<Long> checked=new HashSet<>(), unloaded=new HashSet<>();
     int branches;
@@ -180,8 +190,12 @@ public final class TownPaths extends SavedData {
   }
   @Override public CompoundTag save(CompoundTag n) {
     var networks=new ListTag();
-    roots.forEach((home,root)->{var v=new CompoundTag();v.putUUID("Home",home);v.putUUID("Root",root);networks.add(v);});
+    roots.forEach((home,root)->{var v=new CompoundTag();v.putUUID("Home",home);v.putUUID("Root",root);
+      v.putBoolean("Surveyed",surveyedHomes.contains(home));networks.add(v);});
     n.put("NetworkRoots",networks);
+    var leaders=new ListTag();
+    surveyors.forEach((home,worker)->{var v=new CompoundTag();v.putUUID("Home",home);v.putUUID("Worker",worker);leaders.add(v);});
+    n.put("InitialSurveyors",leaders);
     var failed=new ListTag();
     failedSurveys.forEach((id,f)->{
       var v=new CompoundTag();v.putUUID("Building",id);v.putInt("Branches",f.branches);
@@ -195,7 +209,14 @@ public final class TownPaths extends SavedData {
   }
   public static TownPaths load(CompoundTag n) {
     var data=new TownPaths();for(Tag tag:n.getList("Routes",10)) {Route r=Route.load((CompoundTag)tag);data.routes.put(r.id,r);}
-    for(Tag tag:n.getList("NetworkRoots",10)) {var v=(CompoundTag)tag;data.roots.put(v.getUUID("Home"),v.getUUID("Root"));}
+    for(Tag tag:n.getList("NetworkRoots",10)) {
+      var v=(CompoundTag)tag;var home=v.getUUID("Home");data.roots.put(home,v.getUUID("Root"));
+      if(v.getBoolean("Surveyed") || !v.contains("Surveyed") && data.routes.values().stream()
+          .anyMatch(r->home.equals(r.home) && !r.designated && !r.draft))data.surveyedHomes.add(home);
+    }
+    for(Tag tag:n.getList("InitialSurveyors",10)){
+      var v=(CompoundTag)tag;data.surveyors.put(v.getUUID("Home"),v.getUUID("Worker"));
+    }
     for(Tag tag:n.getList("FailedSurveys",10)){
       var v=(CompoundTag)tag;var hold=new SurveyHold();hold.branches=v.getInt("Branches");
       for(long c:v.getLongArray("Checked"))hold.checked.add(c);

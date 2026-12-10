@@ -16,7 +16,7 @@ public final class PathNetworkPlanning {
   private static final Map<ServerLevel,Map<UUID,State>> STATES=new WeakHashMap<>();
   private enum Stage { ENTRANCE, JOIN, DIRECT }
   private static final class State {
-    long tick=-1,next; PathPlanner planner; UUID building; Stage stage;
+    long tick=-1,next,surveyorLastActive=-1; PathPlanner planner; UUID building; Stage stage;
     String issue="";
     TownPaths.SurveyHold survey;
     final Map<UUID,Map<BlockPos,Long>> failedGates=new HashMap<>();
@@ -140,6 +140,16 @@ public final class PathNetworkPlanning {
     data.maintain(level);
     long now=level.getGameTime();
     var state=STATES.computeIfAbsent(level,k->new HashMap<>()).computeIfAbsent(w.homeId,k->new State());
+    if(!data.surveyedHomes.contains(w.homeId)){
+      data.assignSurveyor(w);
+      if(state.surveyorLastActive<0)state.surveyorLastActive=now;
+      if(!w.getUUID().equals(data.surveyors.get(w.homeId))){
+        // A replacement can finish the same survey if the first worker stops working.
+        if(now-state.surveyorLastActive<=2*TownBalance.NETWORK_RECHECK_TICKS)return "Waiting for village path plan";
+        data.surveyors.put(w.homeId,w.getUUID());data.setDirty();
+      }
+      state.surveyorLastActive=now;
+    }
     if(state.tick==now || state.planner==null && now<state.next)return state.issue;
     state.tick=now;
     var sites=WorldData.get(level).buildings.values().stream()
@@ -181,7 +191,7 @@ public final class PathNetworkPlanning {
         var r=roads.stream().filter(q->q.building.equals(building.id) && q.needsRegrade)
             .findFirst().orElseGet(TownPaths.Route::new);
         r.home=w.homeId;r.owner=w.owner;r.building=building.id;
-        r.steps.clear();
+        r.steps.clear();r.helpers.clear();r.helperEnd=Integer.MAX_VALUE;
         if(state.stage==Stage.DIRECT){
           r.steps.addAll(result);
           var rules=new PathRules(level,w.owner,w.homeId);
@@ -249,6 +259,9 @@ public final class PathNetworkPlanning {
     for(var road:network)if(road.draft) {
       if(!road.treesSurveyed)Landscaping.requestTrees(level,data,road);
       road.draft=false;data.setDirty();
+    }
+    if((!network.isEmpty() || trunk!=null) && data.surveyedHomes.add(w.homeId)){
+      data.surveyors.remove(w.homeId);data.setDirty();
     }
     return state.issue="";
   }

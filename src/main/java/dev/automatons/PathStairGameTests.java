@@ -11,6 +11,85 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_stairs")
 @PrefixGameTestTemplate(false)
 public final class PathStairGameTests {
+  @GameTest(template="empty",batch="crew_paving",timeoutTicks=480)
+  public static void second_hire_helps_finish_one_saved_road(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var first=r.worker();
+    var rows=new BlockPos[10];
+    for(int i=0;i<rows.length;i++)rows[i]=first.blockPosition().south().east(i);
+    var route=TownExpansionGameTests.route(r,rows);
+    var helper=TownExpansionGameTests.hireLandscaper(r.site(),first);
+    helper.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(rows[9].north()));
+    for(var w:List.of(first,helper)){
+      w.tools.setStackInSlot(0,new ItemStack(Items.IRON_SHOVEL));
+      w.tools.setStackInSlot(1,new ItemStack(Items.IRON_PICKAXE));
+    }
+    first.setNoAi(false);
+    var journal=TownPaths.get(h.getLevel());
+    var snapshot=route.steps.stream().map(TownPaths.Step::save).toList();
+    long[] finished={-1};
+    h.onEachTick(()->{
+      if(route.cursor>0 && !route.complete)helper.setNoAi(false);
+      if(h.getTick()==470)h.fail(first.status()+" / "+helper.status()+" at row "+route.cursor);
+      if(!route.complete)return;
+      if(finished[0]<0){
+        int a=first.tools.getStackInSlot(0).getDamageValue(),b=helper.tools.getStackInSlot(0).getDamageValue();
+        h.assertTrue(a>0 && b>0 && a+b==20,"Expected shared exact shovel wear, got "+a+" and "+b);
+        finished[0]=h.getTick();
+        var third=TownExpansionGameTests.hireLandscaper(r.site(),first);third.setNoAi(false);
+      }
+      if(h.getTick()-finished[0]<=TownBalance.NETWORK_RECHECK_TICKS)return;
+      h.assertTrue(journal.routes.values().stream().filter(p->p.home.equals(first.homeId)).count()==1
+          && snapshot.equals(route.steps.stream().map(TownPaths.Step::save).toList())
+          && TownPaths.load(journal.save(new CompoundTag())).surveyedHomes.contains(first.homeId),
+          "Later hire changed the completed initial plan");
+      h.succeed();
+    });
+  }
+
+  @GameTest(template="empty",batch="wildflower_trip",timeoutTicks=440)
+  public static void idle_landscaper_walks_to_a_wildflower_and_plants_it(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var w=r.worker();var level=h.getLevel();var paths=TownPaths.get(level);
+    BlockPos start=w.blockPosition(),wild=start.east(9),planted=start.east(2),decoration=start.south(2);
+    var road=TownExpansionGameTests.route(r,start.west());
+    for(var floor:road.steps.get(0).floors())level.setBlock(floor,Blocks.DIRT_PATH.defaultBlockState(),3);
+    road.complete=true;paths.index();
+    for(var pos:List.of(wild,planted,decoration))level.setBlock(pos,Blocks.POPPY.defaultBlockState(),3);
+    WorldData.get(level).placedPlants.add(planted.asLong());paths.decorations.put(decoration.asLong(),w.owner);
+    r.site().landscapeFlowers=false;w.setNoAi(false);
+    boolean[] carried={false};
+    h.onEachTick(()->{
+      if(h.getTick()==30){
+        h.assertTrue(level.getBlockState(wild).is(Blocks.POPPY) && w.mining.carried(Items.POPPY)==0,"Collected while Flowers was off");
+        r.site().landscapeFlowers=true;
+      }
+      if(w.mining.carried(Items.POPPY)==1 && level.isEmptyBlock(wild) && !start.closerThan(w.blockPosition(),3))carried[0]=true;
+      if(h.getTick()==430)h.fail("Wildflower trip stalled at "+w.blockPosition()+" with "+w.status()+"; cargo "+w.mining.carried(Items.POPPY));
+      if(paths.flowerBorders(w.homeId).stream().noneMatch(p->paths.decorations.containsKey(p.asLong()) && level.getBlockState(p).is(Blocks.POPPY)))return;
+      h.assertTrue(carried[0] && w.mining.carried(Items.POPPY)==0 && level.isEmptyBlock(wild)
+          && level.getBlockState(planted).is(Blocks.POPPY) && level.getBlockState(decoration).is(Blocks.POPPY),
+          "Flower trip skipped travel, duplicated stock, or harvested a planted flower");
+      h.succeed();
+    });
+  }
+
+  @GameTest(template="empty",timeoutTicks=40)
+  public static void picking_a_tall_wildflower_keeps_one_plant(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var w=r.worker();var level=h.getLevel();var flower=w.blockPosition().east();
+    DoublePlantBlock.placeAt(level,Blocks.ROSE_BUSH.defaultBlockState(),flower,Block.UPDATE_ALL);
+    for(int i=0;i<w.cargo.getSlots();i++)w.cargo.setStackInSlot(i,new ItemStack(Items.COBBLESTONE,64));
+    h.assertTrue(!OpportunisticFlowers.collectAt(w,flower) && level.getBlockState(flower).is(Blocks.ROSE_BUSH)
+        && level.getBlockState(flower.above()).is(Blocks.ROSE_BUSH),"Full cargo damaged the flower");
+    w.cargo.setStackInSlot(0,ItemStack.EMPTY);
+    h.assertTrue(OpportunisticFlowers.collectAt(w,flower) && w.mining.carried(Items.ROSE_BUSH)==1
+        && level.isEmptyBlock(flower) && level.isEmptyBlock(flower.above())
+        && !OpportunisticFlowers.collectAt(w,flower)
+        && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new net.minecraft.world.phys.AABB(flower).inflate(2)).isEmpty(),
+        "Picked a tall flower more than once or left a half behind");
+    h.succeed();
+  }
   @GameTest(template="empty",batch="landscaper_paving",timeoutTicks=600)
   public static void landscaper_paves_a_planned_ten_row_path_in_one_pass(GameTestHelper h) {
     var rig = TownExpansionGameTests.rig(h, WorksitePurpose.LANDSCAPE, WorkerJob.LANDSCAPER);

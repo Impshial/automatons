@@ -15,7 +15,7 @@ Most jobs use an ordinary Automaton. **Guardingtons** need armored bodies, and *
 <SubPages icons={true} />
 ## Landscaper
 
-[Landscaper](landscaper.md) plans village roads, builds paths and small bridges, and plants supplied flowers beside completed paths.
+[Landscaper](landscaper.md) plans village roads, builds paths and small bridges, and gathers wildflowers to plant beside completed paths.
 
 ## Healerton
 
