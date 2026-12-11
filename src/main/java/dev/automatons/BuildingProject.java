@@ -76,16 +76,6 @@ public final class BuildingProject {
     return loadedBuilders(level).stream().mapToInt(w -> w.mining.carried(item)).sum();
   }
 
-  int workingAmount(Lumberton worker, Item item, int remaining) {
-    int team = Math.max(1, loadedBuilders((ServerLevel) worker.level()).size());
-    int minimum = minimumWorkingAmount((ServerLevel) worker.level(), item);
-    return Math.min(
-        item.getMaxStackSize(),
-        Math.min(
-            remaining,
-            Math.max(minimum == Integer.MAX_VALUE ? 1 : minimum, (remaining + team - 1) / team)));
-  }
-
   public final ConstructionSupply supplies = new ConstructionSupply(this);
   public final BuildingTrees trees = new BuildingTrees(this);
   public CompoundTag issue = new CompoundTag();
@@ -119,7 +109,7 @@ public final class BuildingProject {
   private Set<Long> structuralCells;
   private BlockPos structureAnchor;
   private Direction structureFront;
-  private boolean siteCleared;
+  boolean siteCleared;
   private List<BlockPos> clearance;
   private int clearanceCursor;
   private final Map<BlockPos, BlockState> clearanceTargets = new HashMap<>();
@@ -399,6 +389,14 @@ public final class BuildingProject {
       if (gates > 0) result.put(Items.OAK_FENCE_GATE, gates);
       return result;
     }
+    remainingPlacements(l, (cost, extra) -> {
+      result.merge(cost.getItem(), cost.getCount(), Integer::sum);
+      if (extra != null) result.merge(extra, 1, Integer::sum);
+    });
+    return result;
+  }
+
+  void remainingPlacements(ServerLevel l, java.util.function.BiConsumer<ItemStack, Item> visit) {
     for (var c : template(l).cells) {
       BlockPos p = template.world(anchor, front, c.local());
       if (movingEquipment(l, p)) continue;
@@ -408,19 +406,16 @@ public final class BuildingProject {
       if (l.hasChunkAt(p)
           && matchesExisting(l.getBlockState(p), c.state().rotate(template.rotationFor(front))))
         continue;
-      if (c.state().is(Blocks.WATER_CAULDRON)) result.merge(Items.WATER_BUCKET, 1, Integer::sum);
       ItemStack cost = BuildingTemplate.cost(c.state());
-      if (!cost.isEmpty()) result.merge(cost.getItem(), cost.getCount(), Integer::sum);
+      if (!cost.isEmpty()) visit.accept(cost, c.state().is(Blocks.WATER_CAULDRON) ? Items.WATER_BUCKET : null);
     }
     for (int index = 0; index < template(l).frames.size(); index++)
       if (!completedFrames.contains(index) && !existingFrame(l, index)) {
-        result.merge(Items.ITEM_FRAME, 1, Integer::sum);
-        result.merge(template(l).frames.get(index).item(), 1, Integer::sum);
+        visit.accept(new ItemStack(Items.ITEM_FRAME), template(l).frames.get(index).item());
       }
     for (int index = 0; index < template(l).stands.size(); index++)
       if (!completedStands.contains(index) && !existingStand(l, index))
-        result.merge(Items.ARMOR_STAND, 1, Integer::sum);
-    return result;
+        visit.accept(new ItemStack(Items.ARMOR_STAND), null);
   }
 
   /** Survey only after confirmation; recovering a deleted plot never replaces matching blocks. */
@@ -492,6 +487,7 @@ public final class BuildingProject {
 
   private boolean finishFrames(Lumberton w, Station station) {
     ServerLevel l = (ServerLevel) w.level();
+    Item missing = null;
     for (int index = 0; index < template(l).frames.size(); index++) {
       if (completedFrames.contains(index)) continue;
       var display = template.frames.get(index);
@@ -505,12 +501,9 @@ public final class BuildingProject {
         dirty(l);
         continue;
       }
-      for (Item item : List.of(Items.ITEM_FRAME, display.item())) {
-        if (w.mining.carried(item) == 0) {
-          if (!restock(w, station, item, 1))
-            w.state("Needs display " + new ItemStack(item).getHoverName().getString());
-          return false;
-        }
+      if (w.mining.carried(Items.ITEM_FRAME) == 0 || w.mining.carried(display.item()) == 0) {
+        if (missing == null) missing = w.mining.carried(Items.ITEM_FRAME) == 0 ? Items.ITEM_FRAME : display.item();
+        continue;
       }
       if (!outsideStance(w, p)) return false;
       if (!actionReady(w)) return false;
@@ -543,7 +536,10 @@ public final class BuildingProject {
       dirty(l);
       return false;
     }
-    return true;
+    if (missing == null) return true;
+    if (!restock(w, station, missing, 1))
+      w.state("Needs display " + new ItemStack(missing).getHoverName().getString());
+    return false;
   }
 
   private boolean finishStands(Lumberton w, Station station) {
@@ -768,10 +764,14 @@ public final class BuildingProject {
         continue;
       }
       ItemStack cost = BuildingTemplate.cost(target);
-      if (!cost.isEmpty() && w.mining.carried(cost.getItem()) < cost.getCount()) {
+      Item shortage = !cost.isEmpty() && w.mining.carried(cost.getItem()) < cost.getCount()
+          ? cost.getItem() : null;
+      if (shortage == null && target.is(Blocks.WATER_CAULDRON) && w.mining.carried(Items.WATER_BUCKET) == 0)
+        shortage = Items.WATER_BUCKET;
+      if (shortage != null) {
         if (nextMaterial == null) {
-          nextMaterial = cost.getItem();
-          reason = "Waiting for materials: " + cost.getHoverName().getString();
+          nextMaterial = shortage;
+          reason = "Waiting for materials: " + shortage.getDescription().getString();
         }
         missing = true;
         // Every earlier bridge tread is part of the route to later work. Skipping
@@ -875,9 +875,6 @@ public final class BuildingProject {
       }
       ItemStackHandler fluidAfter = null;
       if (target.is(Blocks.WATER) || target.is(Blocks.WATER_CAULDRON)) {
-        if (w.mining.carried(Items.WATER_BUCKET) == 0) {
-          nextMaterial = Items.WATER_BUCKET; missing = true; cursor++; continue;
-        }
         // Masonry must be complete before releasing real source water.
         if (target.is(Blocks.WATER) && template(l).cells.stream()
             .anyMatch(
@@ -1053,7 +1050,7 @@ public final class BuildingProject {
             ? Block.getDrops(now, l, p, l.getBlockEntity(p), w, w.activeTool())
             : List.<ItemStack>of();
     if (!chestCleanup && !Inventories.fits(w.cargo, drops)) {
-      supplies.unloadClearing(w, p);
+      supplies.unloadClearing(w, p, drops);
       return;
     }
     if (MiningRules.breakPermission(w, p, now) < 0) {
@@ -1283,37 +1280,13 @@ public final class BuildingProject {
             if (!Storage.accepts(w.cargo, h.getStackInSlot(i)) || !w.canReach(p)) continue;
             if (w.travelTo(
                 p, "Collecting construction materials", "Collecting construction materials")) {
-              move(h, i, w.cargo, Math.max(0, target - w.mining.carried(item)));
-              collectBuildKit(w, h);
+              var load = ConstructionLoad.forWorker(this, w, h, false, item);
+              ConstructionLoad.collect(w, h, load, item);
             }
             return true;
           }
       }
     return false;
-  }
-
-  void collectBuildKit(Lumberton w, IItemHandler source) {
-    var remaining = remaining((ServerLevel) w.level());
-    Set<Item> upcoming = new LinkedHashSet<>();
-    if (order != null)
-      for (int offset = 0; offset < order.size(); offset++) {
-        ItemStack cost =
-            BuildingTemplate.cost(order.get(Math.floorMod(cursor + offset, order.size())).state());
-        if (!cost.isEmpty()) upcoming.add(cost.getItem());
-      }
-    upcoming.addAll(remaining.keySet());
-    for (Item material : upcoming) {
-      int carried = w.mining.carried(material);
-      int needed = workingAmount(w, material, remaining.getOrDefault(material, 0)) - carried;
-      if (needed <= 0) continue;
-      int empty = 0;
-      for (int slot = 0; slot < w.cargo.getSlots(); slot++)
-        if (w.cargo.getStackInSlot(slot).isEmpty()) empty++;
-      // Leave room for terrain drops while topping up existing material stacks.
-      if (carried == 0 && empty <= 1) continue;
-      for (int slot = 0; slot < source.getSlots() && needed > 0; slot++)
-        if (source.getStackInSlot(slot).is(material)) needed -= move(source, slot, w.cargo, needed);
-    }
   }
 
   public static int move(IItemHandler from, int slot, IItemHandler to, int maximum) {

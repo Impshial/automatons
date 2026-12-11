@@ -35,7 +35,7 @@ Buildingtons request missing materials and equipment from Runnertons automatical
 
 Available Builders can work on the same project. When another building starts, a helper moves to it while one Builder continues the first project. When the first project finishes, that Builder joins the remaining work. Builders stay within their owner's Network.
 
-The team shares one construction chest and one material bill. Each Builder uses real supplies and their own Hammer; helpers do not multiply the required materials. Reassigned Builders leave their construction supplies for the remaining team before changing sites. The Totem lists all assigned Builders.
+The team shares one construction chest and one material bill. After clearing, a lone Builder takes everything the remaining build needs that is available and fits in cargo. A crew splits the available placements and keeps paired supplies together, such as an item frame and its display item. Each Builder spends its own load before collecting more. Large builds continue in full loads as cargo space opens. Reassigned Builders leave their construction supplies for the remaining team before changing sites. The Totem lists all assigned Builders.
 
 ## Preparing the site
 

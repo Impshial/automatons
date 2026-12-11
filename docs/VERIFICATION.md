@@ -1,3 +1,9 @@
+# Release verification - 0.20.16
+
+A solo Builder collected 99 planks, an item frame and its stone pickaxe in one visit. A helper joining mid-build split the planks 50/49, and one Builder kept the frame and pickaxe together. The helper resumed with its own load after a save and reload. A Builder with one cargo slot took 64 planks and returned for the remaining 35. Two Builders with one slot each carried a mixed kit in one visit apiece. Unrelated diamonds stayed in the chest.
+
+All 38 coordination GameTests and all 19 bridge and repair GameTests passed in fresh Forge worlds. They include solo and shared workshop construction, full chest recovery, and a bridge waiting for a stair delivery. The handbook validator checked 58 pages. Asset validation passed and all 476 packaged resources matched the source. The release JAR SHA-256 is `3E8BD9EBB10146CC99CC7B455781C92ACF551FC2C3C9718CC0AA351D226172B6`.
+
 # Release verification - 0.20.15
 
 Forge verified that a replacement Quarryton could reach a flooded shaft from the surface, seal the inlet with one Cobblestone and leave the external water source intact. In a separate dry cave, a Quarryton used sixteen Dirt blocks to close a two-block-high opening around the back and sides of the shaft. The restored wall blocked a zombie-sized body and left the deck and pit entrance clear. The extension test checked the wall and floor before the next stop opened.

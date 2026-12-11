@@ -436,7 +436,7 @@ public final class WorksiteGameTests {
     stock.setItem(0, ItemStack.EMPTY);
     p.supplies.prepare(w, r.site);
     h.assertTrue(
-        w.cargoEmpty() && ItemStack.matches(stock.getItem(0), cargo),
+        w.mining.carried(Items.DIAMOND) == 0 && ItemStack.matches(stock.getItem(0), cargo),
         "Did not resume when space became available");
     h.assertTrue(w.workIssue.isEmpty() && p.issue.isEmpty(), "Resolved chest error persisted");
     h.succeed();
@@ -485,8 +485,10 @@ public final class WorksiteGameTests {
     w.setOnGround(true);
     p.supplies.prepare(w, r.site);
     h.assertTrue(
-        w.cargoEmpty() && p.supplies.count(h.getLevel(), Items.OAK_PLANKS) > 0,
-        "Saved load was not delivered to construction chest");
+        w.mining.carried(Items.OAK_PLANKS) == Math.min(128, p.remaining(h.getLevel()).get(Items.OAK_PLANKS))
+            && w.mining.carried(Items.COBBLESTONE) == Math.min(64, p.remaining(h.getLevel()).get(Items.COBBLESTONE))
+            && p.supplies.count(h.getLevel(), Items.OAK_PLANKS) == 0,
+        "Builder unloaded its own working kit after resuming a supply trip");
     h.succeed();
   }
 
@@ -827,6 +829,69 @@ public final class WorksiteGameTests {
       h.assertTrue(second.assigned(a.getUUID()) && !second.assigned(b.getUUID()), "Release removed whole team");
       h.succeed();
     });
+  }
+
+  static void bulkConstructionLoad(GameTestHelper h, boolean capacityTest) {
+    Rig r = rig(h, WorksitePurpose.QUARRY, false);
+    var p = r.site.project();
+    var level = h.getLevel();
+    var at = p.anchor.east(6);
+    var chest = materialsChest(h, p, at);
+    chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
+    chest.setItem(1, new ItemStack(Items.OAK_PLANKS, 35));
+    chest.setItem(2, new ItemStack(Items.DIAMOND));
+    var a = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 15));
+    a.setNoAi(true);
+    a.setOnGround(true);
+    a.setJob(WorkerJob.BUILDINGTON);
+    h.assertTrue(p.claim(a), "Solo Builder did not join the build");
+    p.supplies.stocked = true;
+    if (capacityTest) {
+      a.cargo.setSize(1);
+      h.assertTrue(p.supplies.prepare(a, r.site) && a.mining.carried(Items.OAK_PLANKS) == 64
+          && p.supplies.count(level, Items.OAK_PLANKS) == 35, "Last cargo slot or overflow was lost");
+      a.cargo.extractItem(0, 64, false);
+      h.assertTrue(p.supplies.refill(a, Items.OAK_PLANKS) && a.mining.carried(Items.OAK_PLANKS) == 35
+          && p.supplies.count(level, Items.OAK_PLANKS) == 0, "Second load did not collect the balance");
+      a.cargo.extractItem(0, 35, false);
+      chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 4));
+      chest.setItem(1, new ItemStack(Items.COBBLESTONE, 4));
+      var b = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 16));
+      b.setJob(WorkerJob.BUILDINGTON);
+      b.setNoAi(true);
+      b.setOnGround(true);
+      b.cargo.setSize(1);
+      h.assertTrue(p.claim(b) && p.supplies.prepare(a, r.site) && p.supplies.prepare(b, r.site),
+          "Two Builders could not pack a mixed kit");
+      h.assertTrue(a.cargo.getStackInSlot(0).getCount() == 4 && b.cargo.getStackInSlot(0).getCount() == 4
+          && !a.cargo.getStackInSlot(0).is(b.cargo.getStackInSlot(0).getItem())
+          && p.supplies.count(level, Items.OAK_PLANKS) + p.supplies.count(level, Items.COBBLESTONE) == 0,
+          "Splitting small stacks left part of a kit that fit across both bags");
+    } else {
+      chest.setItem(3, new ItemStack(Items.ITEM_FRAME));
+      chest.setItem(4, new ItemStack(Items.STONE_PICKAXE));
+      h.assertTrue(p.supplies.prepare(a, r.site) && a.mining.carried(Items.OAK_PLANKS) == 99
+          && a.mining.carried(Items.ITEM_FRAME) == 1 && a.mining.carried(Items.STONE_PICKAXE) == 1,
+          "Solo Builder did not pick up the complete available kit in one visit");
+      var b = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 16));
+      b.setNoAi(true);
+      b.setOnGround(true);
+      b.setJob(WorkerJob.BUILDINGTON);
+      h.assertTrue(p.claim(b) && p.loadedBuilders(level).size() == 2, "Helper did not join the build");
+      h.assertTrue(p.supplies.prepare(a, r.site) && p.supplies.prepare(b, r.site), "Crew could not load");
+      int first = a.mining.carried(Items.OAK_PLANKS), second = b.mining.carried(Items.OAK_PLANKS);
+      h.assertTrue(first + second == 99 && Math.abs(first - second) == 1,
+          "Uneven split of available planks: " + first + "/" + second);
+      for (var member : List.of(a, b))
+        h.assertTrue(member.mining.carried(Items.ITEM_FRAME) == member.mining.carried(Items.STONE_PICKAXE),
+            "Frame and pickaxe split between Builders");
+      p.supplies.load(p.supplies.save());
+      b.moveTo(Vec3.atBottomCenterOf(at.east(9)));
+      h.assertTrue(p.supplies.prepare(b, r.site) && b.mining.carried(Items.OAK_PLANKS) == second,
+          "Loaded Builder asked to return to the chest after reload");
+    }
+    h.assertTrue(p.supplies.count(level, Items.DIAMOND) == 1, "Unrelated material removed");
+    h.succeed();
   }
 
   private static BuildingProject teamProject(GameTestHelper h, Rig r, BlockPos local) {

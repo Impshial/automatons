@@ -11,6 +11,31 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_coordination")
 @PrefixGameTestTemplate(false)
 public final class WorkerCoordinationGameTests {
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void full_build_load_is_shared_when_a_helper_joins(GameTestHelper h) {
+    WorksiteGameTests.bulkConstructionLoad(h, false);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void oversize_build_uses_all_slots_then_collects_balance(GameTestHelper h) {
+    WorksiteGameTests.bulkConstructionLoad(h, true);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
+  public static void builder_keeps_its_multi_chest_load(GameTestHelper h) {
+    WorksiteGameTests.builder_collects_multi_chest_load_before_returning(h);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void full_chest_preserves_builder_cargo(GameTestHelper h) {
+    WorksiteGameTests.full_materials_chest_preserves_incoming_cargo_and_recovers(h);
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void full_chest_preserves_surplus(GameTestHelper h) {
+    WorksiteGameTests.full_materials_chest_reports_surplus_return_before_missing_materials(h);
+  }
+
   @GameTest(template = "empty", timeoutTicks = 100)
   public static void builders_split_and_rejoin(GameTestHelper h) {
     WorksiteGameTests.builder_team_splits_for_new_project_then_rejoins(h);
