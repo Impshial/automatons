@@ -25,7 +25,7 @@ Landscapers connect completed buildings in your Network with useful outdoor path
 
 Choose **Landscaper's Shack** at a new Totem, inspect the ghost, and confirm its position. The tiny shack has a double chest, a door, a roof and a framed shovel. Assign a worker after construction.
 
-Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runnertons can deliver missing tools and materials. Flowers in the shack chest are optional.
+Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runners can deliver missing tools and materials. Flowers in the shack chest are optional.
 
 ## Work cycle
 
@@ -35,7 +35,7 @@ A Landscaper follows the saved rows and resumes at its recorded position after a
 
 Landscapers pave both lanes of each path, including player-placed dirt or grass along the approved route. Flat turns have room for both lanes. At a change in height, both stairs sit side by side and face uphill. The Landscaper makes turns on the landing and can keep paving while standing on a Dirt Path. Small vegetation is cleared; suitable soil becomes Dirt Path. Natural surface replacement needs the right tool and supplied dirt before the old block is removed. This worker does not level hills, dig tunnels, farm, hunt or mine for supplies.
 
-During the survey, the Landscaper sends tree-clearing requests to Lumbertons in the same network. It can pave clear sections while tree work is pending and waits outside the fall area when necessary. The specific tree job survives shelter, recharge, unloading and reloads. Lumbertons do not replant into reserved routes.
+During the survey, the Landscaper sends tree-clearing requests to Lumberjacks in the same network. It can pave clear sections while tree work is pending and waits outside the fall area when necessary. The specific tree job survives shelter, recharge, unloading and reloads. Lumberjacks do not replant into reserved routes.
 
 ## Working areas and bridges
 

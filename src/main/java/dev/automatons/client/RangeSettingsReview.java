@@ -70,6 +70,8 @@ public final class RangeSettingsReview {
   }
 
   private static final BlockPos HOME = new BlockPos(42, 90, 0), FARM = HOME.east(104);
+  private static final BlockPos REGION_EDGE = new BlockPos(new net.minecraft.world.level.ChunkPos(HOME).getMaxBlockX()
+      + PedestalNetworks.RADIUS, HOME.getY(), HOME.getZ());
   private static int farmRadius;
 
   private static Button menuButton(String text) {
@@ -107,7 +109,7 @@ public final class RangeSettingsReview {
           var farm = (Station)level.getBlockEntity(FARM);
           farm.owner = p.getUUID(); farm.purpose = WorksitePurpose.FARM;
           farm.farm = new FarmPlan(); farm.changed(); farmRadius = farm.workRange();
-          for (var edge : java.util.List.of(HOME.east(PedestalNetworks.RADIUS), FARM.east(farmRadius))) {
+          for (var edge : java.util.List.of(REGION_EDGE, FARM.east(farmRadius))) {
             for (int x = -5; x <= 8; x++) for (int z = -9; z <= 9; z++) {
               for (int y = -2; y <= 6; y++)
                 level.setBlock(edge.offset(x,y,z), (y < (z >= 0 ? 2 : 0) ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2);
@@ -136,9 +138,9 @@ public final class RangeSettingsReview {
         case 115 -> mc.player.closeContainer();
         case 120 -> server(p -> p.teleportTo(p.serverLevel(), FARM.getX()+farmRadius+6, FARM.getY()+5, -4, 56, 32));
         case 190 -> terrainShot("building-boundary");
-        case 200 -> server(p -> p.teleportTo(p.serverLevel(), HOME.getX()+PedestalNetworks.RADIUS+6, HOME.getY()+5,-4,56,32));
+        case 200 -> server(p -> p.teleportTo(p.serverLevel(), REGION_EDGE.getX()+6, HOME.getY()+5,-4,56,32));
         case 275 -> {
-          var bank = HOME.east(PedestalNetworks.RADIUS);
+          var bank = REGION_EDGE;
           for (int z : new int[]{-4, -7, 7}) {
             var cell = bank.offset(-1, z < 0 ? -1 : 1, z);
             var liquid = mc.level.getFluidState(cell);

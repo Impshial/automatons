@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Minington"
+  title: "Tunnel Miner"
   parent: "professions/index.md"
   position: 2
   icon: "minecraft:iron_pickaxe"
@@ -8,9 +8,9 @@ categories:
   - "professions"
 ---
 
-# Minington
+# Tunnel Miner
 
-Miningtons dig repeating strip mines, with a central passage, side branches and storage on each level.
+Tunnel Miners dig repeating strip mines, with a central passage, side branches and storage on each level.
 
 <a name="generated-automaton-model-start" />
 
@@ -21,13 +21,13 @@ Miningtons dig repeating strip mines, with a central passage, side branches and 
 
 <a name="generated-automaton-model-end" />
 
-Have a Buildington finish the **Mine entrance**, then assign your miners. Give them **pickaxes**, **ladders**, **torches** and **eight chests per landing**. A shovel helps with soil, but does not replace the pickaxe.
+Have a Builder finish the **Mine entrance**, then assign your miners. Give them **pickaxes**, **ladders**, **torches** and **eight chests per landing**. A shovel helps with soil, but does not replace the pickaxe.
 
 ## The mining pattern
 
 The first landing is **20 blocks below the entrance**. Each new level is **four blocks lower**, with no sideways offset.
 
-Each landing is 5×5 with three blocks of headroom. Four double chests provide storage at the back. Earlier landings remain available for unloading and Runnerton collection.
+Each landing is 5×5 with three blocks of headroom. Four double chests provide storage at the back. Earlier landings remain available for unloading and Runner collection.
 
 A **three-wide, two-high central corridor** extends 25 blocks beyond the landing. Twenty **one-wide, two-high side branches** form ten opposing pairs. The first four branches are 24 blocks long; the others are 25.
 
@@ -39,9 +39,9 @@ A side branch ends when it reaches an open cave or fluid. An obstruction in the 
 
 Keep torches stocked. Miners require **block light of at least eight** in their work area. Glowing ore and a held light do not replace placed lighting.
 
-Keep the ladder route and chest lids clear so miners and Runnertons can reach every landing.
+Keep the ladder route and chest lids clear so miners and Runners can reach every landing.
 
-[Mine entrance](../worksites/mine.md) · [Quarryton](quarryton.md) · [Mining problems](../troubleshooting.md#mine)
+[Mine entrance](../worksites/mine.md) · [Quarry Miner](quarryton.md) · [Mining problems](../troubleshooting.md#mine)
 
 <a name="generated-building-link-start" />
 

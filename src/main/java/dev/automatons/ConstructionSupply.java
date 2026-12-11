@@ -130,7 +130,7 @@ public final class ConstructionSupply {
 
   public int localStock(Lumberton worker, Item item) {
     ServerLevel level = (ServerLevel) worker.level();
-    Station site = level.getBlockEntity(project.anchor) instanceof Station s ? s : null;
+    Station site = project.constructionStation(level);
     int count = 0;
     for (var entry : sources(worker, site).entrySet()) {
       if (reserved(level, entry.getKey()) || (entry.getValue().flags(entry.getKey()) & 2) == 0)
@@ -145,7 +145,7 @@ public final class ConstructionSupply {
 
   public boolean builderSource(Lumberton worker, BlockPos pos) {
     var level = (ServerLevel) worker.level();
-    Station site = level.getBlockEntity(project.anchor) instanceof Station s ? s : null;
+    Station site = project.constructionStation(level);
     return pos != null && sources(worker, site).containsKey(Storage.canonical(level, pos));
   }
 
@@ -337,7 +337,7 @@ public final class ConstructionSupply {
     ((WorkerMoveControl) worker.getMoveControl()).stop();
     worker.state(
         (incoming((ServerLevel) worker.level(), item, null) > 0
-                ? "Runnerton bringing materials: "
+                ? "Runner bringing materials: "
                 : "Waiting for materials: ")
             + new ItemStack(item).getHoverName().getString());
     worker.alerts = 0;

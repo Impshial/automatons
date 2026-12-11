@@ -191,7 +191,7 @@ public final class PathNetworkPlanning {
         var r=roads.stream().filter(q->q.building.equals(building.id) && q.needsRegrade)
             .findFirst().orElseGet(TownPaths.Route::new);
         r.home=w.homeId;r.owner=w.owner;r.building=building.id;
-        r.steps.clear();r.helpers.clear();r.helperEnd=Integer.MAX_VALUE;
+        r.steps.clear();r.posts.clear();r.helpers.clear();r.helperEnd=Integer.MAX_VALUE;
         if(state.stage==Stage.DIRECT){
           r.steps.addAll(result);
           var rules=new PathRules(level,w.owner,w.homeId);

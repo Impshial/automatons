@@ -77,7 +77,10 @@ final class TerrainOutline {
     edges.clear();
     cursor = 0;
     nextScan = Long.MIN_VALUE;
-    BlockPos start = center.north(radius), cell = start;
+    var chunk = new net.minecraft.world.level.ChunkPos(center);
+    BlockPos start = pedestal ? new BlockPos(chunk.getMinBlockX() - radius, center.getY(),
+        chunk.getMinBlockZ() - radius) : center.north(radius);
+    BlockPos cell = start;
     Direction outside = Direction.NORTH;
     do {
       edges.add(new Edge(cell, outside));

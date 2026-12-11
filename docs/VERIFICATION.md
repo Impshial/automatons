@@ -1,3 +1,21 @@
+# Release verification - 0.21.1
+
+The Forge compatibility check read copied records from two Rackworks Tester villages. It exercised 36 saved workers, 41 ledger entries, three Guardians, four house assignments and four active deliveries. It checked worker identity, profession, name, charge, appearance, home links and stored inventory. The fixture has Minecraft and Automatons registries. Items provided by other mods were outside its comparison.
+
+Placement checks exercised the 17 × 17 whole-chunk territory, negative coordinates, touching and overlapping settlements, explicit Totem links, and Loader ticket reconciliation. The hall import matched the supplied Sponge file byte for byte and all 505 authored solid block states. Preview and material checks covered the four orientations, cancellation, obstruction, four doors, and the four pots and their flowers.
+
+All 29 placement tests passed in a fresh Forge world. The first Builder completed its workshop, built the hall with the staged survival materials, and continued after the construction journal was serialized and reloaded. The test checked every template cell, the original live Pedestal, the registered worker and the stored item. This fixture moves the Builder to its working position. It does not exercise travel from a player-operated client.
+
+All 47 settlement, supply routing and path regression tests in the worksite run passed. Asset validation checked 335 JSON files and 63 texture dimensions. The handbook validator checked all 59 pages, 43 recipes and 17 preview structures.
+
+Forge exercised paired front and rear hall doors with two server-side player identities. Character checks covered the five retained eye styles and the three retired save values, original appearances, packed items and pending workers. Wizard tests covered carried and chest supplies, flower priority, normal grass growth constrained to permitted bed cells, and returning to flower planting after delivery.
+
+All 31 settlement, designer and path tests passed together. A Landscaper built a complete post using two fences and a torch from cargo. The path checks exercised bends, overlapping routes, interrupted posts, rail and post shortages, and Runner extraction through shack chest aliases. All 14 command and ore-sweep tests passed in their own world, including the unloaded-chunk regression that timed out in a combined run.
+
+The Gradle release build passed. All 478 packaged resources matched the source. Rackworks Tester has the release JAR with SHA-256 `4B9F80D449DBBE803EDF6527C4928EBC027D929874C918D690F33CB70D4BB153` and all 84 matching handbook files. The resource pack is enabled.
+
+The client ghost, paired-door animation on two live clients, third-party claim mods, and a full process restart in the middle of a build were outside the automated checks.
+
 # Release verification - 0.21.0
 
 All 24 bridge and Runner navigation GameTests passed in a fresh Forge world. The bridge checks covered three widths, all four orientations, diagonal spans, uneven banks, material counts and physical construction. They checked that a torch sits on top of each outside post at both entrances and every sixth row. Completed bridges and saved construction plans retain their recorded geometry.

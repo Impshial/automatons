@@ -3,14 +3,14 @@ A home Automaton Pedestal defines an owned network. Totems, workers and Machines
 
 ## Placement and Loader
 
-A Totem must be within 128 horizontal blocks of its owned Pedestal in the same dimension. New Pedestal regions may not overlap: centers must be more than 256 horizontal blocks apart. Breaking and replacing an owned Pedestal preserves the network and its real contents, provided all linked Totems remain in range. A carried Pedestal is temporarily inactive. Existing unassigned Totems are never automatically adopted.
+A Totem must be inside its owned Pedestal’s 17 × 17 chunk territory in the same dimension. New Pedestals must be at least 17 chunks apart along either axis. Existing settlements keep their ownership when old borders overlap. New Totems require an unshared chunk. Breaking and replacing an owned Pedestal preserves the network and its real contents, provided all linked Totems remain in range. A carried Pedestal is temporarily inactive. Existing unassigned Totems are never automatically adopted.
 
-Install one Loader in the dedicated Pedestal slot to keep the 128-block coverage loaded and ticking. Removing it or packing the Pedestal releases its tickets. See [0.17.0 details](0.17.0-LUMINA-NETWORKS.md).
+Install one Loader in the dedicated Pedestal slot to keep the 289 chunks loaded and ticking. Removing it or packing the Pedestal releases its tickets. See [0.17.0 details](0.17.0-LUMINA-NETWORKS.md).
 
 ## Assignment and menus
-Configure a Totem before assignment. Choose the building when placing the Totem. Assignment automatically selects the profession; worker menus have no job selector. Configured sites accept workers before construction finishes. Buildingtons can build their own first shed; other production waits for a ready site.
+Configure a Totem before assignment. Choose the building when placing the Totem. Assignment automatically selects the profession; worker menus have no job selector. Configured sites accept workers before construction finishes. Builders finish their own workshop first and can then build the Pedestal Hall.
 
-A Totem accepts six ordinary production workers. Reassignment preserves identity, ownership, health, energy and real inventory. Incompatible equipment moves to cargo or available linked chests; insufficient space rejects the change without partial mutation. Guards require armored bodies, cannot change profession, and use a separate roster. Direct Machine assignment selects Operatorton.
+A Totem accepts six ordinary production workers. Reassignment preserves identity, ownership, health, energy and real inventory. Incompatible equipment moves to cargo or available linked chests; insufficient space rejects the change without partial mutation. Guardians require armored bodies, cannot change profession, and use a separate roster. Direct Machine assignment selects Operator.
 
 Totems have Overview, Workers and Settings tabs. Overview contains construction progress and Build List. Workers lists production workers and guards. Settings contains purpose-specific controls. The building type is fixed once placement is confirmed.
 

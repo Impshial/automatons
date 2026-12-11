@@ -13,7 +13,17 @@ import net.minecraftforge.fml.common.Mod;
 /** All placement and relocation transactions execute on the logical server. */
 @Mod.EventBusSubscriber(modid = Automatons.ID)
 public final class PedestalNetworks {
-  public static final int RADIUS = 128;
+  public static final int CHUNK_RADIUS = 8;
+  public static final int RADIUS = CHUNK_RADIUS * 16;
+
+  private static boolean withinChunks(BlockPos a, BlockPos b, int radius) {
+    return Math.abs((a.getX() >> 4) - (b.getX() >> 4)) <= radius
+        && Math.abs((a.getZ() >> 4) - (b.getZ() >> 4)) <= radius;
+  }
+
+  public static boolean overlaps(BlockPos a, BlockPos b) {
+    return withinChunks(a, b, 2 * CHUNK_RADIUS);
+  }
 
   public static long horizontal(BlockPos a, BlockPos b) {
     long x = (long) a.getX() - b.getX(), z = (long) a.getZ() - b.getZ();
@@ -21,7 +31,7 @@ public final class PedestalNetworks {
   }
 
   public static boolean contains(BlockPos home, BlockPos site) {
-    return horizontal(home, site) <= RADIUS * RADIUS;
+    return withinChunks(home, site, CHUNK_RADIUS);
   }
 
   public static List<UUID> eligible(ServerLevel level, UUID owner, BlockPos pos) {
@@ -42,8 +52,10 @@ public final class PedestalNetworks {
             .anyMatch(h -> h.exists() && owner.equals(h.owner()));
     if (!any) return "Place an Automaton Pedestal first so you can assign Totems to it.";
     var ids = eligible(level, owner, pos);
+    if (WorldData.get(level).homes.values().stream().filter(h -> h.exists() && contains(h.pos(), pos)).limit(2).count() > 1)
+      return "This chunk belongs to overlapping Pedestal networks. Choose a location outside the shared chunks.";
     if (ids.isEmpty() || home != null && !ids.contains(home))
-      return "Totem must be within 128 blocks horizontally of its Automaton Pedestal.";
+      return "Totem must be inside its Automaton Pedestal’s 17 × 17 chunk territory.";
     if (home == null && ids.size() > 1) return "Choose an Automaton Pedestal for this Totem.";
     return "";
   }
@@ -67,7 +79,7 @@ public final class PedestalNetworks {
         for (var e : data.homes.entrySet())
           if (e.getValue().exists()
               && !e.getKey().equals(id)
-              && horizontal(pos, e.getValue().pos()) <= 256L * 256)
+              && overlaps(pos, e.getValue().pos()))
             return "Cannot place Pedestal here. Its region would overlap another Pedestal’s"
                        + " region.";
       if (id != null) {
@@ -77,12 +89,12 @@ public final class PedestalNetworks {
                 + link.pos().toShortString()
                 + " in "
                 + dimension.dimension().location()
-                + " would be outside its 128-block region.";
+                + " would be outside its 17 × 17 chunk territory.";
         for (BuildingProject p : data.buildings.values())
           if (id.equals(p.home) && (dimension != level || !contains(pos, p.anchor)))
             return "Cannot move Pedestal: linked Totem at "
                 + p.anchor.toShortString()
-                + " would be outside its 128-block region.";
+                + " would be outside its 17 × 17 chunk territory.";
       }
     }
     return "";
@@ -172,7 +184,8 @@ public final class PedestalNetworks {
 
   @SubscribeEvent
   public static void protect(BlockEvent.BreakEvent e) {
-    if (e.getLevel().getBlockEntity(e.getPos()) instanceof Station station
+    if (e.getState().is(Automatons.PEDESTAL.get()) && e.getLevel().hasChunkAt(e.getPos())
+        && e.getLevel().getBlockEntity(e.getPos()) instanceof Station station
         && !station.isTotem()
         && !station.owns(e.getPlayer())) {
       e.setCanceled(true);

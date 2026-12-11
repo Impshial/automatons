@@ -10,7 +10,7 @@ categories:
 
 # Farmer's Shed
 
-Choose **Farm** at a Totem and let a Buildington construct the shed. Leave nearby ground available for a **9×9 field**, or place the site near suitable existing farmland.
+Choose **Farm** at a Totem and let a Builder construct the shed. Leave nearby ground available for a **9×9 field**, or place the site near suitable existing farmland.
 
 <a name="generated-building-preview-start" />
 
@@ -24,7 +24,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-The shed and field are separate. Farmingtons prepare the soil and plant the field themselves.
+The shed and field are separate. Farmers prepare the soil and plant the field themselves.
 
 <a name="supplies" />
 ## Supplies
@@ -33,7 +33,7 @@ Use **Build List** for the shed. For farming, provide a **hoe**, seeds or vegeta
 
 Choose crops for the left, middle and right field strips in the Totem's **Settings**.
 
-[Farmington and crop choices](../professions/farmington.md) · [Construction and repairs](index.md)
+[Farmer and crop choices](../professions/farmington.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 
@@ -60,6 +60,6 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:stone_hoe" /> | 1 |
 | <ItemLink id="minecraft:torch" /> | 4 |
 
-The field is prepared separately by Farmingtons. Supply a hoe, planting stock, one water bucket and one glass block for irrigation.
+The field is prepared separately by Farmers. Supply a hoe, planting stock, one water bucket and one glass block for irrigation.
 
 <a name="generated-building-materials-end" />

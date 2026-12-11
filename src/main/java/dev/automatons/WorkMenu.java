@@ -482,10 +482,9 @@ public class WorkMenu extends AbstractContainerMenu {
       }
       if (active != null
           && player.level().hasChunkAt(active.anchor)
-          && player.level().getBlockEntity(active.anchor) instanceof Station destination
-          && destination.identity.equals(active.totem)) {
-        buildStation = destination;
-        n.putString("BuildingName", destination.buildingName());
+          && player.level() instanceof ServerLevel level && active.constructionStation(level) != null) {
+        buildStation = active.constructionStation(level);
+        n.putString("BuildingName", active.purpose == WorksitePurpose.PEDESTAL_HALL ? active.displayName() : buildStation.buildingName());
       }
     }
     if (isTotem && (station.project() == null || station.worksiteReady())) buildStation = null;
@@ -655,11 +654,11 @@ public class WorkMenu extends AbstractContainerMenu {
                 "Builder: "
                     + (record == null ? "Assigned (unloaded)" : WorkerNames.recordName(record)));
           }
-        } else if (!project.ready) add(worksite, "Awaiting Buildington");
+        } else if (!project.ready) add(worksite, "Awaiting Builder");
       }
       n.put("WorksiteLines", worksite);
       ListTag farming = new ListTag();
-      if (station.farm == null) add(farming, "Assign a Farmington after the shed is ready.");
+      if (station.farm == null) add(farming, "Assign a Farmer after the shed is ready.");
       else {
         FarmPlan f = station.farm;
         add(farming, f.reason);
@@ -768,7 +767,7 @@ public class WorkMenu extends AbstractContainerMenu {
                     + Math.max(0, need.getValue() - available)
                     + ")");
           }
-      } else add(mining, "Assign a Minington to build a shared mine.");
+      } else add(mining, "Assign a Tunnel Miner to build a shared mine.");
       n.put("MiningLines", mining);
       ListTag forestry = new ListTag();
       add(forestry, "Worksite range: " + station.workRange() + " blocks (work and chests)");
@@ -965,7 +964,7 @@ public class WorkMenu extends AbstractContainerMenu {
         translated(logistics, "automatons.network.stock", stock);
         for (var parcel : network.shipments()) {
           CompoundTag record = ledger.workers.get(parcel.runner);
-          String name = record == null ? "Runnerton" : WorkerNames.recordName(record);
+          String name = record == null ? "Runner" : WorkerNames.recordName(record);
           translated(
               logistics,
               "automatons.network.delivery",

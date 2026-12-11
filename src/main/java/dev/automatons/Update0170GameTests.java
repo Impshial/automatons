@@ -136,8 +136,8 @@ public final class Update0170GameTests {
         PedestalNetworks.eligible(h.getLevel(), owner, at.offset(128, 90, 0)).contains(s.identity),
         "128 boundary excluded");
     h.assertTrue(
-        PedestalNetworks.eligible(h.getLevel(), owner, at.offset(129, 0, 0)).isEmpty(),
-        "129 accepted");
+        PedestalNetworks.eligible(h.getLevel(), owner, at.offset(144, 0, 0)).isEmpty(),
+        "Ninth chunk accepted");
     for (int d : new int[] {255, 256})
       h.assertTrue(
           !PedestalNetworks.placementIssue(
@@ -145,14 +145,14 @@ public final class Update0170GameTests {
               .isEmpty(),
           "Touching/overlapping region accepted");
     h.assertTrue(
-        PedestalNetworks.placementIssue(h.getLevel(), owner, at.east(257), fresh).isEmpty(),
-        "257 rejected");
+        PedestalNetworks.placementIssue(h.getLevel(), owner, at.east(272), fresh).isEmpty(),
+        "Adjacent disjoint network rejected");
     h.assertTrue(
         !PedestalNetworks.placementIssue(h.getLevel(), owner, at.offset(181, 0, 181), fresh)
             .isEmpty(),
         "Diagonal overlap missed");
     h.assertTrue(
-        PedestalNetworks.placementIssue(h.getLevel(), owner, at.offset(182, 0, 182), fresh)
+        PedestalNetworks.placementIssue(h.getLevel(), owner, at.offset(256, 0, 272), fresh)
             .isEmpty(),
         "Diagonal separation rejected");
     WorldData restored = WorldData.load(WorldData.get(h.getLevel()).save(new CompoundTag()));
@@ -216,19 +216,19 @@ public final class Update0170GameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void loader_circle_contains_edge_chunks_and_shared_edges(GameTestHelper h) {
-    BlockPos a = new BlockPos(0, 64, 0), b = a.east(257);
+  public static void loader_square_covers_whole_chunks_and_stops_at_adjacent_network(GameTestHelper h) {
+    BlockPos a = new BlockPos(0, 64, 0), b = a.east(272);
     var first = LoaderTickets.coverage(a);
     var second = LoaderTickets.coverage(b);
     h.assertTrue(
         first.contains(net.minecraft.world.level.ChunkPos.asLong(8, 0)),
         "Exact radius edge chunk absent");
     h.assertTrue(
-        !first.contains(net.minecraft.world.level.ChunkPos.asLong(8, 8)),
-        "Square corner force-loaded");
+        first.size()==289 && first.contains(net.minecraft.world.level.ChunkPos.asLong(8, 8)) && first.contains(net.minecraft.world.level.ChunkPos.asLong(-8,-8)),
+        "Square corners missing");
     var common = new HashSet<>(first);
     common.retainAll(second);
-    h.assertTrue(!common.isEmpty(), "Disjoint circular networks cannot share chunk tickets");
+    h.assertTrue(common.isEmpty(), "Adjacent square networks share a chunk");
     h.succeed();
   }
 
@@ -351,11 +351,11 @@ public final class Update0170GameTests {
         "World upgrade marker or pending recall lost on reload");
     h.assertTrue(
         QuarryUpgrade.recall(recalled) && !ledger.quarryRecall0170.contains(recalled.getUUID()),
-        "Upgrade did not return Quarryton home");
+        "Upgrade did not return Quarry Miner home");
     h.assertTrue(
         recalled.blockPosition().distSqr(r.home().getBlockPos()) < 30,
-        "Quarryton not returned to Pedestal");
-    h.assertTrue(!QuarryUpgrade.recall(recalled), "Quarryton recalled twice");
+        "Quarry Miner not returned to Pedestal");
+    h.assertTrue(!QuarryUpgrade.recall(recalled), "Quarry Miner recalled twice");
     boolean[] reloaded = {false};
     h.onEachTick(
         () -> {
@@ -418,7 +418,7 @@ public final class Update0170GameTests {
     BlockPos at = origin(h);
     var level = h.getLevel();
     var p = player(h, at.above());
-    Station first = home(h, at, p.getUUID()), second = home(h, at.east(257), p.getUUID());
+    Station first = home(h, at, p.getUUID()), second = home(h, at.east(256), p.getUUID());
     WorkMenu menu = new WorkMenu(1, p.getInventory(), first, null);
     p.containerMenu = menu;
     p.getInventory().setItem(9, new ItemStack(Automatons.LOADER.get(), 2));
@@ -434,7 +434,7 @@ public final class Update0170GameTests {
     second.loader.setStackInSlot(0, new ItemStack(Automatons.LOADER.get()));
     long edge =
         LoaderTickets.coverage(at).stream()
-            .filter(LoaderTickets.coverage(at.east(257))::contains)
+            .filter(LoaderTickets.coverage(at.east(256))::contains)
             .findFirst()
             .orElseThrow();
     var chunks =

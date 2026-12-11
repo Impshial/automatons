@@ -25,7 +25,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-[Crafterton](../professions/crafterton.md) · [Construction and repairs](index.md)
+[Crafter](../professions/crafterton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

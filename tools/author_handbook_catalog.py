@@ -22,22 +22,26 @@ BUILDINGS = [
     ('quarryton_surface', 'quarry', 'Quarry', 'quarryton', 'minecraft:diamond_pickaxe'),
     ('luminariton_tower_courtyard', 'luminariton-tower', "Wizard's Tower", 'luminariton', 'automatons:luminall_bottle'),
     ('guard_tower', 'guard-tower', 'Guard Tower', 'guardington', 'automatons:guard_door'),
+    ('pedestal_hall', 'pedestal-hall', 'Pedestal Hall', 'buildington', 'automatons:pedestal'),
     ('infirmary', 'infirmary', 'Infirmary', 'healerton', 'minecraft:brewing_stand'),
     ('landscaper_shack', 'landscapers-shack', "Landscaper's Shack", 'landscaper', 'minecraft:iron_shovel'),
 ]
 JOBS = ['lumberton','minington','runnerton','buildington','farmington','operatorton',
         'hunterton','crafterton','fisherton','rancherton','quarryton','luminariton','guardington','landscaper','healerton']
 INTRO = {
-    'infirmary': 'Two double chests hold medical supplies. Two brewing stands, a water cauldron and two patient beds are inside. Assign a Healerton after construction.',
-    'guard-tower': 'Choose **Guard Tower** at a new Totem. This shared recovery building serves Guardingtons on the same Pedestal Network without assigning them to it.',
+    'pedestal-hall': 'Place a Pedestal and approve the hall preview. Assemble a worker at the Pedestal and complete the Builder’s Workshop. A Builder can then build the hall around the working Pedestal.',
+    'infirmary': 'Two double chests hold medical supplies. Two brewing stands, a water cauldron and two patient beds are inside. Assign a Healer after construction.',
+    'guard-tower': 'Choose **Guard Tower** at a new Totem. This shared recovery building serves Guardians on the same Pedestal Network without assigning them to it.',
     'landscapers-shack': 'Choose **Landscaper\'s Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths. Landscapers gather wildflowers for the path edges and can also use flowers from the shack chest.',
-    'hunting-shed': 'Choose **Hunting Shed** at a Totem. The shed is a supply base; Huntertons hunt within six chunks of the home Pedestal.',
+    'hunting-shed': 'Choose **Hunting Shed** at a Totem. The shed is a supply base; Hunters hunt within six chunks of the home Pedestal.',
     'crafting-workshop': 'Choose **Crafting Workshop** at a Totem. The workshop provides crafting and smelting stations, storage and a Wrench display above the door.',
-    'fishing-dock': 'Choose **Fishing Dock** at a Totem. Keep the dock and its water clear, then supply fishing rods and assign Fishertons.',
+    'fishing-dock': 'Choose **Fishing Dock** at a Totem. Keep the dock and its water clear, then supply fishing rods and assign Fishers.',
     'ranch': 'Choose **Ranch** at a Totem. The plan includes the shed and fenced pasture. Bring livestock and working supplies after construction; keep the gate and handling area clear.',
-    'quarry': 'Choose **Quarry** at a Totem. The plan includes the surface building and wooden safety fence around the excavation area. Quarrytons excavate the pit after construction.',
+    'quarry': 'Choose **Quarry** at a Totem. The plan includes the surface building and wooden safety fence around the excavation area. Quarry Miners excavate the pit after construction.',
     'luminariton-tower': "Choose **Wizard's Tower** at a Totem. The plan includes the tower, workshop, fountain, paths, healing area and collector gardens. Keep the tower ladder and courtyard approaches clear.",
 }
+
+PROFESSION_TITLES = {'lumberton': 'Lumberjack', 'minington': 'Tunnel Miner', 'runnerton': 'Runner', 'buildington': 'Builder', 'farmington': 'Farmer', 'operatorton': 'Operator', 'hunterton': 'Hunter', 'crafterton': 'Crafter', 'fisherton': 'Fisher', 'rancherton': 'Rancher', 'quarryton': 'Quarry Miner', 'luminariton': 'Wizard', 'guardington': 'Guardian', 'healerton': 'Healer'}
 
 def section(text, marker, content):
     start, end = f'<a name="generated-{marker}-start" />', f'<a name="generated-{marker}-end" />'
@@ -50,7 +54,7 @@ def costs(data):
     result = Counter()
     for block in data['blocks']:
         name, _, props = block['state'].partition('[')
-        if name in ('minecraft:air','automatons:totem') or name.endswith('_door') and 'half=upper' in props: continue
+        if name in ('minecraft:air','automatons:totem','automatons:pedestal') or name.endswith('_door') and 'half=upper' in props: continue
         if name == 'automatons:guard_door' and 'part=0]' not in props: continue
         if name in ('minecraft:grass_block','minecraft:farmland','minecraft:dirt_path'): name = 'minecraft:dirt'
         elif name == 'minecraft:water':
@@ -60,6 +64,9 @@ def costs(data):
         elif name == 'minecraft:water_cauldron':
             result['minecraft:water_bucket'] += 1
             name = 'minecraft:cauldron'
+        elif name.startswith('minecraft:potted_'):
+            result['minecraft:' + name.split('potted_',1)[1]] += 1
+            name = 'minecraft:flower_pot'
         elif name == 'minecraft:wall_torch': name = 'minecraft:torch'
         elif name.endswith('_wall_banner'): name = name.replace('_wall_banner','_banner')
         result[name] += 2 if name.endswith('_slab') and 'type=double' in props else 1
@@ -98,7 +105,7 @@ def main():
         page = BOOK/f'worksites/{slug}.md'
         if page.exists(): text = page.read_text(encoding='utf-8')
         else:
-            text = f'---\nnavigation:\n  title: "{title}"\n  parent: "worksites/index.md"\n  position: {number+5}\n  icon: "{icon}"\ncategories:\n  - "worksites"\n---\n\n# {title}\n\n{INTRO[slug]}\n\n[{job.title()}](../professions/{job}.md) · [Construction and repairs](index.md)\n'
+            text = f'---\nnavigation:\n  title: "{title}"\n  parent: "worksites/index.md"\n  position: {number+5}\n  icon: "{icon}"\ncategories:\n  - "worksites"\n---\n\n# {title}\n\n{INTRO[slug]}\n\n[{PROFESSION_TITLES.get(job, job.title())}](../professions/{job}.md) · [Construction and repairs](index.md)\n'
         # Refresh the existing preview, or insert it directly below the opening paragraph.
         marker = 'building-preview'
         if f'<a name="generated-{marker}-start" />' not in text:
@@ -111,6 +118,8 @@ def main():
             'Full cost for the current building, including its furnishings and displayed items. Correctly placed existing blocks reduce the amount needed; **Build List → Missing** shows your site’s remaining shortage.', '',
             'Bring **one Totem** to place the site and **one extra Chest** for the temporary construction chest, which the Builder collects afterward. These are separate from the permanent materials below.', '',
             '| Material | Quantity |','| --- | ---: |']
+        if name == 'pedestal_hall':
+            rows[5] = 'The placed Pedestal supplies the anchor. Bring one extra Chest for construction.'
         for item,count in sorted(materials.items(),key=lambda pair:label(pair[0]).lower()):
             rows.append(f'| <ItemLink id="{item}" /> | {count:,} |')
         if 'minecraft:dirt' in materials:
@@ -119,13 +128,14 @@ def main():
             rows += ['', 'Water Bucket quantities count water placements. Empty buckets are returned and can be refilled.']
         if slug in ('mine','quarry'):
             rows += ['', ('This table includes the surface building, fence and complete elevator. Supply tools, torches and fluid-plugging blocks separately; no ladders are needed.' if slug=='quarry' else 'This table covers the surface building. Underground ladders, torches, supports and mining supplies depend on excavation progress and are additional.')]
-        if slug == 'farm': rows += ['', 'The field is prepared separately by Farmingtons. Supply a hoe, planting stock, one water bucket and one glass block for irrigation.']
+        if slug == 'farm': rows += ['', 'The field is prepared separately by Farmers. Supply a hoe, planting stock, one water bucket and one glass block for irrigation.']
         if slug == 'luminariton-tower': rows += ['', 'Garden planting stock, recharge bottles and infusion shards are working supplies and are additional.']
         text = section(text,'building-materials','\n'.join(rows))
         page.write_text(text,encoding='utf-8')
         catalog[name] = dict(page=f'worksites/{slug}.md', profession=job, title=title,
             source=str(source.relative_to(ROOT)).replace('\\','/'), sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
-            materials=materials, temporary_chest=1, placement_totem=1)
+            materials=materials, temporary_chest=1, placement_totem=int(name!='pedestal_hall'))
+        if name=='pedestal_hall': catalog[name]['placement_pedestal']=1
     for job_id,job in enumerate(JOBS,1):
         page = BOOK/f'professions/{job}.md'; text = page.read_text(encoding='utf-8')
         entity = 'guardington' if job_id==13 else 'lumberton'

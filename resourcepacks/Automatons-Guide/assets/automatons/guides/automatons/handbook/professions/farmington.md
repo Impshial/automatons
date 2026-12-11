@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Farmington"
+  title: "Farmer"
   parent: "professions/index.md"
   position: 5
   icon: "minecraft:iron_hoe"
@@ -8,9 +8,9 @@ categories:
   - "professions"
 ---
 
-# Farmington
+# Farmer
 
-Farmingtons prepare soil, plant crops, harvest them when ripe and replant.
+Farmers prepare soil, plant crops, harvest them when ripe and replant.
 
 <a name="generated-automaton-model-start" />
 
@@ -36,7 +36,7 @@ The Totem's **Settings** has three sample slots: **Left**, **Middle** and **Righ
 
 Click a selector with a crop sample on your cursor to choose it. Click with an empty cursor to remove the selection and disable planting in that strip. The crop label beneath Left, Middle or Right updates automatically. Samples are not consumed. Put planting supplies in the site's storage as well. Use the same crop in all three slots for one large crop, or mix them.
 
-When you change a selection, the Farmington lets existing crops ripen before harvesting and replacing them. Bone meal use is optional.
+When you change a selection, the Farmer lets existing crops ripen before harvesting and replacing them. Bone meal use is optional.
 
 ## The field
 
@@ -44,7 +44,7 @@ The standard field is **9×9**, divided into three **3×9 strips**. Water occupi
 
 Suitable existing farmland can be adopted, including farmland you add after the initial survey. Farmers check loaded ground within the Totem's range in small batches; allow a survey cycle for new plots to appear. Protected ground, building footprints and another Farm's assigned plots are excluded. Adding farmland preserves the existing strip assignments and crop selections. Farmers share the field and keep enough planting stock to replant. Dead Crops are cleared and replaced; they give no harvest.
 
-Breaking a farmland **soil block** removes that position from the Farmingtons' remembered field, including its strip assignment, pending replanting and worker claim. They stop targeting the removed plot, and it stays forgotten after a reload. Harvesting only the crop above it keeps the farmland recorded. If you hoe a new farmland block there later, the regular survey can discover it again.
+Breaking a farmland **soil block** removes that position from the Farmers' remembered field, including its strip assignment, pending replanting and worker claim. They stop targeting the removed plot, and it stays forgotten after a reload. Harvesting only the crop above it keeps the farmland recorded. If you hoe a new farmland block there later, the regular survey can discover it again.
 
 [Farmer's Shed](../worksites/farm.md)
 

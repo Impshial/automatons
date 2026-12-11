@@ -316,7 +316,7 @@ public final class Running {
             handler == null
                 ? "Construction materials chest cannot open"
                 : "Construction materials chest full",
-            "The Runnerton is keeping "
+            "The Runner is keeping "
                 + p.outstanding()
                 + " × "
                 + p.item.getHoverName().getString()

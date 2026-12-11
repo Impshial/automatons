@@ -55,7 +55,7 @@ public final class BuildListDialog {
     for (int col = 0; col < 3; col++)
       g.drawString(font, labels[col], x + ends[col] - font.width(labels[col]), y + 49, 0xff404040, false);
     if (mouseX >= x + 205 && mouseX < x + 260 && mouseY >= y + 46 && mouseY < y + 60)
-      tooltip(font, ingredients ? "Ingredients available to this Crafterton in its cargo and workshop." : "Available: counted worker cargo and loaded, accessible supply chests, including the construction chest and Builder's Workshop. Uses the existing supply rules; transit reservations are not added.");
+      tooltip(font, ingredients ? "Ingredients available to this Crafter in its cargo and workshop." : "Available: counted worker cargo and loaded, accessible supply chests, including the construction chest and Builder's Workshop. Uses the existing supply rules; transit reservations are not added.");
     if (rows.isEmpty()) g.drawString(font, missingOnly ? "No missing materials" : ingredients ? "No active ingredient request" : "No active construction assignment", x + 12, y + 83, 0xff404040, false);
     scroll = Math.max(0, Math.min(scroll, Math.max(0, rows.size() - 6)));
     for (int i = 0; i < 6 && i + scroll < rows.size(); i++) {

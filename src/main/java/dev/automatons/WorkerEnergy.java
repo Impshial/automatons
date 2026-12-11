@@ -128,7 +128,7 @@ public final class WorkerEnergy {
     if (worker.operating() == 0) {
       worker.getNavigation().stop();
       worker.setDeltaMovement(Vec3.ZERO);
-      worker.state("Waiting for a Runnerton");
+      worker.state("Waiting for a Runner");
       return true;
     }
     if (worker.threats.tick()) {

@@ -325,7 +325,7 @@ public final class WorksiteGameTests {
     return w;
   }
 
-  private static net.minecraft.world.level.block.entity.ChestBlockEntity materialsChest(
+  static net.minecraft.world.level.block.entity.ChestBlockEntity materialsChest(
       GameTestHelper h, BuildingProject project, BlockPos at) {
     h.getLevel().setBlock(at, Blocks.CHEST.defaultBlockState(), 3);
     var chest =

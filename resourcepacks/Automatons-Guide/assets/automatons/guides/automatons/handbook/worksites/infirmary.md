@@ -12,7 +12,7 @@ categories:
 
 Place the Totem at the center of the back wall. The preview rotates around it, with the front door six blocks ahead.
 
-Two double chests hold medical supplies. Two brewing stands, a water cauldron and two patient beds are inside. Assign a Healerton after construction.
+Two double chests hold medical supplies. Two brewing stands, a water cauldron and two patient beds are inside. Assign a Healer after construction.
 
 <a name="generated-building-preview-start" />
 
@@ -25,7 +25,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-[Healerton](../professions/healerton.md) · [Construction and repairs](index.md)
+[Healer](../professions/healerton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

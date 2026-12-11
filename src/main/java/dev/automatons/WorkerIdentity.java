@@ -137,7 +137,10 @@ public final class WorkerIdentity {
 
   public static ItemStack item(CompoundTag n) {
     ItemStack stack = new ItemStack(Automatons.AUTOMATON_ITEM.get());
-    stack.getOrCreateTag().put("Automaton", n.copy());
+    var stored=n.copy();
+    if(!stored.getBoolean("Armored")) for(String key:List.of("Appearance","OriginalAppearance"))
+      if(stored.contains(key,10)) stored.put(key,WorkerAppearance.migrated(stored.getCompound(key)));
+    stack.getOrCreateTag().put("Automaton", stored);
     return stack;
   }
 

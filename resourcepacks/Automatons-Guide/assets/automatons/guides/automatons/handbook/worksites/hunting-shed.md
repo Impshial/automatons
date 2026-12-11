@@ -10,7 +10,7 @@ categories:
 
 # Hunting Shed
 
-Choose **Hunting Shed** at a Totem. The shed is a supply base; Huntertons hunt within six chunks of the home Pedestal.
+Choose **Hunting Shed** at a Totem. The shed is a supply base; Hunters hunt within six chunks of the home Pedestal.
 
 <a name="generated-building-preview-start" />
 
@@ -23,7 +23,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-[Hunterton](../professions/hunterton.md) · [Construction and repairs](index.md)
+[Hunter](../professions/hunterton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

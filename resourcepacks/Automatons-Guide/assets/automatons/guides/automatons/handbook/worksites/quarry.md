@@ -10,21 +10,21 @@ categories:
 
 # Quarry
 
-Choose **Quarry** at a Totem. The plan includes the surface building and wooden safety fence around the excavation area. Quarrytons excavate the pit after construction.
+Choose **Quarry** at a Totem. The plan includes the surface building and wooden safety fence around the excavation area. Quarry Miners excavate the pit after construction.
 
 Choose a dry site for the pit and its fence. The placement preview checks the full 17×17 area at the Totem’s height and one block above and below it. Waterlogged blocks and flowing fluids count. If the preview turns red over fluid, drain it or move the preview.
 
-The surface building has two doors and sixteen chest blocks. A stone pickaxe hangs in an item frame over the pit-facing door. A fixed log-and-plank elevator housing sits beside it. The former ladder opening is sealed with cobblestone and fence. The moving deck is two blocks wide and three deep; four Quarrytons share its interior standing area.
+The surface building has two doors and sixteen chest blocks. A stone pickaxe hangs in an item frame over the pit-facing door. A fixed log-and-plank elevator housing sits beside it. The former ladder opening is sealed with cobblestone and fence. The moving deck is two blocks wide and three deep; four Quarry Miners share its interior standing area.
 
-The upper entrance faces the building's side approach. The lower entrance faces the pit. Both rotate with the building. To call the elevator, stand in the 2×2 area just outside either entrance and press **V** (default). After each complete mining layer, Quarrytons excavate one six-block layer beneath the bottom stop. The platform returns to the upper entrance after drop-off and answers calls from workers below automatically. Riders can step down onto supported ground one block below the deck while the next shaft layer remains unexcavated. Workers can excavate beneath a lower docked platform without sending it to the top first.
+The upper entrance faces the building's side approach. The lower entrance faces the pit. Both rotate with the building. To call the elevator, stand in the 2×2 area just outside either entrance and press **V** (default). After each complete mining layer, Quarry Miners excavate one six-block layer beneath the bottom stop. The platform returns to the upper entrance after drop-off and answers calls from workers below automatically. Riders can step down onto supported ground one block below the deck while the next shaft layer remains unexcavated. Workers can excavate beneath a lower docked platform without sending it to the top first.
 
-The fenced pit and elevator are **Quarryton-only**. Other workers can visit the surface hut and storage. The elevator's six planks are included once in the material bill below; Builders do not replace them while the platform is below ground.
+The fenced pit and elevator are **Quarry Miner-only**. Other workers can visit the surface hut and storage. The elevator's six planks are included once in the material bill below; Builders do not replace them while the platform is below ground.
 
-Quarrytons wait on solid ground outside the shaft. Ordinary walking and pushes cannot take them into it; boarding starts only when the platform is docked. A returning platform stops if an unmounted occupant obstructs it. A miner trapped beside a dock is moved onto the nearest clear, solid landing without changing cargo or assignments. If the landing is obstructed, clear it so recovery can proceed.
+Quarry Miners wait on solid ground outside the shaft. Ordinary walking and pushes cannot take them into it; boarding starts only when the platform is docked. A returning platform stops if an unmounted occupant obstructs it. A miner trapped beside a dock is moved onto the nearest clear, solid landing without changing cargo or assignments. If the landing is obstructed, clear it so recovery can proceed.
 
-A Quarryton can seal water within four blocks through a solid wall. As each layer opens, workers mine exposed ore in the pit’s side walls and replace it with one Cobblestone or Dirt. Supply filler and a pickaxe capable of harvesting the ore.
+A Quarry Miner can seal water within four blocks through a solid wall. As each layer opens, workers mine exposed ore in the pit’s side walls and replace it with one Cobblestone or Dirt. Supply filler and a pickaxe capable of harvesting the ore.
 
-When the shaft opens into a cave, Quarrytons seal the exposed sides and the floor beneath the bottom stop. Supply **Cobblestone** or **Dirt** for each opening. Assigned Quarrytons also check existing shafts for gaps. The pit-facing entrance stays open for boarding.
+When the shaft opens into a cave, Quarry Miners seal the exposed sides and the floor beneath the bottom stop. Supply **Cobblestone** or **Dirt** for each opening. Assigned Quarry Miners also check existing shafts for gaps. The pit-facing entrance stays open for boarding.
 
 <a name="generated-building-preview-start" />
 
@@ -38,7 +38,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-[Quarryton](../professions/quarryton.md) · [Construction and repairs](index.md)
+[Quarry Miner](../professions/quarryton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

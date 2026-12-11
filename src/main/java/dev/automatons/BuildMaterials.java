@@ -22,13 +22,8 @@ public final class BuildMaterials {
             .toList();
     for (var plan : plans) {
       boolean loaded = level.hasChunkAt(plan.anchor);
-      Station site =
-          loaded
-                  && level.getBlockEntity(plan.anchor) instanceof Station found
-                  && found.identity.equals(plan.totem)
-              ? found
-              : null;
-      if (loaded && site == null) continue;
+      Station site = loaded ? plan.constructionStation(level) : null;
+      if (loaded && site == null && plan.purpose != WorksitePurpose.PEDESTAL_HALL) continue;
       if (!plan.ready) projects.add(networkEntry(plan, site, false));
       if (site != null && site.mine != null && site.mine.stage != MinePlan.Stage.READY)
         projects.add(networkEntry(plan, site, true));
@@ -39,7 +34,7 @@ public final class BuildMaterials {
   private static CompoundTag networkEntry(BuildingProject plan, Station site, boolean mine) {
     CompoundTag entry = new CompoundTag();
     entry.putString("Key", plan.id.toString() + (mine ? ":mine" : ""));
-    entry.putString("Title", mine ? "Mine Infrastructure" : site == null ? plan.displayName() : site.buildingName());
+    entry.putString("Title", mine ? "Mine Infrastructure" : site == null || plan.purpose == WorksitePurpose.PEDESTAL_HALL ? plan.displayName() : site.buildingName());
     entry.putString(
         "Location", plan.anchor.getX() + ", " + plan.anchor.getY() + ", " + plan.anchor.getZ());
     entry.putBoolean("Loaded", site != null);

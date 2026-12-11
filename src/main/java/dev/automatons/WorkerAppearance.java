@@ -29,10 +29,7 @@ public final class WorkerAppearance {
           "Round",
           "Slit",
           "Keyhole",
-          "Twin Pane",
-          "Crescent In",
-          "Crescent Out",
-          "Droplet");
+          "Twin Pane");
   public static final List<String> COLORS =
       List.of("Purple", "Green", "Blue", "Amber", "Rose", "White");
   public static final int[] RGB = {0xa86dde, 0x65ca82, 0x64b9f2, 0xf5bf55, 0xeb8eaf, 0xe1e7ee};
@@ -93,6 +90,13 @@ public final class WorkerAppearance {
     return WOODS.contains(n.getString("Wood"));
   }
 
+  static CompoundTag migrated(CompoundTag original) {
+    CompoundTag copy = original.copy();
+    int id = copy.getInt("EyeShape");
+    if (id >= 5 && id <= 7) copy.putInt("EyeShape", 0);
+    return copy;
+  }
+
   public static int value(CompoundTag n, String key) {
     int value =
         n.contains(key)
@@ -117,6 +121,7 @@ public final class WorkerAppearance {
           case "Glasses" -> 1;
           default -> 2;
         };
+    if (key.equals("EyeShape") && value >= 5 && value <= 7) return 0;
     return Math.max(min, Math.min(max, value));
   }
 

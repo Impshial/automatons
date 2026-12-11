@@ -92,7 +92,7 @@ public final class FishingGameTests {
       h.assertTrue(Math.abs(w.getLookControl().getWantedX() - target.x) < .001
           && Math.abs(w.getLookControl().getWantedY() - target.y) < .001
           && Math.abs(w.getLookControl().getWantedZ() - target.z) < .001,
-          "Fisherton looked at the original cast point or competing target instead of its moving lure");
+          "Fisher looked at the original cast point or competing target instead of its moving lure");
       float before = w.getYHeadRot(); w.getLookControl().tick();
       h.assertTrue(w.getYHeadRot() != before && w.getXRot() > 0, "Head did not turn down toward lure");
     }

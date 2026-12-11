@@ -134,7 +134,7 @@ public final class LuminallVisualSmoke {
               plan.anchor = pos;
               plan.purpose = purposes[i];
               plan.created = i;
-              plan.reason = i == 0 ? "Waiting for materials" : "Awaiting Buildington";
+              plan.reason = i == 0 ? "Waiting for materials" : "Awaiting Builder";
               WorldData.get(level).buildings.put(site.identity, plan);
             }
             net.minecraftforge.network.NetworkHooks.openScreen(

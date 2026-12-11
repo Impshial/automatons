@@ -16,7 +16,7 @@ item_ids:
 
 # The Machine
 
-The Machine clears land with a **Blade** or digs a **3×3 tunnel** with a **Bore**. Drive it yourself, give it a Program, or assign an Operatorton. It has **108 cargo slots** and one seat.
+The Machine clears land with a **Blade** or digs a **3×3 tunnel** with a **Bore**. Drive it yourself, give it a Program, or assign an Operator. It has **108 cargo slots** and one seat.
 
 ## Build the Machine
 
@@ -67,7 +67,7 @@ The whole Machine must stay within **48 horizontal blocks of its home Pedestal**
 
 ## Cargo and moving the Machine
 
-**Storage** has two pages. Runnertons on the same network can collect its cargo.
+**Storage** has two pages. Runners on the same network can collect its cargo.
 
 To pack the Machine, dismount and **sneak-right-click it with the Wand** in any mode. Place the packed item on clear, solid ground to reform it. Cargo, attachments, fuel and the Program stay inside. After moving it this way, start a new job from its new position.
 
@@ -84,4 +84,4 @@ To dismantle it into components instead, **sneak-hit it while parked with an emp
 <Recipe id="automatons:cargo_compartment" />
 <Recipe id="automatons:lumina_engine" />
 
-[Tank recipe](../magic/luminall.md) · [Assign an Operatorton](../professions/operatorton.md)
+[Tank recipe](../magic/luminall.md) · [Assign an Operator](../professions/operatorton.md)

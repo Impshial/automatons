@@ -10,7 +10,7 @@ categories:
 
 # Warehouse
 
-Choose **Warehouse** at a Totem and assign Runnertons to handle deliveries for the network.
+Choose **Warehouse** at a Totem and assign Runners to handle deliveries for the network.
 
 <a name="generated-building-preview-start" />
 
@@ -26,14 +26,14 @@ Drag the preview to rotate it and inspect the building.
 
 The finished warehouse has **fourteen double chests: four three-high stacks plus one floor-level double chest beneath each side window**. Keep their lids, the center aisle and the entrance clear. Leave storage space for incoming goods.
 
-Runnertons can help with construction deliveries before the warehouse is finished.
+Runners can help with construction deliveries before the warehouse is finished.
 
 <a name="supplies" />
 ## Supplying the worksite
 
 Open **Build List** for the warehouse's building materials. Once it is built, stock its chests with supplies for the other workplaces.
 
-[Runnerton and deliveries](../professions/runnerton.md) · [Construction and repairs](index.md)
+[Runner and deliveries](../professions/runnerton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

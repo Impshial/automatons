@@ -4,7 +4,7 @@ import json,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 BOOK=ROOT/'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook'
 for p in BOOK.rglob('*.md'):
- s=p.read_text(encoding='utf-8').replace('Luminariton Tower',"Wizard's Tower").replace('Luminaritons','Wizards').replace('Luminariton','Wizard')
+ s=p.read_text(encoding='utf-8').replace('Wizard Tower',"Wizard's Tower").replace('Wizards','Wizards').replace('Wizard','Wizard')
  p.write_text(s,encoding='utf-8')
 PAUSED_BOOK=ROOT/'reference/disabled-town-content'/BOOK.relative_to(ROOT)
 def page(path,title,parent,position,icon,body,items=(),book=BOOK):
@@ -23,15 +23,15 @@ Landscapers connect completed buildings in your Network with useful outdoor path
 
 Choose **Landscaper's Shack** at a new Totem, inspect the ghost, and confirm its position. The tiny shack has a double chest, a door, a roof and a framed shovel. Assign a worker after construction.
 
-Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runnertons can deliver missing tools and materials. Flowers and vanilla leaf blocks are optional decorative stock.
+Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and full **Luminall Bottles**. Tools wear normally; tier and mining enchantments matter. Runners can deliver missing tools and materials. Flowers and vanilla leaf blocks are optional decorative stock.
 
 ## Work cycle
 
 The Landscaper plans an entire feasible connection before clearing anything. It reuses existing suitable Dirt Paths and completed routes, connecting new buildings to a shared network instead of making a road for every building pair. Searches are bounded and wait for unloaded areas.
 
-Paths are normally two blocks wide with headroom for Guardingtons. Small vegetation is cleared; suitable soil becomes Dirt Path. Natural surface replacement needs the right tool and supplied dirt before the old block is removed. This worker does not level hills, dig tunnels, farm, hunt or mine for supplies.
+Paths are normally two blocks wide with headroom for Guardians. Small vegetation is cleared; suitable soil becomes Dirt Path. Natural surface replacement needs the right tool and supplied dirt before the old block is removed. This worker does not level hills, dig tunnels, farm, hunt or mine for supplies.
 
-For an obstructing tree, the Landscaper requests a same-Network Lumberton and waits outside the fall area. The specific tree job survives shelter, recharge, unloading and reloads. Lumbertons do not replant into reserved routes.
+For an obstructing tree, the Landscaper requests a same-Network Lumberjack and waits outside the fall area. The specific tree job survives shelter, recharge, unloading and reloads. Lumberjacks do not replant into reserved routes.
 
 ## Working areas and bridges
 
@@ -52,9 +52,9 @@ A [Landscaper](../professions/landscaper.md) creates a shared outdoor path netwo
 
 Ordinary supply trips and travel between buildings prefer useful connected paths and complete bridges. Workers leave a route at a practical point for their own trees, crops, animals or other work targets. They still use ordinary safe navigation when a path would be an excessive detour or no useful connection exists.
 
-Paths do not replace mine ladders, tower access, fishing positions or shelter movement. Escape and combat take precedence. Guardingtons require outdoor clearance and do not enter ordinary buildings.
+Paths do not replace mine ladders, tower access, fishing positions or shelter movement. Escape and combat take precedence. Guardians require outdoor clearance and do not enter ordinary buildings.
 
-A building's working area allows one designated entrance corridor, not branching roads through the job area. Lumbertons keep that corridor clear of new saplings. Protected land and overlapping workspaces must satisfy every applicable restriction.
+A building's working area allows one designated entrance corridor, not branching roads through the job area. Lumberjacks keep that corridor clear of new saplings. Protected land and overlapping workspaces must satisfy every applicable restriction.
 
 Incomplete bridges are closed to general traffic. Workers check cached route sections against the world; damaged sections are reported for repair. Unloaded chunks are unavailable information, not proof that a building has been removed.
 """)
@@ -108,7 +108,7 @@ Ashwisps are rare hostile Nether creatures found near lava. A purple flame float
 
 Starting balance: **eight hearts**, **one and a half hearts of base flare damage**, **ten-block attack reach**, a **one-second warning**, and a **four-second attack cooldown**. Natural spawning has weight **3**, in groups of one, in suitable Nether locations near lava.
 
-Flares do not destroy blocks or start fires. Guardingtons recognize Ashwisps as hostile. Each Ashwisp drops one **Lumina Ember**, used to craft the [Lumina Campfire](lumina-campfire.md). Its continuing fuel is Infused Lumite Shards, not more Embers.
+Flares do not destroy blocks or start fires. Guardians recognize Ashwisps as hostile. Each Ashwisp drops one **Lumina Ember**, used to craft the [Lumina Campfire](lumina-campfire.md). Its continuing fuel is Infused Lumite Shards, not more Embers.
 """,('lumina_ember','ashwisp_spawn_egg'),book=PAUSED_BOOK)
 add('professions/guardington.md','Emergency Lumina burst',"""
 Armor becomes more purple as health falls and returns toward its normal color as the guard heals. After surviving a hit that crosses down to **three hearts or less**, an armed emergency ability releases a sphere of light up to **eight blocks** away.
@@ -140,10 +140,10 @@ The hut has two doors: the original dock-facing door and a side door on the empt
 The dock floor must sit **immediately above the water surface**, with source water directly beneath the deck. A submerged deck is invalid even when more water lies below it. Ghost preview and confirmation enforce the same rule and show **Dock floor must be above the water surface.** when needed. Keep the existing source-water footprint and a clear shore approach; construction does not drain the fishing area.
 """)
 add('professions/fisherton.md','Hut access',"""
-Use the side door for normal access from land and the original door to reach the dock. The dock floor must be above the water, never inside its top layer. Fishertons keep watching their lure and start an unloading trip after at least six cargo slots are occupied.
+Use the side door for normal access from land and the original door to reach the dock. The dock floor must be above the water, never inside its top layer. Fishers keep watching their lure and start an unloading trip after at least six cargo slots are occupied.
 """)
 add('professions/lumberton.md','Landscaper requests',"""
-A same-Network Landscaper can request removal of one specific tree obstructing an approved path. Lumbertons may service that owned, permission-checked request outside the ordinary Lumber Yard harvesting area. Requests and fallen timber remain tied to the route across interruptions and reloads. Trees are not replanted in the reserved entrance corridor or path footprint.
+A same-Network Landscaper can request removal of one specific tree obstructing an approved path. Lumberjacks may service that owned, permission-checked request outside the ordinary Lumber Yard harvesting area. Requests and fallen timber remain tied to the route across interruptions and reloads. Trees are not replanted in the reserved entrance corridor or path footprint.
 """)
 add('professions/index.md','Landscaper', '[Landscaper](landscaper.md) connects buildings, constructs small bridges, and decorates safe outdoor spaces with supplied flowers and leaves.')
 add('network/index.md','Shared paths','[Settlement paths](paths.md) explain Landscaper routes, protected workspaces, bridges and ordinary worker travel.')

@@ -100,7 +100,7 @@ public final class TestingCommandsGameTests {
       p.getInventory().clearContent();
       var expected = new HashMap<>(BuildingTemplate.load(h.getLevel(), purpose.blueprint).materials);
       expected.merge(Items.CHEST, 1, Integer::sum);
-      expected.put(Automatons.TOTEM.get().asItem(), 1);
+      expected.put((purpose==WorksitePurpose.PEDESTAL_HALL ? Automatons.PEDESTAL : Automatons.TOTEM).get().asItem(), 1);
       int total = run(h, p, "automatons kit " + TestingCommands.key(purpose));
       h.assertTrue(total == expected.values().stream().mapToInt(Integer::intValue).sum(), "Wrong command result");
       h.assertTrue(received(h, p, true).equals(expected), "Lost/duplicated materials for " + purpose.label);

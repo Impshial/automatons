@@ -46,7 +46,7 @@ public final class MachineJob {
     if (m.pedestal() == null) return "Select a loaded pedestal";
     if (m.getFirstPassenger() instanceof net.minecraft.world.entity.player.Player)
       return "Dismount before starting automatic work";
-    if (m.operator != null && !m.hasPilot()) return "Waiting for assigned Operatorton to board";
+    if (m.operator != null && !m.hasPilot()) return "Waiting for assigned Operator to board";
     if (m.mode == Machine.Mode.MANUAL) return "Select Chunk or Program mode";
     if (m.mode == Machine.Mode.CHUNK && m.attachment() != 1)
       return "Chunk mode requires the Blade Attachment";
@@ -83,7 +83,7 @@ public final class MachineJob {
     if (m.motionTicks > 0 || m.workTicks > 0) return "Wait until parked";
     if (!Objects.equals(startHome, m.homeId)) return "Pedestal changed — start a new job";
     if (m.attachment() != attachment) return "Restore the job's attachment or start a new job";
-    if (m.operator != null && !m.hasPilot()) return "Waiting for assigned Operatorton to board";
+    if (m.operator != null && !m.hasPilot()) return "Waiting for assigned Operator to board";
     if (!programValid()) return "Program changed or missing — start a new job";
     Pose expected = phase == 0 && !trail.isEmpty() ? trail.get(trail.size() - 1) : workPose;
     if (phase == 0
@@ -227,7 +227,7 @@ public final class MachineJob {
     if (!active || phase > 0) return;
     if (m.hasPilot()) beginDetour(false);
     else {
-      m.status = "Cargo full — requesting Runnerton";
+      m.status = "Cargo full — requesting Runner";
       MachineHauling.request(m);
       retries = MachineRules.RETRY_TICKS;
     }

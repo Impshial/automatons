@@ -10,7 +10,7 @@ categories:
 
 # Fishing Dock
 
-Choose **Fishing Dock** at a Totem. Keep the dock and its water clear, then supply fishing rods and assign Fishertons.
+Choose **Fishing Dock** at a Totem. Keep the dock and its water clear, then supply fishing rods and assign Fishers.
 
 <a name="generated-building-preview-start" />
 
@@ -23,7 +23,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-[Fisherton](../professions/fisherton.md) · [Construction and repairs](index.md)
+[Fisher](../professions/fisherton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

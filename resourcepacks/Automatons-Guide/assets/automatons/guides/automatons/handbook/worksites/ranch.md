@@ -24,7 +24,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-[Rancherton](../professions/rancherton.md) · [Construction and repairs](index.md)
+[Rancher](../professions/rancherton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

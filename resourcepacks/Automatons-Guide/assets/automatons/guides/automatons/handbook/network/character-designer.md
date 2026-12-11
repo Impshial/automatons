@@ -21,17 +21,17 @@ Choose **Physical Appearance** beside Result. Both tabs show the bare worker wit
 
 **Save** commits the draft. **Cancel** or **Esc** discards it, including a Reset that has not been saved. Pickup and placement preserve the saved appearance, original roll and name. There is no extra material or Lumina cost. Older workers keep their existing saved appearance as their original fallback.
 
-Guardington results retain their fixed armor and have no designer.
+Guardian results retain their fixed armor and have no designer.
 
 ## Eye shapes
 
 **Square**, **Round** and **Slit** retain their saved identifiers. Round has three distinct openings, centered at the same position: a one-pixel row, compact two-pixel oval and fuller three-pixel eye.
 
-**Keyhole**, **Twin Pane**, **Crescent In**, **Crescent Out** and **Droplet** have fixed artwork. Their **Opening: Fixed** button is disabled. Returning to an adjustable shape restores the previous opening. Color, position, spacing and Blink work with every shape. Crescent In opens toward the bridge; Crescent Out opens toward the sides.
+**Keyhole** and **Twin Pane** have a fixed opening. Color, position and spacing are adjustable for every shape.
 
 ## Clothing and Accessories
 
-Right-click an assigned ordinary worker and choose **Clothing and Accessories**. The dialog shows its name and profession. This entry is disabled while Unassigned and absent for Guardingtons.
+Right-click an assigned ordinary worker and choose **Clothing and Accessories**. The dialog shows its name and profession. This entry is disabled while Unassigned and absent for Guardians.
 
 **Uniform** recolors the profession's existing garments using all 16 vanilla dye colors. Linked pieces, such as the Builder's apron and pouch, share a color. Each profession remembers its own colors. Existing older palette choices remain unchanged until edited.
 

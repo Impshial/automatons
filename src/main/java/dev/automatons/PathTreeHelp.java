@@ -12,7 +12,7 @@ public final class PathTreeHelp {
     for(var t:data.trees.values()) {
       if(!t.owner.equals(w.owner)||!t.home.equals(w.homeId)||t.lumberton!=null&&!t.lumberton.equals(w.getUUID())&&t.lease>=level.getGameTime())continue;
       boolean newClaim=!w.getUUID().equals(t.lumberton);
-      t.lumberton=w.getUUID();t.lease=level.getGameTime()+100;t.status="Waiting for Lumberton "+w.getName().getString();
+      t.lumberton=w.getUUID();t.lease=level.getGameTime()+100;t.status="Waiting for Lumberjack "+w.getName().getString();
       if(newClaim)data.setDirty();return t;
     }
     return null;
@@ -32,7 +32,7 @@ public final class PathTreeHelp {
   public static void felled(Lumberton w,BlockPos root,Timber timber) {
     var data=TownPaths.get((ServerLevel)w.level());
     for(var t:data.trees.values())if(t.root.equals(root)&&t.home.equals(w.homeId)) {
-      t.timber=timber.getUUID();t.timberPos=timber.blockPosition();t.status="Lumberton is clearing fallen timber";data.setDirty();
+      t.timber=timber.getUUID();t.timberPos=timber.blockPosition();t.status="Lumberjack is clearing fallen timber";data.setDirty();
     }
   }
   public static boolean approved(Station s,Timber timber) {

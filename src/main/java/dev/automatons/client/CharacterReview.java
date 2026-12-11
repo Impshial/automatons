@@ -235,8 +235,8 @@ public final class CharacterReview {
         savedDraft = designer().reviewDraft();
       }
       if (t == 205) designer().reviewClick("Shape"); // Slit
-      if (t >= 215 && t <= 295 && (t - 215) % 20 == 0) designer().reviewClick("Shape");
-      if (t >= 220 && t <= 300 && (t - 220) % 20 == 0) {
+      if (t >= 215 && t <= 235 && (t - 215) % 20 == 0) designer().reviewClick("Shape");
+      if (t >= 220 && t <= 240 && (t - 220) % 20 == 0) {
         var before = designer().reviewDraft();
         check(EyeArtwork.fixed(before.getInt("EyeShape")), "Fixed style missing");
         designer().reviewClick("Opening", 0);
@@ -244,7 +244,7 @@ public final class CharacterReview {
         check(before.equals(designer().reviewDraft()), "Disabled opening changed draft");
         shot("fixed-" + WorkerAppearance.EYES.get(before.getInt("EyeShape")).replace(' ', '-'));
       }
-      if (t >= 310 && t <= 360 && (t - 310) % 10 == 0) designer().reviewClick("Shape", 1);
+      if (t >= 310 && t <= 330 && (t - 310) % 10 == 0) designer().reviewClick("Shape", 1);
       if (t == 380) {
         check(designer().reviewDraft().getInt("EyeShape") == 1, "Reverse cycle failed");
         check(

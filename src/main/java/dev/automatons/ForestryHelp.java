@@ -18,7 +18,7 @@ public final class ForestryHelp {
     public UUID requester, site, miner;
     public CompoundTag original;
     public long expires, lease, retry;
-    public String status = "Waiting for Minington";
+    public String status = "Waiting for Tunnel Miner";
 
     CompoundTag save() {
       CompoundTag n = new CompoundTag();
@@ -103,7 +103,7 @@ public final class ForestryHelp {
                           || !(l.getEntity(r.miner) instanceof Lumberton w)
                           || !eligible(n, w))) {
                     r.miner = null;
-                    r.status = "Waiting for Minington";
+                    r.status = "Waiting for Tunnel Miner";
                   }
                   return false;
                 });
@@ -207,12 +207,12 @@ public final class ForestryHelp {
     Request r = active;
     r.lease = l.getGameTime() + 100;
     if (!(l.getEntity(r.requester) instanceof Lumberton requester) || !requester.authorized) {
-      defer(l, "Waiting for Lumberton");
+      defer(l, "Waiting for Lumberjack");
       return false;
     }
-    r.status = "Minington clearing obstacle";
+    r.status = "Tunnel Miner clearing obstacle";
     if (l.getGameTime() - started > 2400) {
-      defer(l, "Waiting for reachable Minington");
+      defer(l, "Waiting for reachable Tunnel Miner");
       return false;
     }
     if (!l.hasChunkAt(r.pos)) {
@@ -222,7 +222,7 @@ public final class ForestryHelp {
     BlockState state = l.getBlockState(r.pos);
     int slot = tool(worker, state);
     if (slot < 0) {
-      defer(l, "Needs Minington with capable pickaxe");
+      defer(l, "Needs Tunnel Miner with capable pickaxe");
       return false;
     }
     worker.activateTool(slot);
@@ -238,10 +238,10 @@ public final class ForestryHelp {
       worker.mining.standBack(worker.station(), r.pos);
       return true;
     }
-    if (!worker.travelTo(r.pos, "Helping Lumberton", "Clearing Lumberton obstacle")) {
+    if (!worker.travelTo(r.pos, "Helping Lumberjack", "Clearing Lumberjack obstacle")) {
       if (blocked < 0) blocked = l.getGameTime();
       if (l.getGameTime() - blocked > 400) {
-        defer(l, "Waiting for reachable Minington");
+        defer(l, "Waiting for reachable Tunnel Miner");
         return false;
       }
       return true;
@@ -275,7 +275,7 @@ public final class ForestryHelp {
     if (progress < duration) return true;
     var drops = Block.getDrops(state, l, r.pos, null, worker, worker.activeTool());
     if (!Inventories.fits(worker.cargo, drops)) {
-      defer(l, "Minington needs cargo space");
+      defer(l, "Tunnel Miner needs cargo space");
       return false;
     }
     int xp = MiningRules.breakPermission(worker, r.pos, state);

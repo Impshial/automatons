@@ -22,21 +22,21 @@ public final class WorkerJob {
 
   public static String name(int id) {
     return switch (id) {
-      case 1 -> "Lumberton";
-      case 2 -> "Minington";
-      case 3 -> "Runnerton";
-      case 4 -> "Buildington";
-      case 5 -> "Farmington";
-      case 6 -> "Operatorton";
-      case 7 -> "Hunterton";
-      case 8 -> "Crafterton";
-      case 9 -> "Fisherton";
-      case 10 -> "Rancherton";
-      case 11 -> "Quarryton";
+      case 1 -> "Lumberjack";
+      case 2 -> "Tunnel Miner";
+      case 3 -> "Runner";
+      case 4 -> "Builder";
+      case 5 -> "Farmer";
+      case 6 -> "Operator";
+      case 7 -> "Hunter";
+      case 8 -> "Crafter";
+      case 9 -> "Fisher";
+      case 10 -> "Rancher";
+      case 11 -> "Quarry Miner";
       case 12 -> "Wizard";
-      case HEALERTON -> "Healerton";
+      case HEALERTON -> "Healer";
       case 14 -> "Landscaper";
-      case 13 -> "Guardington";
+      case 13 -> "Guardian";
       default -> "Unassigned";
     };
   }

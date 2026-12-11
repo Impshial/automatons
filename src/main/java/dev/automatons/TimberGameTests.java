@@ -90,7 +90,7 @@ public final class TimberGameTests {
     h.getLevel().setBlock(p, Blocks.STONE.defaultBlockState(), 3);
     h.assertTrue(
         !TreeFinder.canClearFallBlock(h.getLevel(), p, r.worker.owner),
-        "Lumberton can clear stone");
+        "Lumberjack can clear stone");
     h.assertTrue(
         MiningRules.breakPermission(r.worker, p, Blocks.STONE.defaultBlockState()) < 0,
         "Axe stone break permitted");
@@ -219,10 +219,10 @@ public final class TimberGameTests {
               requested[0] && helped[0],
               "No successful helper request: " + r.worker.status() + "/" + m.status());
           h.assertTrue(
-              r.worker.mining.carried(Items.COBBLESTONE) == 0, "Lumberton mined stone itself");
+              r.worker.mining.carried(Items.COBBLESTONE) == 0, "Lumberjack mined stone itself");
           h.assertTrue(
               !h.getBlockState(root).is(Blocks.OAK_LOG),
-              "Lumberton did not resume tree: " + r.worker.diagnostic());
+              "Lumberjack did not resume tree: " + r.worker.diagnostic());
         });
   }
 

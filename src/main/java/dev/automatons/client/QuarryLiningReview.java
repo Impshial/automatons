@@ -116,7 +116,7 @@ public final class QuarryLiningReview {
               w.owner = p.getUUID();
               w.setJob(WorkerJob.QUARRYTON);
               w.setNoAi(true);
-              w.setCustomName(Component.literal("Quarryton"));
+              w.setCustomName(Component.literal("Quarry Miner"));
               w.setPos(61.5, 64, 1.5);
               for (int i = 0; i < 18; i++)
                 w.cargo.setStackInSlot(

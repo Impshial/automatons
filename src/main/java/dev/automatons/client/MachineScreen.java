@@ -179,7 +179,7 @@ public final class MachineScreen extends FittedContainerScreen<MachineMenu> {
   private void choose(String key, int action) {
     ListTag options = menu.snapshot.getList(key, 10);
     if (options.isEmpty()) {
-      validation = "No eligible " + (action == 11 ? "pedestal" : "Operatorton") + " nearby";
+      validation = "No eligible " + (action == 11 ? "pedestal" : "Operator") + " nearby";
       return;
     }
     choices = options.copy();
@@ -370,7 +370,7 @@ public final class MachineScreen extends FittedContainerScreen<MachineMenu> {
       VanillaGui.panel(g, px, py, 230, 174);
       g.drawString(
           font,
-          choiceAction == 11 ? "Select home Pedestal" : "Assign Operatorton",
+          choiceAction == 11 ? "Select home Pedestal" : "Assign Operator",
           px + 9,
           py + 9,
           0xff333333,

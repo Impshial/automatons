@@ -29,7 +29,7 @@ Install the Blade and select **Chunk** mode. Select the current chunk, check its
 
 The Machine clears the surface within that **16×16 chunk**. It does not dig a quarry or continue into another chunk. Leave turning space around the edges. A tree crossing the boundary can stop the job until you clear the obstruction.
 
-An [Operatorton](../professions/operatorton.md) can return to unload and continue work. An unattended Machine requests Runnerton collection when its cargo is full.
+An [Operator](../professions/operatorton.md) can return to unload and continue work. An unattended Machine requests Runner collection when its cargo is full.
 
 ## Write a Program
 

@@ -66,10 +66,10 @@ These commands do not require aiming, line of sight, or a nearby selected worker
 
 | Command | Applies to |
 | --- | --- |
-| `/automatons setquarryspeed <1-5>` | All Quarrytons |
+| `/automatons setquarryspeed <1-5>` | All Quarry Miners |
 | `/automatons quarryspeed <1-5>` | Alias for `setquarryspeed` |
-| `/automatons setlumberspeed <1-5>` | All Lumbertons |
-| `/automatons setminingspeed <1-5>` | All Miningtons |
+| `/automatons setlumberspeed <1-5>` | All Lumberjacks |
+| `/automatons setminingspeed <1-5>` | All Tunnel Miners |
 | `/automatons setspeed <name> <1-5>` | One named automaton, any profession |
 
 | Setting | Walking and work rate |
@@ -80,11 +80,11 @@ These commands do not require aiming, line of sight, or a nearby selected worker
 | `4` | 8× |
 | `5` | 16× |
 
-For example, `/automatons setquarryspeed 5` speeds up all Quarrytons. `/automatons setspeed Paloma 1` then restores normal speed for Paloma alone. Another collective command reapplies the setting to the whole profession. Collective settings apply across dimensions and also to workers created or loaded later. Settings survive saving, loading and packing workers.
+For example, `/automatons setquarryspeed 5` speeds up all Quarry Miners. `/automatons setspeed Paloma 1` then restores normal speed for Paloma alone. Another collective command reapplies the setting to the whole profession. Collective settings apply across dimensions and also to workers created or loaded later. Settings survive saving, loading and packing workers.
 
 Press Tab to complete an automaton's name. Names with spaces use quotes, for example `/automatons setspeed "Paloma the Miner" 3`. Duplicate names have an ID in their autocomplete entries. Named commands list loaded workers across all server dimensions; an unloaded worker must be loaded before selecting it by name.
 
-Work speed covers mining, chopping, building, planting, harvesting, crafting actions, fishing waits, animal care, courier scheduling, landscaping, combat actions, Wizard services and an Operatorton's cutting work. Materials, tools, durability, drops and energy costs still apply. Each action takes at least one tick. World growth, furnace processing, Machine travel, elevator travel, boarding and safety waits keep their normal timing.
+Work speed covers mining, chopping, building, planting, harvesting, crafting actions, fishing waits, animal care, courier scheduling, landscaping, combat actions, Wizard services and an Operator's cutting work. Materials, tools, durability, drops and energy costs still apply. Each action takes at least one tick. World growth, furnace processing, Machine travel, elevator travel, boarding and safety waits keep their normal timing.
 
 ## Teleport to a totem
 

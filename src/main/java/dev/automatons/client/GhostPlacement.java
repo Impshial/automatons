@@ -216,7 +216,7 @@ public final class GhostPlacement {
     released = false;
     var player = Minecraft.getInstance().player;
     if (!frozen) move();
-    else if (player == null || purpose!=WorksitePurpose.BRIDGE&&!TotemPlacement.hitsTotem(player, anchor)) return;
+    else if (player == null || purpose!=WorksitePurpose.BRIDGE&&!TotemPlacement.hitsAnchor(player, anchor, purpose)) return;
     pending = true;
     send(TotemPlacement.PRESS, 0, player != null && player.isShiftKeyDown());
   }
@@ -272,6 +272,7 @@ public final class GhostPlacement {
         purpose==WorksitePurpose.BRIDGE?(frozen?"Right-click: Confirm · Shift + Right-click: Reposition · Esc: Cancel":"Aim at the end landing · Right-click: Freeze · B: Bridge options · Esc: Cancel"):frozen
             ? "Right-click Totem: Confirm · Shift + Right-click Totem: Reposition · Esc: Cancel"
             : "R: Rotate · Right-click: Freeze · Esc: Cancel";
+    if (purpose == WorksitePurpose.PEDESTAL_HALL) controls = controls.replace("Totem", "Pedestal");
     if (purpose == WorksitePurpose.HOUSE) controls += " · B: House designs";
     int width = Math.min(mc.getWindow().getGuiScaledWidth() - 16, 400);
     var lines = mc.font.split(Component.literal(controls), width - 16);

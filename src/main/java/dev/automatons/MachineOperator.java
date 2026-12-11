@@ -34,7 +34,7 @@ public final class MachineOperator {
     w.authorized = true;
     WorkerIdentity.update(w, "Deployed");
     m.sync();
-    return "Operatorton assigned — waiting to board";
+    return "Operator assigned — waiting to board";
   }
 
   public static void release(Machine m) {

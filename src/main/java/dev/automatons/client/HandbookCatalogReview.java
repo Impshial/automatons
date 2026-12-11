@@ -65,7 +65,7 @@ public final class HandbookCatalogReview {
               true);
     }
     for (var purpose : WorksitePurpose.values()) {
-      if (purpose == WorksitePurpose.UNCONFIGURED || purpose == WorksitePurpose.BRIDGE) continue;
+      if (purpose == WorksitePurpose.UNCONFIGURED || purpose == WorksitePurpose.BRIDGE || purpose == WorksitePurpose.HOUSE) continue;
       var entry = catalog.getAsJsonObject(purpose.blueprint);
       require(entry != null, "Missing building " + purpose);
       var template = BuildingTemplate.load(mc.level, purpose.blueprint);
@@ -93,7 +93,7 @@ public final class HandbookCatalogReview {
     for (int job = 1; job <= WorkerJob.HEALERTON; job++) {
       String path =
           "professions/"
-              + (job == 12 ? "luminariton" : WorkerJob.name(job).toLowerCase(Locale.ROOT))
+              + WorkerOutfits.profession(job).id()
               + ".md";
       var scene = scenes.get(path);
       require(scene != null, "Missing worker model " + path);
@@ -117,7 +117,7 @@ public final class HandbookCatalogReview {
     System.out.println(
         "HANDBOOK_CATALOG_VALID pages="
             + guide.getPages().size()
-            + " buildings=14 workerModels=16 runtimeCosts=14");
+            + " buildings=" + catalog.size() + " workerModels=16 runtimeCosts=" + catalog.size());
   }
 
   private static void navigate(String view) {

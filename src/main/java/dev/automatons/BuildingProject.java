@@ -337,7 +337,7 @@ public final class BuildingProject {
         return fail("Worksite protected or reserved");
     }
     approved = true;
-    reason = "Awaiting Buildington";
+    reason = "Awaiting Builder";
     return true;
   }
 
@@ -407,7 +407,7 @@ public final class BuildingProject {
           && matchesExisting(l.getBlockState(p), c.state().rotate(template.rotationFor(front))))
         continue;
       ItemStack cost = BuildingTemplate.cost(c.state());
-      if (!cost.isEmpty()) visit.accept(cost, c.state().is(Blocks.WATER_CAULDRON) ? Items.WATER_BUCKET : null);
+      if (!cost.isEmpty()) visit.accept(cost, BuildingTemplate.extraCost(c.state()));
     }
     for (int index = 0; index < template(l).frames.size(); index++)
       if (!completedFrames.contains(index) && !existingFrame(l, index)) {
@@ -468,7 +468,7 @@ public final class BuildingProject {
     int minimum = Integer.MAX_VALUE;
     for (var cell : template(level).cells) {
       ItemStack cost = BuildingTemplate.cost(cell.state());
-      if (cell.state().is(Blocks.WATER_CAULDRON) && item == Items.WATER_BUCKET) cost = new ItemStack(item);
+      if (item == BuildingTemplate.extraCost(cell.state())) cost = new ItemStack(item);
       if (!cost.is(item)) continue;
       BlockPos pos = template.world(anchor, front, cell.local());
       if (template.terrain.containsKey(cell.local())
@@ -585,9 +585,38 @@ public final class BuildingProject {
     if (amount != 0) throw new IllegalStateException("Construction stock changed during commit");
   }
 
+  String hallObstruction(ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
+    var template = template(level);
+    Map<BlockPos,BlockState> expected = new HashMap<>();
+    for (var cell : template.cells) expected.put(template.world(anchor,front,cell.local()),
+        cell.state().rotate(template.rotationFor(front)));
+    var bounds = bounds(level);
+    for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX,bounds.minY,bounds.minZ),
+        BlockPos.containing(bounds.maxX-1,bounds.maxY-1,bounds.maxZ-1))) {
+      if (!level.mayInteract(player,pos) || WorldData.get(level).protectedAt(pos)) return "Protected area";
+      BlockState actual = level.getBlockState(pos);
+      if (actual.canBeReplaced() && actual.getFluidState().isEmpty()) continue;
+      if (actual.getBlock() == Blocks.BEDROCK || actual.hasBlockEntity()) return "Hall obstructed at " + pos.toShortString();
+      if (pos.getY() == anchor.getY()-1 && Construction.naturalObstacle(actual)) continue;
+      BlockState desired = expected.get(pos);
+      if (desired == null || !matchesExisting(actual,desired)) return "Hall obstructed at " + pos.toShortString();
+    }
+    return "";
+  }
+
+  Station constructionStation(ServerLevel level) {
+    BlockPos pos = anchor;
+    if (purpose == WorksitePurpose.PEDESTAL_HALL) {
+      var network = WorldData.get(level).homes.get(home);
+      if (network == null || !network.exists()) return null;
+      pos = network.pos();
+    }
+    return level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof Station s && s.identity.equals(totem) ? s : null;
+  }
+
   public boolean validate(Lumberton w, Station station) {
     ServerLevel l = (ServerLevel) w.level();
-    if (l.getBlockEntity(anchor) != station || !station.identity.equals(totem))
+    if (station == null || constructionStation(l) != station)
       return fail("Worksite anchor changed");
     return approved || reserve(l);
   }
@@ -673,7 +702,7 @@ public final class BuildingProject {
       }
     }
     if (!claim(w)) {
-      w.running.idle("Waiting for Buildington");
+      w.running.idle("Waiting for Builder");
       return;
     }
     if (!approved) {
@@ -766,8 +795,8 @@ public final class BuildingProject {
       ItemStack cost = BuildingTemplate.cost(target);
       Item shortage = !cost.isEmpty() && w.mining.carried(cost.getItem()) < cost.getCount()
           ? cost.getItem() : null;
-      if (shortage == null && target.is(Blocks.WATER_CAULDRON) && w.mining.carried(Items.WATER_BUCKET) == 0)
-        shortage = Items.WATER_BUCKET;
+      Item extra = BuildingTemplate.extraCost(target);
+      if (shortage == null && extra != null && w.mining.carried(extra) == 0) shortage = extra;
       if (shortage != null) {
         if (nextMaterial == null) {
           nextMaterial = shortage;
@@ -922,6 +951,7 @@ public final class BuildingProject {
         }
         completed.add(p.above().asLong());
       }
+      if (extra != null && extra != Items.WATER_BUCKET) consume(w, extra, 1);
       if (fluidAfter != null) w.cargo.deserializeNBT(fluidAfter.serializeNBT());
       int left = target.is(Blocks.WATER) ? 0 : cost.getCount();
       for (int i = 0; i < w.cargo.getSlots() && left > 0; i++)

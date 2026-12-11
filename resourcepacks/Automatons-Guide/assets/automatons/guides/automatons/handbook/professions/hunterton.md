@@ -1,14 +1,14 @@
 ---
 navigation:
-  title: "Hunterton"
+  title: "Hunter"
   parent: "professions/index.md"
   position: 7
   icon: "minecraft:bow"
 ---
 
-# Hunterton
+# Hunter
 
-Huntertons hunt adult passive animals within **96 blocks of their home Pedestal**, including supported animals from other mods. Their Hunting Shed is where they restock and unload.
+Hunters hunt adult passive animals within **96 blocks of their home Pedestal**, including supported animals from other mods. Their Hunting Shed is where they restock and unload.
 
 <a name="generated-automaton-model-start" />
 
@@ -29,11 +29,11 @@ Hunters keep partial loads while roaming. They return to unload when their cargo
 - Babies.
 - Horses and other equines.
 - Cats, wolves and pets.
-- Livestock managed by a Rancherton, even after it escapes its pen.
+- Livestock managed by a Rancher, even after it escapes its pen.
 
 Weapons use their normal damage, enchantments and durability. Bows need ammunition, and hunters avoid shooting through friendly creatures.
 
-Camouflage reduces the distance at which hostile mobs first spot a Hunterton by **25%**. It does not make an attacker forget them once a fight has begun.
+Camouflage reduces the distance at which hostile mobs first spot a Hunter by **25%**. It does not make an attacker forget them once a fight has begun.
 
 At dusk or when attacked, they seek an enclosed building with a reachable wooden door, including a nearby player-built house. They can shelter with their cargo still aboard. They keep the door closed while hostile mobs remain within 16 blocks outside and resume hunting when it is daylight and safe.
 

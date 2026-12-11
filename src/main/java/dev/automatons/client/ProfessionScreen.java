@@ -201,7 +201,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             () -> action(160 + p.ordinal()),
             this::editable,
             p == WorksitePurpose.GUARD_TOWER
-                ? "Shared Guardington recovery"
+                ? "Shared Guardian recovery"
                 : p == WorksitePurpose.HOUSE ? "Houses two residents" : "Assigns " + jobName(p.job()));
       }
       button(
@@ -848,7 +848,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (!house) text(
         g,
         purpose() == WorksitePurpose.GUARD_TOWER
-            ? "Shared Guardington recovery"
+            ? "Shared Guardian recovery"
             : "Workers: "
                 + data().getInt("ProductionCount")
                 + "/6   Guards: "
@@ -902,7 +902,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         details.add(
             data().getBoolean("QuarryActive")
                 ? "Working at Y " + data().getInt("QuarryY")
-                : "Awaiting Quarryton");
+                : "Awaiting Quarry Miner");
         details.add("Blocks cleared: " + data().getInt("QuarryDone") + "/225");
         details.add("Unbreakable: " + data().getInt("QuarryUnbreakable"));
         details.add(data().getString("QuarryReason"));

@@ -111,7 +111,7 @@ public final class QuarryAccess {
   public static void stop(Lumberton worker) {
     worker.getNavigation().stop();
     ((WorkerMoveControl) worker.getMoveControl()).stop();
-    worker.state("Quarry restricted to Quarrytons");
+    worker.state("Quarry restricted to Quarry Miners");
   }
 
   /** Recover old saves/reassignments inside a pit. No terrain, cargo or assignment is changed. */
@@ -124,7 +124,7 @@ public final class QuarryAccess {
     stop(worker);
     worker.setDeltaMovement(Vec3.ZERO);
     worker.fallDistance = 0;
-    if (worker.getVehicle() instanceof Machine machine) machine.halt("Quarry restricted to Quarrytons");
+    if (worker.getVehicle() instanceof Machine machine) machine.halt("Quarry restricted to Quarry Miners");
     worker.stopRiding();
     if (level.getGameTime() < recoveryRetries.getOrDefault(worker, Long.MIN_VALUE)) {
       worker.state("Quarry exit blocked — clear safe ground outside the fence");

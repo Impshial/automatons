@@ -63,7 +63,7 @@ public final class WorkerShutdown {
     w.xRotO = pitch;
     w.yHeadRot = w.yHeadRotO = head;
     w.yBodyRot = w.yBodyRotO = body;
-    if (!w.level().isClientSide) w.state("Waiting for a Runnerton");
+    if (!w.level().isClientSide) w.state("Waiting for a Runner");
   }
 
   void wake() {

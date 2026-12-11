@@ -10,7 +10,7 @@ categories:
 
 # Mine Entrance
 
-Choose **Mine** at a Totem and have a Buildington construct the surface entrance. Miningtons then dig the shaft, landings and mining passages below it.
+Choose **Mine** at a Totem and have a Builder construct the surface entrance. Tunnel Miners then dig the shaft, landings and mining passages below it.
 
 <a name="generated-building-preview-start" />
 
@@ -24,7 +24,7 @@ Drag the preview to rotate it and inspect the building.
 
 <a name="generated-building-preview-end" />
 
-The first landing is **20 blocks down**. Later levels are **four blocks apart**. Each landing has four double chests, and Runnertons can use the ladders to collect from them.
+The first landing is **20 blocks down**. Later levels are **four blocks apart**. Each landing has four double chests, and Runners can use the ladders to collect from them.
 
 <a name="supplies" />
 ## Supplies and access
@@ -33,7 +33,7 @@ Use **Build List** for the entrance and underground construction. Keep **ladders
 
 Leave the shaft open and the ladder route intact. Make sure stacked chest lids can open. Inspect cave and fluid warnings before allowing the mine to continue.
 
-[Minington and the mining pattern](../professions/minington.md) · [Mining problems](../troubleshooting.md#mine)
+[Tunnel Miner and the mining pattern](../professions/minington.md) · [Mining problems](../troubleshooting.md#mine)
 
 <a name="generated-building-materials-start" />
 

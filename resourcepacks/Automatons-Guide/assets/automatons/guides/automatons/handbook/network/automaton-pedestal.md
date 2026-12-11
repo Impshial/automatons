@@ -11,7 +11,7 @@ item_ids:
 
 # Automaton Pedestal
 
-Placing a new Automaton Pedestal creates a network and shows a guide reminder for five seconds before it fades. The Automaton Pedestal is your network's home. Use it to assemble workers, open the town overview and call everyone back.
+Place a new Pedestal to preview the [Pedestal Hall](../worksites/pedestal-hall.md). Move or rotate the ghost, lock it, then inspect and approve it. Cancel to recover your Pedestal. Approval places the working Pedestal immediately. Assemble your first Automaton, place a Builder’s Workshop and assign a Builder. The Builder completes the workshop first, then constructs the hall around the Pedestal. The Automaton Pedestal is your network's home. Use it to assemble workers, open the town overview and call everyone back.
 
 <Recipe id="automatons:pedestal" />
 
@@ -21,7 +21,7 @@ Place six [body parts](../items/components.md) in the body-shaped slots: a head 
 
 <Recipe id="automatons:automaton" />
 
-For a Guardington, use six armored parts. You cannot mix armored and ordinary parts.
+For a Guardian, use six armored parts. You cannot mix armored and ordinary parts.
 
 <Recipe id="automatons:guardington" />
 
@@ -34,7 +34,7 @@ Click **Town** for an overview of this Pedestal's network.
 | Tab | What it shows |
 | --- | --- |
 | Buildings | Worksites, construction status and assigned workers. Click a building heading to expand or fold its worker list. |
-| Guards | Guardingtons, their assignments, health, energy and current task. |
+| Guards | Guardians, their assignments, health, energy and current task. |
 | Errors | Reported problems, the affected block and coordinates, and what needs fixing. |
 
 Worker entries show health, charge, status and location. Loaded workers update live. **Last known** means the worker or building is unloaded, so the information may be out of date. Workers without a listed building appear in a separate group.
@@ -43,11 +43,11 @@ Scroll to see more entries. Press **Esc** or click **X** to close the overview.
 
 ## Network perimeter
 
-Choose **Show Perimeter** to see the 128-block network boundary. A bright yellow line follows the ground, runs up and down block faces, and sits on the surface of water, lava and other fluids. Trees, crops, flowers and grass are ignored. Choose **Hide Perimeter** to turn it off.
+Choose **Show Perimeter** to see the 17 × 17 chunk network boundary. A bright yellow line follows the ground, runs up and down block faces, and sits on the surface of water, lava and other fluids. Trees, crops, flowers and grass are ignored. Choose **Hide Perimeter** to turn it off.
 
 ## Call workers home
 
-**Call All Home** interrupts jobs and brings workers back. Guardingtons stay outdoors, patrol around home and defend the area within ten blocks. Choose **Resume Work** to release the recall. Workers still wait for daylight and safety before leaving night shelter.
+**Call All Home** interrupts jobs and brings workers back. Guardians stay outdoors, patrol around home and defend the area within ten blocks. Choose **Resume Work** to release the recall. Workers still wait for daylight and safety before leaving night shelter.
 
 Keep the route home open so workers can walk back.
 
@@ -63,9 +63,9 @@ Use [Character Designer](character-designer.md) for pending body and eye choices
 
 ## Network region and relocation
 
-Place your Pedestal before placing Totems. Each new Totem must be within **128 blocks horizontally** of its owned Pedestal in the same dimension. Height does not change the distance. A Guard Tower joins the Build List immediately, even with no assigned workers. Older unassigned Totems stay unassigned. If older network regions overlap, choose a Pedestal when placing a Totem.
+Place your Pedestal before placing Totems. Each new Totem must be inside the **17 × 17 square of whole chunks** centered on its owned Pedestal in the same dimension. Height does not change the distance. A Guard Tower joins the Build List immediately, even with no assigned workers. Older unassigned Totems stay unassigned. Existing links retain their owners. Place new Totems outside shared chunks.
 
-New Pedestal regions cannot overlap or touch another placed Pedestal's region, including another player's or an unloaded Pedestal. Along one axis, centers must be at least **257 blocks apart**.
+Neighbouring territories may share an edge. Their center chunks must be at least **17 chunks apart** on either the X or Z axis. Both territories include all four corner chunks. Shared chunks in older settlements retain their links and block new placements.
 
 Break your Pedestal to carry its network, assembly contents and installed Loader. Workers retain their assignments; the carried network pauses. Place it where every linked Totem remains in range and its region does not overlap another Pedestal. An invalid placement keeps the item intact and reports the blocking Totem or region.
 
@@ -75,7 +75,7 @@ Break your Pedestal to carry its network, assembly contents and installed Loader
 
 <Recipe id="automatons:loader" />
 
-Put one **Loader** in the separate slot below **Town**. It keeps chunks intersecting the Pedestal's 128-block region loaded and ticking while the server runs, including chunks at the circular boundary. Workers, Collectors and machinery can continue while players are away. Removing the Loader or carrying the Pedestal releases that network's tickets. Replacing a valid carried Pedestal restores coverage at its new location.
+Put one **Loader** in the separate slot below **Town**. It keeps all 289 chunks in the Pedestal’s territory loaded and ticking while the server runs. Workers, Collectors and machinery can continue while players are away. Removing the Loader or carrying the Pedestal releases that network's tickets. Replacing a valid carried Pedestal restores coverage at its new location. The hall stays at its approved site when the Pedestal moves.
 
 The Loader label and slot are centered together. Open **Town** to see worksite details and reported problems.
 

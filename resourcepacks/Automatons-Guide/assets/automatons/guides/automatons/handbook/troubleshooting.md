@@ -15,8 +15,8 @@ Open **Town → Errors** at the home Pedestal to see reported problems across th
 - Choose the Totem's profession before assigning workers.
 - Use a worker from the same owner and home Pedestal. Each Totem holds six production workers.
 - Check for a recall at the Pedestal or paused work at the Totem.
-- Check the time and weather. Workers shelter from dusk until dawn and during thunderstorms; Guardingtons stay outdoors.
-- Finish the workplace, except when your first Buildington is building their own workshop.
+- Check the time and weather. Workers shelter from dusk until dawn and during thunderstorms; Guardians stay outdoors.
+- Finish the workplace, except when your first Builder is building their own workshop.
 - Supply the required tool and full Luminall Bottles.
 - Keep the work area loaded. Workers do not work while their chunks are unloaded.
 
@@ -32,7 +32,7 @@ Workers resume when it is daytime, the thunderstorm has ended and the area is sa
 
 ## A guard will not come inside
 
-Guardingtons stay outdoors, even at night and during recall. Their bodies do not fit ordinary doorways. Keep outdoor routes wide and clear, and check their charge if they stop moving.
+Guardians stay outdoors, even at night and during recall. Their bodies do not fit ordinary doorways. Keep outdoor routes wide and clear, and check their charge if they stop moving.
 
 ## Farm selections after reopening the world
 
@@ -42,9 +42,9 @@ The **Left**, **Middle** and **Right** crop selections and **Bone meal** setting
 
 You may customize a completed building. Its **Build List** keeps the original material reference, but **Remaining** and **Missing** stay at zero; renovations do not reopen construction or request replacement supplies. Keep the profession's required storage, access and working area usable.
 
-The Totem's amber beacon reports worker alerts, not differences from the building blueprint. A Fisherton's missing-rod alert clears when a usable fishing rod arrives and fishing resumes. The Totem refreshes its beacon within about one second while loaded.
+The Totem's amber beacon reports worker alerts, not differences from the building blueprint. A Fisher's missing-rod alert clears when a usable fishing rod arrives and fishing resumes. The Totem refreshes its beacon within about one second while loaded.
 
-## A Buildington has stopped
+## A Builder has stopped
 
 Open the project's **Build List** and check **Missing**. Put missing materials in accessible supply chests. You do not need to provide the entire build at once.
 
@@ -59,13 +59,13 @@ Check these first:
 
 - **Pickaxe:** present, unbroken and strong enough for the next block. A shovel is not a substitute.
 - **Access:** ladders, backing blocks and the route to storage are intact.
-- **Supplies:** Miningtons need ladders, torches and eight chests per mine landing. Quarrytons need tools, torches and fluid-plugging blocks; their elevator needs no ladders.
+- **Supplies:** Tunnel Miners need ladders, torches and eight chests per mine landing. Quarry Miners need tools, torches and fluid-plugging blocks; their elevator needs no ladders.
 - **Storage:** room for the next load and clear chest lids.
 - **Lighting:** placed lights give at least eight block light in the work area.
 
 Inspect a reported cave or fluid hazard before acknowledging it. A stopped side branch does not mean every branch on that level has finished.
 
-## A Runnerton is waiting
+## A Runner is waiting
 
 Check that the source has the requested item, the destination has room and the whole route is loaded and reachable.
 
@@ -73,13 +73,13 @@ Routine collections wait for a useful load. A lone leftover item may remain in s
 
 Tools and planting reserves left at a worksite are usually being kept for local workers. Bulk collection does not empty those reserves.
 
-At a **Builder's Workshop**, construction materials never leave with a Runnerton, even for an explicit request. Put stock for other workers in the Warehouse or another supply site. Other Workshop items leave only for a worker's request, not routine collection.
+At a **Builder's Workshop**, construction materials never leave with a Runner, even for an explicit request. Put stock for other workers in the Warehouse or another supply site. Other Workshop items leave only for a worker's request, not routine collection.
 
-## A Hunterton is not unloading
+## A Hunter is not unloading
 
 A hunter away from their Shed keeps a partial load and continues hunting. They unload when full, or when they are already within **20 blocks of their building**. If they are trying to unload, check the chest space and route. Going into night shelter does not require unloading first.
 
-## A Crafterton is waiting
+## A Crafter is waiting
 
 Check the order, ingredients, furnace fuel, workstations and space for output. Recipes needing another mod's unsupported machine cannot be made at a crafting table or furnace.
 
@@ -91,7 +91,7 @@ For a farm, select crops in the three sample slots and supply planting stock sep
 
 For a ranch, bring animals into the pen and repair missing fences or gates. Supply shears, Wheat Seeds, wheat, carrots, buckets and leads as needed. Check that the milk Tank has room and contains milk or is empty.
 
-## A Fisherton cannot fish
+## A Fisher cannot fish
 
 Check the **10×7 source-water area**, the fishing rod and the assigned dock position. Leave the center aisle and the water above the casting spot clear. There are six fishing positions.
 

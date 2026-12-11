@@ -44,7 +44,7 @@ For the first Workshop build, put supply chests in the small staging area **1–
 
 
 
-Runnertons leave all materials on the construction master list in this Workshop. They can take other items only for another Automaton's request. See [Builder's Workshop stock](../professions/runnerton.md#builder-stock).
+Runners leave all materials on the construction master list in this Workshop. They can take other items only for another Automaton's request. See [Builder's Workshop stock](../professions/runnerton.md#builder-stock).
 
 
 
@@ -58,7 +58,7 @@ Open **Build List** for the quantities needed at your site. Partial supplies are
 
 
 
-[Buildington](../professions/buildington.md) Â· [Construction and repairs](index.md)
+[Builder](../professions/buildington.md) Â· [Construction and repairs](index.md)
 
 
 

@@ -10,16 +10,16 @@ navigation:
 
 Choose a Totem's profession, then assign an Automaton with the Wand. Each site can employ up to **six workers**.
 
-Most jobs use an ordinary Automaton. **Guardingtons** need armored bodies, and **Operatortons** are assigned directly to Machines.
+Most jobs use an ordinary Automaton. **Guardians** need armored bodies, and **Operators** are assigned directly to Machines.
 
 <SubPages icons={true} />
 ## Landscaper
 
 [Landscaper](landscaper.md) plans village roads, builds paths and small bridges, and gathers wildflowers to plant beside completed paths.
 
-## Healerton
+## Healer
 
-[Healerton](healerton.md) treats injured automatons and brews healing potions at the [Infirmary](../worksites/infirmary.md).
+[Healer](healerton.md) treats injured automatons and brews healing potions at the [Infirmary](../worksites/infirmary.md).
 
 <a name="personal-outfits" />
 

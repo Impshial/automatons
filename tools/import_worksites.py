@@ -79,7 +79,7 @@ def export_schem(data):
     return gzip.compress(tag(10, 'Schematic', compound(values)), mtime=0)
 
 
-def decode(raw):
+def decode(raw, anchor_block="automatons:totem"):
     n = read_nbt(gzip.decompress(raw))
     assert n['Version'] == 2 and n['DataVersion'] == 3465
     w, h, d = (n[k] for k in ('Width', 'Height', 'Length'))
@@ -94,9 +94,9 @@ def decode(raw):
             value = shift = 0
     assert len(ids) == w*h*d and shift == 0
     blocks = [{'x': i % w, 'y': i // (w*d), 'z': i // w % d, 'state': palette[v]} for i, v in enumerate(ids)]
-    anchor, = ([b['x'], b['y'], b['z']] for b in blocks if b['state'].startswith('automatons:totem'))
+    anchor, = ([b['x'], b['y'], b['z']] for b in blocks if b['state'].partition('[')[0] == anchor_block)
     frames = []
-    for e in n['Entities']:
+    for e in n.get('Entities', []):
         assert e['Id'] == 'minecraft:item_frame' and e['Facing'] == 2
         frames.append({'tile': [e['TileX'], e['TileY'], e['TileZ']], 'item': e['Item']['id']})
     return {'version': 3, 'size': [w, h, d], 'anchor': anchor, 'frames': frames, 'blocks': blocks}

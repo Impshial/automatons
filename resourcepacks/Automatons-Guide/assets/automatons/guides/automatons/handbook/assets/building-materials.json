@@ -304,5 +304,31 @@
     },
     "temporary_chest": 1,
     "placement_totem": 1
+  },
+  "pedestal_hall": {
+    "page": "worksites/pedestal-hall.md",
+    "profession": "buildington",
+    "title": "Pedestal Hall",
+    "source": "src/main/resources/data/automatons/buildings/pedestal_hall.json",
+    "sha256": "8c55185c9009bead3e20d51ecfc2657fefed2ee48942f615bafa905f2aca05af",
+    "materials": {
+      "minecraft:bookshelf": 12,
+      "minecraft:cobblestone": 36,
+      "minecraft:dandelion": 1,
+      "minecraft:flower_pot": 4,
+      "minecraft:glass": 44,
+      "minecraft:lantern": 8,
+      "minecraft:oak_door": 4,
+      "minecraft:oak_log": 80,
+      "minecraft:oak_planks": 184,
+      "minecraft:oak_slab": 108,
+      "minecraft:oxeye_daisy": 1,
+      "minecraft:poppy": 2,
+      "minecraft:waxed_weathered_cut_copper": 4,
+      "minecraft:waxed_weathered_cut_copper_stairs": 16
+    },
+    "temporary_chest": 1,
+    "placement_totem": 0,
+    "placement_pedestal": 1
   }
 }

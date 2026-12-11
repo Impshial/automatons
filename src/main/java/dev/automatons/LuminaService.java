@@ -165,6 +165,7 @@ public final class LuminaService {
   private Map<Item, Integer> reserves() {
     Map<Item, Integer> keep = new HashMap<>();
     keep.put(Items.GLASS_BOTTLE, 16);
+    keep.put(Items.BONE_MEAL, 1);
     keep.put(Luminall.BOTTLE.get(), refilling ? 3 : 1);
     keep.put(Items.BUCKET, 1);
     keep.put(Luminall.BUCKET.get(), 1);
@@ -281,9 +282,10 @@ public final class LuminaService {
   public static boolean plant(Lumberton worker, SiteLayout layout, BlockPos pos, int slot) {
     var level = (ServerLevel) worker.level();
     var stack = worker.cargo.getStackInSlot(slot);
+    var previous = level.getBlockState(pos);
     if (!plantingStock(stack)
         || !layout.plantingCells().contains(pos)
-        || !level.isEmptyBlock(pos)
+        || !(previous.isAir() || previous.is(Blocks.GRASS) || previous.is(Blocks.FERN))
         || WorldData.get(level).protectedAt(pos)) return false;
     BlockState plant = FlowerPlanting.at(stack, level, pos);
     if (plant.isAir()) return false;
@@ -298,7 +300,7 @@ public final class LuminaService {
     if (tall
         && !MiningRules.place(
             worker, pos.above(), plant.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER))) {
-      level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+      level.setBlock(pos, previous, 2);
       return false;
     }
     worker.cargo.extractItem(slot, 1, false);
@@ -306,7 +308,7 @@ public final class LuminaService {
     return true;
   }
 
-  private boolean maintainBeds(Station site, SiteLayout layout) {
+  boolean maintainBeds(Station site, SiteLayout layout) {
     var level = (ServerLevel) worker.level();
     List<BlockPos> cells = layout.plantingCells();
     if (cells.isEmpty()) return false;
@@ -315,7 +317,7 @@ public final class LuminaService {
       BlockPos pos = cells.get(index);
       if (!level.hasChunkAt(pos) || WorldData.get(level).protectedAt(pos)) continue;
       var state = level.getBlockState(pos);
-      if (!state.isAir() && !DeadVegetation.isDead(state)) continue;
+      if (!state.isAir() && !state.is(Blocks.GRASS) && !state.is(Blocks.FERN) && !DeadVegetation.isDead(state)) continue;
       if (DeadVegetation.isDead(state)) {
         if (!worker.canReach(pos)) continue;
         if (worker.travelTo(pos, "Clearing exhausted plant", "Clearing exhausted plant")) {
@@ -336,19 +338,92 @@ public final class LuminaService {
       }
       for (BlockPos chest : site.chests) {
         var stock = Storage.handler(level, chest, site);
-        if (stock == null || ConstructionSupply.reserved(level, chest)) continue;
+        if (stock == null || ConstructionSupply.reserved(level, chest) || WorldData.get(level).protectedAt(chest)) continue;
         for (int slot = 0; slot < stock.getSlots(); slot++) {
           var stack = stock.getStackInSlot(slot);
           if (FlowerPlanting.at(stack, level, pos).isAir()
               || !Storage.accepts(worker.cargo, stack)
-              || !worker.canReach(chest)) continue;
+              || !worker.canReach(pos) || !worker.canReach(chest)) continue;
           if (worker.travelTo(chest, "Fetching living plants", "Fetching living plants"))
             BuildingProject.move(stock, slot, worker.cargo, 16);
           return true;
         }
       }
     }
-    return false;
+    return fertilizeBed(site, level, cells);
+  }
+
+  private boolean fertilizeBed(Station site, ServerLevel level, List<BlockPos> cells) {
+    BlockPos target = null;
+    for (int i = 0; i < cells.size(); i++) {
+      int index = Math.floorMod(plantCursor + i, cells.size());
+      BlockPos p = cells.get(index);
+      if (level.hasChunkAt(p) && level.isEmptyBlock(p) && level.getBlockState(p.below()).is(Blocks.GRASS_BLOCK)
+          && !WorldData.get(level).protectedAt(p) && worker.canReach(p)) {
+        target = p;
+        plantCursor = index;
+        break;
+      }
+    }
+    if (target == null) return false;
+    int slot = Infirmary.slot(worker.cargo, s -> s.is(Items.BONE_MEAL));
+    if (slot < 0) {
+      for (var chest : site.chests) {
+        if (!level.hasChunkAt(chest) || ConstructionSupply.reserved(level,chest)
+            || WorldData.get(level).protectedAt(chest) || !worker.canReach(chest)) continue;
+        var stock = Storage.handler(level,chest,site);
+        if (stock == null) continue;
+        for (int i=0;i<stock.getSlots();i++) {
+          if (!stock.getStackInSlot(i).is(Items.BONE_MEAL) || !Storage.accepts(worker.cargo,stock.getStackInSlot(i))) continue;
+          if (worker.travelTo(chest,"Fetching bone meal","Fetching bone meal"))
+            BuildingProject.move(stock,i,worker.cargo,1);
+          return true;
+        }
+      }
+      return false;
+    }
+    if (worker.travelTo(target,"Tending collector bed","Applying bone meal")) {
+      if (growInBed(level,worker,target,Set.copyOf(cells))) {
+        worker.cargo.extractItem(slot,1,false);
+        level.levelEvent(1505,target.below(),0);
+      }
+      plantCursor++;
+      nextTask = level.getGameTime() + worker.speed.duration(20);
+      taskUntil = level.getGameTime();
+    }
+    return true;
+  }
+
+  /** Let vanilla choose biome vegetation, then commit only permitted placements in this bed. */
+  static boolean growInBed(ServerLevel level, Lumberton worker, BlockPos target, Set<BlockPos> cells) {
+    if (level.captureBlockSnapshots || !level.hasChunksAt(target.offset(-8,-1,-8),target.offset(8,8,8)) || !cells.contains(target) || !level.isEmptyBlock(target)
+        || !level.getBlockState(target.below()).is(Blocks.GRASS_BLOCK)
+        || WorldData.get(level).protectedAt(target)) return false;
+    var changes = new LinkedHashMap<BlockPos,BlockState>();
+    int start = level.capturedBlockSnapshots.size();
+    level.captureBlockSnapshots = true;
+    try {
+      ((GrassBlock)Blocks.GRASS_BLOCK).performBonemeal(level, level.random, target.below(), level.getBlockState(target.below()));
+      for (int i=start;i<level.capturedBlockSnapshots.size();i++) {
+        var snap = level.capturedBlockSnapshots.get(i);
+        var pos = snap.getPos();
+        if (cells.contains(pos) && snap.getReplacedBlock().isAir() && !WorldData.get(level).protectedAt(pos))
+          changes.put(pos,level.getBlockState(pos));
+      }
+    } finally {
+      level.captureBlockSnapshots = false;
+      boolean restoring = level.restoringBlockSnapshots;
+      level.restoringBlockSnapshots = true;
+      try {
+        for (int i=level.capturedBlockSnapshots.size()-1;i>=start;i--)
+          level.capturedBlockSnapshots.remove(i).restore(true,false);
+      } finally { level.restoringBlockSnapshots = restoring; }
+    }
+    boolean changed = false;
+    for (var entry : changes.entrySet())
+      if (!entry.getValue().isAir() && level.isEmptyBlock(entry.getKey()))
+        changed |= MiningRules.place(worker,entry.getKey(),entry.getValue());
+    return changed;
   }
 
   private boolean transferTanks(Station site, BuildingProject project, SiteLayout layout) {

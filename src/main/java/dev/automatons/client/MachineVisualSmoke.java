@@ -199,7 +199,7 @@ public final class MachineVisualSmoke {
         if (entity.getUUID().equals(machineId) && entity.getFirstPassenger() instanceof Lumberton)
           boarded = true;
       if (!boarded)
-        throw new IllegalStateException("Packaged Operatorton did not board after manual driving");
+        throw new IllegalStateException("Packaged Operator did not board after manual driving");
       shot("operator");
     }
     if (tick == 525) {

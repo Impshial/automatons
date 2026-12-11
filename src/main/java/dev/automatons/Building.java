@@ -92,7 +92,8 @@ public final class Building {
       w.state("Construction site unloaded");
       return;
     }
-    if (!(l.getBlockEntity(p.anchor) instanceof Station destination)
+    Station destination = p.constructionStation(l);
+    if (destination == null
         || !destination.identity.equals(p.totem)
         || !Objects.equals(destination.owner, w.owner)) {
       p.paused = true;
@@ -181,9 +182,9 @@ public final class Building {
                           && Objects.equals(q.home, w.homeId)
                           && Objects.equals(q.owner, w.owner)
                           && level.hasChunkAt(q.anchor)
-                          && level.getBlockEntity(q.anchor) instanceof Station station
-                          && station.identity.equals(q.totem)
-                          && !station.recalled)
+                          && (q.purpose != WorksitePurpose.PEDESTAL_HALL || supply.worksiteReady())
+                          && q.constructionStation(level) != null
+                          && !q.constructionStation(level).recalled)
               .min(
                   Comparator.comparingInt((BuildingProject q) -> q.loadedBuilders(level).size())
                       .thenComparingLong(q -> q.created)

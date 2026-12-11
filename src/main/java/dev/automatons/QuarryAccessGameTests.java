@@ -96,7 +96,7 @@ public final class QuarryAccessGameTests {
     }
     Lumberton quarry=f.worker(WorkerJob.QUARRYTON);
     quarry.move(MoverType.SELF,new Vec3(8,0,0));
-    h.assertTrue(quarry.getX()>f.pit().minX+4, "Quarryton was blocked from its own work");
+    h.assertTrue(quarry.getX()>f.pit().minX+4, "Quarry Miner was blocked from its own work");
     h.succeed();
   }
 

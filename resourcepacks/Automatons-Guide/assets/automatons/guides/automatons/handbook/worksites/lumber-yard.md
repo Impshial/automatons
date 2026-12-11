@@ -10,7 +10,7 @@ categories:
 
 # Lumber Yard
 
-Choose **Lumber Yard** at a Totem near the trees you want cut. Let a Buildington finish it, then assign your Lumbertons.
+Choose **Lumber Yard** at a Totem near the trees you want cut. Let a Builder finish it, then assign your Lumberjacks.
 
 <a name="generated-building-preview-start" />
 
@@ -35,7 +35,7 @@ Keep axes, saplings and dirt or planks in the site's chests. Leave room around n
 
 Use the Totem's **Build List** for building materials. The supplied axes and saplings are working stock, so add them to storage after construction too.
 
-[Lumberton](../professions/lumberton.md) · [Construction and repairs](index.md)
+[Lumberjack](../professions/lumberton.md) · [Construction and repairs](index.md)
 
 <a name="generated-building-materials-start" />
 

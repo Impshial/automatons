@@ -14,7 +14,7 @@ A Totem's building type is fixed once you confirm placement. Place a new Totem f
 
 <Recipe id="automatons:totem" />
 
-Each production Totem supports **six workers** from the same owner and home Pedestal. Assigned Guardingtons protect the site without using those six places. Operatortons work at Machines instead of production Totems.
+Each production Totem supports **six workers** from the same owner and home Pedestal. Assigned Guardians protect the site without using those six places. Operators work at Machines instead of production Totems.
 
 <a name="preview-a-new-building" />
 
@@ -36,7 +36,7 @@ Choose **House** beside **Bridge** on the last row. The workplaces above them ar
 
 The selector cycles through Oak Gable, Spruce Lean-to, Birch Porch, Stone End Cottage, Offset Gable, Oak Hip Cottage, Corner Nook and High Window Cottage. A larger roof or footprint can turn a previously valid preview red. Once you confirm, **Build List** shows the materials for that design.
 
-When a Builder finishes a house, up to two unhoused workers from the same Pedestal network move in automatically. Guardingtons continue their patrols. Open the house Totem's **Overview** to see its residents. A resident keeps their workplace and profession. Additional workers can move in when a place opens.
+When a Builder finishes a house, up to two unhoused workers from the same Pedestal network move in automatically. Guardians continue their patrols. Open the house Totem's **Overview** to see its residents. A resident keeps their workplace and profession. Additional workers can move in when a place opens.
 
 ## Using the Totem
 
@@ -60,7 +60,7 @@ Breaking a Totem releases its building, quarry or mine, and farm reservations. T
 
 To recover a lost building plot, choose the same design and rotate the preview until its doors and walls line up with the building. New placements use the current design's anchor. For an older building with a porch or interior Totem, clear the rear-wall block shown by the preview so the replacement Totem can fit. After confirmation, matching blocks and displays count as already built. Correctly positioned chests keep their contents; only missing or mismatched blocks need materials. A Builder still performs the final site checks. Misplaced chests that must be cleared drop the chest and its contents on the ground, while protected chests and the active construction chest stay intact.
 
-Work areas depend on the profession. Lumber Yards and Farms have a default **32-block range**. Hunters travel up to **96 blocks from their home Pedestal**. Ranchertons work inside their pasture, Fishertons use the dock, and Quarrytons excavate their marked pit. Mine levels have their own passages and storage.
+Work areas depend on the profession. Lumber Yards and Farms have a default **32-block range**. Hunters travel up to **96 blocks from their home Pedestal**. Ranchers work inside their pasture, Fishers use the dock, and Quarry Miners excavate their marked pit. Mine levels have their own passages and storage.
 
 Keep worksite chests reachable, with room to open their lids. Workers cannot use storage in unloaded chunks.
 

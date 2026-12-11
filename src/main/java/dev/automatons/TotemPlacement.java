@@ -143,17 +143,19 @@ public final class TotemPlacement {
 
   public static boolean begin(
       ServerPlayer player, ItemStack held, BlockPos anchor, Direction front) {
+    boolean hall = held.is(Automatons.PEDESTAL.get().asItem());
     if (sessions.containsKey(player.getUUID())) return false;
     recover(player);
     if (!player.isAlive()
         || player.isSpectator()
         || !player.mayBuild()
-        || !held.is(Automatons.TOTEM.get().asItem())
+        || (!hall && !held.is(Automatons.TOTEM.get().asItem()))
         || front.getAxis().isVertical()) return false;
     String issue =
         PedestalNetworks.totemIssue(player.serverLevel(), player.getUUID(), anchor, null);
     var networks = PedestalNetworks.eligible(player.serverLevel(), player.getUUID(), anchor);
-    if (networks.isEmpty()) {
+    if (hall) issue = PedestalNetworks.placementIssue(player.serverLevel(),player.getUUID(),anchor,held);
+    if (!issue.isEmpty() && (hall || !issue.startsWith("Choose an Automaton Pedestal"))) {
       player.displayClientMessage(net.minecraft.network.chat.Component.literal(issue), true);
       return false;
     }
@@ -162,6 +164,11 @@ public final class TotemPlacement {
             UUID.randomUUID(), player.level().dimension().location().toString(), anchor, front);
     s.networks = networks;
     if (networks.size() == 1) s.home = networks.get(0);
+    if (hall) {
+      s.purpose = WorksitePurpose.PEDESTAL_HALL;
+      s.home = s.token;
+      s.reason = validate(player, s);
+    }
     CompoundTag escrow = new CompoundTag();
     escrow.putUUID("Token", s.token);
     escrow.putString("Dimension", s.dimension);
@@ -194,7 +201,7 @@ public final class TotemPlacement {
     CompoundTag escrow = persistent(player).getCompound(ESCROW);
     if (!escrow.hasUUID("Token")
         || !escrow.getUUID("Token").equals(s.token)
-        || !ItemStack.of(escrow.getCompound("Item")).is(Automatons.TOTEM.get().asItem())) {
+        || !ItemStack.of(escrow.getCompound("Item")).is((s.purpose == WorksitePurpose.PEDESTAL_HALL ? Automatons.PEDESTAL : Automatons.TOTEM).get().asItem())) {
       cancel(player);
       return;
     }
@@ -230,7 +237,7 @@ public final class TotemPlacement {
     }
     if (a.operation == SELECT && s.purpose == WorksitePurpose.UNCONFIGURED) {
       WorksitePurpose purpose = WorksitePurpose.of(a.purpose);
-      if (purpose == WorksitePurpose.UNCONFIGURED) return;
+      if (!WorksitePurpose.BUILD_CHOICES.contains(purpose)) return;
       s.purpose = purpose;
       if (purpose == WorksitePurpose.HOUSE)
         s.houseDesign = HouseDesign.of(player.getRandom().nextInt(HouseDesign.values().length));
@@ -280,7 +287,7 @@ public final class TotemPlacement {
       send(player, s);
       return;
     }
-    if (s.purpose!=WorksitePurpose.BRIDGE&&!hitsTotem(player, s.anchor)) {
+    if (s.purpose!=WorksitePurpose.BRIDGE&&!hitsAnchor(player, s.anchor, s.purpose)) {
       send(player, s);
       return;
     }
@@ -299,9 +306,13 @@ public final class TotemPlacement {
 
   /** Test the thin Totem silhouette, not the building or the anchor's entire block cube. */
   public static boolean hitsTotem(Player player, BlockPos anchor) {
+    return hitsAnchor(player, anchor, WorksitePurpose.UNCONFIGURED);
+  }
+
+  public static boolean hitsAnchor(Player player, BlockPos anchor, WorksitePurpose purpose) {
     Vec3 eye = player.getEyePosition(), end = eye.add(player.getLookAngle().scale(6));
     var hit =
-        Automatons.TOTEM
+        (purpose == WorksitePurpose.PEDESTAL_HALL ? Automatons.PEDESTAL : Automatons.TOTEM)
             .get()
             .defaultBlockState()
             .getShape(player.level(), anchor)
@@ -319,7 +330,9 @@ public final class TotemPlacement {
 
   static String validate(ServerPlayer player, Session s) {
     ServerLevel level = player.serverLevel();
-    String networkIssue = PedestalNetworks.totemIssue(level, player.getUUID(), s.anchor, s.home);
+    boolean hall = s.purpose == WorksitePurpose.PEDESTAL_HALL;
+    String networkIssue = hall ? PedestalNetworks.placementIssue(level, player.getUUID(), s.anchor, new ItemStack(Automatons.PEDESTAL.get()))
+        : PedestalNetworks.totemIssue(level, player.getUUID(), s.anchor, s.home);
     if (!networkIssue.isEmpty()) return networkIssue;
     BuildingProject plan = s.plan(player);
     if(plan.bridge!=null) {
@@ -353,6 +366,10 @@ public final class TotemPlacement {
       if (c.name().startsWith("Protected")) return "Protected area";
       return "Overlaps " + c.name().replaceFirst("^Reserved ", "").replaceFirst(" at .*$", "");
     }
+    if (hall) {
+      String issue = plan.hallObstruction(level, player);
+      if (!issue.isEmpty()) return issue;
+    }
     String waterIssue = new SiteLayout(plan, level).waterIssue();
     if (!waterIssue.isEmpty()) return waterIssue;
     if (!level.getBlockState(s.anchor).canBeReplaced()) return "Totem position is occupied";
@@ -365,7 +382,8 @@ public final class TotemPlacement {
     ServerLevel level = player.serverLevel();
     var old = level.getBlockState(s.anchor);
     BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, s.anchor);
-    if (!level.setBlock(s.anchor, Automatons.TOTEM.get().defaultBlockState(), 3)) {
+    boolean hall = s.purpose == WorksitePurpose.PEDESTAL_HALL;
+    if (!level.setBlock(s.anchor, (hall ? Automatons.PEDESTAL : Automatons.TOTEM).get().defaultBlockState(), 3)) {
       s.reason = "Cannot place Totem here";
       send(player, s);
       return;
@@ -386,11 +404,19 @@ public final class TotemPlacement {
     station.identity = s.token;
     station.owner = player.getUUID();
     station.orientation = s.front;
-    station.logisticsHome = s.home;
+    if (!hall) station.logisticsHome = s.home;
     ItemStack item = ItemStack.of(persistent(player).getCompound(ESCROW).getCompound("Item"));
     if (item.hasCustomHoverName()) station.customName = item.getHoverName().getString();
     // configure() repeats the existing reservation checks in the same server tick as commit.
-    if (!station.configure(s.purpose, s.plan(player).bridge, s.houseDesign)) {
+    if (hall) {
+      BuildingProject project = s.plan(player);
+      project.created = level.getGameTime();
+      project.reason = "Build the Builder’s Workshop first";
+      project.reuseExisting(level);
+      WorldData.get(level).buildings.put(station.identity, project);
+      WorldData.get(level).setDirty();
+      PedestalNetworks.placed(station, player, item);
+    } else if (!station.configure(s.purpose, s.plan(player).bridge, s.houseDesign)) {
       s.reason = station.setupIssue;
       level.setBlock(s.anchor, old, 3);
       send(player, s);
@@ -432,7 +458,7 @@ public final class TotemPlacement {
     }
     if (!escrow.getBoolean("Debited")) return;
     ItemStack item = ItemStack.of(escrow.getCompound("Item"));
-    if (!item.is(Automatons.TOTEM.get().asItem())) return;
+    if (!item.is(Automatons.TOTEM.get().asItem()) && !item.is(Automatons.PEDESTAL.get().asItem())) return;
     item.setCount(1);
     if (!player.getInventory().add(item)) player.drop(item, false);
     player.containerMenu.broadcastChanges();

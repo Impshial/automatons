@@ -96,7 +96,7 @@ public final class RepairRequests extends SavedData {
     Map<Item,Integer> items=new LinkedHashMap<>();
     for(var r:requests.values())if(!r.dismissed&&w.getUUID().equals(r.worker))
       for(var block:r.missing.values()) {
-        if (block.is(Blocks.WATER_CAULDRON)) items.merge(Items.WATER_BUCKET,1,Integer::sum);
+        if (BuildingTemplate.extraCost(block) != null) items.merge(BuildingTemplate.extraCost(block),1,Integer::sum);
         var cost=cost(block);if(!cost.isEmpty())items.merge(cost.getItem(),cost.getCount(),Integer::sum);
       }
     items.replaceAll((item,count)->Math.min(item.getMaxStackSize(),count));return items;
@@ -156,7 +156,12 @@ public final class RepairRequests extends SavedData {
       after=LuminaService.exchanged(w.cargo,bucket,new ItemStack(Items.BUCKET));
       if (after==null) {status(w,r,"Needs space for empty bucket");return true;}
     }
+    Item extra = BuildingTemplate.extraCost(state);
+    if (extra != null && extra != Items.WATER_BUCKET && w.mining.carried(extra) < 1) {
+      WorkSupplies.take(w,supply,extra,1); return true;
+    }
     if(!MiningRules.place(w,pos,state)){status(w,r,"Repair placement blocked");return true;}
+    if (extra != null && extra != Items.WATER_BUCKET) BuildingProject.consume(w,extra,1);
     if(after!=null) w.cargo.deserializeNBT(after.serializeNBT());
     if(!cost.isEmpty())for(int i=0,left=cost.getCount();i<w.cargo.getSlots()&&left>0;i++)
       if(w.cargo.getStackInSlot(i).is(cost.getItem()))left-=w.cargo.extractItem(i,left,false).getCount();

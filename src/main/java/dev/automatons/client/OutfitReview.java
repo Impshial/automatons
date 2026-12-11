@@ -146,9 +146,9 @@ public final class OutfitReview {
     try {
       if(failure!=null)throw new IllegalStateException(failure);
       if(t==1) {mc.setScreen(null);mc.options.hideGui=false;server(p->{if(Boolean.getBoolean("automatons.outfitReload"))reload(p);else setup(p);});}
-      if(t==100) {mc.getToasts().clear();verifyClient();mc.setScreen(new Sheet(workers(farmIds),"Assigned Farmingtons",false));}
+      if(t==100) {mc.getToasts().clear();verifyClient();mc.setScreen(new Sheet(workers(farmIds),"Assigned Farmers",false));}
       if(t==125)shot(Boolean.getBoolean("automatons.outfitReload")?"farms-after-restart":"farms-front");
-      if(t==130)mc.setScreen(new Sheet(workers(farmIds),"Farmington clothing",true));
+      if(t==130)mc.setScreen(new Sheet(workers(farmIds),"Farmer clothing",true));
       if(t==155)shot("farms-back");
       if(t==160)mc.setScreen(new Sheet(workers(jobIds),"Profession outfits",false));
       if(t==185)shot("professions-front");

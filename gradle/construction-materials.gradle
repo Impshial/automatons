@@ -23,10 +23,14 @@ tasks.register('constructionMaterials') {
             data.blocks.each { block ->
                 String state = block.state
                 String id = state.split(/\[/)[0]
-                if (!(id in ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'automatons:totem'])
+                if (!(id in ['minecraft:air', 'minecraft:cave_air', 'minecraft:void_air', 'automatons:totem', 'automatons:pedestal'])
                     && !(id.endsWith('_door') && state.contains('half=upper'))
                     && !(id == 'minecraft:water' && state.contains('level=') && !state.contains('level=0'))) {
                     if (id == 'minecraft:water_cauldron') { add('minecraft:cauldron'); add('minecraft:water_bucket') }
+                    else if (id.startsWith('minecraft:potted_')) {
+                        add('minecraft:flower_pot')
+                        add(id.replace('minecraft:potted_', 'minecraft:'))
+                    }
                     else add(substitutes.get(id, id.replace('_wall_banner', '_banner')))
                 }
             }

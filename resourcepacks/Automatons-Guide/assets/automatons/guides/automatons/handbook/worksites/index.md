@@ -12,15 +12,15 @@ Place a **Totem** and choose a building. Aim at the ground to move its transluce
 
 The outline includes the complete reserved footprint. Red means placement is blocked, with a short reason shown above the controls. Leave enough room for the building, its entrance and the workers approaching it. Construction starts only after confirmation.
 
-A Buildington constructs the site from supplied materials. Their first project is their own [Builder's Workshop](builders-shed.md).
+A Builder constructs the site from supplied materials. Their first project is their own [Builder's Workshop](builders-shed.md).
 
 For testing with cheats enabled, [building kit commands](../testing.md#building-kits) give the full materials for any building.
 
 ## Supply the build
 
-Put materials in reachable chests outside the footprint. You can supply part of the list and bring the rest later. Buildingtons request missing materials automatically; Runnertons can bring available stock to the construction chest. Construction materials in a [Builder's Workshop](../professions/runnerton.md#builder-stock) remain reserved for the Builder.
+Put materials in reachable chests outside the footprint. You can supply part of the list and bring the rest later. Builders request missing materials automatically; Runners can bring available stock to the construction chest. Construction materials in a [Builder's Workshop](../professions/runnerton.md#builder-stock) remain reserved for the Builder.
 
-Open **Build List** at the Totem, the assigned Buildington or the home Pedestal.
+Open **Build List** at the Totem, the assigned Builder or the home Pedestal.
 
 | Column | Meaning |
 | --- | --- |
@@ -35,7 +35,7 @@ Use **Missing** when gathering materials. Shortages appear first; **Missing Only
 
 On the Totem's **Overview**, use **Pause Construction** or **Resume Construction** while the building is unfinished. Once it is ready, **Pause Work** controls production. At the Builder's Workshop, **Settings → Check building repairs** checks for missing parts. A different block in the way needs your attention before work can continue.
 
-Open **Details** for the problem's coordinates and instructions. Keep supply chests accessible and make room when a Buildington needs to return leftovers.
+Open **Details** for the problem's coordinates and instructions. Keep supply chests accessible and make room when a Builder needs to return leftovers.
 
 ## Site previews
 

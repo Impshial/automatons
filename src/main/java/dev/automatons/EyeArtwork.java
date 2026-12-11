@@ -5,7 +5,7 @@ public final class EyeArtwork {
   private EyeArtwork() {}
 
   public static boolean fixed(int shape) {
-    return shape >= 3 && shape <= 7;
+    return shape >= 3 && shape <= 4;
   }
 
   public static int opening(int shape, int saved) {
@@ -23,12 +23,10 @@ public final class EyeArtwork {
           };
           case 3 -> new String[] {"WWWWWW", "WCCCCW", "WCCCCW", "WWCCWW", "WWCCWW", "WWWWWW"};
           case 4 -> new String[] {"WWWCCC", "WWWCCC", "WWWCCC", "WWWCCC", "WWWCCC", "WWWCCC"};
-          case 5, 6 -> new String[] {"WWWWWW", "WWCCCW", "WCWWWW", "WCWWWW", "WWCCCW", "WWWWWW"};
-          case 7 -> new String[] {"..WW..", "..WW..", ".WWWW.", "WWCCWW", "WCCCCW", ".WCCW."};
           default -> new String[] {"WWWCCC"};
         };
     boolean mirror =
-        (shape == 0 || shape == 2 || shape == 4 || shape == 5) && !left || shape == 6 && left;
+        (shape == 0 || shape == 2 || shape == 4) && !left;
     if (mirror) {
       result = result.clone();
       for (int i = 0; i < result.length; i++)

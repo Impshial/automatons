@@ -267,8 +267,7 @@ public final class LogisticsNetwork {
       if (home.equals(project.home)
           && owner.equals(project.owner)
           && l.hasChunkAt(project.anchor)
-          && l.getBlockEntity(project.anchor) instanceof Station site
-          && site.identity.equals(project.totem)) stations.put(site.identity, site);
+          && project.constructionStation(l) != null) stations.put(project.totem,project.constructionStation(l));
     Map<String, Demand> previous = new HashMap<>(demands);
     Map<String, Demand> next = new LinkedHashMap<>();
     for (Lumberton w : workers) {
@@ -345,11 +344,14 @@ public final class LogisticsNetwork {
     }
     Map<BlockPos, List<ReportTarget>> groups = new LinkedHashMap<>();
     landscaperChests.clear();
+    for (var site : stations.values()) if (site.purpose == WorksitePurpose.LANDSCAPE)
+      for (var chest : site.chests) if (l.hasChunkAt(chest)) landscaperChests.add(Storage.canonical(l,chest));
     for (var target : targets) {
+      if (target.station.purpose == WorksitePurpose.LANDSCAPE && l.hasChunkAt(target.pos))
+        landscaperChests.add(Storage.canonical(l,target.pos));
       if (Storage.logisticsChest(l, target.station, target.pos)
           && Storage.canonical(l, target.pos).equals(target.pos)) {
         groups.computeIfAbsent(target.pos, p -> new ArrayList<>()).add(target);
-        if (target.station.purpose == WorksitePurpose.LANDSCAPE) landscaperChests.add(target.pos);
       }
     }
     targets = new ArrayList<>();
@@ -395,8 +397,20 @@ public final class LogisticsNetwork {
       demands.put(id, d);
     }
     for (Station site : stations.values()) {
-      if (site.purpose != WorksitePurpose.LANDSCAPE || !rechargeSite(l, site) || !site.landscapeFlowers
+      if (site.purpose != WorksitePurpose.LANDSCAPE || !rechargeSite(l, site)
           || site.recalled || site.project().paused || site.loadedWorkers().stream().noneMatch(w -> member(w) && w.job() == WorkerJob.LANDSCAPER)) continue;
+      for (Item item : List.of(Items.OAK_FENCE, Items.TORCH)) {
+        String key = "site:" + site.identity + ":path:" + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+        Demand d = previous.getOrDefault(key,new Demand());
+        d.id=key; d.kind="site_path"; d.item=item; d.totem=site.identity; d.priority=2;
+        int stock=requestedStock(l,d,false);
+        if (stock<0) continue;
+        d.quantity=Math.max(0,siteStockTarget(l,d)-stock);
+        if (d.quantity==0) continue;
+        if (d.born==0) d.born=l.getGameTime();
+        demands.put(key,d);
+      }
+      if (!site.landscapeFlowers) continue;
       String id = "site:" + site.identity + ":flowers";
       Demand d = previous.getOrDefault(id, new Demand());
       d.id = id;
@@ -782,7 +796,7 @@ public final class LogisticsNetwork {
 
   public static boolean siteEnergy(Demand demand) {
     return demand != null
-        && ("site_flowers".equals(demand.kind) || "site_energy".equals(demand.kind) || "site_medical".equals(demand.kind) || "site_healing".equals(demand.kind));
+        && ("site_path".equals(demand.kind) || "site_flowers".equals(demand.kind) || "site_energy".equals(demand.kind) || "site_medical".equals(demand.kind) || "site_healing".equals(demand.kind));
   }
 
   private boolean rechargeSite(ServerLevel level, Station site) {
@@ -847,6 +861,11 @@ public final class LogisticsNetwork {
 
   /** -1 is unavailable information, not proof that a building is empty. */
   int siteStockTarget(ServerLevel level, Demand d) {
+    if ("site_path".equals(d.kind)) {
+      Station site=station(d.totem);
+      if (site==null || site.purpose!=WorksitePurpose.LANDSCAPE || !site.worksiteReady()) return 0;
+      return PathLights.needed(site,PathLights.current(level,site),d.item);
+    }
     if ("site_flowers".equals(d.kind)) return 16;
     if ("site_medical".equals(d.kind)) return medicalSupply(d).target;
     return siteBottleTarget(level, d.totem)
@@ -859,6 +878,11 @@ public final class LogisticsNetwork {
   }
 
   int requestedStock(ServerLevel level, Demand demand, boolean fresh) {
+    if ("site_path".equals(demand.kind)) {
+      Station site=station(demand.totem);
+      if (!rechargeSite(level,site) || site.recalled || site.project().paused) return -1;
+      return siteStockCount(level,demand.totem,fresh,s -> s.is(demand.item));
+    }
     if ("site_flowers".equals(demand.kind)) {
       Station site = station(demand.totem);
       if (!rechargeSite(level, site) || !site.landscapeFlowers || site.recalled || site.project().paused) return -1;
@@ -1541,6 +1565,17 @@ public final class LogisticsNetwork {
               && worker.job() == WorkerJob.LUMINARITON;
     }
     Station site = stations.get(source.totem);
+    if (source.pos == null) return false;
+    if (item.is(Items.OAK_FENCE) || item.is(Items.TORCH)) {
+      BlockPos canonical=Storage.canonical(level,source.pos);
+      for (var shack : stations.values()) if (shack.purpose == WorksitePurpose.LANDSCAPE)
+        for (var chest : shack.chests)
+          if (level.hasChunkAt(chest) && Storage.canonical(level,chest).equals(canonical)) return false;
+      for (var shack:WorldData.get(level).buildings.values())
+        if (shack.purpose==WorksitePurpose.LANDSCAPE && shack.ready && shack.bounds(level).inflate(1).contains(
+            net.minecraft.world.phys.Vec3.atCenterOf(source.pos))
+            && shack.chests(level).stream().anyMatch(p -> level.hasChunkAt(p) && Storage.canonical(level,p).equals(canonical))) return false;
+    }
     return site != null && site.purpose != WorksitePurpose.LANDSCAPE
         && owner.equals(site.owner) && Storage.logisticsChest(level, site, source.pos)
         && !landscaperChests.contains(Storage.canonical(level, source.pos));

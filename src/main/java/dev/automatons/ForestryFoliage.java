@@ -67,7 +67,7 @@ public final class ForestryFoliage {
       worker.blocked(
           leaf,
           "Leaves block access to timber",
-          "These leaves are player-placed or protected. Move them or permit removal; the Lumberton"
+          "These leaves are player-placed or protected. Move them or permit removal; the Lumberjack"
               + " will preserve them until then.");
       return true;
     }

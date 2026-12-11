@@ -1,14 +1,14 @@
 ---
 navigation:
-  title: "Guardington"
+  title: "Guardian"
   parent: "professions/index.md"
   position: 13
   icon: "minecraft:iron_chestplate"
 ---
 
-# Guardington
+# Guardian
 
-Guardingtons protect your workers. Assemble one at the home Pedestal using a complete set of [armored body parts](../items/components.md).
+Guardians protect your workers. Assemble one at the home Pedestal using a complete set of [armored body parts](../items/components.md).
 
 <a name="generated-automaton-model-start" />
 
@@ -31,7 +31,7 @@ Guards shoot only within **16 blocks**, with a clear predicted arrow trajectory.
 
 ## Patrols
 
-Use the Guardington's controls to protect one Totem or patrol a circuit between sites. After a tower visit, guards leave through the tower door and resume their assigned patrol. Guards have their own roster and do not use a Totem's six worker places.
+Use the Guardian's controls to protect one Totem or patrol a circuit between sites. After a tower visit, guards leave through the tower door and resume their assigned patrol. Guards have their own roster and do not use a Totem's six worker places.
 
 They fight hostile mobs, including **Creepers** and supported modded hostiles. They also defend against mobs targeting players or Automatons and mobs that recently hurt a player. When a mob attacks a guard, the guard immediately switches its target to that attacker, even if the mob is absent from the hostile categories. Self-defense takes priority over a previous opponent or a recovery visit, subject to charge, attack range and weapon cooldowns.
 
@@ -41,7 +41,7 @@ Guards ignore enemies they cannot reach with a complete walking route or attack 
 
 Their eyes turn **red during combat** and return to normal afterward. Black eyes mean they have run out of charge.
 
-**Guardingtons normally stay outdoors**, including at dusk. A completed [Guard Tower](../worksites/guard-tower.md) on their own Pedestal Network is the exception during recovery. Patrols avoid indoor spaces, underground mines, quarry pits and the Wizard's raised workshop.
+**Guardians normally stay outdoors**, including at dusk. A completed [Guard Tower](../worksites/guard-tower.md) on their own Pedestal Network is the exception during recovery. Patrols avoid indoor spaces, underground mines, quarry pits and the Wizard's raised workshop.
 
 When you **Call All Home**, guards patrol outside around the Pedestal and defend the area within **ten blocks**. **Resume Work** returns them to their previous patrol. Multiple guards spread out along their route.
 
@@ -80,4 +80,4 @@ At **20 HP or below**, a guard stops fighting and seeks a reachable completed Gu
 
 Routine visits also cover low operating charge and out-of-combat health at half maximum or below. Guards enter through the two-wide, three-high Guard Door, withdraw real supplies from the double chest and drink them. Healing restores four HP; Strong Healing restores eight. A full Luminall bottle restores up to 250 Lumina. Each drink takes 32 ticks and returns one glass bottle. Interrupted visits and drinking progress survive reloads.
 
-Multiple towers and guards can share the Network. Keep healing potions and full Luminall bottles in tower storage. Runnertons request **ten healing potions and one full Luminall bottle per deployed Network guard**, with a minimum of one guardÃ¢â‚¬â„¢s stock. During recovery, guards can also heal automatically from their operating charge: **five Lumina per health point**, up to **one HP every second**, stopping at **60 HP**. Healing never spends the last **20 Lumina**. Partial healing spends only the corresponding charge; cancelled healing costs nothing. An available tower takes priority over outdoor recovery. Without an available tower, safe recovery may use carried supplies, charge or Wizard healing. Guard assignments, patrol circuits and recall orders remain unchanged.
+Multiple towers and guards can share the Network. Keep healing potions and full Luminall bottles in tower storage. Runners request **ten healing potions and one full Luminall bottle per deployed Network guard**, with a minimum of one guardÃ¢â‚¬â„¢s stock. During recovery, guards can also heal automatically from their operating charge: **five Lumina per health point**, up to **one HP every second**, stopping at **60 HP**. Healing never spends the last **20 Lumina**. Partial healing spends only the corresponding charge; cancelled healing costs nothing. An available tower takes priority over outdoor recovery. Without an available tower, safe recovery may use carried supplies, charge or Wizard healing. Guard assignments, patrol circuits and recall orders remain unchanged.

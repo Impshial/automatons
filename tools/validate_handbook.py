@@ -70,13 +70,13 @@ for name,entry in manifest.items():
         name,_,props=state.partition('[')
         return name, tuple(sorted(p.split('=',1) for p in props.rstrip(']').split(','))) if props else ()
     expected={tuple(b[k] for k in ('x','y','z')):state_key(b['state']) for b in blueprint['blocks']}
-    expected[tuple(blueprint['anchor'])]=('automatons:totem',())
+    expected[tuple(blueprint['anchor'])]=('automatons:pedestal' if name=='pedestal_hall' else 'automatons:totem',())
     actual={tuple(b['pos']):(scene['palette'][b['state']]['Name'],tuple(sorted([k,v] for k,v in scene['palette'][b['state']].get('Properties',{}).items()))) for b in scene['blocks']}
     assert expected==actual,(name,'Preview differs from current schematic')
     assert entry['framesRenderedByPage']==blueprint.get('frames',[])
     assert entry['armorStandsRenderedByPage']==blueprint.get('armor_stands',[])
 catalog=json.loads((book/'assets/building-materials.json').read_text())
-assert set(catalog)==set(manifest) and len(catalog)==14
+assert set(catalog)==set(manifest) and len(catalog)==15
 for name,entry in catalog.items():
     text=pages[entry['page']].read_text(encoding='utf-8')
     rows=dict((item,int(amount.replace(',',''))) for item,amount in re.findall(r'\| <ItemLink id="([^"]+)" /> \| ([\d,]+) \|',text))

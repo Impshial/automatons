@@ -656,7 +656,7 @@ public final class Mining {
         w.state(serviceReason + suffix);
       } else if (serviceReason.startsWith("Needs") && !missing.isEmpty()) {
         boolean courier = w.crafting.courierExists();
-        w.state((courier ? "Awaiting Runnerton: " : "Needs ") + missing);
+        w.state((courier ? "Awaiting Runner: " : "Needs ") + missing);
         w.workIssue =
             WorkIssue.at(
                 level(),
@@ -666,7 +666,7 @@ public final class Mining {
                     + missing
                     + ". "
                     + (courier
-                        ? "A supply request is active. Runnertons can deliver to this worker or the"
+                        ? "A supply request is active. Runners can deliver to this worker or the"
                             + " quarry's own storage. "
                         : "Place these supplies in cargo or worksite storage. ")
                     + "Equipped pickaxes are checked separately from these materials.");
@@ -699,7 +699,7 @@ public final class Mining {
             + equipped
             + ". "
             + (missingQuarryPickaxe()
-                ? "Quarrytons require a usable pickaxe before excavation and a replacement when it"
+                ? "Quarry Miners require a usable pickaxe before excavation and a replacement when it"
                     + " breaks. A shovel is optional and cannot replace the required pickaxe."
                 : targetState == null
                     ? "A pickaxe is required before selecting the next mining block."

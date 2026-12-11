@@ -8,7 +8,7 @@ navigation:
 
 # Your First Automaton
 
-Start with a Buildington. They build their own workshop, then construct the workplaces for your other Automatons.
+Start with a Builder. They build their own workshop, then construct the workplaces for your other Automatons.
 
 ## Gather Lumina and Lumite
 
@@ -33,14 +33,14 @@ Use four infused shards and an Empty Core to craft a [Lumina Core](magic/cores.m
 4. Put the Hammer in the Automaton's equipment slots.
 5. Set the Wand to **Assign**. Right-click the Automaton, then the Totem.
 
-Your Automaton becomes a Buildington. If work is paused, use **Resume Work** at the home Pedestal and check the Totem's construction controls.
+Your Automaton becomes a Builder. If work is paused, use **Resume Work** at the home Pedestal and check the Totem's construction controls.
 
 ## Add more workers
 
-Place another Totem, choose its building, and confirm its ghost preview. Your Buildington constructs the workplace; assign another Automaton to work there. Each Totem can have up to **six workers**, plus guards.
+Place another Totem, choose its building, and confirm its ghost preview. Your Builder constructs the workplace; assign another Automaton to work there. Each Totem can have up to **six workers**, plus guards.
 
-Keep tools and supplies in the worksite's chests. Add a [Runnerton](professions/runnerton.md) when you want deliveries between sites. Open **Town** at the home Pedestal to check buildings, workers, guards and reported problems.
+Keep tools and supplies in the worksite's chests. Add a [Runner](professions/runnerton.md) when you want deliveries between sites. Open **Town** at the home Pedestal to check buildings, workers, guards and reported problems.
 
-Provide an enclosed building with a roof, walls and a reachable wooden door. Workers shelter at night and during thunderstorms; Guardingtons stay outside. Your first Buildington also needs somewhere safe if their shed is unfinished.
+Provide an enclosed building with a roof, walls and a reachable wooden door. Workers shelter at night and during thunderstorms; Guardians stay outside. Your first Builder also needs somewhere safe if their shed is unfinished.
 
 Automatons also need [Luminall](magic/luminall.md) to recharge. A full bottle restores **125 of their 200 charge points**. For healing, you'll need a [Wizard](professions/luminariton.md).

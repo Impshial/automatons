@@ -32,6 +32,7 @@ public final class WorksiteCleanup {
   public static void scan(ServerLevel level) {
     WorldData data = WorldData.get(level);
     for (BuildingProject project : new ArrayList<>(data.buildings.values())) {
+      if (project.purpose == WorksitePurpose.PEDESTAL_HALL) continue;
       if (missing(level, project.anchor, project.totem)) removeSite(level, project.totem, null);
       else finishBridge(level, project);
     }

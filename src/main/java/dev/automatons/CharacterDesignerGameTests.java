@@ -30,6 +30,36 @@ public final class CharacterDesignerGameTests {
     return new Rig(site, p, menu);
   }
 
+  @GameTest(template="empty",timeoutTicks=40)
+  public static void legacy_eyes_persist_on_worker_item_and_pending_result(GameTestHelper h) {
+    for(int eye=5;eye<=7;eye++) {
+      var rig=rig(h);
+      fill(rig,false,1);
+      var pending=rig.site.pendingAppearance.save();
+      var expected=WorkerAppearance.initial(129+eye);
+      expected.putInt("EyeShape",0);
+      var retired=expected.copy(); retired.putInt("EyeShape",eye);
+      pending.put("Appearance",retired.copy()); pending.put("OriginalAppearance",retired.copy());
+      rig.site.pendingAppearance.load(pending);
+      var preview=rig.site.pendingAppearance.preview(rig.site).getOrCreateTag().getCompound("Automaton");
+      h.assertTrue(preview.getCompound("Appearance").equals(expected)
+          &&rig.site.pendingAppearance.original().equals(expected),"Pending or original eye "+eye);
+      var worker=Automatons.LUMBERTON.get().create(h.getLevel());
+      var portable=WorkerIdentity.portable(worker);
+      portable.put("Appearance",retired.copy()); portable.put("OriginalAppearance",retired.copy());
+      portable.putInt("Job",WorkerJob.QUARRYTON);
+      WorkerNames.writeName(portable,"Quarryton");
+      WorkerIdentity.apply(worker,WorkerIdentity.item(portable).getOrCreateTag().getCompound("Automaton"));
+      h.assertTrue(worker.appearance().equals(expected) && worker.originalAppearance().equals(expected)
+          && worker.getDisplayName().getString().equals("Quarryton") && worker.job()==WorkerJob.QUARRYTON,
+          "Packed migration changed identity or style "+eye);
+      var clone=Automatons.LUMBERTON.get().create(h.getLevel());
+      clone.load(worker.saveWithoutId(new CompoundTag()));
+      h.assertTrue(clone.appearance().equals(expected) && clone.originalAppearance().equals(expected),"Entity save/reload "+eye);
+    }
+    h.succeed();
+  }
+
   private static void fill(Rig r, boolean guard, int count) {
     Item[] parts =
         guard
@@ -124,7 +154,7 @@ public final class CharacterDesignerGameTests {
     var guard = r.menu.getSlot(6).getItem();
     h.assertTrue(
         guard.getOrCreateTag().getCompound("Automaton").getBoolean("Armored")
-            && guard.getHoverName().getString().equals("Guardington")
+            && guard.getHoverName().getString().equals("Guardian")
             && r.site.pendingAppearance.appearance().isEmpty(),
         "Guard preview is ordinary");
     r.menu.beginDesign();
@@ -223,26 +253,17 @@ public final class CharacterDesignerGameTests {
     h.assertTrue(
         WorkerAppearance.EYES.subList(0, 3).equals(List.of("Square", "Round", "Slit")),
         "Legacy IDs changed");
-    for (int shape = 3; shape < 8; shape++) {
-      h.assertTrue(
-          EyeArtwork.fixed(shape) && EyeArtwork.opening(shape, 1) == 3, "Fixed artwork resized");
-      h.assertTrue(
-          Arrays.equals(
-              EyeArtwork.mask(shape, 1, true, false), EyeArtwork.mask(shape, 3, true, false)),
-          "Opening changes fixed artwork");
+    h.assertTrue(WorkerAppearance.EYES.size() == 5, "Retired styles offered");
+    for (int id = 5; id <= 7; id++) {
+      var original = WorkerAppearance.initial(42L);
+      original.putInt("EyeShape", id);
+      var expected = original.copy();
+      expected.putInt("EyeShape", 0);
+      h.assertTrue(WorkerAppearance.migrated(original).equals(expected)
+          && WorkerAppearance.value(original, "EyeShape") == 0, "Legacy eye migration changed other fields");
     }
-    for (int shape : List.of(4, 5, 6)) {
-      var left = EyeArtwork.mask(shape, 3, true, false);
-      var right = EyeArtwork.mask(shape, 3, false, false);
-      for (int row = 0; row < left.length; row++)
-        h.assertTrue(
-            new StringBuilder(left[row]).reverse().toString().equals(right[row]),
-            "Eyes not mirrored");
-    }
-    var in = EyeArtwork.mask(5, 3, true, false);
-    var out = EyeArtwork.mask(6, 3, true, false);
-    h.assertTrue(
-        in[2].equals("WCWWWW") && out[2].equals("WWWWCW"), "Crescent openings point wrong way");
+    for (int shape : List.of(3, 4)) h.assertTrue(EyeArtwork.fixed(shape)
+        && EyeArtwork.opening(shape, 1) == 3, "Fixed eye resized");
     for (int opening = 1; opening <= 3; opening++) {
       var mask = EyeArtwork.mask(1, opening, true, false);
       h.assertTrue(
@@ -479,7 +500,7 @@ public final class CharacterDesignerGameTests {
           "Appearance changed collision");
       var target = start.south(7);
       h.assertTrue(
-          w.getNavigation().moveTo(target.getX() + .5, target.getY(), target.getZ() + .5, 1),
+          w.getNavigation().moveTo(w.getNavigation().createPath(target,0),1),
           "Door route unavailable");
       workers.add(w);
       destinations.add(target);
@@ -489,14 +510,18 @@ public final class CharacterDesignerGameTests {
           boolean complete = true;
           for (int i = 0; i < workers.size(); i++) {
             var w = workers.get(i);
+            var goal=destinations.get(i);
+            if(w.distanceToSqr(Vec3.atBottomCenterOf(goal))<1) continue;
             w.tickCount++;
             w.doors.tick();
+            if(w.getNavigation().isDone()) w.getNavigation().moveTo(w.getNavigation().createPath(goal,0),1);
             w.getNavigation().tick();
             w.getMoveControl().tick();
             w.travel(new Vec3(w.xxa, w.yya, w.zza));
             complete &= w.distanceToSqr(Vec3.atBottomCenterOf(destinations.get(i))) < 1;
           }
           if (complete) h.succeed();
+          else if(h.getTick()==215) h.fail("Door traversal "+workers.stream().map(w -> w.position()+" "+w.getNavigation().isDone()).toList());
         });
   }
 }

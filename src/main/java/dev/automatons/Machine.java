@@ -629,7 +629,7 @@ public final class Machine extends Entity implements MenuProvider {
       Vec3 delta = seat.subtract(worker.position());
       if (QuarryAccess.forbidden(worker, worker.getDimensions(Pose.STANDING).makeBoundingBox(seat))
           || QuarryAccess.clip(worker, delta) != delta) {
-        halt("Quarry restricted to Quarrytons");
+        halt("Quarry restricted to Quarry Miners");
         worker.stopRiding();
         QuarryAccess.stop(worker);
         return;

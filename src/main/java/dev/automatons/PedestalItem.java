@@ -14,6 +14,12 @@ public final class PedestalItem extends BlockItem {
 
   @Override
   public InteractionResult place(BlockPlaceContext context) {
+    if (!context.getItemInHand().hasTag() || !context.getItemInHand().getTag().hasUUID("PedestalNetwork")) {
+      if (context.getLevel().isClientSide) return InteractionResult.SUCCESS;
+      return context.getPlayer() instanceof ServerPlayer player && TotemPlacement.begin(player,
+          context.getItemInHand(), context.getClickedPos(), context.getHorizontalDirection())
+          ? InteractionResult.CONSUME : InteractionResult.FAIL;
+    }
     if (context.getPlayer() instanceof ServerPlayer p) {
       String issue =
           PedestalNetworks.placementIssue(

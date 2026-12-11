@@ -1,9 +1,9 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.0** adds paired railing torches to new bridges at both entrances and every six blocks. Landscapers pave two lanes and plant a mix of available flowers along the way. They return to bare borders when flowers arrive. Wizards have first priority on flower deliveries.
+Version **0.21.1** adds the Pedestal Hall, 17 × 17 chunk territories, Landscaper path lights, paired wooden doors for players and Wizard garden bone meal. Worker screens use the new profession titles. Ordinary Automatons have five eye styles.
 
-Each Crafterton totals ingredients across its assigned jobs. Runners collect requested goods first, then use spare cargo slots for other eligible goods. Landscapers keep the supplies in their chests. The Requests screen has personal and global tabs.
+Each Crafter totals ingredients across its assigned jobs. Runners collect requested goods first, then use spare cargo slots for other eligible goods. Landscapers keep the supplies in their chests. The Requests screen has personal and global tabs.
 
-Workers prefer dry routes and open and close paired wooden doors together. Crafters and Landscapers wait inside their workshops. Lumbertons clear overhead foliage while climbing. Quarrytons seal nearby water through walls and collect exposed perimeter ore. Guards collect equipment from their Guard Towers, pick up loose arrows and resume their patrol after leaving the tower. Use `/automatons tphere <name>` to bring a loaded worker to your position.
+Workers prefer dry routes and open and close paired wooden doors together. Crafters and Landscapers wait inside their workshops. Lumberjacks clear overhead foliage while climbing. Quarry Miners seal nearby water through walls and collect exposed perimeter ore. Guards collect equipment from their Guard Towers, pick up loose arrows and resume their patrol after leaving the tower. Use `/automatons tphere <name>` to bring a loaded worker to your position.
 
 Version **0.20.16** lets Builders load their share of the available construction materials in one chest visit and use all cargo slots for large builds.
 
@@ -67,31 +67,31 @@ This is a fresh-world prerelease. Use Java 17, Forge 47.4.10 and GuideME 20.1.15
 
 ## Getting started
 1. Craft the Handbook from a book and any plank. Mine Lumite, collect Lumina from eligible vegetation, and infuse shards at the Infusing Pedestal. Each shard costs 50 Lumina; four infused shards around an Empty Core make a Lumina Core.
-2. Craft a home Automaton Pedestal, Wand, Totem and six ordinary body components. Assemble one head, one torso, two arms and two legs at the home Pedestal.
-3. Deploy the worker. Place a Totem within 128 horizontal blocks of your Pedestal and configure it as **Builder**, then assign the worker with the Wand. Assignment automatically makes it a Buildington. Equip its Hammer.
-4. Supply reachable chests outside the planned footprint. **Build List** shows actual material requirements. Builders can start with partial stock.
-5. Configure additional Totems and assign ordinary workers. Each site accepts six production workers and automatically selects their profession. Supply appropriate tools and consumables. Direct Machine assignment selects Operatorton.
+2. Craft a home Automaton Pedestal, Wand, Totem and six ordinary body components. Preview and approve the Pedestal Hall, then assemble one head, one torso, two arms and two legs at the home Pedestal.
+3. Deploy the worker. Place a Totem inside your Pedestal’s 17 × 17 chunk territory and configure it as **Builder**, then assign the worker with the Wand. Assignment automatically makes it a Builder. Equip its Hammer.
+4. Supply reachable chests outside the planned footprint. **Build List** shows actual material requirements. Builders can start with partial stock. They finish the first Builder’s Workshop before starting the Pedestal Hall.
+5. Configure additional Totems and assign ordinary workers. Each site accepts six production workers and automatically selects their profession. Supply appropriate tools and consumables. Direct Machine assignment selects Operator.
 6. Keep Luminall bottles available. Workers start with 400 operating points and spend two per 1,200 loaded ticks. At four points they seek a refill; at zero they stop. One full 250 mB bottle restores 250 points and returns glass.
 
-Guardingtons require six matching armored components. They have a permanent profession and a separate assignment roster.
+Guardians require six matching armored components. They have a permanent profession and a separate assignment roster.
 
 ## Professions
 | Profession | Work |
 | --- | --- |
-| Lumberton | Shared forestry, fallen timber and replanting |
-| Minington | Fixed strip-mine levels and underground depots |
-| Farmington | Shared fields with three crop selectors |
-| Runnerton | Physical network deliveries and output collection |
-| Buildington | Supplied blueprints, repairs and construction |
-| Operatorton | Physically boards and operates a Machine |
-| Hunterton | Hunts eligible adult wild animals |
-| Crafterton | Crafting dependencies and actual furnace processing |
-| Fisherton | Reserved dock positions and ordinary fishing loot |
-| Rancherton | Protected livestock, breeding, shearing, eggs and milk |
-| Quarryton | 15Ã—15 excavation with a shared elevator |
+| Lumberjack | Shared forestry, fallen timber and replanting |
+| Tunnel Miner | Fixed strip-mine levels and underground depots |
+| Farmer | Shared fields with three crop selectors |
+| Runner | Physical network deliveries and output collection |
+| Builder | Supplied blueprints, repairs and construction |
+| Operator | Physically boards and operates a Machine |
+| Hunter | Hunts eligible adult wild animals |
+| Crafter | Crafting dependencies and actual furnace processing |
+| Fisher | Reserved dock positions and ordinary fishing loot |
+| Rancher | Protected livestock, breeding, shearing, eggs and milk |
+| Quarry Miner | 15Ã—15 excavation with a shared elevator |
 | Wizard | Non-tree planting, bottles, infusion and healing |
-| Guardington | Surface patrols with an armored body |
-| Healerton | Field treatment and healing potions |
+| Guardian | Surface patrols with an armored body |
+| Healer | Field treatment and healing potions |
 | Landscaper | Village path planning, bridges and roadside flowers |
 
 ## Guides and development
@@ -101,7 +101,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.21.0.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.21.1.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

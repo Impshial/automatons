@@ -12,13 +12,8 @@ public final class LoaderTickets {
 
   public static Set<Long> coverage(BlockPos center) {
     Set<Long> result = new LinkedHashSet<>();
-    for (int x = (center.getX() - 128) >> 4; x <= (center.getX() + 128) >> 4; x++)
-      for (int z = (center.getZ() - 128) >> 4; z <= (center.getZ() + 128) >> 4; z++) {
-        int px = Math.max(x * 16, Math.min(x * 16 + 15, center.getX()));
-        int pz = Math.max(z * 16, Math.min(z * 16 + 15, center.getZ()));
-        if (PedestalNetworks.contains(center, new BlockPos(px, center.getY(), pz)))
-          result.add(ChunkPos.asLong(x, z));
-      }
+    ChunkPos.rangeClosed(new ChunkPos(center), PedestalNetworks.CHUNK_RADIUS)
+        .forEach(c -> result.add(c.toLong()));
     return result;
   }
 

@@ -57,7 +57,7 @@ public final class BuildingTemplate {
       metadata.getAsJsonArray("armor_stands").forEach(p -> stands.add(point(p)));
     Map<Item, Integer> counted = new LinkedHashMap<>();
     for (Cell c : cells) {
-      if (c.state.is(Blocks.WATER_CAULDRON)) counted.merge(Items.WATER_BUCKET, 1, Integer::sum);
+      if (extraCost(c.state) != null) counted.merge(extraCost(c.state), 1, Integer::sum);
       ItemStack cost = cost(c.state);
       if (!cost.isEmpty()) counted.merge(cost.getItem(), cost.getCount(), Integer::sum);
     }
@@ -212,9 +212,17 @@ public final class BuildingTemplate {
     return swaps;
   }
 
+  static Item extraCost(BlockState state) {
+    if (state.is(Blocks.WATER_CAULDRON)) return Items.WATER_BUCKET;
+    if (state.getBlock() instanceof FlowerPotBlock pot && pot.getContent() != Blocks.AIR) return pot.getContent().asItem();
+    return null;
+  }
+
   public static ItemStack cost(BlockState state) {
     if (state.getBlock() instanceof GuardDoor && state.getValue(GuardDoor.PART) != 0)
       return ItemStack.EMPTY;
+    if (state.is(Automatons.PEDESTAL.get())) return ItemStack.EMPTY;
+    if (state.getBlock() instanceof FlowerPotBlock) return new ItemStack(Items.FLOWER_POT);
     if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH))
       return new ItemStack(Items.DIRT);
     if (state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == BedPart.HEAD) return ItemStack.EMPTY;
@@ -235,9 +243,9 @@ public final class BuildingTemplate {
   /** Build upward from the foundation; attach lights and door after their supports exist. */
   public List<Cell> placements() {
     if (metadata.has("world_axes")) return cells.stream()
-        .filter(c -> !c.state.isAir() && !c.state.is(Automatons.TOTEM.get())).toList();
+        .filter(c -> !c.state.isAir() && !c.state.is(Automatons.TOTEM.get()) && !c.state.is(Automatons.PEDESTAL.get())).toList();
     return cells.stream()
-        .filter(c -> !c.state.isAir() && !c.state.is(Automatons.TOTEM.get()))
+        .filter(c -> !c.state.isAir() && !c.state.is(Automatons.TOTEM.get()) && !c.state.is(Automatons.PEDESTAL.get()))
         .sorted(
             Comparator.comparingInt(
                     (Cell c) -> {

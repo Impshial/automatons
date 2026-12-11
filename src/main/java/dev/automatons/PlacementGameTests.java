@@ -19,7 +19,7 @@ import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.gametest.*;
 
-/** Short transaction/coordinate fixtures; no profession playthrough or completed construction. */
+/** Placement transactions and the first-settlement construction sequence. */
 @GameTestHolder("automatons_placement")
 @PrefixGameTestTemplate(false)
 public final class PlacementGameTests {
@@ -31,9 +31,11 @@ public final class PlacementGameTests {
     final BlockPos anchor;
     long sequence;
 
-    Fixture(GameTestHelper h) {
+    Fixture(GameTestHelper h) { this(h,false); }
+
+    Fixture(GameTestHelper h, boolean newVillage) {
       this.h = h;
-      anchor = new BlockPos(1000 + 96 * ++serial, 80, 1000);
+      anchor = new BlockPos(1000 + 512 * ++serial, 80, 1000);
       for (int x = -2; x <= 2; x++)
         for (int z = -2; z <= 2; z++)
           h.getLevel().getChunk((anchor.getX() >> 4) + x, (anchor.getZ() >> 4) + z);
@@ -46,6 +48,11 @@ public final class PlacementGameTests {
       p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Automatons.TOTEM.get(), 2));
       h.getLevel().setBlock(anchor, Blocks.AIR.defaultBlockState(), 3);
       h.getLevel().setBlock(anchor.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+      if (newVillage) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Automatons.PEDESTAL.get()));
+        aim();
+        return;
+      }
       BlockPos pedestal = anchor.offset(-28, 0, -28);
       h.getLevel().setBlock(pedestal, Automatons.PEDESTAL.get().defaultBlockState(), 3);
       Station home = (Station) h.getLevel().getBlockEntity(pedestal);
@@ -153,6 +160,122 @@ public final class PlacementGameTests {
     h.succeed();
   }
 
+  @GameTest(template="empty",timeoutTicks=80)
+  public static void fresh_hall_preview_rotation_cancellation_confirmation_and_reload(GameTestHelper h) {
+    var level=h.getLevel();
+    try (Fixture f=new Fixture(h,true)) {
+      f.begin();
+      h.assertTrue(f.s().purpose==WorksitePurpose.PEDESTAL_HALL && level.isEmptyBlock(f.anchor),"Live block before confirmation");
+      for (var direction:Direction.Plane.HORIZONTAL) {
+        f.action(TotemPlacement.MOVE,0,f.anchor,direction,false);
+        var plan=f.s().plan(f.p);
+        var t=plan.template(level);
+        h.assertTrue(t.anchor.equals(new BlockPos(5,1,5)) && t.size.equals(new BlockPos(12,12,12))
+            && t.world(f.anchor,direction,t.anchor).equals(f.anchor),"Wrong rotated hall anchor");
+        var roof=t.world(f.anchor,direction,new BlockPos(0,10,0));
+        level.setBlock(roof,Blocks.OBSIDIAN.defaultBlockState(),3);
+        h.assertTrue(!TotemPlacement.validate(f.p,f.s()).isEmpty(),"Roof obstruction accepted");
+        level.removeBlock(roof,false);
+        h.assertTrue(TotemPlacement.validate(f.p,f.s()).isEmpty(),f.s().reason);
+      }
+      TotemPlacement.cancel(f.p);
+      h.assertTrue(f.p.getInventory().countItem(Automatons.PEDESTAL.get().asItem())==1
+          && level.getBlockEntity(f.anchor)==null,"Cancel failed to return pedestal");
+      f.p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Automatons.PEDESTAL.get()));
+      f.begin(); f.click(); f.click();
+      h.assertTrue(f.s()==null && level.getBlockEntity(f.anchor) instanceof Station,"Hall confirmation failed");
+      Station live=(Station)level.getBlockEntity(f.anchor);
+      var hall=live.project();
+      h.assertTrue(hall!=null && hall.approved && hall.home.equals(live.identity)
+          && live.owner.equals(f.p.getUUID()) && hall.reason.contains("Workshop"),"Missing network or prerequisite");
+      var bill=hall.remaining(level);
+      h.assertTrue(bill.get(Items.OAK_DOOR)==4 && bill.get(Items.FLOWER_POT)==4 && bill.get(Items.POPPY)==2
+          && bill.get(Items.OXEYE_DAISY)==1 && bill.get(Items.DANDELION)==1
+          && !bill.containsKey(Automatons.PEDESTAL.get().asItem()),"Hall survival bill");
+      var id=UUID.randomUUID(); live.workers.add(id);
+      live.inventory.setStackInSlot(0,new ItemStack(Automatons.HEAD.get()));
+      var saved=WorldData.load(WorldData.get(level).save(new CompoundTag())).buildings.get(live.identity);
+      live.load(live.saveWithoutMetadata());
+      h.assertTrue(saved.home.equals(live.identity) && saved.remaining(level).equals(bill)
+          && live.workers.contains(id) && live.inventory.getStackInSlot(0).is(Automatons.HEAD.get()),"Reload lost hall or pedestal data");
+    }
+    h.succeed();
+  }
+
+  @GameTest(template="empty",batch="hallBootstrap",timeoutTicks=3600)
+  public static void first_builder_completes_workshop_then_hall_through_saved_journal(GameTestHelper h) {
+    var f=new Fixture(h,true);
+    var level=h.getLevel();
+    var chunks = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(f.anchor.offset(-16,0,-16)),
+        new net.minecraft.world.level.ChunkPos(f.anchor.offset(48,0,16))).toList();
+    chunks.forEach(c -> level.setChunkForced(c.x,c.z,true));
+    for(var p:BlockPos.betweenClosed(f.anchor.offset(-12,-1,-14),f.anchor.offset(46,-1,14)))
+      level.setBlock(p,Blocks.DIRT.defaultBlockState(),2);
+    f.begin(); f.click(); f.click();
+    h.assertTrue(f.s()==null && level.getBlockEntity(f.anchor) instanceof Station,"Pedestal confirmation");
+    var pedestal=(Station)level.getBlockEntity(f.anchor);
+    var parts=List.of(Automatons.HEAD.get(),Automatons.ARM.get(),Automatons.BODY.get(),
+        Automatons.ARM.get(),Automatons.LEG.get(),Automatons.LEG.get());
+    for(int i=0;i<parts.size();i++)pedestal.inventory.setStackInSlot(i,new ItemStack(parts.get(i)));
+    var item=WorkerIdentity.assemble(f.p,pedestal);
+    var worker=Automatons.LUMBERTON.get().create(level);
+    WorkerIdentity.apply(worker,item.getOrCreateTag().getCompound("Automaton"));
+    worker.setPos(Vec3.atBottomCenterOf(f.anchor.east(2)));
+    worker.setNoAi(true); level.addFreshEntity(worker);
+    var shedPos=f.anchor.east(26);
+    f.p.setPos(shedPos.getX()+.5,shedPos.getY(),shedPos.getZ()-3);
+    f.p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Automatons.TOTEM.get()));
+    h.assertTrue(TotemPlacement.begin(f.p,f.p.getMainHandItem(),shedPos,Direction.NORTH),"Workshop preview");
+    f.select(WorksitePurpose.BUILDER);f.click();f.click();
+    h.assertTrue(level.getBlockEntity(shedPos) instanceof Station,"Workshop commit");
+    var shed=(Station)level.getBlockEntity(shedPos);
+    shed.project().created=pedestal.project().created+1;
+    worker.assign(shed);worker.speed.set(5);
+    worker.tools.setStackInSlot(0,new ItemStack(Automatons.HAMMER.get()));worker.activateTool(0);
+    h.assertTrue(worker.building.assignment(shed)==shed.project(),"Hall preempted first workshop");
+    pedestal.inventory.setStackInSlot(0,new ItemStack(Automatons.HEAD.get()));
+    UUID workerId=worker.getUUID();
+    boolean[] resumed={false};
+    // Both site chests contain the exact survival bill. Exercise ordinary material collection and block placement.
+    for(var plan:List.of(shed.project(),pedestal.project())) {
+      var bounds=plan.bounds(level);
+      var chest=new BlockPos((int)bounds.maxX+1,plan.anchor.getY(),plan.anchor.getZ());
+      WorksiteGameTests.materialsChest(h,plan,chest);
+      plan.supplies.stocked=true;
+      var handler=plan.supplies.handler(level);
+      plan.remaining(level).forEach((material,n) -> {
+        var left=net.minecraftforge.items.ItemHandlerHelper.insertItemStacked(handler,new ItemStack(material,n),false);
+        h.assertTrue(left.isEmpty(),"Could not stage "+material);
+      });
+    }
+    h.onEachTick(() -> {
+      var hall=pedestal.project();
+      var project=shed.project().ready ? hall : shed.project();
+      var station=project==hall ? pedestal : shed;
+      if(project==hall && !resumed[0] && hall.completed.size()>150) {
+        project=BuildingProject.load(hall.save());
+        WorldData.get(level).buildings.put(pedestal.identity,project);
+        resumed[0]=true;
+      }
+      var chest=project.supplies.chest;
+      if (!project.ready) {
+        worker.setPos(Vec3.atBottomCenterOf(chest.east()));worker.setOnGround(true);
+        if(project==hall && !project.assigned(workerId)) {
+          shed.project().release(workerId);
+          if(worker.building.assignment(shed)!=project) return;
+        }
+        if (project.clearSite(worker,station) && project.supplies.prepare(worker,station)) project.tick(worker,station);
+      }
+      if(pedestal.project().ready) {
+        var completed=pedestal.project();
+        h.assertTrue(resumed[0] && pedestal.workers.contains(workerId) && pedestal.inventory.getStackInSlot(0).is(Automatons.HEAD.get())
+            && level.getBlockEntity(f.anchor)==pedestal,"Live pedestal lost during construction");
+        for(var cell:completed.template(level).cells) h.assertTrue(completed.matchesCell(level,cell),"Missing hall cell "+cell.local());
+        worker.discard();f.close();chunks.forEach(c -> level.setChunkForced(c.x,c.z,false));h.succeed();
+      } else if(h.getTick()==3500) h.fail(project.purpose+" "+worker.status()+" cells="+project.completed.size()+" materials="+project.remaining(level));
+    });
+  }
+
   private static final String QUARRY_FLUID_ERROR = "Quarry cannot be placed over fluids.";
 
   @GameTest(template = "empty", timeoutTicks = 80)
@@ -215,8 +338,10 @@ public final class PlacementGameTests {
       var level = h.getLevel();
       var data = WorldData.get(level);
       // Place the small house just inside the Pedestal boundary. The longer design crosses it.
-      f.action(TotemPlacement.MOVE, 0, f.anchor, Direction.NORTH, false);
-      data.setHome(f.s().home, f.p.getUUID(), f.anchor.south(123), false, true);
+      var border=new net.minecraft.world.level.ChunkPos(f.anchor);
+      var edge=new BlockPos(f.anchor.getX(),f.anchor.getY(),border.getMinBlockZ()+4);
+      f.action(TotemPlacement.MOVE,0,edge,Direction.NORTH,false);
+      data.setHome(f.s().home,f.p.getUUID(),edge.south(128),false,true);
       f.click();
       h.assertTrue(f.s().reason.isEmpty(), "Small design rejected: " + f.s().reason);
       while (f.s().houseDesign != HouseDesign.SPRUCE_LEAN_TO)
@@ -676,7 +801,7 @@ public final class PlacementGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
-  public static void overlapping_old_networks_require_choice_and_guard_tower_links_immediately(
+  public static void overlapping_legacy_networks_reject_shared_chunks_and_keep_explicit_links(
       GameTestHelper h) {
     try (Fixture f = new Fixture(h)) {
       BlockPos second = f.anchor.offset(28, 0, -28);
@@ -684,24 +809,20 @@ public final class PlacementGameTests {
       Station home = (Station) h.getLevel().getBlockEntity(second);
       home.owner = f.p.getUUID();
       home.registerHome();
-      f.begin();
-      h.assertTrue(
-          f.s().home == null && f.s().networks.size() == 2,
-          "Old overlaps silently selected network");
-      f.select(WorksitePurpose.GUARD_TOWER);
-      h.assertTrue(
-          f.s().purpose == WorksitePurpose.UNCONFIGURED, "Type selected before network choice");
-      f.action(
-          TotemPlacement.NETWORK,
-          f.s().networks.indexOf(home.identity),
-          f.anchor,
-          Direction.NORTH,
-          false);
+      h.assertTrue(!TotemPlacement.begin(f.p,f.p.getMainHandItem(),f.anchor,Direction.NORTH)
+          && f.items()==2 && f.s()==null,"Conflicting placement consumed an item or opened a preview");
+      h.assertTrue(PedestalNetworks.totemIssue(h.getLevel(),f.p.getUUID(),f.anchor,null).contains("overlapping"),
+          "Missing legacy conflict diagnostic");
+      // The two existing identities survive. Register a tower in the second settlement's exclusive area.
+      var safe=f.anchor.east(120);
+      for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++) h.getLevel().getChunk((safe.getX()>>4)+x,(safe.getZ()>>4)+z);
+      f.p.setPos(safe.getX()+.5,safe.getY(),safe.getZ()-3);
+      h.assertTrue(TotemPlacement.begin(f.p,f.p.getMainHandItem(),safe,Direction.NORTH),"Exclusive chunk rejected");
       f.select(WorksitePurpose.GUARD_TOWER);
       f.click();
       f.click();
       h.assertTrue(f.s() == null, "Guard Tower confirmation failed");
-      Station tower = (Station) h.getLevel().getBlockEntity(f.anchor);
+      Station tower = (Station) h.getLevel().getBlockEntity(safe);
       h.assertTrue(
           tower.workers.isEmpty()
               && home.identity.equals(tower.logisticsHome)

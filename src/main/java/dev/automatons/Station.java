@@ -43,6 +43,8 @@ public class Station extends BlockEntity implements MenuProvider {
       };
   public boolean showNames = true;
   public MinePlan mine;
+  PathLights.Work pathLights;
+  long lightsReview;
   public boolean landscapeFlowers = true;
   public FarmPlan farm;
   public final RanchPlan ranch = new RanchPlan();
@@ -88,7 +90,7 @@ public class Station extends BlockEntity implements MenuProvider {
         || !isTotem()
         || owner == null
         || (purpose != WorksitePurpose.UNCONFIGURED && purpose != value)
-        || value == WorksitePurpose.UNCONFIGURED
+        || value == WorksitePurpose.PEDESTAL_HALL || value == WorksitePurpose.UNCONFIGURED
         || project() != null) return false;
     BuildingProject plan = new BuildingProject();
     plan.owner = owner;
@@ -367,6 +369,7 @@ public class Station extends BlockEntity implements MenuProvider {
   public void destroyed() {
     if (!(level instanceof ServerLevel l)) return;
     if (!isTotem() && owner != null) {
+      if (!relocating && project() != null && project().purpose == WorksitePurpose.PEDESTAL_HALL) WorksiteCleanup.removeSite(l, identity, null);
       LoaderTickets.remove(l, identity);
       WorldData.get(l).setHome(identity, owner, worldPosition, recalled, false);
     }

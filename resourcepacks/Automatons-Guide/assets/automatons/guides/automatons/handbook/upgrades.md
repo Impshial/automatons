@@ -26,7 +26,7 @@ Speed preserves each profession's base pace. Operator settings 2–5 override it
 
 Health and Charge increase capacity without refilling it. Removal clamps the current value to the lower capacity. Inventory cannot be removed until cargo fits the remaining slots; empty or consolidate cargo first.
 
-A Hunterton can carry Speed and Health while a Quarryton carries Inventory and Charge.
+A Hunter can carry Speed and Health while a Quarry Miner carries Inventory and Charge.
 
 <Recipe id="automatons:speed_module" />
 <Recipe id="automatons:inventory_module" />

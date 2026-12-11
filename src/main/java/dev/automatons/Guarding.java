@@ -142,7 +142,7 @@ public final class Guarding {
   }
 
   public String protect(Station station) {
-    if (!worker.isGuard()) return "Only a Guardington can take a protection assignment";
+    if (!worker.isGuard()) return "Only a Guardian can take a protection assignment";
     if (!station.isTotem()
         || worker.owner == null
         || !worker.owner.equals(station.owner)

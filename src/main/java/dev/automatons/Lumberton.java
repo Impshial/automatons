@@ -184,7 +184,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public void originalAppearance(CompoundTag n) {
-    originalAppearance = n.copy();
+    originalAppearance = isGuard() ? n.copy() : WorkerAppearance.migrated(n);
   }
 
   public CompoundTag appearance() {
@@ -192,7 +192,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   }
 
   public void appearance(CompoundTag n) {
-    entityData.set(APPEARANCE, n.copy());
+    entityData.set(APPEARANCE, isGuard() ? n.copy() : WorkerAppearance.migrated(n));
   }
 
   @Override
@@ -2229,7 +2229,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       ForestryHelp.request(this, pendingAction, pending.root());
       failedTrees.put(pending.root().asLong(), l.getGameTime() + 400);
       clearPending();
-      state("Requested Minington — seeking other trees");
+      state("Requested Tunnel Miner — seeking other trees");
       return;
     }
     if (!pending.logs().contains(pendingAction)
@@ -2557,7 +2557,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       clearPending();
       navigation.stop();
       wantsJob = true;
-      state("Requested Minington — seeking other trees");
+      state("Requested Tunnel Miner — seeking other trees");
       return true;
     }
     if (!TreeFinder.canClearFallBlock(l, target, owner)) {

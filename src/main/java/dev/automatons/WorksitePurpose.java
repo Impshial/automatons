@@ -22,12 +22,13 @@ public enum WorksitePurpose {
   GUARD_TOWER("Guard Tower", "guard_tower"),
   BRIDGE("Bridge", "bridge"),
   INFIRMARY("Infirmary", "infirmary"),
-  HOUSE("House", "house1");
+  HOUSE("House", "house1"),
+  PEDESTAL_HALL("Pedestal Hall", "pedestal_hall");
   public final String label, blueprint;
 
   // UI order is independent of the ordinals used by saved worlds and placement packets.
   public static final List<WorksitePurpose> BUILD_CHOICES = Arrays.stream(values())
-      .filter(purpose -> purpose != UNCONFIGURED)
+      .filter(purpose -> purpose != UNCONFIGURED && purpose != PEDESTAL_HALL)
       .sorted(Comparator.comparingInt((WorksitePurpose p) -> p == BRIDGE ? 1 : p == HOUSE ? 2 : 0)
           .thenComparing(p -> p.label))
       .toList();

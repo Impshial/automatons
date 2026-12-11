@@ -21,7 +21,7 @@ Hold the Wand and **sneak-scroll** to change modes.
 
 The worker takes the Totem's profession. Sneak-click to cancel the selection. If more than a minute passes, select the worker again.
 
-To assign an [Operatorton](../professions/operatorton.md), select a worker and right-click a parked Machine with an empty seat instead.
+To assign an [Operator](../professions/operatorton.md), select a worker and right-click a parked Machine with an empty seat instead.
 
 ## Protect and Revoke
 

@@ -12,12 +12,12 @@ public final class Assignments {
       return "Choose your own totem";
     if (site.purpose == WorksitePurpose.INFIRMARY && !site.worksiteReady()
         && !site.workers.contains(worker.getUUID()))
-      return "Complete the Infirmary before assigning a Healerton";
+      return "Complete the Infirmary before assigning a Healer";
     if (site.purpose == WorksitePurpose.GUARD_TOWER)
       return "Guard Towers provide shared recovery; no production assignment";
     if (site.purpose == WorksitePurpose.BRIDGE) return "Bridges do not accept worker assignments";
     if (site.purpose == WorksitePurpose.HOUSE) return "Residents are assigned automatically";
-    if (worker.isGuard()) return "Guardingtons use protection assignments";
+    if (worker.isGuard()) return "Guardians use protection assignments";
     if (site.purpose == WorksitePurpose.UNCONFIGURED) return "Choose the totem's profession first";
     if (site.logisticsHome != null && !site.logisticsHome.equals(worker.homeId))
       return "Totem belongs to another home";

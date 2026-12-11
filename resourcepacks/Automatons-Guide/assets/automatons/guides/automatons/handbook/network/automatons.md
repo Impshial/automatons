@@ -13,7 +13,7 @@ item_ids:
 
 Opening one leaf of a matching wooden double door opens both. Workers hold both leaves until the doorway is clear.
 
-Right-click one of your Automatons to open **Status** and **Inventory**. Status shows a small worker preview, their profession, **Home worksite**, health, **Charge** and current task. A Buildington’s **Project** is shown separately from their home worksite. **Build List** is available only while a construction project is assigned. Use **Rename…** to change their name or **Change Home…** to bind them to an eligible nearby home Pedestal. To check the whole network, open **Town** at the home Pedestal.
+Right-click one of your Automatons to open **Status** and **Inventory**. Status shows a small worker preview, their profession, **Home worksite**, health, **Charge** and current task. A Builder’s **Project** is shown separately from their home worksite. **Build List** is available only while a construction project is assigned. Use **Rename…** to change their name or **Change Home…** to bind them to an eligible nearby home Pedestal. To check the whole network, open **Town** at the home Pedestal.
 
 <GameScene zoom="4" interactive={true}>
   <Entity id="automatons:lumberton" rotationY="180" data="{Job:0,NoAI:1b,NoGravity:1b,ShowNames:0b,Energy:{LuminaUnits:2,Operating:400000}}" />
@@ -22,9 +22,9 @@ Right-click one of your Automatons to open **Status** and **Inventory**. Status 
 
 ## Equipment and cargo
 
-Ordinary Automatons have **three equipment slots** and **nine cargo slots**. Runnertons have **eighteen cargo slots**. The **Equipment** and **Cargo** headings sit above their slots; **Your Inventory** is separate below. Put tools in equipment slots and supplies in cargo or the worksite's chests.
+Ordinary Automatons have **three equipment slots** and **nine cargo slots**. Runners have **eighteen cargo slots**. The **Equipment** and **Cargo** headings sit above their slots; **Your Inventory** is separate below. Put tools in equipment slots and supplies in cargo or the worksite's chests.
 
-To change a worker's profession, assign them to a different configured Totem. If their old equipment will not fit in cargo or nearby storage, make room before reassigning them. Guardingtons always remain guards; Operatortons are assigned to Machines.
+To change a worker's profession, assign them to a different configured Totem. If their old equipment will not fit in cargo or nearby storage, make room before reassigning them. Guardians always remain guards; Operators are assigned to Machines.
 
 Workers assigned to unfinished workplaces wait beside their construction site, clear of the building footprint, rather than returning to the home Pedestal. Night shelter and danger still take priority.
 
@@ -51,11 +51,11 @@ At sunset, residents return to their assigned [house](totems.md). Each uses a se
 
 They close doors after entering and leaving, allowing nearby Automatons through before closing the doorway. While sheltering, they keep doors closed when hostile mobs are waiting outside. If a hostile gets inside, workers leave for another reachable shelter and avoid the invaded house while it remains unsafe.
 
-**Guardingtons stay outdoors**, including at dusk, during storms and when called home. Keep outdoor routes wide enough for them to patrol.
+**Guardians stay outdoors**, including at dusk, during storms and when called home. Keep outdoor routes wide enough for them to patrol.
 
 ## Danger and recovery
 
-Zombies, Skeletons, Spiders and Cave Spiders can attack workers during the day too. Workers can take shelter when threatened. Taking damage from a mob immediately sends a Help call to available [Guardingtons](../professions/guardington.md) on the same Pedestal Network, including when the attacker comes from another mod.
+Zombies, Skeletons, Spiders and Cave Spiders can attack workers during the day too. Workers can take shelter when threatened. Taking damage from a mob immediately sends a Help call to available [Guardians](../professions/guardington.md) on the same Pedestal Network, including when the attacker comes from another mod.
 
 When an Automaton dies, look for a gravestone and recovery chest. The chest contains their tools, cargo, installed upgrade modules and **three to five body parts**, with a small chance of recovering all six. The torso always survives. Use the surviving parts to help assemble a replacement.
 
@@ -65,7 +65,7 @@ Automatons prefer a dry route, including bridges and longer routes along the ban
 
 ## Things they pick up along the way
 
-Most workers collect nearby dropped items when they have room. Guardingtons collect only arrows and never unload cargo on patrol. Workers that gather flowers pick them within two blocks of their route, except flowers in protected Collector gardens. They leave flowers alone while fighting, fleeing or climbing.
+Most workers collect nearby dropped items when they have room. Guardians collect only arrows and never unload cargo on patrol. Workers that gather flowers pick them within two blocks of their route, except flowers in protected Collector gardens. They leave flowers alone while fighting, fleeing or climbing.
 
 Automatons share door access. A used door stays open for at least two seconds after the most recent worker passes, and closes only when the doorway and approaching route are clear.
 

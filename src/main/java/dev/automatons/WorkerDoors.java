@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.phys.*;
 
 /** Tracks passages independently of a job, home assignment or current navigation goal. */
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = Automatons.ID)
 public final class WorkerDoors {
   private final Lumberton worker;
   private final Map<BlockPos, Long> used = new HashMap<>();
@@ -34,7 +35,11 @@ public final class WorkerDoors {
   }
 
   private BlockPos lower(BlockPos pos) {
-    var state = worker.level().getBlockState(pos);
+    return lower(worker.level(), pos);
+  }
+
+  private static BlockPos lower(Level level, BlockPos pos) {
+    var state = level.getBlockState(pos);
     if (state.getBlock() instanceof GuardDoor) return GuardDoor.root(pos, state);
     return state.getBlock() instanceof DoorBlock
             && state.getValue(DoorBlock.HALF) == DoubleBlockHalf.UPPER
@@ -75,6 +80,30 @@ public final class WorkerDoors {
     var mate = level.getBlockState(other);
     return mate.is(state.getBlock()) && mate.getValue(DoorBlock.FACING) == facing
         && mate.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER && mate.getValue(DoorBlock.HINGE) != hinge ? other : null;
+  }
+
+  @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+  public static void playerDoor(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+    var level = event.getLevel();
+    var player = event.getEntity();
+    if (player.isSpectator() || event.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY
+        || player.isSecondaryUseActive() && (!player.getMainHandItem().isEmpty() || !player.getOffhandItem().isEmpty())) return;
+    BlockPos clicked = lower(level, event.getPos());
+    if (!DoorBlock.isWoodenDoor(level, clicked)) return;
+    var mate = pairedLeaf(level, clicked);
+    if (mate == null) return;
+    var first = level.getBlockState(clicked);
+    var second = level.getBlockState(mate);
+    if (first.getValue(DoorBlock.POWERED) || second.getValue(DoorBlock.POWERED)
+        || !level.mayInteract(player, clicked) || !level.mayInteract(player, mate)) return;
+    if (!level.isClientSide) {
+      boolean open = !first.getValue(DoorBlock.OPEN);
+      ((DoorBlock)first.getBlock()).setOpen(player, level, first, clicked, open);
+      if (second.getValue(DoorBlock.OPEN) != open)
+        level.setBlock(mate, second.setValue(DoorBlock.OPEN, open), 3);
+    }
+    event.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide));
+    event.setCanceled(true);
   }
 
   boolean inPassage() {

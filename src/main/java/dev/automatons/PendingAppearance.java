@@ -13,6 +13,8 @@ public final class PendingAppearance {
 
   public void load(CompoundTag n) {
     state = n.copy();
+    if (ordinary()) for (String key : java.util.List.of("Appearance", "OriginalAppearance"))
+      if (state.contains(key, 10)) state.put(key, WorkerAppearance.migrated(state.getCompound(key)));
   }
 
   public CompoundTag save() {

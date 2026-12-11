@@ -1,6 +1,6 @@
 ---
 navigation:
-  title: "Buildington"
+  title: "Builder"
   parent: "professions/index.md"
   position: 4
   icon: "automatons:hammer"
@@ -8,9 +8,9 @@ categories:
   - "professions"
 ---
 
-# Buildington
+# Builder
 
-Buildingtons construct the network's workplaces. Your first one builds their own workshop before taking on other projects.
+Builders construct the network's workplaces. Your first one builds their own workshop before taking on other projects.
 
 <a name="generated-automaton-model-start" />
 
@@ -25,11 +25,11 @@ Buildingtons construct the network's workplaces. Your first one builds their own
 
 Choose **Builder's Workshop** at a Totem. Give an ordinary Automaton a **Hammer**, then assign them with the Wand. You do not need a completed workshop to begin.
 
-Put building materials in reachable chests outside the yellow footprint and entrance. **Build List** shows what is missing. You can supply materials a few at a time; the Buildington continues as more arrive.
+Put building materials in reachable chests outside the yellow footprint and entrance. **Build List** shows what is missing. You can supply materials a few at a time; the Builder continues as more arrive.
 
 Builders use their Workshop's interior storage and their own temporary construction chest. They do not borrow from nearby personal chests or unrelated chests beside a new project.
 
-Buildingtons request missing materials and equipment from Runnertons automatically. Keep construction stock in the Builder's Workshop: [Runnertons leave those materials there](runnerton.md#builder-stock), even when another worker requests them.
+Builders request missing materials and equipment from Runners automatically. Keep construction stock in the Builder's Workshop: [Runners leave those materials there](runnerton.md#builder-stock), even when another worker requests them.
 
 ## Shared construction
 
@@ -39,13 +39,13 @@ The team shares one construction chest and one material bill. After clearing, a 
 
 ## Preparing the site
 
-Before leaving for a new project, the Buildington collects a construction chest and fills spare cargo space with available required materials. They bring this kit for cleanup so construction can follow immediately. Missing materials can still arrive later.
+Before leaving for a new project, the Builder collects a construction chest and fills spare cargo space with available required materials. They bring this kit for cleanup so construction can follow immediately. Missing materials can still arrive later.
 
 Before building, they clear natural obstructions throughout the footprint, up to **16 blocks above the Totem**. If a tree is in the way, they clear the whole tree, including its branches and canopy beyond the outline. Builders reach high obstructions from stable ground; they do not need climbing blocks.
 
-During clearing, ground preparation and construction, the Buildington works from a safe spot **within four blocks of the construction chest**, outside the footprint. They can reach the entire schematic from that spot, including roofs and decorations. Supply trips to the workshop and final cleanup still happen normally. Keep solid ground and two blocks of headroom beside the chest.
+During clearing, ground preparation and construction, the Builder works from a safe spot **within four blocks of the construction chest**, outside the footprint. They can reach the entire schematic from that spot, including roofs and decorations. Supply trips to the workshop and final cleanup still happen normally. Keep solid ground and two blocks of headroom beside the chest.
 
-For a Wizard courtyard, supply **dirt** wherever ground is missing. The Buildington reuses existing soil and uses the Hammer to make paths and grow grass. You do not need Grass Blocks, Dirt Path items or Silk Touch.
+For a Wizard courtyard, supply **dirt** wherever ground is missing. The Builder reuses existing soil and uses the Hammer to make paths and grow grass. You do not need Grass Blocks, Dirt Path items or Silk Touch.
 
 Correctly placed parts of the building are kept. Misplaced chests in the clearing area break normally and drop their contents; planned storage and the construction chest are preserved. Other conflicting workstations need your attention.
 
@@ -53,9 +53,9 @@ Building plans use **oak** in place of spruce and dark oak. Existing parts of ol
 
 ## Following the job
 
-Buildingtons also construct [designated bridges and repair missing infrastructure](../network/bridges.md). Bridge construction advances along supported positions rather than using a single bank-side staging point. Repair requests appear in the shared **Requests** list with materials and location in **Details**.
+Builders also construct [designated bridges and repair missing infrastructure](../network/bridges.md). Bridge construction advances along supported positions rather than using a single bank-side staging point. Repair requests appear in the shared **Requests** list with materials and location in **Details**.
 
-Open the Buildington's screen to see their current project and its **Build List**. The Totem and home Pedestal also show construction materials.
+Open the Builder's screen to see their current project and its **Build List**. The Totem and home Pedestal also show construction materials.
 
 If work stops, check **Details**. It points you to the blocked route, conflicting block or chest that needs more space. When storage is full, make room for the listed items.
 

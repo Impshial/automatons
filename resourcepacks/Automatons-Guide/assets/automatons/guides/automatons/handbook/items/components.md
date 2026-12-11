@@ -30,7 +30,7 @@ Arms and legs are crafted in pairs. Repeat the ingredients in the left and right
 
 ## Armored parts
 
-[Guardingtons](../professions/guardington.md) need a complete armored body. Use one armored head, one armored torso, two armored arms and two armored legs. Ordinary and armored parts cannot be mixed.
+[Guardians](../professions/guardington.md) need a complete armored body. Use one armored head, one armored torso, two armored arms and two armored legs. Ordinary and armored parts cannot be mixed.
 
 These recipes replace the ordinary parts' logs with iron ingots. The armored torso still needs two Lumina Cores.
 

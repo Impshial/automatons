@@ -34,7 +34,7 @@ public final class TownBehaviorGameTests {
       worker.owner=site.owner; worker.setJob(WorkerJob.QUARRYTON); worker.moveTo(Vec3.atBottomCenterOf(anchor));
       level.addFreshEntity(worker); site.workers.add(worker.getUUID()); workers.add(worker);
       int cell=q.claim(worker,site);
-      h.assertTrue(claimedRows.add(cell/15),"Two Quarrytons were assigned the same row");
+      h.assertTrue(claimedRows.add(cell/15),"Two Quarry Miners were assigned the same row");
       q.finish(cell,false);
       h.assertTrue(q.claim(worker,site)/15==cell/15,"Worker abandoned an unfinished row");
     }

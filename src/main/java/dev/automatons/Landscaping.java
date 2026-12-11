@@ -33,7 +33,7 @@ public final class Landscaping {
   public Landscaping(Lumberton w){this.w=w;}
   public CompoundTag save(){var n=new CompoundTag();if(routeId!=null)n.putUUID("Route",routeId);if(breaking!=null)n.putLong("Breaking",breaking.asLong());n.putInt("Progress",breakTicks);n.putInt("FlowerCursor",flowerCursor);if(decorationTarget!=null)n.putLong("Decoration",decorationTarget.asLong());return n;}
   public void load(CompoundTag n){routeId=n.hasUUID("Route")?n.getUUID("Route"):null;breaking=n.contains("Breaking")?BlockPos.of(n.getLong("Breaking")):null;breakTicks=n.getInt("Progress");flowerCursor=n.getInt("FlowerCursor");decorationTarget=n.contains("Decoration")?BlockPos.of(n.getLong("Decoration")):null;}
-  public Map<Item,Integer> supplies(){return Map.of(Items.DIRT,64,Items.OAK_PLANKS,64,Items.OAK_FENCE,32,Items.COBBLESTONE_STAIRS,32,Items.OAK_STAIRS,32);}
+  public Map<Item,Integer> supplies(){return Map.of(Items.DIRT,64,Items.OAK_PLANKS,64,Items.COBBLESTONE_STAIRS,32,Items.OAK_STAIRS,32);}
   public boolean needsShovel(){for(int i=0;i<w.tools.getSlots();i++)if(Inventories.shovel(w.tools.getStackInSlot(i)))return false;return true;}
   public boolean needsPick(){for(int i=0;i<w.tools.getSlots();i++)if(Inventories.pick(w.tools.getStackInSlot(i)))return false;return true;}
   public void tick(Station site) {
@@ -55,6 +55,7 @@ public final class Landscaping {
           && !pending.designated && !pending.complete && !pending.awaitingRepair()){
         w.running.idle(pending.blockedAt!=null?pending.issue:"Waiting for planned path work");return;
       }
+      if(buildLight(site,level,null))return;
       if(decorate(site))return;
       if(WorkSupplies.deposit(w,site,keep()))return;
       if (w.patientBed.idle()) return;
@@ -109,6 +110,8 @@ public final class Landscaping {
     var rules=new PathRules(level,w.owner,w.homeId);
     if(helperRow>=0){
       if(buildRow(site,route,rules)){
+        var lamp=route.posts.get(helperRow);
+        if(lamp!=null && buildLight(site,level,lamp))return;
         plantBesideRow(site,workStep,rules,paths);
         route.helpers.remove(helperRow);helperRow=-1;
       }
@@ -118,10 +121,43 @@ public final class Landscaping {
     for(int checked=0; checked<8 && route.cursor<route.steps.size(); checked++) {
       workStep=route.steps.get(route.cursor);
       if(!buildRow(site,route,rules))return;
+      var lamp=route.posts.get(route.cursor);
+      if(lamp!=null && buildLight(site,level,lamp))return;
       route.cursor++;
       paths.setDirty();
       if(plantBesideRow(site,workStep,rules,paths))return;
     }
+  }
+
+  boolean buildLight(Station site, ServerLevel level, BlockPos besideRow) {
+    if (level.getGameTime()<nextAction) return true;
+    for (var part : PathLights.current(level,site).posts()) {
+      if (besideRow != null && (!besideRow.equals(part.base()) || slot(part.item()) < 0)) continue;
+      var pos = part.pos();
+      if (!level.hasChunkAt(pos) || !level.isEmptyBlock(pos) || !PathLights.valid(level,TownPaths.get(level),part.base())) continue;
+      var state = part.block().defaultBlockState();
+      if (!state.canSurvive(level,pos) || !level.getBlockState(pos.below()).isFaceSturdy(level,pos.below(),Direction.UP)
+          && !level.getBlockState(pos.below()).is(Blocks.OAK_FENCE)) continue;
+      if (slot(part.item()) < 0 && !WorkSupplies.take(w,site,part.item(),16)) continue;
+      if (slot(part.item()) < 0) return true;
+      // A stacked fence extends into the space above it. Aim at the supporting fence
+      // when adding the upper section or the torch, just as a player would.
+      var support = pos.equals(part.base()) ? pos : pos.below();
+      if (!placementClear(pos,state) || !reach(support,"Building path light")) return true;
+      if (!Permissions.allowed(level,pos,w.owner,Permissions.Action.PROCESS)) continue;
+      if (MiningRules.place(w,pos,state)) {
+        // Forge attributes worker placement to its permission-checking player.
+        // Keep this path fixture eligible for the next section and future repairs.
+        var data = WorldData.get(level);
+        data.placedBlocks.remove(pos.asLong());
+        data.setDirty();
+        w.cargo.extractItem(slot(part.item()),1,false);
+        site.lightsReview=0;
+        worked();
+        return true;
+      }
+    }
+    return false;
   }
 
   private boolean pavingJob(TownPaths.Route route) {
@@ -192,7 +228,7 @@ public final class Landscaping {
       if(rules.tree(p)) {
         BlockPos root=treeRoot(level,p);
         if(root!=null){waitForTree(TownPaths.get(level).request(route,root));return false;}
-        if(s.is(BlockTags.LOGS)){w.state("Waiting for Lumberton — tree cannot be safely identified");return false;}
+        if(s.is(BlockTags.LOGS)){w.state("Waiting for Lumberjack — tree cannot be safely identified");return false;}
       }
       if(PathRules.small(s)||s.is(BlockTags.LEAVES)) {clear(p,s);return false;}
     }
@@ -213,7 +249,7 @@ public final class Landscaping {
     }
     return true;
   }
-  private Map<Item,Integer> keep(){var m=new HashMap<>(supplies());m.put(Luminall.BOTTLE.get(),1);for(int i=0;i<w.cargo.getSlots();i++){var s=w.cargo.getStackInSlot(i);if(decoration(s))m.put(s.getItem(),16);}return m;}
+  private Map<Item,Integer> keep(){var m=new HashMap<>(supplies());m.put(Items.OAK_FENCE,64);m.put(Items.TORCH,64);m.put(Luminall.BOTTLE.get(),1);for(int i=0;i<w.cargo.getSlots();i++){var s=w.cargo.getStackInSlot(i);if(decoration(s))m.put(s.getItem(),16);}return m;}
   private int slot(Item item){for(int i=0;i<w.cargo.getSlots();i++)if(w.cargo.getStackInSlot(i).is(item))return i;return -1;}
   private boolean material(Station site,Item item){if(slot(item)>=0)return true;if(!WorkSupplies.take(w,site,item,supplies().getOrDefault(item,16)))w.state("Waiting for materials: "+item.getDescription().getString());return false;}
   private boolean reach(BlockPos p,String action) {
@@ -420,7 +456,7 @@ public final class Landscaping {
     if(w.blockPosition().distSqr(help.root)<radius*radius) {
       for(Direction d:Direction.Plane.HORIZONTAL) {
         BlockPos waiting=help.root.relative(d,radius);
-        if(WorkerMovement.standingPoint(w,waiting)!=null&&w.canReach(waiting)){WorkerMovement.walk(w,waiting,"Waiting safely for Lumberton at "+help.root.toShortString());return;}
+        if(WorkerMovement.standingPoint(w,waiting)!=null&&w.canReach(waiting)){WorkerMovement.walk(w,waiting,"Waiting safely for Lumberjack at "+help.root.toShortString());return;}
       }
     }
     w.getNavigation().stop();w.state(help.status+" at "+help.root.toShortString());
@@ -431,6 +467,7 @@ public final class Landscaping {
   }
 
   private boolean plantingSite(ServerLevel level,PathRules rules,TownPaths paths,BlockPos at) {
+    if(paths.routes.values().stream().anyMatch(r -> r.posts.containsValue(at))) return false;
     if(!level.hasChunkAt(at) || !level.isEmptyBlock(at) || paths.reserved(at) || !rules.outsideAreas(at)
         || !rules.permit(at) || !PathRules.soil(level.getBlockState(at.below()))
         || !Permissions.allowed(level,at,w.owner,Permissions.Action.PROCESS))return false;

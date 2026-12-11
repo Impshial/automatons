@@ -421,7 +421,7 @@ public final class MachineGameTests {
     w.setPos(m.getX() + 3, m.getY(), m.getZ());
     h.getLevel().addFreshEntity(w);
     h.assertTrue(
-        MachineOperator.assign(m, w).startsWith("Operatorton assigned"), "Could not assign");
+        MachineOperator.assign(m, w).startsWith("Operator assigned"), "Could not assign");
     h.assertTrue(
         !m.job.active && m.engine == Machine.Engine.OFF && !w.isPassenger(),
         "Assign silently started/teleported driver");
@@ -622,7 +622,7 @@ public final class MachineGameTests {
         () -> {
           h.assertTrue(
               m.hasPilot() && w.getVehicle() == m,
-              "Operatorton did not physically board: "
+              "Operator did not physically board: "
                   + w.status()
                   + " at "
                   + w.blockPosition()

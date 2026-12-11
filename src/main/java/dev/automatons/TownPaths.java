@@ -54,6 +54,7 @@ public final class TownPaths extends SavedData {
   public static final class Route {
     public UUID id = UUID.randomUUID(), owner, home, building, worker;
     public final List<Step> steps = new ArrayList<>();
+    final Map<Integer,BlockPos> posts = new TreeMap<>();
     public boolean complete;
     public boolean designated;
     boolean reviewOldWidth;
@@ -76,6 +77,12 @@ public final class TownPaths extends SavedData {
       n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
       n.putBoolean("Designated",designated);
       n.putBoolean("WidthChecked",!reviewOldWidth);
+      var lights = new ListTag();
+      posts.forEach((row,pos) -> {
+        var light = new CompoundTag();
+        light.putInt("Row",row); light.putLong("Base",pos.asLong()); lights.add(light);
+      });
+      n.put("PathLights",lights);
       n.putBoolean("Draft",draft); n.putBoolean("TreesSurveyed",treesSurveyed);
       if(blockedAt!=null){n.putLong("BlockedAt",blockedAt.asLong());n.putLong("RetryAt",retryAt);}
       if(!retiredStairs.isEmpty()){
@@ -95,6 +102,11 @@ public final class TownPaths extends SavedData {
       r.draft=n.getBoolean("Draft"); r.treesSurveyed=n.getBoolean("TreesSurveyed");
       if(n.contains("BlockedAt")){r.blockedAt=BlockPos.of(n.getLong("BlockedAt"));r.retryAt=n.getLong("RetryAt");}
       for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag));
+      for(Tag tag:n.getList("PathLights",10)) {
+        var light=(CompoundTag)tag;
+        int row=light.getInt("Row");
+        if(row>=0 && row<r.steps.size()) r.posts.put(row,BlockPos.of(light.getLong("Base")));
+      }
       for(Tag tag:n.getList("RetiredStairs",10)){
         var cell=(CompoundTag)tag;
         var stair=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),cell.getCompound("Stair"));
@@ -128,7 +140,7 @@ public final class TownPaths extends SavedData {
     public BlockPos root, timberPos;
     public UUID timber;
     public long lease;
-    public String status="Waiting for a Lumberton";
+    public String status="Waiting for a Lumberjack";
     public CompoundTag save() { var n=new CompoundTag();n.putUUID("Id",id);n.putUUID("Route",route);n.putUUID("Owner",owner);n.putUUID("Home",home);n.putLong("Root",root.asLong()); if(lumberton!=null)n.putUUID("Worker",lumberton);n.putString("Status",status);if(timber!=null){n.putUUID("Timber",timber);n.putLong("TimberPos",timberPos.asLong());}return n; }
     static TreeHelp load(CompoundTag n) { var t=new TreeHelp();t.id=n.getUUID("Id");t.route=n.getUUID("Route");t.owner=n.getUUID("Owner");t.home=n.getUUID("Home");t.root=BlockPos.of(n.getLong("Root"));t.lumberton=n.hasUUID("Worker")?n.getUUID("Worker"):null;t.status=n.getString("Status");if(n.hasUUID("Timber")){t.timber=n.getUUID("Timber");t.timberPos=BlockPos.of(n.getLong("TimberPos"));}return t; }
   }

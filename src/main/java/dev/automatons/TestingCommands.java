@@ -44,6 +44,7 @@ public final class TestingCommands {
       case BRIDGE -> "bridge";
       case INFIRMARY -> "infirmary";
       case HOUSE -> "house";
+      case PEDESTAL_HALL -> "pedestal_hall";
       default -> throw new IllegalArgumentException("No building");
     };
   }
@@ -167,7 +168,7 @@ public final class TestingCommands {
     Map<Item, Integer> bill =
         new LinkedHashMap<>(BuildingTemplate.load(level, purpose.blueprint).materials);
     bill.merge(Items.CHEST, 1, Integer::sum);
-    bill.merge(Automatons.TOTEM.get().asItem(), 1, Integer::sum);
+    bill.merge((purpose==WorksitePurpose.PEDESTAL_HALL ? Automatons.PEDESTAL : Automatons.TOTEM).get().asItem(), 1, Integer::sum);
     return bill;
   }
 

@@ -1,14 +1,14 @@
 ---
 navigation:
-  title: "Fisherton"
+  title: "Fisher"
   parent: "professions/index.md"
   position: 9
   icon: "minecraft:fishing_rod"
 ---
 
-# Fisherton
+# Fisher
 
-Fishertons fish from a shared dock and bring their catches to storage. Supply **fishing rods** and full **Luminall Bottles**.
+Fishers fish from a shared dock and bring their catches to storage. Supply **fishing rods** and full **Luminall Bottles**.
 
 While fishing, they keep looking at their lure in the water. They start a catch drop-off trip only when **at least six cargo slots contain an item**; stacks do not need to be full. Once a trip starts, they unload all accepted cargo while keeping one Luminall Bottle, then return to fishing.
 
@@ -21,7 +21,7 @@ While fishing, they keep looking at their lure in the water. They start a catch 
 
 <a name="generated-automaton-model-end" />
 
-The dock is **three blocks wide and eight blocks long**, with six fishing positions along the sides. Keep the center aisle clear. Some Fishertons sit in a chair and others stand; you do not need to supply chairs.
+The dock is **three blocks wide and eight blocks long**, with six fishing positions along the sides. Keep the center aisle clear. Some Fishers sit in a chair and others stand; you do not need to supply chairs.
 
 ## Water and catches
 
@@ -36,10 +36,10 @@ Catches come from Minecraft's fishing loot tables. Water conditions, weather and
 <a name="generated-building-link-end" />
 ## Hut access
 
-Use the side door for normal access from land and the original door to reach the dock. The dock floor must be above the water, never inside its top layer. Fishertons keep watching their lure and start an unloading trip after at least six cargo slots are occupied.
+Use the side door for normal access from land and the original door to reach the dock. The dock floor must be above the water, never inside its top layer. Fishers keep watching their lure and start an unloading trip after at least six cargo slots are occupied.
 
 ## Outfit colors
 
 Hat, shirt and waders vary independently between workers. [Outfits are remembered for each profession.](index.md#personal-outfits)
 
-Fishertons collect dropped fish within three blocks beside the dock, including fish floating below its edge, while continuing to watch their lure. They do not swim out after distant items. Full cargo and another player's reserved drops are respected.
+Fishers collect dropped fish within three blocks beside the dock, including fish floating below its edge, while continuing to watch their lure. They do not swim out after distant items. Full cargo and another player's reserved drops are respected.

@@ -320,7 +320,7 @@ public final class ForestryAccess {
     }
     if (ForestryHelp.needsPickaxe(state) && worker.job() != WorkerJob.QUARRYTON) {
       ForestryHelp.request(worker, p, null);
-      worker.state("Waiting for Minington to recover stone support");
+      worker.state("Waiting for Tunnel Miner to recover stone support");
       return true;
     }
     // Descend one block at a time under gravity; never remove a support under another entity.

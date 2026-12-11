@@ -136,7 +136,7 @@ public final class CourtyardVisualReview {
 
   private static final class GuardView extends Screen {
     GuardView() {
-      super(Component.literal("Guardington — synchronized game entity"));
+      super(Component.literal("Guardian — synchronized game entity"));
     }
 
     @Override

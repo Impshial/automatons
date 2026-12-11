@@ -34,7 +34,7 @@ public final class Crafting {
           row.putInt("Missing", Math.max(0, count - have));
           row.putString(
               "Note",
-              "Ingredients for " + goalLabel() + ". Carried means this Crafterton's cargo.");
+              "Ingredients for " + goalLabel() + ". Carried means this Crafter's cargo.");
           rows.add(row);
         });
     return rows;

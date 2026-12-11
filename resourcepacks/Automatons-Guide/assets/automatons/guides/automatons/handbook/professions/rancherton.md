@@ -1,14 +1,14 @@
 ---
 navigation:
-  title: "Rancherton"
+  title: "Rancher"
   parent: "professions/index.md"
   position: 10
   icon: "minecraft:shears"
 ---
 
-# Rancherton
+# Rancher
 
-Ranchertons tend **sheep, cows, chickens and pigs** inside their fenced pasture. Bring the animals yourself, then keep the fence and gates intact.
+Ranchers tend **sheep, cows, chickens and pigs** inside their fenced pasture. Bring the animals yourself, then keep the fence and gates intact.
 
 <a name="generated-automaton-model-start" />
 
@@ -30,15 +30,15 @@ Ranchertons tend **sheep, cows, chickens and pigs** inside their fenced pasture.
 | Wheat Seeds | Breeding chickens |
 | Carrots | Breeding pigs |
 
-Ranchertons gather dropped eggs and reuse buckets after transferring milk into a Tank. Each cow can be milked once every **twenty minutes** of game time.
+Ranchers gather dropped eggs and reuse buckets after transferring milk into a Tank. Each cow can be milked once every **twenty minutes** of game time.
 
 ## Herd size
 
 Each species starts with a target of **eight**. In **Settings**, adjust its target from **two to 64** and enable or disable its **Population Management**. Disabling it stops breeding and culling for that species; shearing, milking and egg collection can continue.
 
-Ranchertons breed animals using the supplied food. Surplus adults are led into the shed and culled in one action with the gate closed. No weapon is needed. **Babies and the last two adults are always spared.**
+Ranchers breed animals using the supplied food. Surplus adults are led into the shed and culled in one action with the gate closed. No weapon is needed. **Babies and the last two adults are always spared.**
 
-Managed livestock are protected from Huntertons, even if they escape. A broken fence stops ranch work until you repair it.
+Managed livestock are protected from Hunters, even if they escape. A broken fence stops ranch work until you repair it.
 
 <a name="generated-building-link-start" />
 

@@ -27,11 +27,11 @@ Workers and couriers take turns on the ladder and wait clear of its landing. Cou
 
 Provide **Glass Bottles**, **buckets**, **raw Lumite Shards** and [garden flowers](../magic/luminall.md#flowers). Collectors must contain Luminall before bottles can be filled.
 
-The Wizard plants the **288 garden spaces within Collector range** and replaces drained flowers using stock from storage. Dead vegetation gives no drops.
+The Wizard plants the **288 garden spaces within Collector range** and replaces drained flowers using stock from storage. When both carried stock and tower chests are out of planting flowers, the Wizard can use ordinary bone meal on grass in an empty garden cell. Growth stays inside the bed and can produce grass or biome flowers. Flower deliveries take priority again as soon as they arrive.
 
 Paths, the fountain and healing approaches stay clear. Wizards do not plant trees. Other Automatons leave the courtyard's flowers alone.
 
-Runnertons collect spare filled Luminall Bottles from the Tower's designated storage to deliver to Automatons. They leave the Wizard's reserved supplies in place and do not take filled bottles from other workplaces.
+Runners collect spare filled Luminall Bottles from the Tower's designated storage to deliver to Automatons. They leave the Wizard's reserved supplies in place and do not take filled bottles from other workplaces.
 
 ## Healing
 
