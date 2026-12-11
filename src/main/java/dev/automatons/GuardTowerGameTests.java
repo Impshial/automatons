@@ -60,6 +60,105 @@ public final class GuardTowerGameTests {
     return w;
   }
 
+  @GameTest(template = "empty", batch = "guardDawnPatrol", timeoutTicks = 950)
+  public static void guards_resume_quarry_patrol_from_inactive_tower_exit(GameTestHelper h) {
+    Rig r = rig(h, Direction.WEST);
+    var level = h.getLevel();
+    level.setDayTime(23950);
+    var quarryPos = h.absolutePos(new BlockPos(6, 1, 18));
+    level.setBlock(quarryPos, Automatons.TOTEM.get().defaultBlockState(), 3);
+    var quarry = (Station) level.getBlockEntity(quarryPos);
+    quarry.owner = r.home.owner;
+    quarry.purpose = WorksitePurpose.QUARRY;
+    var door = BuildingEntrances.settlement(r.project, level).door();
+    var doorway = GuardDoor.seam(door, level.getBlockState(door));
+    var guards = new ArrayList<Lumberton>();
+    for (int i = 0; i < 2; i++) {
+      var w = guard(h, r, doorway.add(3 + i, 0, i * 2 - 1));
+      w.guarding.protect(quarry);
+      w.setHealth(71.7f);
+      w.operating(374000);
+      w.tools.setStackInSlot(0, new ItemStack(Items.IRON_SWORD));
+      var saved = w.towerVisit.save();
+      saved.putBoolean("Active", false);
+      saved.putInt("Stage", 4);
+      saved.putBoolean("WeaponsOnly", true);
+      w.towerVisit.load(saved);
+      guards.add(w);
+    }
+    boolean[] enteredExit = new boolean[2];
+    h.onEachTick(() -> {
+      if (h.getTick() == 40) level.setDayTime(1000);
+      for (int i = 0; i < guards.size(); i++) {
+        var w = guards.get(i);
+        enteredExit[i] |= w.towerVisit.active;
+        if (enteredExit[i] && r.project.bounds(level).contains(w.position()))
+          h.assertTrue(w.towerVisit.active, "Guard resumed patrol while still inside");
+        h.assertTrue(quarry.identity.equals(w.guarding.site) && !w.guarding.circuit, "Lost quarry patrol assignment");
+      }
+      if (enteredExit[0] && enteredExit[1] && guards.stream().allMatch(w -> !w.towerVisit.active
+          && !r.project.bounds(level).inflate(2, 0, 2).contains(w.position())
+          && w.status().equals("Patrolling assigned totem"))) {
+        guards.forEach(Lumberton::discard);
+        h.succeed();
+      } else if (h.getTick() == 920) {
+        var nearby=BlockPos.betweenClosedStream(door.offset(-3,0,-1),door.offset(1,2,0))
+            .filter(p->!level.getBlockState(p).isAir()).map(p->p.toShortString()+" "+level.getBlockState(p)).toList();
+        h.fail("Patrol stalled: " + guards.stream().map(w -> w.position() + " " + w.status() + " " + w.towerVisit.save()).toList()+" at "+nearby);
+      }
+    });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 50)
+  public static void guard_keeps_cargo_and_only_recovers_arrows(GameTestHelper h) {
+    Rig r = rig(h, Direction.NORTH);
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(5, 1, 5));
+    var guard = guard(h, r, Vec3.atBottomCenterOf(pos));
+    guard.setNoAi(true);
+    guard.cargo.setStackInSlot(0, new ItemStack(Items.COAL, 11));
+    var flower = pos.east();
+    level.setBlock(flower, Blocks.POPPY.defaultBlockState(), 3);
+    var sword = new ItemEntity(level, guard.getX(), guard.getY(), guard.getZ(), new ItemStack(Items.IRON_SWORD));
+    var arrows = new ItemEntity(level, guard.getX(), guard.getY(), guard.getZ(), new ItemStack(Items.ARROW, 3));
+    var tipped = PotionUtils.setPotion(new ItemStack(Items.TIPPED_ARROW), Potions.POISON);
+    var embedded = new net.minecraft.world.entity.projectile.Arrow(level, guard.getX(), guard.getY() + .3, guard.getZ());
+    embedded.setEffectsFromItem(tipped);
+    embedded.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED;
+    var restricted = new net.minecraft.world.entity.projectile.SpectralArrow(level, guard.getX(), guard.getY() + .3, guard.getZ());
+    restricted.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.CREATIVE_ONLY;
+    level.addFreshEntity(sword);
+    level.addFreshEntity(arrows);
+    level.addFreshEntity(embedded);
+    level.addFreshEntity(restricted);
+    guard.pickupNearbyItems();
+    h.assertTrue(sword.isAlive() && !arrows.isAlive() && guard.mining.carried(Items.ARROW) == 3
+        && embedded.isAlive(), "Ground loot or airborne arrow collected incorrectly");
+    h.assertTrue(!OpportunisticFlowers.collectNearby(guard) && level.getBlockState(flower).is(Blocks.POPPY),
+        "Guard harvested a wildflower");
+    h.runAtTickTime(24, () -> {
+      guard.pickupNearbyItems();
+      h.assertTrue(!embedded.isAlive() && restricted.isAlive()
+          && java.util.stream.IntStream.range(0, guard.cargo.getSlots()).mapToObj(guard.cargo::getStackInSlot)
+              .anyMatch(stack -> ItemStack.isSameItemSameTags(stack, tipped)), "Embedded arrow pickup lost its potion or ignored pickup permissions");
+      var chest = r.project.chests(level).get(0);
+      guard.setPos(Vec3.atBottomCenterOf(chest.above()));
+      h.assertTrue(!WorkSupplies.deposit(guard, r.site, Map.of()) && guard.mining.carried(Items.COAL) == 11,
+          "Guard started unloading existing cargo");
+      guard.guarding.tick(false);
+      h.assertTrue(!guard.status().equals("Storing cargo") && guard.mining.carried(Items.COAL) == 11,
+          "Patrol service tried to store cargo");
+      var personal = r.home.getBlockPos().east(2);
+      level.setBlock(personal, Blocks.CHEST.defaultBlockState(), 3);
+      r.site.chests.add(personal);
+      h.assertTrue(!WorkSupplies.supplyChests(guard, r.site).contains(personal)
+          && WorkSupplies.supplyChests(guard, r.site).contains(chest)
+          && WorkSupplies.supplyChests(guard, r.home).isEmpty(), "Guard accepted an unrelated supply chest");
+      guard.discard();
+      h.succeed();
+    });
+  }
+
   @GameTest(template = "empty", timeoutTicks = 50)
   public static void exact_source_materials_rotations_chest_and_ground(GameTestHelper h) {
     for (Direction front : Direction.Plane.HORIZONTAL) {

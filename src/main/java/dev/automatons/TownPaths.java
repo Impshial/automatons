@@ -17,21 +17,47 @@ public final class TownPaths extends SavedData {
     public final boolean bridge;
     public net.minecraft.world.level.block.state.BlockState stair;
     public int width=2;
+    private final Set<Direction> turns=EnumSet.noneOf(Direction.class);
     public net.minecraft.world.level.block.state.BlockState deck=net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState();
     public Step(BlockPos p, Direction side, boolean bridge) { this.feet = p.immutable(); this.side = side; this.bridge = bridge; }
-    public List<BlockPos> walking() { return java.util.stream.IntStream.range(0,width).mapToObj(i->feet.relative(side,i)).toList(); }
+    public List<BlockPos> walking() {
+      var lanes=java.util.stream.IntStream.range(0,width).mapToObj(i->feet.relative(side,i)).toList();
+      if(turns.isEmpty())return lanes;
+      var result=new ArrayList<>(lanes);
+      for(var turn:turns)for(var lane:lanes)result.add(lane.relative(turn));
+      return result;
+    }
+    // Fill the 2x2 landing where the second walking lane changes sides at a flat turn.
+    static List<Step> withTurns(List<Step> rows) {
+      var result=new ArrayList<>(rows);
+      for(int i=1;i<result.size();i++){
+        var a=result.get(i-1);var b=result.get(i);
+        if(a.bridge || b.bridge || a.stair!=null || b.stair!=null || a.feet.getY()!=b.feet.getY()
+            || a.side.getAxis()==b.side.getAxis() || a.feet.distManhattan(b.feet)>1)continue;
+        boolean pivotAtA=a.feet.equals(b.feet) || a.feet.get(a.side.getAxis())!=b.feet.get(a.side.getAxis());
+        var pivot=pivotAtA?a:b;
+        var turn=pivotAtA?b.side:a.side;
+        if(pivot.turns.contains(turn))continue;
+        var copy=new Step(pivot.feet,pivot.side,false);
+        copy.width=pivot.width;copy.deck=pivot.deck;copy.turns.addAll(pivot.turns);copy.turns.add(turn);
+        result.set(pivotAtA?i-1:i,copy);
+      }
+      return result;
+    }
     public List<BlockPos> floors() {
       return bridge ? java.util.stream.IntStream.range(-1,width+1).mapToObj(i->feet.relative(side,i).below()).toList()
           : walking().stream().map(BlockPos::below).toList();
     }
-    CompoundTag save() { var n = new CompoundTag(); n.putLong("Feet", feet.asLong()); n.putInt("Side", side.get3DDataValue()); n.putBoolean("Bridge", bridge);n.putInt("Width",width);n.put("Deck",NbtUtils.writeBlockState(deck)); if(stair!=null)n.put("Stair",NbtUtils.writeBlockState(stair)); return n; }
-    static Step load(CompoundTag n) { var s=new Step(BlockPos.of(n.getLong("Feet")), Direction.from3DDataValue(n.getInt("Side")), n.getBoolean("Bridge"));s.width=n.contains("Width")?Math.max(2,Math.min(5,n.getInt("Width"))):2;if(n.contains("Deck"))s.deck=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),n.getCompound("Deck")); if(n.contains("Stair"))s.stair=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),n.getCompound("Stair")); return s; }
+    CompoundTag save() { var n = new CompoundTag(); n.putLong("Feet", feet.asLong()); n.putInt("Side", side.get3DDataValue()); n.putBoolean("Bridge", bridge);n.putInt("Width",width);if(!turns.isEmpty())n.putIntArray("Turns",turns.stream().mapToInt(Direction::get3DDataValue).toArray());n.put("Deck",NbtUtils.writeBlockState(deck)); if(stair!=null)n.put("Stair",NbtUtils.writeBlockState(stair)); return n; }
+    static Step load(CompoundTag n) { var s=new Step(BlockPos.of(n.getLong("Feet")), Direction.from3DDataValue(n.getInt("Side")), n.getBoolean("Bridge"));s.width=n.contains("Width")?Math.max(2,Math.min(5,n.getInt("Width"))):2;for(int d:n.getIntArray("Turns")){var t=Direction.from3DDataValue(d);if(t.getAxis().isHorizontal() && t.getAxis()!=s.side.getAxis())s.turns.add(t);}if(n.contains("Deck"))s.deck=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),n.getCompound("Deck")); if(n.contains("Stair"))s.stair=NbtUtils.readBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(),n.getCompound("Stair")); return s; }
   }
   public static final class Route {
     public UUID id = UUID.randomUUID(), owner, home, building, worker;
     public final List<Step> steps = new ArrayList<>();
     public boolean complete;
     public boolean designated;
+    boolean reviewOldWidth;
+    int reviewFrom;
     public boolean draft, treesSurveyed, needsRegrade;
     public long lease;
     // Row claims are short-lived. The saved cursor and the physical road survive unloading.
@@ -49,6 +75,7 @@ public final class TownPaths extends SavedData {
       if (worker != null) n.putUUID("Worker", worker);
       n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
       n.putBoolean("Designated",designated);
+      n.putBoolean("WidthChecked",!reviewOldWidth);
       n.putBoolean("Draft",draft); n.putBoolean("TreesSurveyed",treesSurveyed);
       if(blockedAt!=null){n.putLong("BlockedAt",blockedAt.asLong());n.putLong("RetryAt",retryAt);}
       if(!retiredStairs.isEmpty()){
@@ -64,6 +91,7 @@ public final class TownPaths extends SavedData {
       Route r = new Route(); r.id=n.getUUID("Id"); r.owner=n.getUUID("Owner"); r.home=n.getUUID("Home"); r.building=n.getUUID("Building");
       r.worker=n.hasUUID("Worker")?n.getUUID("Worker"):null; r.complete=n.getBoolean("Complete"); r.cursor=n.getInt("Cursor"); r.issue=n.getString("Issue");
       r.designated=n.getBoolean("Designated");
+      r.reviewOldWidth=r.complete && !r.designated && !n.getBoolean("WidthChecked");
       r.draft=n.getBoolean("Draft"); r.treesSurveyed=n.getBoolean("TreesSurveyed");
       if(n.contains("BlockedAt")){r.blockedAt=BlockPos.of(n.getLong("BlockedAt"));r.retryAt=n.getLong("RetryAt");}
       for (Tag tag : n.getList("Steps", 10)) r.steps.add(Step.load((CompoundTag)tag));
@@ -163,6 +191,20 @@ public final class TownPaths extends SavedData {
     // Saved project records include unloaded sites. Only confirmed removal invalidates a job.
     boolean changed=corridors.keySet().removeIf(id->!buildings.contains(id));
     changed |= failedSurveys.keySet().removeIf(id->!buildings.contains(id));
+    // Reopen only legacy roads with a missed soil lane, preserving their original rows.
+    for(Route r:routes.values())if(r.reviewOldWidth && buildings.contains(r.building)){
+      for(int scanned=0;scanned<128 && r.reviewFrom<r.steps.size();scanned++){
+        var row=r.steps.get(r.reviewFrom);
+        if(!row.floors().stream().allMatch(level::hasChunkAt))break;
+        if(!row.bridge && row.stair==null && row.floors().stream().anyMatch(p ->
+            WorldData.get(level).placedBlocks.contains(p.asLong()) && PathRules.soil(level.getBlockState(p))
+                && PathRules.needsPaving(level,p,level.getBlockState(p)))){
+          r.cursor=r.reviewFrom;r.complete=false;r.worker=null;r.reviewOldWidth=false;changed=true;break;
+        }
+        r.reviewFrom++;
+      }
+      if(r.reviewFrom>=r.steps.size()){r.reviewOldWidth=false;changed=true;}
+    }
     for(Route r:routes.values())if(r.awaitingRepair() && r.steps.stream().allMatch(s->PathRules.built(level,s))){
       r.complete=true;r.worker=null;r.issue="";changed=true;
     }

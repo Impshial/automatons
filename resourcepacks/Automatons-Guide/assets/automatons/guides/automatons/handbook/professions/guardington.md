@@ -23,7 +23,7 @@ They have **40 hearts (80 HP)**, **six armor shields** and a body **2.5 blocks t
 
 ## Equipment
 
-Guards seek **one sword, one bow and up to 32 arrows**, along with full Luminall Bottles. They check every eligible Guard Tower in their own Network and physically collect missing equipment, including replacements after breakage or ammunition use. The sword and bow are checked independently; owning one does not suppress a request for the other. Runners leave arrows in Guard Tower storage.
+Guards seek **one sword, one bow and up to 32 arrows**, along with full Luminall Bottles. They check every eligible Guard Tower in their own Network and physically collect missing equipment, including replacements after breakage or ammunition use. The sword and bow are checked independently; owning one does not suppress a request for the other. Runners leave arrows in Guard Tower storage. Guards pick up dropped arrows and recoverable arrows stuck in blocks. They leave other drops and wildflowers in place and keep what they carry while on duty.
 
 Their armored body supplies their base protection. A guard without a usable weapon can fight with its fists. Missing equipment does not stop ordinary patrols when no stocked tower is available.
 
@@ -31,7 +31,7 @@ Guards shoot only within **16 blocks**, with a clear predicted arrow trajectory.
 
 ## Patrols
 
-Use the Guardington's controls to protect one Totem or patrol a circuit between sites. Guards have their own roster and do not use a Totem's six worker places.
+Use the Guardington's controls to protect one Totem or patrol a circuit between sites. After a tower visit, guards leave through the tower door and resume their assigned patrol. Guards have their own roster and do not use a Totem's six worker places.
 
 They fight hostile mobs, including **Creepers** and supported modded hostiles. They also defend against mobs targeting players or Automatons and mobs that recently hurt a player. When a mob attacks a guard, the guard immediately switches its target to that attacker, even if the mob is absent from the hostile categories. Self-defense takes priority over a previous opponent or a recovery visit, subject to charge, attack range and weapon cooldowns.
 

@@ -497,7 +497,7 @@ public class WorkMenu extends AbstractContainerMenu {
     }
     if (worker != null && worker.job() == WorkerJob.CRAFTERTON) {
       n.put("WarehouseBuild", worker.crafting.ingredientRows());
-      n.putString("BuildTitle", "Ingredients — " + worker.crafting.goalLabel());
+      n.putString("BuildTitle", "Ingredients for assigned orders");
       n.putString("CraftGoal", worker.crafting.goalLabel());
     }
     if (worker != null
@@ -507,6 +507,7 @@ public class WorkMenu extends AbstractContainerMenu {
       var network = LogisticsNetwork.get(worker);
       network.refresh(level);
       if (java.util.Objects.equals(network.owner, player.getUUID())) {
+        if (worker.job() == WorkerJob.CRAFTERTON) n.put("WarehouseBuild", network.orders.ingredientRows(worker));
         var rows=network.orders.describe(level, worker.getUUID());
         RepairRequests.get(level).append(level,worker,rows);
         n.put("Requests",rows);
@@ -944,15 +945,15 @@ public class WorkMenu extends AbstractContainerMenu {
           String name = record == null ? "Automaton" : WorkerNames.recordName(record);
           if (LogisticsNetwork.siteEnergy(d)) {
             Station destination = network.station(d.totem);
-            name =
-                (destination == null ? "Building" : destination.buildingName())
-                    + " recharge reserve";
+            name = destination == null ? "Building" : destination.buildingName();
+            if ("site_energy".equals(d.kind)) name += " recharge reserve";
           }
+          boolean flowers = "site_flowers".equals(d.kind) || "flowers".equals(d.kind);
           translated(
               logistics,
-              d.item == null ? "automatons.network.tool" : "automatons.network.need",
+              d.item == null && !flowers ? "automatons.network.tool" : "automatons.network.need",
               name,
-              d.item == null ? "" : new ItemStack(d.item).getHoverName(),
+              flowers ? "Flowers" : d.item == null ? "" : new ItemStack(d.item).getHoverName(),
               d.quantity);
         }
         int stock =
@@ -962,7 +963,7 @@ public class WorkMenu extends AbstractContainerMenu {
                 .mapToInt(ItemStack::getCount)
                 .sum();
         translated(logistics, "automatons.network.stock", stock);
-        for (var parcel : network.parcels.values()) {
+        for (var parcel : network.shipments()) {
           CompoundTag record = ledger.workers.get(parcel.runner);
           String name = record == null ? "Runnerton" : WorkerNames.recordName(record);
           translated(

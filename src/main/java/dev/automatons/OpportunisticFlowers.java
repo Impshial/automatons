@@ -29,6 +29,7 @@ public final class OpportunisticFlowers {
   }
 
   static boolean collectNearby(Lumberton worker) {
+    if (worker.isGuard()) return false;
     List<BlockPos> candidates = new ArrayList<>();
     for (BlockPos p :
         BlockPos.betweenClosed(

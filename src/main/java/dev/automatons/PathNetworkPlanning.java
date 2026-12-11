@@ -68,7 +68,7 @@ public final class PathNetworkPlanning {
       var tail=new ArrayList<>(trunk.steps);
       Collections.reverse(tail);steps.addAll(tail);
     }
-    return steps;
+    return TownPaths.Step.withTurns(steps);
   }
 
   // The original trunk included the first building's entrance but recorded only the other endpoint.
@@ -249,10 +249,12 @@ public final class PathNetworkPlanning {
       var tail=network.isEmpty()?trunk:null;
       var savedFootprint=new PathPlanner.Footprint();
       for(var road:network)savedFootprint.add(road.steps);
+      var joinRules=rules;
       state.building=b.id;state.stage=entrance==null?Stage.DIRECT:Stage.JOIN;state.survey=rules.survey;
       state.planner=new PathPlanner(rules,start,goals,entrance==null?b.id:null,null,path->{
         var branch=entrance==null?path:connection(entrance,tail,path);
-        return PathPlanner.compatibleFootprints(branch) && savedFootprint.accepts(branch);
+        return PathPlanner.compatibleFootprints(branch) && savedFootprint.accepts(branch)
+            && branch.stream().filter(row->row.walking().size()>row.width).allMatch(row->joinRules.step(row,entrance==null?b.id:null));
       });
       state.next=0;return state.issue="Planning connection to "+b.displayName();
     }

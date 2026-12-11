@@ -520,7 +520,27 @@ public final class QuarryPlan {
     return ring(p) && !liningAccess(site, p);
   }
 
+  boolean wallOre(Station site, BlockPos pos) {
+    return pos.getY() == y() && ring(pos) && !liningAccess(site, pos)
+        && site.getLevel().getBlockState(pos).is(net.minecraftforge.common.Tags.Blocks.ORES);
+  }
+
+  /** Only the first water block directly behind an intact side wall belongs to this repair. */
+  boolean backingWater(Station site, BlockPos water) {
+    var level = site.getLevel();
+    if (water.getY() != y() || !level.getFluidState(water).is(net.minecraft.tags.FluidTags.WATER))
+      return false;
+    for (var inward : Direction.Plane.HORIZONTAL) {
+      var wall = water.relative(inward);
+      if (!ring(wall) || !contains(wall.relative(inward)) || liningAccess(site, wall)) continue;
+      return level.getBlockState(wall).isFaceSturdy(level, wall, inward);
+    }
+    return false;
+  }
+
   boolean wallPlacement(Station site, MinePlan.Task task) {
+    if (task.activity().equals("Sealing water behind quarry wall"))
+      return task.placement() && task.place().is(Blocks.COBBLESTONE) && backingWater(site, task.pos());
     if (task.activity().equals("Lining quarry elevator shaft") && task.placement()
         && task.place().is(Blocks.COBBLESTONE) && !elevatorFootprint.isEmpty()) {
       int top = elevatorFootprint.get(0).getY();

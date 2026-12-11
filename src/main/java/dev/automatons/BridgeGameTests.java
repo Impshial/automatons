@@ -54,6 +54,20 @@ public final class BridgeGameTests {
       var b=BridgePlan.create(origin,origin.relative(d,20).below(drop),width,true);
       h.assertTrue(b.template().materials.get(Items.OAK_PLANKS)-a.template().materials.get(Items.OAK_PLANKS)==width+2,"One extra row has wrong deck bill");
       h.assertTrue(b.template().materials.get(Items.OAK_FENCE)-a.template().materials.get(Items.OAK_FENCE)==2,"One extra row has wrong rail bill");
+      for (var plan : List.of(a, b, BridgePlan.create(origin, origin.relative(d, 20).relative(d.getClockWise(), 6).above(drop), width, false))) {
+        int torchCount = 0;
+        for (int row = 0; row <= plan.length; row++) {
+          if (row % 6 != 0 && row != plan.length) continue;
+          for (int col : List.of(-1, width)) {
+            var post = plan.feet(row).relative(plan.side, col - width / 2);
+            while (plan.blocks.getOrDefault(post.above(), Blocks.AIR.defaultBlockState()).is(Blocks.OAK_FENCE)) post = post.above();
+            h.assertTrue(plan.blocks.get(post).is(Blocks.OAK_FENCE) && Blocks.TORCH.defaultBlockState().equals(plan.blocks.get(post.above())),
+                "Missing torch on rail at " + post);
+            torchCount++;
+          }
+        }
+        h.assertTrue(plan.template().materials.getOrDefault(Items.TORCH, 0) == torchCount, "Incorrect bridge torch bill");
+      }
       h.assertTrue(BridgePlan.load(a.save()).blocks.equals(a.blocks),"Saved bridge plan changed");
       for(var cell:a.template().cells)h.assertTrue(a.blocks.get(a.template().world(origin,d,cell.local())).equals(cell.state()),"Ghost coordinate differs from approved block plan");
     }

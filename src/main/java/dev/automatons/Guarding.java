@@ -5,7 +5,6 @@ import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.item.*;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.*;
 
@@ -13,7 +12,7 @@ import net.minecraft.world.phys.*;
 public final class Guarding {
   private final Lumberton worker;
   public final GuardRecovery recovery;
-  private long serviceUntil, nextService, nextThreatScan;
+  private long nextThreatScan;
   private BlockPos patrolProgress;
   private long patrolMovedAt;
   public UUID site;
@@ -232,9 +231,10 @@ public final class Guarding {
 
   public Station rechargePoint() {
     Station assigned = assigned();
-    if (!circuit && assigned != null) return assigned;
+    if (!circuit && assigned != null && GuardTowerVisit.eligible(worker, assigned.project())) return assigned;
     for (BuildingProject project :
         sites().stream()
+            .filter(project -> GuardTowerVisit.eligible(worker, project))
             .sorted(
                 Comparator.comparingDouble(p -> worker.distanceToSqr(Vec3.atCenterOf(p.anchor))))
             .toList())
@@ -346,32 +346,6 @@ public final class Guarding {
       return;
     }
     if (engage(recalled)) return;
-    // Optional equipment never monopolizes a patrol indefinitely.
-    if (!recalled && level.getGameTime() >= nextService) {
-      if (serviceUntil == 0) serviceUntil = level.getGameTime() + 160;
-      if (level.getGameTime() >= serviceUntil) {
-        nextService = level.getGameTime() + 600;
-        serviceUntil = 0;
-        worker.resetWorkPath();
-      } else {
-        Station supplies = rechargePoint();
-        if (supplies != null) {
-          if (!has(SwordItem.class)
-              && WorkSupplies.equipment(worker, supplies, s -> s.getItem() instanceof SwordItem))
-            return;
-          if (!has(BowItem.class)
-              && WorkSupplies.equipment(worker, supplies, s -> s.getItem() instanceof BowItem))
-            return;
-          if (has(BowItem.class)
-              && worker.combat.arrowSlot() < 0
-              && WorkSupplies.take(worker, supplies, Items.ARROW, 32)) return;
-          if (WorkSupplies.deposit(
-              worker, supplies, Map.of(Items.ARROW, 32, Luminall.BOTTLE.get(), 1))) return;
-        }
-        serviceUntil = 0;
-        nextService = level.getGameTime() + 200;
-      }
-    }
     if (level.getGameTime() >= nextRoute || recalledRoute != recalled) {
       nextRoute = level.getGameTime() + 200;
       recalledRoute = recalled;
@@ -444,9 +418,4 @@ public final class Guarding {
       progress = (progress + 1) % route.size();
   }
 
-  private boolean has(Class<?> type) {
-    for (int i = 0; i < worker.tools.getSlots(); i++)
-      if (type.isInstance(worker.tools.getStackInSlot(i).getItem())) return true;
-    return false;
-  }
 }

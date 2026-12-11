@@ -2,9 +2,11 @@ package dev.automatons;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.phys.*;
 
 /** Tracks passages independently of a job, home assignment or current navigation goal. */
@@ -51,9 +53,38 @@ public final class WorkerDoors {
       return;
     }
     if (!DoorBlock.isWoodenDoor(level, pos)) return;
+    var mate = pairedLeaf(level, pos);
+    if (mate != null && !DoorSafety.safeToOpen(worker, mate)) return;
+    openLeaf(pos);
+    if (mate != null) openLeaf(mate);
+  }
+
+  private void openLeaf(BlockPos pos) {
     hold(pos);
-    if (!state.getValue(DoorBlock.OPEN))
-      ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, true);
+    var level = worker.level();
+    var state = level.getBlockState(pos);
+    if (!state.getValue(DoorBlock.OPEN)) ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, true);
+  }
+
+  private static BlockPos pairedLeaf(Level level, BlockPos pos) {
+    var state = level.getBlockState(pos);
+    var facing = state.getValue(DoorBlock.FACING);
+    var hinge = state.getValue(DoorBlock.HINGE);
+    var other = pos.relative(hinge == DoorHingeSide.LEFT ? facing.getClockWise() : facing.getCounterClockWise());
+    if (!level.hasChunkAt(other)) return null;
+    var mate = level.getBlockState(other);
+    return mate.is(state.getBlock()) && mate.getValue(DoorBlock.FACING) == facing
+        && mate.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER && mate.getValue(DoorBlock.HINGE) != hinge ? other : null;
+  }
+
+  boolean inPassage() {
+    var feet = worker.blockPosition();
+    for (var pos : BlockPos.betweenClosed(feet.offset(-1, 0, -1), feet.offset(1, 0, 1))) {
+      var state = worker.level().getBlockState(pos);
+      if (state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.OPEN)
+          && worker.getBoundingBox().intersects(new AABB(pos).inflate(.1, 0, .1))) return true;
+    }
+    return false;
   }
 
   private static boolean approaching(Lumberton other, BlockPos door) {
@@ -103,9 +134,17 @@ public final class WorkerDoors {
       leases().remove(pos);
       return true;
     }
-    if (!DoorBlock.isWoodenDoor(level, pos) || !state.getValue(DoorBlock.OPEN)) return true;
-    if (state.getValue(DoorBlock.POWERED) || leases().getOrDefault(pos, 0L) > level.getGameTime())
-      return false;
+    if (!DoorBlock.isWoodenDoor(level, pos)) return true;
+    var mate = pairedLeaf(level, pos);
+    if (!clearLeaf(pos) || mate != null && !clearLeaf(mate)) return false;
+    closeLeaf(pos);
+    if (mate != null) closeLeaf(mate);
+    return true;
+  }
+
+  private boolean clearLeaf(BlockPos pos) {
+    var level = worker.level();
+    if (level.getBlockState(pos).getValue(DoorBlock.POWERED) || leases().getOrDefault(pos, 0L) > level.getGameTime()) return false;
     // Test both halves and the swinging doorway, not a broad radius that includes idle occupants.
     AABB passage = new AABB(pos).expandTowards(0, 1, 0).inflate(.35, 0, .35);
     if (!level.getEntitiesOfClass(LivingEntity.class, passage, LivingEntity::isAlive).isEmpty())
@@ -117,9 +156,14 @@ public final class WorkerDoors {
             new AABB(pos).inflate(3),
             other -> other.isAlive() && approaching(other, door))
         .isEmpty()) return false;
-    ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, false);
-    leases().remove(pos);
     return true;
+  }
+
+  private void closeLeaf(BlockPos pos) {
+    var level = worker.level();
+    var state = level.getBlockState(pos);
+    if (state.getValue(DoorBlock.OPEN)) ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, false);
+    leases().remove(pos);
   }
 
   public void tick() {

@@ -168,6 +168,7 @@ public final class RepairRequests extends SavedData {
       if(r.dismissed||!Objects.equals(r.owner,w.owner)||!Objects.equals(r.home,w.homeId)||r.missing.isEmpty())continue;
       var n=new CompoundTag();n.putUUID("Id",r.id);n.putInt("Remaining",r.missing.size());n.putString("Output","Repair");
       n.putString("Recipient",r.site);n.putString("Next",r.status);n.putBoolean("SelectedWorker",w.getUUID().equals(r.worker));
+      n.putBoolean("PersonalRequest", w.getUUID().equals(r.worker));
       n.putString("Assigned",r.worker!=null&&level.getEntity(r.worker) instanceof Lumberton builder?builder.getName().getString():"Unassigned Builder");
       var details=new ListTag();
       for(var cell:r.missing.entrySet()) {

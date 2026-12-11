@@ -27,6 +27,49 @@ public final class TestingCommandsGameTests {
         .execute(command, p.createCommandSourceStack().withPermission(2));
   }
 
+  @GameTest(template="empty", timeoutTicks=1200)
+  public static void tphere_summons_only_the_named_worker_to_the_player(GameTestHelper h) throws Exception {
+    var p=player(h);
+    var w=QuarrySpeedGameTests.worker(h,WorkerJob.LANDSCAPER,"Garden Helper");
+    var other=QuarrySpeedGameTests.worker(h,WorkerJob.GUARDINGTON,"Garden Helper");
+    var dispatcher=h.getLevel().getServer().getCommands().getDispatcher();
+    var source=p.createCommandSourceStack().withPermission(2);
+    var names=dispatcher.getCompletionSuggestions(dispatcher.parse("automatons tphere Garden",source)).get();
+    h.assertTrue(names.getList().size()==2,"Expected both qualified worker names");
+    String selected=names.getList().stream().map(s->s.getText()).filter(s->s.contains(w.getUUID().toString())).findFirst().orElseThrow();
+    var command="automatons tphere "+selected;
+    var original=other.position();
+    QuarrySpeedGameTests.rejects(h,()->dispatcher.execute("automatons tphere \"Garden Helper\"",source));
+    QuarrySpeedGameTests.rejects(h,()->dispatcher.execute(command,source.withPermission(0)));
+    QuarrySpeedGameTests.rejects(h,()->dispatcher.execute(command,h.getLevel().getServer().createCommandSourceStack()));
+    w.cargo.setStackInSlot(0,new ItemStack(Items.POPPY,3));
+    h.assertTrue(dispatcher.execute(command,source)==1 && w.position().distanceToSqr(p.position())<.0001
+        && other.position().equals(original) && w.mining.carried(Items.POPPY)==3,"Teleport moved the wrong worker or lost cargo");
+    var nether=h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+    var visitor=Automatons.LUMBERTON.get().create(nether);
+    visitor.setNoAi(true);visitor.setNoGravity(true);visitor.moveTo(4.5,120,4.5);
+    nether.setChunkForced(0,0,true);nether.getChunkAt(visitor.blockPosition());
+    h.runAfterDelay(2, () -> {
+      visitor.setCustomName(net.minecraft.network.chat.Component.literal("Visiting Landscaper"));
+      h.assertTrue(nether.addFreshEntity(visitor), "Could not spawn cross-dimension worker");
+    });
+    h.onEachTick(()->{
+      if (nether.getEntity(visitor.getUUID()) != visitor) return;
+      try {
+
+        visitor.cargo.setStackInSlot(0,new ItemStack(Items.CORNFLOWER,2));
+        var name=com.mojang.brigadier.arguments.StringArgumentType.escapeIfRequired(visitor.getName().getString());
+        h.assertTrue(run(h,p,"automatons tphere "+name)==1
+            && h.getLevel().getEntity(visitor.getUUID()) instanceof Lumberton arrived
+            && arrived.position().distanceToSqr(p.position())<.0001 && arrived.mining.carried(Items.CORNFLOWER)==2,
+            "Cross-dimension teleport lost the worker or its cargo");
+        h.succeed();
+      } catch(com.mojang.brigadier.exceptions.CommandSyntaxException e){h.fail(e.getMessage());}
+      catch(Exception e){throw new RuntimeException(e);}
+      finally{nether.setChunkForced(0,0,false);}
+    });
+  }
+
   private static Map<Item, Integer> received(GameTestHelper h, ServerPlayer p, boolean cleanup) {
     Map<Item, Integer> items = new HashMap<>();
     for (var stack : p.getInventory().items) {

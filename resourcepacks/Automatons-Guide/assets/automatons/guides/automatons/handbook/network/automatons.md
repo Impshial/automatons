@@ -11,6 +11,8 @@ item_ids:
 
 # Looking After Your Automatons
 
+Opening one leaf of a matching wooden double door opens both. Workers hold both leaves until the doorway is clear.
+
 Right-click one of your Automatons to open **Status** and **Inventory**. Status shows a small worker preview, their profession, **Home worksite**, health, **Charge** and current task. A Buildington’s **Project** is shown separately from their home worksite. **Build List** is available only while a construction project is assigned. Use **Rename…** to change their name or **Change Home…** to bind them to an eligible nearby home Pedestal. To check the whole network, open **Town** at the home Pedestal.
 
 <GameScene zoom="4" interactive={true}>
@@ -59,9 +61,11 @@ When an Automaton dies, look for a gravestone and recovery chest. The chest cont
 
 To move a worker safely, use the Wand's **Wrench** mode to [pack them](wand.md). Their name, home, profession and charge are preserved, but their tools and cargo drop separately. Pick those up before leaving.
 
+Automatons prefer a dry route, including bridges and longer routes along the bank. They consider crossing water when the pathfinder cannot reach the destination on dry ground.
+
 ## Things they pick up along the way
 
-Workers collect nearby dropped items when they have room. They also gather flowers within two blocks of their route, except flowers in protected Collector gardens. They leave flowers alone while fighting, fleeing or climbing.
+Most workers collect nearby dropped items when they have room. Guardingtons collect only arrows and never unload cargo on patrol. Workers that gather flowers pick them within two blocks of their route, except flowers in protected Collector gardens. They leave flowers alone while fighting, fleeing or climbing.
 
 Automatons share door access. A used door stays open for at least two seconds after the most recent worker passes, and closes only when the doorway and approaching route are clear.
 

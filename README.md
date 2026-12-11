@@ -1,4 +1,10 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
+Version **0.21.0** adds paired railing torches to new bridges at both entrances and every six blocks. Landscapers pave two lanes and plant a mix of available flowers along the way. They return to bare borders when flowers arrive. Wizards have first priority on flower deliveries.
+
+Each Crafterton totals ingredients across its assigned jobs. Runners collect requested goods first, then use spare cargo slots for other eligible goods. Landscapers keep the supplies in their chests. The Requests screen has personal and global tabs.
+
+Workers prefer dry routes and open and close paired wooden doors together. Crafters and Landscapers wait inside their workshops. Lumbertons clear overhead foliage while climbing. Quarrytons seal nearby water through walls and collect exposed perimeter ore. Guards collect equipment from their Guard Towers, pick up loose arrows and resume their patrol after leaving the tower. Use `/automatons tphere <name>` to bring a loaded worker to your position.
+
 Version **0.20.16** lets Builders load their share of the available construction materials in one chest visit and use all cargo slots for large builds.
 
 Version **0.20.15** adds cave and fluid lining around the quarry elevator shaft and beneath its bottom stop. Assigned Quarrytons also repair openings in existing shafts.
@@ -95,7 +101,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.20.16.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.21.0.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

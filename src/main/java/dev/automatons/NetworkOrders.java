@@ -519,7 +519,7 @@ public final class NetworkOrders {
       }
     for (Lumberton crafter : network.crafters(level))
       stock += crafter.mining.carried(target.output);
-    for (var p : network.parcels.values())
+    for (var p : network.shipments())
       if (!p.returning && p.item.is(target.output)) stock += Math.max(0, p.quantity - p.delivered);
     for (Order o : production(level)) {
       if (o.output != target.output) continue;
@@ -534,9 +534,103 @@ public final class NetworkOrders {
     return 0;
   }
 
+  private final Map<String, LogisticsNetwork.Demand> workshopInputs = new LinkedHashMap<>();
+  private final Map<UUID, RecipeQuantities.Purchases> shoppingByCrafter = new HashMap<>();
+  private boolean assignmentsChanged;
+
+  static String workshopInput(UUID worker, Item item) {
+    return "input:workshop:" + worker + ":" + BuiltInRegistries.ITEM.getKey(item);
+  }
+
+  /** Each producer buys only for its own claims. Allocate shared chest stock once per workshop. */
+  void planWorkshopInputs(ServerLevel level) {
+    assignmentsChanged = false;
+    workshopInputs.clear();
+    shoppingByCrafter.clear();
+    var workers = network.crafters(level).stream().filter(NetworkOrders::canProduce)
+        .sorted(Comparator.comparing(Lumberton::getUUID)).toList();
+    if (workers.isEmpty()) return;
+    reconcileBatches(level);
+    Map<UUID, List<ItemStack>> chestStock = new HashMap<>();
+    var queue = production(level);
+    Map<UUID, Integer> shortages = new HashMap<>();
+    for (var order : queue)
+      if (!order.claims.isEmpty()) shortages.put(order.id, productionNeed(level, order));
+    var initialShortages = Map.copyOf(shortages);
+    for (var crafter : workers) {
+      Station site = crafter.station();
+      Map<Item, Integer> outputs = new LinkedHashMap<>(), finished = new HashMap<>();
+      Order first = null;
+      for (var order : queue) {
+        var claim = order.claims.get(crafter.getUUID());
+        if (claim == null || !site.identity.equals(claim.site)) continue;
+        int shortage = shortages.get(order.id);
+        int quantity = Math.min(shortage, Math.max(0, claim.quantity - claim.produced));
+        if (quantity == 0) continue;
+        if (first == null) first = order;
+        outputs.merge(order.output, quantity, Integer::sum);
+        finished.merge(order.output, Math.max(0, order.quantity - initialShortages.get(order.id)), Integer::sum);
+        shortages.put(order.id, shortage - quantity);
+      }
+      if (first == null) continue;
+      var shared = chestStock.computeIfAbsent(site.identity, id -> CraftProduction.chestContents(crafter, site));
+      var shopping = CraftProduction.purchases(level, network, site, crafter, shared, outputs, finished);
+      shoppingByCrafter.put(crafter.getUUID(), shopping);
+      for (var entry : shopping.needed().entrySet()) {
+        var d = new LogisticsNetwork.Demand();
+        d.worker = crafter.getUUID();
+        d.totem = site.identity;
+        d.item = entry.getKey();
+        d.id = workshopInput(d.worker, d.item);
+        d.kind = "craft_input";
+        d.quantity = entry.getValue() + localStock(level, site.identity, d.item);
+        d.priority = first.priority;
+        d.born = first.born;
+        workshopInputs.put(d.id, d);
+      }
+    }
+  }
+
+  private static boolean canProduce(Lumberton worker) {
+    Station site = worker.station();
+    return worker.authorized && !worker.packing && site != null && site.purpose == WorksitePurpose.CRAFT
+        && !site.recalled && site.project() != null && site.project().ready && !site.project().paused;
+  }
+
+  ListTag ingredientRows(Lumberton crafter) {
+    var plan = shoppingByCrafter.get(crafter.getUUID());
+    if (plan == null) return crafter.crafting.ingredientRows();
+    var items = new LinkedHashSet<>(plan.localUsed().keySet());
+    items.addAll(plan.needed().keySet());
+    var result = new ListTag();
+    for (var item : items) {
+      int have = plan.localUsed().getOrDefault(item, 0);
+      int needed = plan.needed().getOrDefault(item, 0);
+      int inTransit = network.shipments().stream()
+          .filter(p -> !p.returning && p.request.equals(workshopInput(crafter.getUUID(), item)))
+          .mapToInt(p -> p.outstanding()).sum();
+      var row = new CompoundTag();
+      row.put("Item", new ItemStack(item).save(new CompoundTag()));
+      row.putInt("Left", have + needed);
+      row.putInt("Total", have + needed);
+      row.putInt("Have", have);
+      row.putInt("Missing", Math.max(0, needed - inTransit));
+      if (inTransit > 0) row.putString("Note", "In transit: " + inTransit);
+      result.add(row);
+    }
+    return result;
+  }
+
+  int ingredientReserve(Lumberton crafter, Item item) {
+    var plan = shoppingByCrafter.get(crafter.getUUID());
+    return plan == null ? 0 : plan.localUsed().getOrDefault(item, 0);
+  }
+
   public void publishInputs(ServerLevel level) {
+    if (assignmentsChanged) planWorkshopInputs(level);
     reconcileBatches(level);
     network.demands.values().removeIf(d -> d.kind.equals("craft_input"));
+    network.demands.putAll(workshopInputs);
     for (Order o : all.values())
       if (o.stockTarget && !o.dismissed) {
         var d = new LogisticsNetwork.Demand();
@@ -557,6 +651,7 @@ public final class NetworkOrders {
               || w.station() == null
               || !w.station().identity.equals(c.site)) continue;
           for (var need : c.deliveries.entrySet()) {
+            String grouped = workshopInput(c.worker, need.getKey());
             var d = new LogisticsNetwork.Demand();
             d.id =
                 "input:"
@@ -566,6 +661,11 @@ public final class NetworkOrders {
                     + ":"
                     + BuiltInRegistries.ITEM.getKey(need.getKey());
             d.kind = "craft_input";
+            if (workshopInputs.containsKey(grouped)) {
+              for (var parcel : network.shipments())
+                if (parcel.request.equals(d.id) && !parcel.returning) parcel.request = grouped;
+              continue;
+            }
             d.worker = c.worker;
             d.totem = c.site;
             d.item = need.getKey();
@@ -578,6 +678,8 @@ public final class NetworkOrders {
   }
 
   public int inputNeed(ServerLevel level, LogisticsNetwork.Demand d) {
+    if (d.id.startsWith("input:workshop:"))
+      return Math.max(0, d.quantity - localStock(level, d.totem, d.item));
     for (Order o : all.values())
       if (!o.dismissed && d.id.startsWith("input:" + o.id + ":")) {
         Claim c = o.claims.get(d.worker);
@@ -599,20 +701,31 @@ public final class NetworkOrders {
     return 0;
   }
 
+  private boolean deliveryFor(Order order, LogisticsNetwork.Parcel parcel) {
+    if (parcel.request.equals(order.key) || parcel.request.startsWith("input:" + order.id + ":")) return true;
+    var input = workshopInputs.get(parcel.request);
+    return input != null && order.claims.containsKey(input.worker)
+        && order.claims.get(input.worker).deliveries.containsKey(input.item);
+  }
+
   public ListTag describe(ServerLevel level, UUID viewer) {
     ListTag rows = new ListTag();
     for (Order o :
         all.values().stream()
-            .filter(o -> !o.dismissed)
-            .sorted(Comparator.comparingLong((Order o) -> o.priority * 600L + o.born))
+            .filter(o -> !o.dismissed && !o.key.startsWith("collect:"))
+            .sorted(Comparator.comparing((Order o) -> viewer == null || !viewer.equals(o.recipient))
+                .thenComparing(o -> !o.claims.containsKey(viewer))
+                .thenComparingLong(o -> o.priority * 600L + o.born)
+                .thenComparing(o -> o.id))
             .limit(128)
             .toList()) {
       var n = new CompoundTag();
       n.putUUID("Id", o.id);
+      n.putBoolean("PersonalRequest", viewer != null && (viewer.equals(o.recipient) || o.claims.containsKey(viewer)));
       n.put("Item", new ItemStack(o.output).save(new CompoundTag()));
       n.putString(
           "Output",
-          o.output == Items.AIR ? o.kind : new ItemStack(o.output).getHoverName().getString());
+          o.output == Items.AIR ? (o.kind.equals("site_flowers") || o.kind.equals("flowers") ? "Flowers" : o.kind) : new ItemStack(o.output).getHoverName().getString());
       String recipient = o.recipient != null ? workerName(level, o.recipient) : siteName(o.site);
       n.putString("Recipient", recipient);
       var demand = network.demands.get(o.key);
@@ -628,8 +741,8 @@ public final class NetworkOrders {
               : String.join(
                   ", ", o.claims.values().stream().map(c -> workerName(level, c.worker)).toList()));
       var trips =
-          network.parcels.values().stream()
-              .filter(p -> p.request.equals(o.key) || p.request.startsWith("input:" + o.id + ":"))
+          network.shipments().stream()
+              .filter(p -> deliveryFor(o, p))
               .toList();
       n.putString(
           "Next",
@@ -645,12 +758,11 @@ public final class NetworkOrders {
           "SelectedWorker",
           Objects.equals(o.recipient, viewer)
               || o.claims.containsKey(viewer)
-              || network.parcels.values().stream()
+              || network.shipments().stream()
                   .anyMatch(
                       p ->
                           p.runner.equals(viewer)
-                              && (p.request.equals(o.key)
-                                  || p.request.startsWith("input:" + o.id + ":"))));
+                              && deliveryFor(o, p)));
       ListTag detail = new ListTag();
       for (Claim c : o.claims.values()) {
         detail.add(
@@ -672,8 +784,8 @@ public final class NetworkOrders {
                       + " "
                       + new ItemStack(input.getKey()).getHoverName().getString()));
       }
-      for (var p : network.parcels.values())
-        if (p.request.equals(o.key) || p.request.startsWith("input:" + o.id + ":")) {
+      for (var p : network.shipments())
+        if (deliveryFor(o, p)) {
           detail.add(
               StringTag.valueOf(
                   workerName(level, p.runner)
@@ -753,6 +865,11 @@ public final class NetworkOrders {
         site.changed();
       }
     }
+    planWorkshopInputs(level);
+    publishInputs(level);
+    for (var parcel : network.shipments())
+      if (parcel.request.startsWith("input:workshop:") && !workshopInputs.containsKey(parcel.request))
+        parcel.returning = true;
     network.changed(level);
     return true;
   }
@@ -796,7 +913,13 @@ public final class NetworkOrders {
       old.site = w.station().identity;
       o.claims.put(old.worker, old);
     }
-    old.quantity = Math.min(remaining, o.output.getMaxStackSize() == 1 ? 1 : 8);
+    long producers = network.crafters((ServerLevel) w.level()).stream()
+        .filter(NetworkOrders::canProduce)
+        .filter(other -> !o.claims.containsKey(other.getUUID()) || other == w)
+        .filter(other -> !(o.stockTarget || o.kind.equals("display")) || other.station().identity.equals(o.site))
+        .count();
+    old.quantity = (int) ((remaining - 1L) / Math.max(1L, producers) + 1);
+    assignmentsChanged = true;
     old.touched = w.level().getGameTime();
     return old;
   }
@@ -813,7 +936,8 @@ public final class NetworkOrders {
   }
 
   public void release(UUID worker) {
-    all.values().forEach(o -> o.claims.remove(worker));
+    for (var order : all.values())
+      if (order.claims.remove(worker) != null) assignmentsChanged = true;
   }
 
   public int reserved(UUID site, Item item, UUID except) {

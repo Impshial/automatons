@@ -188,7 +188,10 @@ public final class WorkerCombat {
                 && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, weapon)
                     > 0;
         if (infinity) arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-        else worker.cargo.extractItem(ammo, 1, false);
+        else {
+          worker.cargo.extractItem(ammo, 1, false);
+          if (worker.isGuard()) arrow.pickup = AbstractArrow.Pickup.ALLOWED;
+        }
         worker.wear(1);
         cooldown = worker.tickCount + worker.speed.duration(20);
         worker.playSound(net.minecraft.sounds.SoundEvents.ARROW_SHOOT, 1, 1);

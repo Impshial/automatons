@@ -40,7 +40,7 @@ public final class Landscaping {
     ServerLevel level=(ServerLevel)w.level();TownPaths paths=TownPaths.get(level);
     String planning=PathNetworkPlanning.tick(w);
     if(!paths.surveyedHomes.contains(w.homeId) && !w.getUUID().equals(paths.surveyors.get(w.homeId))){
-      w.state(planning);return;
+      w.running.idle(planning);return;
     }
     long now=level.getGameTime();
     TownPaths.Route route=routeId==null?null:paths.routes.get(routeId);
@@ -50,10 +50,10 @@ public final class Landscaping {
     else helperRow=-1;
     if(route==null) {
       routeId=null;workStep=null;approach=null;
-      if(!planning.isEmpty()){w.state(planning);return;}
+      if(!planning.isEmpty()){w.running.idle(planning);return;}
       for(var pending:paths.routes.values())if(w.homeId.equals(pending.home) && w.owner.equals(pending.owner)
           && !pending.designated && !pending.complete && !pending.awaitingRepair()){
-        w.state(pending.blockedAt!=null?pending.issue:"Waiting for planned path work");return;
+        w.running.idle(pending.blockedAt!=null?pending.issue:"Waiting for planned path work");return;
       }
       if(decorate(site))return;
       if(WorkSupplies.deposit(w,site,keep()))return;
@@ -73,6 +73,10 @@ public final class Landscaping {
     if(level.getGameTime()<nextAction)return;
     if(needsShovel()){if(!WorkSupplies.equipment(w,site,Inventories::shovel))w.state("Waiting for a usable shovel");return;}
     if(needsPick()){if(!WorkSupplies.equipment(w,site,Inventories::pick))w.state("Waiting for a usable pickaxe");return;}
+    if(site.landscapeFlowers && now>=nextStockCheck && !carryingFlowers()){
+      nextStockCheck=now+40;
+      collectFlowers(site,level,true);
+    }
     if(WorkSupplies.full(w)&&WorkSupplies.deposit(w,site,keep()))return;
     for(var help:paths.trees.values())if(help.home.equals(w.homeId) && help.owner.equals(w.owner)
         && help.root.closerThan(w.blockPosition(),12) && (help.timber!=null || help.lumberton!=null)){
@@ -105,6 +109,7 @@ public final class Landscaping {
     var rules=new PathRules(level,w.owner,w.homeId);
     if(helperRow>=0){
       if(buildRow(site,route,rules)){
+        plantBesideRow(site,workStep,rules,paths);
         route.helpers.remove(helperRow);helperRow=-1;
       }
       return;
@@ -115,6 +120,7 @@ public final class Landscaping {
       if(!buildRow(site,route,rules))return;
       route.cursor++;
       paths.setDirty();
+      if(plantBesideRow(site,workStep,rules,paths))return;
     }
   }
 
@@ -198,8 +204,7 @@ public final class Landscaping {
       }
       if(step.bridge) {
         if(!current.is(Blocks.OAK_PLANKS)){place(site,floor,Blocks.OAK_PLANKS.defaultBlockState(),Items.OAK_PLANKS);return false;}
-      } else if(!current.is(Blocks.DIRT_PATH)&&!WorldData.get(level).buildingProtected(level,floor)
-          && !WorldData.get(level).placedBlocks.contains(floor.asLong())&&PathRules.replacement(current)) {
+      } else if(PathRules.needsPaving(level,floor,current)) {
         surface(site,floor,current);return false;
       }
     }
@@ -336,8 +341,10 @@ public final class Landscaping {
       WorldData.get(l).placedBlocks.remove(p.asLong());
       worked();return;
     }
+    boolean playerSoil=WorldData.get(l).placedBlocks.contains(p.asLong());
     if(MiningRules.place(w,p,Blocks.DIRT_PATH.defaultBlockState())) {
-      WorldData.get(l).placedBlocks.remove(p.asLong());w.wear(1);worked();
+      if(!playerSoil)WorldData.get(l).placedBlocks.remove(p.asLong());
+      w.wear(1);worked();
     } else w.state("Path surface blocked");
   }
   private void place(Station site,BlockPos p,BlockState block,Item item) {
@@ -423,16 +430,67 @@ public final class Landscaping {
         && net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block.getBlock()).getNamespace().equals("minecraft");
   }
 
-  private boolean plantingSite(ServerLevel level,PathRules rules,TownPaths paths,BlockPos at,ItemStack flower) {
+  private boolean plantingSite(ServerLevel level,PathRules rules,TownPaths paths,BlockPos at) {
     if(!level.hasChunkAt(at) || !level.isEmptyBlock(at) || paths.reserved(at) || !rules.outsideAreas(at)
         || !rules.permit(at) || !PathRules.soil(level.getBlockState(at.below()))
         || !Permissions.allowed(level,at,w.owner,Permissions.Action.PROCESS))return false;
     for(var near:BlockPos.betweenClosed(at.offset(-1,0,-1),at.offset(1,2,1)))
       if(level.getBlockEntity(near)!=null || level.getBlockState(near).getBlock() instanceof DoorBlock)return false;
-    var state=FlowerPlanting.at(flower,level,at);
-    return !state.isAir() && state.canSurvive(level,at) && (!(state.getBlock() instanceof DoublePlantBlock)
-        || level.isEmptyBlock(at.above()) && rules.permit(at.above())
-            && Permissions.allowed(level,at.above(),w.owner,Permissions.Action.PROCESS));
+    return true;
+  }
+
+  // Each distinct plantable variety has one chance, regardless of stack size or slot order.
+  private int flowerSlot(ServerLevel level,PathRules rules,BlockPos at) {
+    var seen=new HashSet<Item>();
+    int selected=-1, choices=0;
+    for(int i=0;i<w.cargo.getSlots();i++){
+      var stack=w.cargo.getStackInSlot(i);
+      if(!decoration(stack) || !seen.add(stack.getItem()))continue;
+      var state=FlowerPlanting.at(stack,level,at);
+      if(state.isAir() || state.getBlock() instanceof DoublePlantBlock && (!level.isEmptyBlock(at.above())
+          || !rules.permit(at.above()) || !Permissions.allowed(level,at.above(),w.owner,Permissions.Action.PROCESS)))continue;
+      if(w.getRandom().nextInt(++choices)==0)selected=i;
+    }
+    return selected;
+  }
+
+  private boolean carryingFlowers() {
+    for(int i=0;i<w.cargo.getSlots();i++)if(decoration(w.cargo.getStackInSlot(i)))return true;
+    return false;
+  }
+
+  private boolean plantBesideRow(Station site,TownPaths.Step row,PathRules rules,TownPaths paths) {
+    if(!site.landscapeFlowers || row.bridge || row.stair!=null || !carryingFlowers())return false;
+    boolean left=w.getRandom().nextBoolean();
+    for(int lane:left?new int[]{-1,row.width}:new int[]{row.width,-1}){
+      var at=row.feet.relative(row.side,lane);
+      if(!w.inReach(at) || !plantingSite(rules.level,rules,paths,at))continue;
+      int slot=flowerSlot(rules.level,rules,at);
+      if(slot>=0 && plant(rules.level,paths,at,slot))return true;
+    }
+    return false;
+  }
+
+  private boolean collectFlowers(Station site,ServerLevel level,boolean inPassing) {
+    for(var chest:site.chests){
+      if(inPassing && !w.inReach(chest))continue;
+      if(ConstructionSupply.reserved(level,chest))continue;
+      var stock=Storage.handler(level,chest,site);
+      if(stock==null)continue;
+      var varieties=new LinkedHashMap<Item,Integer>();
+      for(int i=0;i<stock.getSlots();i++){
+        var stack=stock.getStackInSlot(i);
+        if(decoration(stack) && Storage.accepts(w.cargo,stack))varieties.putIfAbsent(stack.getItem(),i);
+      }
+      if(varieties.isEmpty() || !inPassing && !w.canReach(chest))continue;
+      if(inPassing || w.travelTo(chest,"Collecting supplies","Collecting supplies")){
+        var slots=new ArrayList<>(varieties.values());
+        for(int i=slots.size()-1;i>0;i--)Collections.swap(slots,i,w.getRandom().nextInt(i+1));
+        for(int slot:slots)BuildingProject.move(stock,slot,w.cargo,4);
+      }
+      return true;
+    }
+    return false;
   }
 
   private boolean decorate(Station site) {
@@ -442,35 +500,33 @@ public final class Landscaping {
     var border=paths.flowerBorders(w.homeId);
     long now=level.getGameTime();
     if(decorationTarget==null && now<nextDecoration)return false;
-    int slot=-1;
-    for(int i=0;i<w.cargo.getSlots();i++)if(decoration(w.cargo.getStackInSlot(i))){slot=i;break;}
-    if(slot<0){
+    if(!carryingFlowers()){
       if(now>=nextStockCheck){
-        for(var chest:site.chests){
-          var stock=Storage.handler(level,chest,site);
-          if(stock==null)continue;
-          for(int i=0;i<stock.getSlots();i++)if(decoration(stock.getStackInSlot(i))
-              && WorkSupplies.take(w,site,stock.getStackInSlot(i).getItem(),16))return true;
-        }
+        if(collectFlowers(site,level,false))return true;
         nextStockCheck=now+40;
       }
       return foraging.tick(w);
     }
     foraging.cancel();
     if(border.isEmpty()){decorationTarget=null;return false;}
-    var flower=w.cargo.getStackInSlot(slot);
     var rules=new PathRules(level,w.owner,w.homeId);
-    if(decorationTarget!=null && (!border.contains(decorationTarget) || !plantingSite(level,rules,paths,decorationTarget,flower)
+    if(decorationTarget!=null && (!border.contains(decorationTarget) || !plantingSite(level,rules,paths,decorationTarget)
         || w.travelStalled(decorationTarget) && !w.pathDeferred && !w.inReach(decorationTarget)))decorationTarget=null;
     for(int tries=0;decorationTarget==null && tries<Math.min(16,border.size());tries++){
       var at=border.get(Math.floorMod(flowerCursor++,border.size()));
-      if(plantingSite(level,rules,paths,at,flower))decorationTarget=at;
+      if(plantingSite(level,rules,paths,at) && flowerSlot(level,rules,at)>=0)decorationTarget=at;
     }
     if(decorationTarget==null){nextDecoration=now+40;return false;}
     var at=decorationTarget;
     if(!reach(at,"Planting flowers beside the path"))return true;
-    var state=FlowerPlanting.at(flower,level,at);
     decorationTarget=null;nextDecoration=now+40;
+    int slot=flowerSlot(level,rules,at);
+    return slot>=0 && plant(level,paths,at,slot);
+  }
+
+  private boolean plant(ServerLevel level,TownPaths paths,BlockPos at,int slot) {
+    var state=FlowerPlanting.at(w.cargo.getStackInSlot(slot),level,at);
+    if(state.isAir())return false;
     if(!MiningRules.place(w,at,state))return false;
     if(state.getBlock() instanceof DoublePlantBlock && !MiningRules.place(w,at.above(),state.setValue(
         DoublePlantBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER))){
@@ -480,6 +536,6 @@ public final class Landscaping {
     }
     w.cargo.extractItem(slot,1,false);paths.decorations.put(at.asLong(),w.owner);
     if(state.getBlock() instanceof DoublePlantBlock)paths.decorations.put(at.above().asLong(),w.owner);
-    paths.setDirty();worked();return true;
+    paths.setDirty();w.getLookControl().setLookAt(Vec3.atCenterOf(at));worked();return true;
   }
 }

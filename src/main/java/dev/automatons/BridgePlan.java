@@ -78,6 +78,14 @@ public final class BridgePlan {
         break;
       }
     }
+    for (int row = 0; row <= length; row++) {
+      if (row % 6 != 0 && row != length) continue;
+      for (int col : List.of(-1, width)) {
+        BlockPos top = feet(row).relative(side, col - width / 2).above();
+        while (result.containsKey(top)) top = top.above();
+        result.put(top, Blocks.TORCH.defaultBlockState());
+      }
+    }
     // Connect fences against the same future blocks used by the Builder, never live terrain.
     result.replaceAll((p,state)->{
       if(!state.is(Blocks.OAK_FENCE))return state;

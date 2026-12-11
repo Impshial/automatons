@@ -13,6 +13,39 @@ import net.minecraftforge.gametest.*;
 public final class RunnerDoorGameTests {
   private record Crossing(Lumberton worker,BlockPos target,String label) {}
 
+  @GameTest(template="mine_test", batch="pairedDoors", timeoutTicks=120)
+  public static void paired_doors_open_together_and_wait_for_the_second_worker(GameTestHelper h) {
+    var level = h.getLevel();
+    var left = h.absolutePos(new BlockPos(5, 2, 5));
+    var right = left.east();
+    for (var at : List.of(left, right)) {
+      level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 2);
+      var door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH)
+          .setValue(DoorBlock.HINGE, at.equals(left) ? DoorHingeSide.LEFT : DoorHingeSide.RIGHT);
+      level.setBlock(at, door, 18);
+      level.setBlock(at.above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
+    }
+    var first = QuarrySpeedGameTests.worker(h, WorkerJob.RUNNERTON, "Door opener");
+    var second = QuarrySpeedGameTests.worker(h, WorkerJob.LANDSCAPER, "Door follower");
+    first.moveTo(Vec3.atBottomCenterOf(left.south()));
+    second.moveTo(Vec3.atBottomCenterOf(left));
+    first.doors.open(right.above());
+    h.assertTrue(level.getBlockState(left).getValue(DoorBlock.OPEN) && level.getBlockState(right).getValue(DoorBlock.OPEN),
+        "Opening one leaf did not open its mate");
+    first.moveTo(Vec3.atBottomCenterOf(right.north(4)));
+    h.runAtTickTime(48, () -> {
+      h.assertTrue(!first.doors.closeWhenClear(right) && level.getBlockState(left).getValue(DoorBlock.OPEN),
+          "Closed a pair onto a worker using the other leaf");
+      second.moveTo(Vec3.atBottomCenterOf(left.north(4)));
+    });
+    h.runAtTickTime(100, () -> {
+      first.doors.closeWhenClear(left);
+      h.assertTrue(!level.getBlockState(left).getValue(DoorBlock.OPEN) && !level.getBlockState(right).getValue(DoorBlock.OPEN),
+          "Pair stayed open after both workers cleared it");
+      h.succeed();
+    });
+  }
+
   @GameTest(template="mine_test",timeoutTicks=360)
   public static void runners_cross_open_doors_at_every_facing_hinge_and_direction(GameTestHelper h) {
     var level=h.getLevel();var crossings=new ArrayList<Crossing>();int index=0;
@@ -26,7 +59,7 @@ public final class RunnerDoorGameTests {
       for(int side=-6;side<=6;side++)for(int y=0;y<3;y++)
         level.setBlock(door.relative(across,side).above(y),Blocks.STONE.defaultBlockState(),18);
       var state=Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING,facing)
-          .setValue(DoorBlock.HINGE,hinge).setValue(DoorBlock.OPEN,true);
+          .setValue(DoorBlock.HINGE,hinge).setValue(DoorBlock.OPEN,sign > 0);
       level.setBlock(door,state,18);level.setBlock(door.above(),state.setValue(DoorBlock.HALF,DoubleBlockHalf.UPPER),18);
       var worker=Automatons.LUMBERTON.get().create(level);worker.owner=UUID.randomUUID();worker.setJob(WorkerJob.RUNNERTON);
       worker.speed.set(1);worker.setPos(Vec3.atBottomCenterOf(door).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(sign*1.3)));

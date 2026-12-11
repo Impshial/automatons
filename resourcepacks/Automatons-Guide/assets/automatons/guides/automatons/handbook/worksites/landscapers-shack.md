@@ -10,7 +10,7 @@ categories:
 
 # Landscaper's Shack
 
-Choose **Landscaper's Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths. Landscapers gather wildflowers for the path edges and can also use flowers from the shack chest.
+Choose **Landscaper's Shack** at a Totem. Supply tools, dirt, oak planks and fences for paths. Runners can deliver supplies here. Everything in the chest stays available to the Landscaper. Landscapers gather wildflowers for the path edges and can also use flowers from the shack chest.
 
 <a name="generated-building-preview-start" />
 

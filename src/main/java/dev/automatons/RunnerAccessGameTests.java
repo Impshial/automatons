@@ -6,6 +6,8 @@ import net.minecraft.gametest.framework.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.*;
 
@@ -16,6 +18,109 @@ public final class RunnerAccessGameTests {
   public static void day(ServerLevel level) {
     level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false,level.getServer());
     level.setDayTime(6000); level.setWeatherParameters(0,100000,false,false);
+  }
+
+  @GameTest(template="mine_test",batch="runnerAccess",timeoutTicks=1000)
+  public static void runner_swims_river_to_deliver(GameTestHelper h) {
+    canalDelivery(h, true, false, false);
+  }
+
+  @GameTest(template="mine_test",batch="runnerAccess",timeoutTicks=1000)
+  public static void runner_wades_across_current_to_deliver(GameTestHelper h) {
+    canalDelivery(h, false, false, false);
+  }
+
+  @GameTest(template="mine_test",batch="runnerAccess",timeoutTicks=1000)
+  public static void runner_uses_dry_route_around_lava(GameTestHelper h) {
+    canalDelivery(h, false, true, true);
+  }
+
+  @GameTest(template="mine_test",batch="runnerAccess",timeoutTicks=1000)
+  public static void runner_delivers_by_longer_dry_bank_route(GameTestHelper h) {
+    canalDelivery(h, false, false, true);
+  }
+
+  @GameTest(template="mine_test",batch="runnerAccess",timeoutTicks=80)
+  public static void every_profession_prefers_a_dry_detour(GameTestHelper h) {
+    var level=h.getLevel();
+    for(int x=3;x<=25;x++)for(int z=4;z<=22;z++){
+      h.setBlock(new BlockPos(x,1,z),x>=11 && x<=14 && z>=9 && z<=19 ? Blocks.WATER : Blocks.GRASS_BLOCK);
+      for(int y=2;y<=4;y++)h.setBlock(new BlockPos(x,y,z),Blocks.AIR);
+    }
+    var start=h.absolutePos(new BlockPos(7,2,14));
+    var end=h.absolutePos(new BlockPos(20,2,14));
+    for(int job=WorkerJob.UNASSIGNED;job<=WorkerJob.HEALERTON;job++){
+      var w=QuarrySpeedGameTests.worker(h,job,"Dry route "+job);
+      w.moveTo(Vec3.atBottomCenterOf(start));w.setOnGround(true);
+      var path=w.getNavigation().createPath(end,0);
+      h.assertTrue(path!=null && path.canReach(),"No complete dry route for "+WorkerJob.name(job));
+      for(int i=0;i<path.getNodeCount();i++){
+        var feet=path.getNodePos(i);
+        h.assertTrue(level.getFluidState(feet).isEmpty() && level.getFluidState(feet.below()).isEmpty(),
+            WorkerJob.name(job)+" routed through water at "+feet);
+      }
+      w.discard();
+    }
+    h.succeed();
+  }
+
+  private static void canalDelivery(GameTestHelper h, boolean deep, boolean lava, boolean dryDetour) {
+    var r = RunningGameTests.rig(h);
+    var level = h.getLevel();
+    RunningGameTests.built(h, r);
+    // Enclose the forced crossings so there is genuinely no land route around the channel.
+    if (!dryDetour) {
+      for (int x = 23; x <= 48; x++)
+        for (int z = 10; z <= 26; z++)
+          if (x == 23 || x == 48 || z == 10 || z == 26)
+            for (int y = 2; y <= 5; y++) h.setBlock(new BlockPos(x, y, z), Blocks.GLASS);
+    }
+    for (int x = 32; x <= 38; x++)
+      for (int z = dryDetour ? 12 : 4; z <= (dryDetour ? 27 : 29); z++) {
+        var surface = h.absolutePos(new BlockPos(x, 1, z));
+        if (deep) {
+          level.setBlock(surface.below(3), Blocks.STONE.defaultBlockState(), 2);
+          for (int dy = 1; dy <= 2; dy++) level.setBlock(surface.below(dy), Blocks.WATER.defaultBlockState(), 2);
+        }
+        var fluid = lava ? Blocks.LAVA.defaultBlockState() : deep || x == 32
+            ? Blocks.WATER.defaultBlockState() : Fluids.FLOWING_WATER.getFlowing(8 - (x - 32), false).createLegacyBlock();
+        level.setBlock(surface, fluid, 2);
+      }
+    var workerPos = h.absolutePos(new BlockPos(45, 2, 20));
+    var sitePos = workerPos.south(3);
+    level.setBlock(sitePos, Automatons.TOTEM.get().defaultBlockState(), 3);
+    var site = (Station) level.getBlockEntity(sitePos);
+    site.owner = r.home().owner;
+    var recipient = RunningGameTests.worker(level, r.home(), site, workerPos);
+    recipient.setJob(WorkerJob.LUMBERTON);
+    recipient.tools.setStackInSlot(0, ItemStack.EMPTY);
+    recipient.setNoAi(true);
+    var runner = r.runner();
+    runner.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(26, 2, 20))));
+    runner.setOnGround(true);
+    RunningGameTests.carriedParcel(runner, recipient, new ItemStack(Items.IRON_AXE));
+    boolean[] crossed = {false};
+    h.onEachTick(() -> {
+      h.assertTrue(!runner.isInLava(), "Courier entered lava");
+      if (dryDetour && runner.isInWater()) {
+        var path=runner.getNavigation().getPath();
+        h.fail("Courier entered water at "+h.relativePos(runner.blockPosition())+" while "+runner.status()
+            +", route "+(path==null?"none":java.util.stream.IntStream.range(0,path.getNodeCount())
+                .mapToObj(i->h.relativePos(path.getNodePos(i)).toShortString()).toList()));
+      }
+      if (runner.isInWater()) {
+        var fluid = level.getFluidState(runner.blockPosition());
+        crossed[0] |= deep || !fluid.isEmpty() && !fluid.isSource();
+      }
+      if (h.getTick() == 950 && !Inventories.axe(recipient.activeTool()))
+        h.fail("Delivery stalled at " + h.relativePos(runner.blockPosition()) + " status=" + runner.status()
+            + " next=" + (runner.getNavigation().isInProgress() ? h.relativePos(runner.getNavigation().getPath().getNextNodePos()) : "none"));
+      if (!Inventories.axe(recipient.activeTool())) return;
+      h.assertTrue(dryDetour || crossed[0], "Courier detoured around the water crossing");
+      h.assertTrue(runner.mining.carried(Items.IRON_AXE) == 0, "Delivered tool remained in cargo");
+      runner.discard();
+      h.succeed();
+    });
   }
 
   @GameTest(template="mine_test",batch="runnerAccess",timeoutTicks=3600)

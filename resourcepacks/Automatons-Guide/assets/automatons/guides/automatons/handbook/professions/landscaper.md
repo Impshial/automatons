@@ -8,6 +8,8 @@ navigation:
 
 # Landscaper
 
+When flower planting is enabled, the shack requests up to 16 decorative flowers. Wizards have first choice of available planting stock. An empty flower chest leaves paving on schedule. An idle Landscaper waits inside the shack.
+
 Landscapers connect completed buildings in your Network with useful outdoor paths. They choose routes themselves; you do not need markers or waypoints.
 
 <a name="generated-automaton-model-start" />
@@ -31,7 +33,7 @@ When you assign the first Landscaper, it surveys the completed village buildings
 
 A Landscaper follows the saved rows and resumes at its recorded position after a reload. If a row is obstructed, its status shows the coordinates. Clearing that space lets the worker continue on the same route. If a building has no accessible connection during the survey, other feasible connections can proceed.
 
-Paths are normally two blocks wide with headroom for Guardingtons. At a change in height, both stairs sit side by side and face uphill. The Landscaper makes turns on the landing and can keep paving while standing on a Dirt Path. Small vegetation is cleared; suitable soil becomes Dirt Path. Natural surface replacement needs the right tool and supplied dirt before the old block is removed. This worker does not level hills, dig tunnels, farm, hunt or mine for supplies.
+Landscapers pave both lanes of each path, including player-placed dirt or grass along the approved route. Flat turns have room for both lanes. At a change in height, both stairs sit side by side and face uphill. The Landscaper makes turns on the landing and can keep paving while standing on a Dirt Path. Small vegetation is cleared; suitable soil becomes Dirt Path. Natural surface replacement needs the right tool and supplied dirt before the old block is removed. This worker does not level hills, dig tunnels, farm, hunt or mine for supplies.
 
 During the survey, the Landscaper sends tree-clearing requests to Lumbertons in the same network. It can pave clear sections while tree work is pending and waits outside the fall area when necessary. The specific tree job survives shelter, recharge, unloading and reloads. Lumbertons do not replant into reserved routes.
 
@@ -43,7 +45,7 @@ Bridges use a **four-block-wide oak-plank deck**, fences on its two outer column
 
 ## Flowers
 
-Between paving jobs, Landscapers plant flowers beside finished paths. They use flowers they carry or find in the shack chest. When those run out, they walk to wildflowers within the Pedestal network, pick them and bring them back to the roadside. They leave player-planted flowers, roadside decorations and flowers in work areas alone. They keep walking lanes, stairs, bridges and storage access clear. Wither Roses are excluded. Use **Flowers** in the shack’s **Settings** to turn gathering and planting on or off. Planted flowers stay in place.
+While paving, Landscapers plant flowers they already carry along the edge of each finished section. They randomly choose among the varieties that can grow there. If they run out, paving continues. Between jobs, they fill empty borders using flowers from the shack chest or wildflowers they gather within the Pedestal network. They leave player-planted flowers, roadside decorations and flowers in work areas alone. They keep walking lanes, stairs, bridges and storage access clear. Wither Roses are excluded. Use **Flowers** in the shack’s **Settings** to turn gathering and planting on or off. Planted flowers stay in place.
 
 [How all workers use paths](../network/paths.md)
 

@@ -7,11 +7,19 @@ import net.minecraft.world.item.*;
 import net.minecraftforge.items.IItemHandler;
 
 /**
- * Local physical service shared by builders/farmers. Courier restrictions apply to couriers only.
+ * Local equipment, supply and cargo transfers at a worksite.
  */
 public final class WorkSupplies {
+  static Collection<BlockPos> supplyChests(Lumberton worker, Station station) {
+    if (!worker.isGuard()) return station.chests;
+    var tower = station.project();
+    if (!GuardTowerVisit.eligible(worker, tower)) return List.of();
+    var level = (ServerLevel) worker.level();
+    return tower.chests(level).stream().filter(pos -> Storage.logisticsChest(level, station, pos)).toList();
+  }
+
   public static boolean equipment(Lumberton worker, Station station, java.util.function.Predicate<ItemStack> match) {
-    for (BlockPos pos : station.chests) {
+    for (BlockPos pos : supplyChests(worker, station)) {
       if (ConstructionSupply.reserved((ServerLevel)worker.level(), pos)) continue;
       IItemHandler stock = Storage.handler((ServerLevel)worker.level(), pos, station);
       if (stock == null) continue;
@@ -36,7 +44,7 @@ public final class WorkSupplies {
       w.alerts &= ~Lumberton.TOOLS;
       return true;
     }
-    for (BlockPos p : station.chests) {
+    for (BlockPos p : supplyChests(w, station)) {
       if (ConstructionSupply.reserved((ServerLevel) w.level(), p)) continue;
       IItemHandler h = Storage.handler((ServerLevel) w.level(), p, station);
       if (h == null) continue;
@@ -58,7 +66,7 @@ public final class WorkSupplies {
 
   public static boolean take(Lumberton w, Station station, Item item, int target) {
     if (w.mining.carried(item) >= target) return true;
-    for (BlockPos p : station.chests) {
+    for (BlockPos p : supplyChests(w, station)) {
       if (ConstructionSupply.reserved((ServerLevel) w.level(), p)) continue;
       IItemHandler h = Storage.handler((ServerLevel) w.level(), p, station);
       if (h == null) continue;
@@ -75,6 +83,7 @@ public final class WorkSupplies {
 
   /** Returns true while a real deposit/service trip is in progress. Never discards overflow. */
   public static boolean deposit(Lumberton w, Station station, Map<Item, Integer> keep) {
+    if (w.isGuard()) return false;
     for (BlockPos p : station.chests) {
       if (ConstructionSupply.reserved((ServerLevel) w.level(), p)) continue;
       IItemHandler h = Storage.handler((ServerLevel) w.level(), p, station);

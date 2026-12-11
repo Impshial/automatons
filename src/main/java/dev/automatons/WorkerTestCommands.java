@@ -96,6 +96,26 @@ public final class WorkerTestCommands {
                             find(c.getSource(), StringArgumentType.getString(c, "automaton")))));
   }
 
+  public static LiteralArgumentBuilder<CommandSourceStack> teleportHere() {
+    return Commands.literal("tphere")
+        .requires(s -> s.hasPermission(2))
+        .then(Commands.argument("automaton", StringArgumentType.string())
+            .suggests((c, b) -> suggest(c.getSource(), b))
+            .executes(c -> {
+              var source = c.getSource();
+              var player = source.getPlayerOrException();
+              var worker = find(source, StringArgumentType.getString(c, "automaton"));
+              var level = player.serverLevel();
+              var destination = player.position();
+              var body = worker.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(destination);
+              if (!level.getWorldBorder().isWithinBounds(body)
+                  || level.getBlockCollisions(worker, body).iterator().hasNext())
+                throw error("There is too little room here for this automaton.");
+              return move(source, worker, level, destination, "Teleported to player",
+                  " teleported to " + player.getName().getString() + ".");
+            }));
+  }
+
   private static List<Lumberton> workers(CommandSourceStack source) {
     List<Lumberton> result = new ArrayList<>();
     for (ServerLevel level : source.getServer().getAllLevels())
@@ -179,6 +199,11 @@ public final class WorkerTestCommands {
     if (destination == null)
       throw error(
           "No clear indoor space beside the totem. Clear floor space and headroom.");
+    return move(source, worker, level, destination, "Teleported to assigned totem", " teleported to its totem.");
+  }
+
+  private static int move(CommandSourceStack source, Lumberton worker, ServerLevel level,
+      Vec3 destination, String activity, String message) throws CommandSyntaxException {
     if (worker.designerMenu != null) worker.designerMenu.endDesign();
     worker.stopRiding();
     worker.suspendWork();
@@ -196,11 +221,12 @@ public final class WorkerTestCommands {
         Set.of(),
         worker.getYRot(),
         worker.getXRot())) throw error("Could not teleport this automaton.");
-    Lumberton arrived = (Lumberton) level.getEntity(worker.getUUID());
-    arrived.state("Teleported to assigned totem");
+    if (!(level.getEntity(worker.getUUID()) instanceof Lumberton arrived))
+      throw error("Automaton did not arrive at the destination.");
+    arrived.state(activity);
     WorkerIdentity.update(arrived, "Deployed");
     source.sendSuccess(
-        () -> Component.literal(arrived.getName().getString() + " teleported to its totem."),
+        () -> Component.literal(arrived.getName().getString() + message),
         false);
     return 1;
   }

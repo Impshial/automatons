@@ -50,12 +50,12 @@ public final class BuildListDialog {
     VanillaGui.button(g, x + 208, y + 27, 101, 18,
         "Missing Only: " + (missingOnly ? "ON" : "OFF"), true, false, mouseX, mouseY);
     g.drawString(font, ingredients ? "Ingredient" : "Material", x + 9, y + 49, 0xff404040, false);
-    String[] labels = ingredients ? new String[] {"Required", "Carried", "Missing"} : new String[] {"Remaining", "Available", "Missing"};
+    String[] labels = ingredients ? new String[] {"Required", "Available", "Missing"} : new String[] {"Remaining", "Available", "Missing"};
     int[] ends = {202, 258, 307};
     for (int col = 0; col < 3; col++)
       g.drawString(font, labels[col], x + ends[col] - font.width(labels[col]), y + 49, 0xff404040, false);
     if (mouseX >= x + 205 && mouseX < x + 260 && mouseY >= y + 46 && mouseY < y + 60)
-      tooltip(font, ingredients ? "Carried: ingredients currently in this Crafterton's cargo. Missing ingredients are requested from couriers." : "Available: counted worker cargo and loaded, accessible supply chests, including the construction chest and Builder's Workshop. Uses the existing supply rules; transit reservations are not added.");
+      tooltip(font, ingredients ? "Ingredients available to this Crafterton in its cargo and workshop." : "Available: counted worker cargo and loaded, accessible supply chests, including the construction chest and Builder's Workshop. Uses the existing supply rules; transit reservations are not added.");
     if (rows.isEmpty()) g.drawString(font, missingOnly ? "No missing materials" : ingredients ? "No active ingredient request" : "No active construction assignment", x + 12, y + 83, 0xff404040, false);
     scroll = Math.max(0, Math.min(scroll, Math.max(0, rows.size() - 6)));
     for (int i = 0; i < 6 && i + scroll < rows.size(); i++) {
@@ -78,7 +78,7 @@ public final class BuildListDialog {
       if (mouseX >= x + 9 && mouseX < x + 309 && mouseY >= ry - 2 && mouseY < ry + 19) {
         String details = label + "\nTotal required: " + data.getInt("Total");
         if (!ingredients) details += "\nRemaining: " + data.getInt("Left");
-        if (!data.getBoolean("Work")) details += (ingredients ? "\nCarried: " : "\nAvailable: ") + data.getInt("Have") + "\nMissing: " + Math.max(0, data.getInt("Missing"));
+        if (!data.getBoolean("Work")) details += "\nAvailable: " + data.getInt("Have") + "\nMissing: " + Math.max(0, data.getInt("Missing"));
         if (data.contains("Note")) details += "\n" + data.getString("Note");
         tooltip(font, details);
       }

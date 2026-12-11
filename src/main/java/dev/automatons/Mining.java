@@ -1012,6 +1012,11 @@ public final class Mining {
     return null;
   }
 
+  private boolean canSealFromHere(BlockPos fluid) {
+    return level().getFluidState(fluid).is(net.minecraft.tags.FluidTags.WATER)
+        && Lumberton.withinWaterFillReach(w.position(), fluid) || w.inReach(fluid);
+  }
+
   private boolean quarryFluid(Station s, BlockPos target, boolean excavating) {
     MinePlan mine = s.mine;
     QuarryPlan quarry = mine.quarry;
@@ -1029,7 +1034,7 @@ public final class Mining {
         if (direction == Direction.DOWN
             || !quarry.plugs.contains(target.asLong())
                 && level().getBlockState(target).isFaceSturdy(level(), target, direction)
-                && direction != Direction.UP && !w.inReach(neighbor)) continue;
+                && direction != Direction.UP && !canSealFromHere(neighbor)) continue;
         cells.add(neighbor);
       }
     }
@@ -1040,7 +1045,7 @@ public final class Mining {
       }
       if (level().getFluidState(cell).isEmpty()) continue;
       if (excavating && quarry.plugs.contains(target.asLong()) && !cell.equals(target)
-          && w.inReach(target) && !w.inReach(cell)) {
+          && w.inReach(target) && !canSealFromHere(cell)) {
         // A pre-existing plug may conceal the only face of its feeder. Expose it once.
         // On the next pass, flowing fluid leads back to the inlet instead of being replugged.
         var hit = level().clip(new net.minecraft.world.level.ClipContext(w.getEyePosition(),
@@ -1063,7 +1068,7 @@ public final class Mining {
         // Open the cut to expose a buried wall face before attempting to line it.
         if (excavating && level().getFluidState(target).isEmpty()
             && !level().getBlockState(target).isAir() && !quarry.plugs.contains(target.asLong())
-            && !w.inReach(cell)) continue;
+            && !canSealFromHere(cell)) continue;
         lineQuarryWall(s, cell);
         return true;
       }
@@ -1290,8 +1295,24 @@ public final class Mining {
         reason(site, "Area unloaded", 0);
         return false;
       }
-      // An intact floor or wall already contains anything behind it.
-      if (!level().getBlockState(pos).isAir() && level().getFluidState(pos).isEmpty()) continue;
+      if (pos.getY() == cell.getY() && q.wallOre(site, pos)) {
+        if (carried(Items.COBBLESTONE) + carried(Items.DIRT) == 0)
+          service(site, "Needs cobblestone or dirt", 0);
+        else execute(site, new MinePlan.Task(pos, null, "Mining quarry wall ore"));
+        return false;
+      }
+      if (!level().getBlockState(pos).isAir() && level().getFluidState(pos).isEmpty()) {
+        if (pos.getY() == cell.getY()) {
+          var backing = pos.offset(pos.subtract(cell));
+          if (level().hasChunkAt(backing) && Lumberton.withinWaterFillReach(w.position(), backing)
+              && q.backingWater(site, backing) && carried(Items.COBBLESTONE) + carried(Items.DIRT) > 0) {
+            var seal = new MinePlan.Task(backing, Blocks.COBBLESTONE.defaultBlockState(), "Sealing water behind quarry wall");
+            // The wall already contains the fluid. An optional repair must never hold up this row.
+            if (MiningRules.hazard(w, site, seal) == null) execute(site, seal);
+          }
+        }
+        continue;
+      }
       if (quarryFluid(site, pos, false)) return false;
       if (!level().getBlockState(pos).isAir()) continue;
       if (!MiningRules.supported(level(), w.blockPosition())) {
@@ -1941,11 +1962,16 @@ public final class Mining {
       service(s, "Needs torches", 64);
       return false;
     }
-    if (!w.inReach(p)) {
+    boolean fillingWater = s.mine.quarry != null && task.placement()
+        && state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+        && (task.activity().equals("Plugging quarry fluid") || s.mine.quarry.wallPlacement(s, task)
+            || task.activity().equals("Laying quarry floor"));
+    boolean withinFillReach = fillingWater && Lumberton.withinWaterFillReach(w.position(), p);
+    if (!withinFillReach && !w.inReach(p)) {
       if (s.mine.quarry != null && p.getY() > w.getY() + 2 && w.forestryAccess.approach(p))
         return false;
       if (routeToWork(p)) return false;
-      if (!w.travelTo(p, "Travelling", task.activity())) {
+      if (!w.travelTo(p, "Travelling", task.activity(), fillingWater)) {
         // Long, healthy return trips are not blocked paths. Time only a lack of movement;
         // otherwise a distant face can permanently stop a miner halfway back after unloading.
         if (travelAnchor == null || w.position().distanceToSqr(travelAnchor) > .25) {
@@ -1987,7 +2013,7 @@ public final class Mining {
       // inside the excavation or keeps it as an existing floor/wall.
       if (MiningRules.wetSolid(state)
           && (task.activity().equals("Plugging quarry fluid") || s.mine.quarry != null && s.mine.quarry.wallPlacement(s, task))) {
-        if (!w.inReach(p) || MiningRules.breakPermission(w, p, state) < 0) {
+        if (!withinFillReach && !w.inReach(p) || MiningRules.breakPermission(w, p, state) < 0) {
           reason(s, "Fluid removal denied", 16);
         } else if (MiningRules.place(w, p, state.setValue(
             net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false))) {
@@ -2074,9 +2100,18 @@ public final class Mining {
       w.setDeltaMovement(Vec3.ZERO);
     }
     boolean settling = MiningRules.fallingRisk(level(), p);
-    if (!level().getBlockState(p).equals(state)
-        || !level().setBlock(p, Blocks.AIR.defaultBlockState(), 3)) return false;
-    if (s.mine.strip != null || s.mine.quarry != null) s.mine.passage.add(p.asLong());
+    if (!level().getBlockState(p).equals(state)) return false;
+    if (task.activity().equals("Mining quarry wall ore")) {
+      Item filler = carried(Items.COBBLESTONE) > 0 ? Items.COBBLESTONE : Items.DIRT;
+      if (carried(filler) == 0 || !MiningRules.place(w, p, ((BlockItem) filler).getBlock().defaultBlockState())) {
+        reason(s, "Cannot replace quarry wall ore", 16);
+        return false;
+      }
+      BuildingProject.consume(w, filler, 1);
+    } else {
+      if (!level().setBlock(p, Blocks.AIR.defaultBlockState(), 3)) return false;
+      if (s.mine.strip != null || s.mine.quarry != null) s.mine.passage.add(p.asLong());
+    }
     if (s.mine.quarry != null) s.mine.quarry.plugs.remove(p.asLong());
     for (ItemStack drop : staged) {
       ItemStack rest = Inventories.insert(w.cargo, drop, false);

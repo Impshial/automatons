@@ -10,6 +10,8 @@ categories:
 
 # Lumberton
 
+A Lumberton climbing a temporary pillar trims natural leaves and vines directly overhead to clear room for the next step. Player-planted foliage is protected.
+
 Lumbertons cut trees, collect the fallen wood and replant when they have saplings.
 
 <a name="generated-automaton-model-start" />

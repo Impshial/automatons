@@ -77,6 +77,49 @@ public final class RunnerSupplyGameTests {
     rig.refresh(); return rig;
   }
 
+  @GameTest(template="empty", batch="priorityPickup", timeoutTicks=80)
+  public static void arriving_runner_loads_a_new_worker_request_before_surplus(GameTestHelper h) {
+    var r = rig(h, WorksitePurpose.LUMBER);
+    r.stock.insertItem(0, new ItemStack(Items.IRON_AXE), false);
+    for (int i = 1; i < 23; i++) r.stock.insertItem(i, new ItemStack(Items.IRON_ORE, 64), false);
+    r.refresh();
+    oldParcel(r, Items.IRON_ORE, 0);
+    r.recipient.tools.setStackInSlot(0, ItemStack.EMPTY);
+    r.refresh();
+    standAt(r, r.chest);
+    r.runner.running.tick(r.warehouse);
+    var first = r.network.parcels.get(r.runner.getUUID());
+    h.assertTrue(first != null && first.item.is(Items.IRON_AXE) && first.destination.worker().equals(r.recipient.getUUID()),
+        "An arriving Runner failed to put the new tool request first");
+    h.assertTrue(!r.runner.cargo.getStackInSlot(17).isEmpty() && r.runner.mining.carried(Items.IRON_ORE) >= 15 * 64,
+        "Spare backpack slots did not fill with output");
+    standAt(r, r.recipient.blockPosition());
+    r.runner.running.tick(r.warehouse);
+    h.assertTrue(Inventories.axe(r.recipient.activeTool()), "Requested tool did not reach the recipient");
+    r.finish(h);
+  }
+
+  @GameTest(template="empty", batch="flowerPriority", timeoutTicks=80)
+  public static void wizard_receives_scarce_flowers_before_the_landscapers_shack(GameTestHelper h) {
+    var r = rig(h, WorksitePurpose.LANDSCAPE);
+    var landscaper = worker(r.level, r.home, r.source);
+    r.source.landscapeFlowers = true;
+    var tower = site(h, r.home, new BlockPos(100, 3, 12), WorksitePurpose.LUMINA);
+    var wizard = worker(r.level, r.home, tower);
+    var stock = siteStock(r, r.warehouse);
+    stock.insertItem(0, new ItemStack(Items.POPPY, 9), false);
+    r.refresh();
+    var order = r.network.demands.values().stream().filter(d -> d.kind.equals("site_flowers")).findFirst().orElse(null);
+    h.assertTrue(order != null && order.totem.equals(r.source.identity), "No flower request for the shack");
+    order.born -= 10000;
+    var parcel = r.network.claim(r.runner);
+    h.assertTrue(parcel != null && wizard.getUUID().equals(parcel.destination.worker()) && parcel.item.is(Items.POPPY),
+        "Older landscaping request displaced the Wizard");
+    standAt(r, parcel.source.pos()); r.runner.running.tick(r.warehouse);
+    h.assertTrue(r.runner.mining.carried(Items.POPPY) == 9 && parcel.freight.isEmpty(), "Promised flowers were counted twice");
+    landscaper.discard(); wizard.discard(); r.finish(h);
+  }
+
   private static LogisticsNetwork.Endpoint endpoint(Rig r) {
     return new LogisticsNetwork.Endpoint(r.source.identity, r.chest, null);
   }
@@ -102,6 +145,41 @@ public final class RunnerSupplyGameTests {
     p.destination = new LogisticsNetwork.Endpoint(r.warehouse.identity, r.warehouse.chests.get(0), null);
     p.item = new ItemStack(item); p.quantity = Math.max(1, picked); p.picked = picked;
     p.touched = r.level.getGameTime(); r.network.parcels.put(p.runner, p); return p;
+  }
+
+  @GameTest(template="empty", timeoutTicks=80)
+  public static void landscaper_chest_accepts_deliveries_and_retains_all_materials(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.LANDSCAPE);
+    r.stock.insertItem(0, new ItemStack(Items.DIRT, 64), false);
+    r.stock.insertItem(1, new ItemStack(Items.POPPY, 32), false);
+    r.stock.insertItem(2, new ItemStack(Items.IRON_AXE), false);
+    r.recipient.tools.setStackInSlot(0, ItemStack.EMPTY);
+    r.refresh();
+    h.assertTrue(r.network.claim(r.runner) == null, "Shack stock offered for collection or an equipment request");
+    oldParcel(r, Items.DIRT, 0);
+    var loaded = LogisticsNetwork.load(r.network.save());
+    WorldData.get(r.level).logistics.put(r.home.identity, loaded);
+    standAt(r, r.chest);
+    r.runner.running.tick(r.warehouse);
+    h.assertTrue(!loaded.parcels.containsKey(r.runner.getUUID()) && count(r.stock, Items.DIRT) == 64
+        && count(r.stock, Items.POPPY) == 32 && count(r.stock, Items.IRON_AXE) == 1,
+        "Old pickup removed supplies from the shack");
+
+    var wizard = site(h, r.home, new BlockPos(100, 3, 12), WorksitePurpose.LUMINA);
+    bottles(siteStock(r, wizard), 2);
+    bottles(siteStock(r, r.warehouse), 1);
+    bottles(siteStock(r, r.recipientSite), 1);
+    for (int i = 0; i < 8; i++) { loaded.changed(r.level); loaded.refresh(r.level); }
+    var delivery = loaded.claim(r.runner);
+    h.assertTrue(delivery != null && r.source.identity.equals(delivery.destination.totem())
+        && delivery.item.is(Luminall.BOTTLE.get()), "Shack could not receive its supplies");
+    standAt(r, delivery.source.pos());
+    r.runner.running.tick(r.warehouse);
+    standAt(r, delivery.destination.pos());
+    r.runner.running.tick(r.warehouse);
+    h.assertTrue(count(r.stock, Luminall.BOTTLE.get()) == 1 && count(r.stock, Items.DIRT) == 64
+        && count(r.stock, Items.POPPY) == 32, "Delivery to the shack removed stored materials");
+    r.finish(h);
   }
 
   @GameTest(template="empty", timeoutTicks=80)
@@ -175,12 +253,21 @@ public final class RunnerSupplyGameTests {
     h.assertTrue(parcel != null && parcel.source.equals(endpoint(r))
         && r.recipient.getUUID().equals(parcel.destination.worker()), "Wizard supply did not satisfy worker request: " + r.network.demands.keySet() + " reports=" + r.network.reports.values().stream().map(report -> report.endpoint + ":" + report.loaded + ":" + count(r.network.handler(r.level,report.endpoint,ItemStack.EMPTY), Luminall.BOTTLE.get())).toList());
     standAt(r,r.chest); r.runner.running.tick(r.warehouse);
-    h.assertTrue(parcel.outstanding()==1 && count(r.stock,Luminall.BOTTLE.get())==1,
-        "Courier did not withdraw exactly one physical bottle: " + r.runner.status());
+    int extra = parcel.freight.stream().mapToInt(LogisticsNetwork.Parcel::outstanding).sum();
+    h.assertTrue(parcel.outstanding() == 1 && count(r.stock, Luminall.BOTTLE.get()) == 1 - extra
+        && parcel.freight.stream().noneMatch(p -> p.request.startsWith("collect:")),
+        "Bottles left the Wizard without a matching request");
     standAt(r,r.recipient.blockPosition()); r.runner.running.tick(r.warehouse);
-    h.assertTrue(r.recipient.mining.carried(Luminall.BOTTLE.get())==1
-        && r.runner.mining.carried(Luminall.BOTTLE.get())==1
-        && !r.network.parcels.containsKey(r.runner.getUUID()), "Delivery lost/duplicated a bottle: "+r.runner.status());
+    h.assertTrue(r.recipient.mining.carried(Luminall.BOTTLE.get()) == 1
+        && r.runner.mining.carried(Luminall.BOTTLE.get()) == 1 + extra, "Personal delivery lost or duplicated a bottle");
+    if (extra > 0) {
+      var nextStop = r.network.parcels.get(r.runner.getUUID());
+      h.assertTrue(nextStop != null && nextStop.destination.pos() != null && nextStop.outstanding() == extra,
+          "Second delivery lacks its own manifest");
+      standAt(r, nextStop.destination.pos()); r.runner.running.tick(r.warehouse);
+      h.assertTrue(r.runner.mining.carried(Luminall.BOTTLE.get()) == 1 && !r.network.parcels.containsKey(r.runner.getUUID()),
+          "Second delivery did not leave the Runner's personal bottle");
+    }
     r.refresh();
     var next = r.network.claim(r.runner);
     h.assertTrue(next == null || !next.request.startsWith("collect:"), "Idle Wizard bottles became bulk freight");

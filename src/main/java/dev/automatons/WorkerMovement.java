@@ -87,6 +87,7 @@ public final class WorkerMovement {
         && remaining.lengthSqr() < 2.25
         && Math.abs(remaining.y) < .2
         && actual != null
+        && LumbertonNavigation.dryShortcut(worker, point)
         && !level
             .getBlockCollisions(worker, worker.getBoundingBox().expandTowards(remaining))
             .iterator()

@@ -42,6 +42,64 @@ public final class QuarryLiningGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 60)
+  public static void worker_seals_water_through_intact_wall_at_four_blocks(GameTestHelper h) {
+    int index = QuarryPlan.rowCell(14, 7);
+    var r = rig(h, Direction.SOUTH, index);
+    var level = h.getLevel();
+    var site = r.site();
+    var q = site.mine.quarry;
+    var cell = q.cell(site.mine, index);
+    var outward = site.mine.forward;
+    var wall = cell.relative(outward);
+    var water = wall.relative(outward);
+    level.setBlock(wall, Blocks.STONE.defaultBlockState(), 18);
+    level.setBlock(wall.above(), Blocks.STONE.defaultBlockState(), 18);
+    level.setBlock(water, Blocks.WATER.defaultBlockState(), 18);
+    level.setBlock(water.relative(outward), Blocks.WATER.defaultBlockState(), 18);
+    var w = worker(h, r, cell);
+    w.setNoAi(true);
+    w.setPos(Vec3.atBottomCenterOf(water.relative(outward.getOpposite(), 4)));
+    w.cargo.setStackInSlot(1, new ItemStack(Items.COBBLESTONE, 2));
+    h.assertTrue(!w.inReach(water) && Lumberton.withinWaterFillReach(w.position(), water)
+        && !Lumberton.withinWaterFillReach(w.position().add(Vec3.atLowerCornerOf(outward.getOpposite().getNormal()).scale(.1)), water),
+        "Hidden target must be exactly at the four-block limit");
+    w.mining.tick(site);
+    h.assertTrue(q.done.get(index) && level.getBlockState(wall).is(Blocks.STONE)
+        && level.getBlockState(water).is(Blocks.COBBLESTONE) && w.mining.carried(Items.COBBLESTONE) == 1
+        && level.getFluidState(water.relative(outward)).isSource(), "Failed to seal just the hidden water");
+    h.succeed();
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 600)
+  public static void wall_ore_is_mined_and_replaced_without_opening_a_leak(GameTestHelper h) {
+    int index = QuarryPlan.rowCell(14, 7);
+    var r = rig(h, Direction.WEST, index);
+    var site = r.site();
+    var q = site.mine.quarry;
+    var cell = q.cell(site.mine, index);
+    var wall = cell.relative(site.mine.forward);
+    var behind = wall.relative(site.mine.forward);
+    var level = h.getLevel();
+    level.setBlock(wall, Blocks.IRON_ORE.defaultBlockState(), 18);
+    level.setBlock(behind, Blocks.WATER.defaultBlockState(), 18);
+    level.setBlock(behind.relative(site.mine.forward), Blocks.DIAMOND_ORE.defaultBlockState(), 18);
+    var w = worker(h, r, cell);
+    w.cargo.setStackInSlot(1, new ItemStack(Items.DIRT, 2));
+    h.onEachTick(() -> {
+      h.assertTrue(level.getBlockState(wall).is(Blocks.IRON_ORE) || level.getBlockState(wall).is(Blocks.DIRT),
+          "Wall was left open");
+      if (!q.done.get(index)) return;
+      h.assertTrue(level.getBlockState(wall).is(Blocks.DIRT) && w.mining.carried(Items.RAW_IRON) == 1
+          && w.tools.getStackInSlot(0).getDamageValue() == 1 && w.mining.carried(Items.DIRT) == 0
+          && level.getBlockState(behind).is(Blocks.DIRT)
+          && level.getBlockState(behind.relative(site.mine.forward)).is(Blocks.DIAMOND_ORE),
+          "Incorrect wall drops, filler cost or mining depth");
+      w.setNoAi(true);
+      h.succeed();
+    });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 60)
   public static void quarry_kit_has_one_pickaxe_display_over_the_pit_door(GameTestHelper h) {
     var t = BuildingTemplate.load(h.getLevel(), "quarryton_surface");
     h.assertTrue(t.frames.size() == 1 && t.materials.get(Items.ITEM_FRAME) == 1

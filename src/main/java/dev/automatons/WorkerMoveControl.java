@@ -62,6 +62,11 @@ public final class WorkerMoveControl extends MoveControl {
           break;
         }
         if (!(state.getBlock() instanceof DoorBlock) || !state.getValue(DoorBlock.OPEN)) continue;
+        // Release lateral steering once the body clears the jamb, even when the next
+        // path node turns along the wall.
+        double offset = state.getValue(DoorBlock.FACING).getAxis() == Direction.Axis.Z
+            ? worker.getZ() - pos.getZ() - .5 : worker.getX() - pos.getX() - .5;
+        if (i < path.getNextNodeIndex() && Math.abs(offset) > .5 + worker.getBbWidth() / 2) continue;
         var shape = state.getCollisionShape(worker.level(), pos);
         if (shape.isEmpty()) continue;
         var box = shape.bounds();

@@ -62,14 +62,30 @@ for name in ['quarryton_surface', 'crafterton_workshop']:
     write(OUT/f'{name}.json',data)
 
 # Use the same native 16px authoring approach as the existing hammer and component icons.
-pixels=canvas()
-shape=['    ss     ss   ','   slls   slls  ','   slls   slls  ','    sllssslls   ',
-       '     sllllls    ','      sllls     ','      slls      ','     slls       ',
-       '    slls        ','   slls         ','  slls          ',' slls           ',
-       'sllls           ','slsls           ','sllls           ',' sss            ']
-for y,row in enumerate(shape):
-    for x,c in enumerate(row):
-        if c!=' ':pixels[y][x]=rgb('46545e' if c=='s' else 'b8c7c9')
+pixels = canvas()
+palette = ['1d303c', '425b6d', '66849b', '98b7ca', 'cde5f4']
+shape = [
+    "................",
+    "...........000..",
+    "..........0432..",
+    ".........030....",
+    ".........030....",
+    ".........023000.",
+    "........020232..",
+    ".......020......",
+    "......0400......",
+    ".....020........",
+    "....0300........",
+    "..4020..........",
+    ".02400..........",
+    "..1242..........",
+    "..0110..........",
+    "................",
+]
+for y, row in enumerate(shape):
+    for x, color in enumerate(row):
+        if color != '.':
+            pixels[y][x] = rgb(palette[int(color)])
 png(RES/'assets/automatons/textures/item/wrench.png',pixels)
 write(RES/'assets/automatons/models/item/wrench.json',{'parent':'minecraft:item/handheld','textures':{'layer0':'automatons:item/wrench'}})
 write(RES/'data/automatons/recipes/wrench.json',{'type':'minecraft:crafting_shaped','pattern':['I I',' I ',' S '],

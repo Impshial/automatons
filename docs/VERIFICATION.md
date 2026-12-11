@@ -1,3 +1,13 @@
+# Release verification - 0.21.0
+
+All 24 bridge and Runner navigation GameTests passed in a fresh Forge world. The bridge checks covered three widths, all four orientations, diagonal spans, uneven banks, material counts and physical construction. They checked that a torch sits on top of each outside post at both entrances and every sixth row. Completed bridges and saved construction plans retain their recorded geometry.
+
+All 28 network order and testing-command GameTests passed in a separate fresh world. A Runner with an initial reservation for three logs collected the seven logs still needed for its Crafterton’s assigned doors and crafting tables. An unassigned order and another worker’s order added nothing to that Crafterton’s total. The furnace tests completed pickaxe orders with zero, one and three ingots already available, including a reload during production.
+
+The 79-test village run passed. Earlier settlement checks still reported three failures previously documented for 0.20.14, covering the Guard emergency energy reserve, Wizard infusion charges and the Wizard’s combined service cycle.
+
+The handbook passed validation on all 58 pages. All 476 packaged assets, data files and structures matched the source, including the 16×16 wrench texture. The installed JAR in Rackworks Tester matches the release SHA-256 `28BC962B26285A781388AF213396DDD3CCFE9E2A5A73A7405B70937FD5CF6DA4`. All 82 installed handbook files matched the source and the resource pack was enabled.
+
 # Release verification - 0.20.16
 
 A solo Builder collected 99 planks, an item frame and its stone pickaxe in one visit. A helper joining mid-build split the planks 50/49, and one Builder kept the frame and pickaxe together. The helper resumed with its own load after a save and reload. A Builder with one cargo slot took 64 planks and returned for the remaining 35. Two Builders with one slot each carried a mixed kit in one visit apiece. Unrelated diamonds stayed in the chest.

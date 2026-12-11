@@ -129,6 +129,7 @@ public final class PathPlanner {
     for(var edge:reverse)path.addAll(edge);
     int slope=PathStairs.conflict(rules.level,path);
     if(slope>=0){detour(path,slope,"Path needs more room between opposite slopes");return;}
+    path=TownPaths.Step.withTurns(path);
     for(int i=0;i<path.size();i++)if(!allowed(path.get(i))){detour(path,i,rules.reason);return;}
     int rail=railConflict(path);
     if(rail>=0){detour(path,rail,"Bridge approach conflicts with railing");return;}

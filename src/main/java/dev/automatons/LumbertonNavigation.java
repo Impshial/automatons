@@ -1,6 +1,8 @@
 package dev.automatons;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.level.BlockGetter;
@@ -13,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
 public final class LumbertonNavigation extends GroundPathNavigation {
   private PathFinder planningFinder;
   private float planningMultiplier = 1;
+  private boolean drySearch, encounteredWater;
+  private final java.util.Set<Path> dryPaths = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
   private final java.util.Map<Path, Integer> accuracies = new java.util.WeakHashMap<>();
   private java.util.function.Predicate<BlockPos> transit = p -> true;
   private BlockPos committedTarget;
@@ -52,11 +56,22 @@ public final class LumbertonNavigation extends GroundPathNavigation {
                     .getBlockState(nodes[i].asBlockPos().below())
                     .is(net.minecraft.world.level.block.Blocks.DIRT_PATH))
                   nodes[i].costMalus = Math.max(nodes[i].costMalus, 1.5f);
-            if (mob.getBbWidth() <= 1) return count;
-            // A Guardington's wide body cannot cut diagonally across a solid corner.
             int accepted = 0;
-            for (int i = 0; i < count; i++)
-              if (nodes[i].x == from.x || nodes[i].z == from.z) nodes[accepted++] = nodes[i];
+            for (int i = 0; i < count; i++) {
+              var next=nodes[i];
+              if (drySearch && wetColumn(level, next.asBlockPos())) {
+                encounteredWater = true;
+                continue;
+              }
+              if(next.x!=from.x && next.z!=from.z){
+                if(mob.getBbWidth()>1)continue;
+                if (level.getBlockState(from.asBlockPos()).getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+                    || level.getBlockState(next.asBlockPos()).getBlock() instanceof net.minecraft.world.level.block.DoorBlock) continue;
+                if(drySearch && (wetColumn(level,new BlockPos(next.x,from.y,from.z))
+                    || wetColumn(level,new BlockPos(from.x,from.y,next.z)))){encounteredWater=true;continue;}
+              }
+              nodes[accepted++]=next;
+            }
             return accepted;
           }
 
@@ -68,7 +83,10 @@ public final class LumbertonNavigation extends GroundPathNavigation {
             BlockPos pos = new BlockPos(x, y, z);
             var state = world.getBlockState(pos);
             BlockPathTypes result;
-            if (state.getBlock() instanceof GuardDoor) {
+            if (drySearch && wetColumn(world, pos)) {
+              encounteredWater = true;
+              result = BlockPathTypes.BLOCKED;
+            } else if (state.getBlock() instanceof GuardDoor) {
               result = mob instanceof Lumberton worker && !DoorSafety.safeToOpen(worker, pos)
                   ? BlockPathTypes.BLOCKED : state.getValue(GuardDoor.OPEN)
                       ? BlockPathTypes.DOOR_OPEN : BlockPathTypes.DOOR_WOOD_CLOSED;
@@ -91,6 +109,27 @@ public final class LumbertonNavigation extends GroundPathNavigation {
     nodeEvaluator.setCanOpenDoors(true);
     planningFinder = new PathFinder(nodeEvaluator, maximumNodes);
     return planningFinder;
+  }
+
+  // A solid bridge deck over water is a dry walking surface. Air immediately above open water is not.
+  private static boolean wetColumn(BlockGetter world, BlockPos feet) {
+    if (world.getFluidState(feet).is(FluidTags.WATER)) return true;
+    var floor = feet.below();
+    return world.getFluidState(floor).is(FluidTags.WATER)
+        && !world.getBlockState(floor).isFaceSturdy(world, floor, Direction.UP);
+  }
+
+  static boolean dryShortcut(Lumberton worker, Vec3 end) {
+    var delta = end.subtract(worker.position());
+    int steps = Math.max(1, (int) Math.ceil(delta.horizontalDistance() * 4));
+    double radius = worker.getBbWidth() / 2 - .001;
+    for (int i = 1; i <= steps; i++) {
+      var point = worker.position().add(delta.scale(i / (double) steps));
+      for (double x = -radius; x <= radius; x += 2 * radius)
+        for (double z = -radius; z <= radius; z += 2 * radius)
+          if (wetColumn(worker.level(), BlockPos.containing(point.x + x, point.y + .01, point.z + z))) return false;
+    }
+    return true;
   }
 
   private boolean scooterBlocks(Lumberton worker, BlockPos pos) {
@@ -121,7 +160,8 @@ public final class LumbertonNavigation extends GroundPathNavigation {
     if (path != null && !path.isDone() && targets.contains(path.getTarget()) && quarrySafe(path))
       return path;
     BlockPos origin = above ? mob.blockPosition().above() : mob.blockPosition();
-    int radius = (int) (range + padding);
+    float detourRange = Math.max(range, Math.min(128, range * 2));
+    int radius = (int) (detourRange + padding);
     var region =
         new net.minecraft.world.level.PathNavigationRegion(
             level, origin.offset(-radius, -radius, -radius), origin.offset(radius, radius, radius));
@@ -132,11 +172,27 @@ public final class LumbertonNavigation extends GroundPathNavigation {
         .stream().map(Scooter::getBoundingBox).toList();
     level.getProfiler().push("pathfind");
     try {
-      Path result =
-          planningFinder.findPath(region, mob, targets, range, accuracy, planningMultiplier);
-      if (result != null) accuracies.put(result, accuracy);
+      drySearch = true;
+      encounteredWater = false;
+      Path dry = planningFinder.findPath(region, mob, targets, range, accuracy, planningMultiplier);
+      if (encounteredWater && (dry == null || !dry.canReach()))
+        dry = planningFinder.findPath(region, mob, targets, detourRange, accuracy, Math.max(4, planningMultiplier * 2));
+      Path result = dry;
+      if (encounteredWater && (dry == null || !dry.canReach())) {
+        drySearch = false;
+        Path crossing = planningFinder.findPath(region, mob, targets, range, accuracy, planningMultiplier);
+        boolean dryProgress = dry != null && dry.getNodeCount() > 1 && dry.getEndNode() != null
+            && dry.getTarget().distSqr(dry.getEndNode().asBlockPos()) + 1 < dry.getTarget().distSqr(origin);
+        if (crossing != null && (crossing.canReach() || !dryProgress))
+          result = crossing;
+      }
+      if (result != null) {
+        if (result == dry) dryPaths.add(result);
+        accuracies.put(result, accuracy);
+      }
       return result;
     } finally {
+      drySearch = false;
       transit = p -> true;
       parkedScooters = java.util.List.of();
       level.getProfiler().pop();
@@ -224,7 +280,9 @@ public final class LumbertonNavigation extends GroundPathNavigation {
 
   @Override
   public boolean canCutCorner(BlockPathTypes type) {
-    return mob.getBbWidth() <= 1 && super.canCutCorner(type);
+    if (mob.getBbWidth() > 1 || !super.canCutCorner(type)) return false;
+    return path == null || !dryPaths.contains(path) || path.getNextNodeIndex() + 1 >= path.getNodeCount()
+        || dryShortcut((Lumberton) mob, path.getEntityPosAtNode(mob, path.getNextNodeIndex() + 1));
   }
 
   @Override
@@ -235,6 +293,9 @@ public final class LumbertonNavigation extends GroundPathNavigation {
       // mismatched arrival tolerance indefinitely. Use the actual movement target.
       var next = path.getNextEntityPos(mob);
       float tolerance = .75f - mob.getBbWidth() / 2;
+      if(dryPaths.contains(path) && path.getNextNodeIndex()+1<path.getNodeCount()
+          && !dryShortcut((Lumberton)mob,path.getEntityPosAtNode(mob,path.getNextNodeIndex()+1)))
+        tolerance=.12f;
       if (Math.abs(mob.getX() - next.x) < tolerance
           && Math.abs(mob.getZ() - next.z) < tolerance
           && Math.abs(mob.getY() - next.y) < 1) {
@@ -242,7 +303,8 @@ public final class LumbertonNavigation extends GroundPathNavigation {
         doStuckDetection(getTempMobPos());
         return;
       }
-      super.followThePath();
+      if(tolerance==.12f)doStuckDetection(getTempMobPos());
+      else super.followThePath();
       return;
     }
     // The wide-body planner uses cardinal nodes to protect corners. Skip those stair-step

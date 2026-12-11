@@ -90,4 +90,6 @@ Work speed covers mining, chopping, building, planting, harvesting, crafting act
 
 Use `/automatons tp <name>` to move a loaded automaton to clear indoor floor space beside its assigned totem. Press Tab to select its name. This works for every profession; Guards use their assigned protection totem. Inventory, identity and speed settings are retained.
 
+Use `/automatons tphere <name>` to bring a loaded automaton to your position, including from another dimension. Press Tab to choose its name. If two workers share a name, select the entry with the matching ID. For names with spaces, use quotes, as in `/automatons tphere "Garden Helper"`. The command requires operator permission level 2.
+
 The destination building must be complete and loaded, with clear standing room. The command reports a missing totem or blocked destination instead of placing the worker in solid blocks or outside. A worker without an assigned totem needs an assignment first.

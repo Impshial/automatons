@@ -58,7 +58,7 @@ public final class WorkerCoordinationGameTests {
 
   @GameTest(template = "mine_test", timeoutTicks = 60)
   public static void runners_reserve_separate_visits(GameTestHelper h) {
-    RunnerDispatchGameTests.mixed_output_claims_survive_reload_and_pickup_respects_other_runner(h);
+    RunnerDispatchGameTests.first_runner_fills_both_rows_and_second_takes_the_remaining_output(h);
   }
 
   @GameTest(template = "empty", timeoutTicks = 160)

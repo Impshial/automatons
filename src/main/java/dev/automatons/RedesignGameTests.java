@@ -112,7 +112,12 @@ public final class RedesignGameTests {
     h.setBlock(log, Blocks.OAK_LOG);
     Lumberton[] w = {worker(h, r, new BlockPos(17, 1, 14))};
     w[0].setJob(1);
-    if (borrowLogs) stock.setItem(0, new ItemStack(Items.BIRCH_LOG, 32));
+    if (borrowLogs) {
+      stock.setItem(0, new ItemStack(Items.BIRCH_LOG, 32));
+      var leaf = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.DISTANCE, 1);
+      for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+        h.getLevel().setBlock(h.absolutePos(log.offset(x, -13, z)), leaf, 2);
+    }
     else w[0].cargo.setStackInSlot(0, new ItemStack(Items.DIRT, 32));
     boolean[] climbed = {false}, reloaded = {false};
     BlockPos[] pillarTop = {null};

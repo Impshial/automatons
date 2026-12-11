@@ -29,7 +29,7 @@ public final class GuardTowerVisit {
   private Vec3 progress;
   private final Map<UUID, Long> rejected = new HashMap<>();
   private boolean weaponsOnly;
-  private long nextWeaponSearch;
+  private long nextWeaponSearch, nextInteriorCheck;
   private long nextChargeHeal;
 
   public GuardTowerVisit(Lumberton worker) {
@@ -136,10 +136,21 @@ public final class GuardTowerVisit {
   }
 
   private Vec3 approach(BuildingProject p, double distance) {
-    return seam(p)
-        .add(
-            Vec3.atLowerCornerOf(doorState(p).getValue(GuardDoor.FACING).getNormal())
-                .scale(distance));
+    Vec3 middle = seam(p);
+    Vec3 normal = Vec3.atLowerCornerOf(doorState(p).getValue(GuardDoor.FACING).getNormal());
+    return distance == 2.5 ? outsideLanding(middle, normal) : middle.add(normal.scale(distance));
+  }
+
+  private Vec3 outsideLanding(Vec3 middle, Vec3 normal) {
+    for (double distance = 2.5; distance >= 1.5; distance -= .25) {
+      Vec3 point = middle.add(normal.scale(distance));
+      var body=worker.getDimensions(Pose.STANDING).makeBoundingBox(point);
+      if (!level().getBlockCollisions(worker, body).iterator().hasNext()
+          && level().getBlockCollisions(worker, body.move(0,-.05,0)).iterator().hasNext()
+          && level().getFluidState(BlockPos.containing(point)).isEmpty())
+        return point;
+    }
+    return middle.add(normal.scale(2.5));
   }
 
   private boolean valid(BuildingProject p) {
@@ -157,6 +168,7 @@ public final class GuardTowerVisit {
                         && level()
                             .getBlockState(pos)
                             .is(net.minecraft.world.level.block.Blocks.CHEST)
+                        && Storage.logisticsChest(level(), (Station) level().getBlockEntity(p.anchor), pos)
                         && Storage.handler(level(), pos, (Station) level().getBlockEntity(p.anchor))
                             != null);
   }
@@ -294,10 +306,47 @@ public final class GuardTowerVisit {
     worker.resetWorkPath();
   }
 
+  private boolean insideDoor(BlockPos doorway, Direction facing) {
+    Vec3 normal = Vec3.atLowerCornerOf(facing.getNormal());
+    return worker.position().subtract(Vec3.atCenterOf(doorway)).dot(normal) < worker.getBbWidth() / 2;
+  }
+
+  private void resumeVisitFromInside() {
+    if (level().getGameTime() < nextInteriorCheck) return;
+    nextInteriorCheck = level().getGameTime() + 20;
+    for (var p : WorldData.get(level()).buildings.values()) {
+      if (p.purpose != WorksitePurpose.GUARD_TOWER || !p.ready || !Objects.equals(worker.homeId, p.home)
+          || !Objects.equals(worker.owner, p.owner) || !level().hasChunkAt(p.anchor)
+          || !p.bounds(level()).contains(worker.position())) continue;
+      var doorway = door(p);
+      var facing = doorState(p).getValue(GuardDoor.FACING);
+      if (worker.getY() < doorway.getY() - .5 || worker.getY() >= doorway.getY() + 3
+          || !insideDoor(doorway, facing)) continue;
+      active = true;
+      startVisit(p);
+      // Preserve the exit even if this tower stopped offering service while the guard was inside.
+      if (!valid(p)) {
+        exitingUnavailable = true;
+        tower = null;
+        stage = 0;
+      } else if (worker.getHealth() >= RETURN_HEALTH && worker.operating() >= RETURN_ENERGY) {
+        stage = 3;
+      }
+      return;
+    }
+    if (exitDoor != null && new AABB(exitMin, exitMax).contains(worker.position())
+        && insideDoor(exitDoor, exitFacing) && level().getBlockState(exitDoor).getBlock() instanceof GuardDoor) {
+      active = exitingUnavailable = true;
+      tower = null;
+      stage = 0;
+    }
+  }
+
   boolean availableTower() {
     long now = level().getGameTime();
     return WorldData.get(level()).buildings.values().stream()
-        .anyMatch(p -> rejected.getOrDefault(p.totem, 0L) <= now && eligible(worker, p) && valid(p));
+        .anyMatch(p -> rejected.getOrDefault(p.totem, 0L) <= now && valid(p)
+            && (!weaponsOnly || hasEquipmentStock(p)));
   }
 
   boolean canHealWithCharge() {
@@ -485,6 +534,7 @@ public final class GuardTowerVisit {
         || worker.owner == null
         || worker.homeId == null) return false;
     if (worker.operating() == 0) return false; // Standard shutdown retains the visit and inventory.
+    if (!active) resumeVisitFromInside();
     if (!active) {
       boolean urgent = worker.getHealth() <= RETREAT_HEALTH || worker.emergency.recovering;
       boolean routine =
@@ -515,7 +565,7 @@ public final class GuardTowerVisit {
       }
       if (level().getBlockState(exitDoor).getBlock() instanceof GuardDoor)
         worker.doors.open(exitDoor);
-      if (walk(middle.add(outward.scale(2.5)), "Leaving unavailable Guard Tower")) {
+      if (walk(outsideLanding(middle, outward), "Leaving unavailable Guard Tower")) {
         exitingUnavailable = false;
         stage = 0;
         nextSearch = 0;
@@ -557,6 +607,15 @@ public final class GuardTowerVisit {
       stalledSince = now;
     }
     if (stage != 2 && now - stalledSince > 200) {
+      if (stage >= 3) {
+        // A blocked departure must keep permission to use the room and door.
+        releasePassage(p);
+        stage = insideDoor(door(p), doorState(p).getValue(GuardDoor.FACING)) ? 3 : 4;
+        progress = worker.position();
+        stalledSince = now;
+        worker.resetWorkPath();
+        return true;
+      }
       rejected.put(tower, now + 200);
       tower = null;
       nextSearch = 0;
@@ -649,6 +708,10 @@ public final class GuardTowerVisit {
     }
     if (!passage(p, false)) return true;
     worker.doors.open(door(p));
+    if (!level().getBlockState(door(p)).getValue(GuardDoor.OPEN)) {
+      worker.state("Waiting for safe Guard Tower exit");
+      return true;
+    }
     if (walk(approach(p, 2.5), "Returning to guard duty")) {
       releasePassage(p);
       active = false;

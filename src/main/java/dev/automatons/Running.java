@@ -94,7 +94,7 @@ public final class Running {
     if (LogisticsNetwork.siteEnergy(demand)
         && !parcel.returning
         && network.requestedStock(l,demand,false) < 0) {
-      w.state("Waiting for recharge storage");
+      w.state("Waiting for delivery storage");
       return;
     }
     if (!parcel.request.startsWith("collect:")
@@ -106,7 +106,17 @@ public final class Running {
       parcel.returning = true;
     }
     if (parcel.outstanding() == 0) pickup(network, parcel, demand);
-    else deliver(network, parcel, demand);
+    else if (parcel.nextPickup != null) {
+      if (travel(network, parcel.nextPickup, ItemStack.EMPTY, "Collecting remaining output")) {
+        network.collectMore(w, parcel);
+        blockedSince = 0;
+        progressPosition = null;
+      } else if (stalledFor() > 100) {
+        parcel.nextPickup = null;
+        w.resetWorkPath();
+        network.changed(l);
+      }
+    } else deliver(network, parcel, demand);
     data.setDirty();
   }
 
@@ -206,10 +216,23 @@ public final class Running {
       blocked(network, p);
       return;
     }
+    if (report != null && p.source.worker() == null && (p.request.startsWith("collect:") && report.output
+        || demand != null && "site_flowers".equals(demand.kind))) {
+      // Recheck the local queue on arrival, including Wizard needs published during the trip.
+      p.request = "collect:visit";
+      p.quantity = 0;
+      network.collectMore(w, p);
+      network.complete(w);
+      blockedSince = 0;
+      progressPosition = null;
+      w.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+      return;
+    }
     int limit =
         p.request.startsWith("collect:") || demand == null
             ? p.quantity
-            : Math.min(p.quantity, network.neededForParcel(l, p, demand, false));
+            : p.request.startsWith("input:workshop:") ? network.neededForParcel(l, p, demand, false)
+                : Math.min(p.quantity, network.neededForParcel(l, p, demand, false));
     if (LogisticsNetwork.siteEnergy(demand))
       limit = Math.min(limit, network.rechargeAllowance(l, demand));
     if (limit <= 0) {
@@ -275,7 +298,7 @@ public final class Running {
         if (alternate != null) p.destination = alternate;
         else {
           p.phase = LogisticsNetwork.Phase.BLOCKED;
-          w.state("Waiting for recharge storage space");
+          w.state("Waiting for delivery storage space");
         }
         return;
       }
@@ -335,6 +358,7 @@ public final class Running {
         && demand != null
         && (p.destination.worker() != null
             || "material".equals(demand.kind)
+            || "craft_input".equals(demand.kind)
             || LogisticsNetwork.siteEnergy(demand)))
       limit = Math.min(limit, network.neededForParcel(l, p, demand, true));
     if (!p.returning && LogisticsNetwork.siteEnergy(demand)) {
@@ -481,15 +505,26 @@ public final class Running {
     return !message.equals("Recalled") && w.totem != null ? w.totem : w.home;
   }
 
-  private List<BlockPos> idlePositions(BlockPos destination, BuildingProject warehouse) {
+  private List<BlockPos> idlePositions(BlockPos destination, BuildingProject indoorSite) {
     List<BlockPos> positions = new ArrayList<>();
-    if (warehouse != null) {
+    if (indoorSite != null) {
       var level = (ServerLevel) w.level();
-      var template = warehouse.template(level);
-      var entrance = BuildingEntrances.settlement(warehouse, level);
+      var template = indoorSite.template(level);
+      var entrance = BuildingEntrances.settlement(indoorSite, level);
+      if (indoorSite.purpose != WorksitePurpose.WAREHOUSE) {
+        // The two workshops explicitly mark their interior standing cells as air.
+        for (var cell : template.cells) {
+          var p = cell.local();
+          if (p.getY() != template.anchor.getY() || !cell.state().isAir() || p.getX() <= 0
+              || p.getZ() <= 0 || p.getX() >= template.size.getX()-1 || p.getZ() >= template.size.getZ()-1) continue;
+          var feet = template.world(indoorSite.anchor, indoorSite.front, p);
+          if (!feet.equals(entrance.door().relative(entrance.outward().getOpposite()))) positions.add(feet);
+        }
+        return positions;
+      }
       for (int x = 1; x < template.size.getX() - 1; x++)
         for (int z = 2; z < template.size.getZ() - 1; z++) {
-          BlockPos feet = warehouse.at(level, x, template.anchor.getY(), z);
+          BlockPos feet = indoorSite.at(level, x, template.anchor.getY(), z);
           // Keep the entrance aisle clear; the side spaces are still checked for real floors.
           if (entrance.outward().getAxis() == Direction.Axis.X
               ? feet.getZ() == entrance.door().getZ()
@@ -534,11 +569,14 @@ public final class Running {
     boolean atWorksite =
         destination != null && destination.equals(w.totem) && !message.equals("Recalled");
     String returning = atWorksite ? "Returning to worksite" : "Returning to Pedestal";
-    BuildingProject warehouse = atWorksite && w.job() == WorkerJob.RUNNERTON ? warehouse() : null;
-    if (warehouse != null && (!warehouse.ready || warehouse.purpose != WorksitePurpose.WAREHOUSE))
-      warehouse = null;
-    List<Lumberton> peers = warehouse != null && w.station() != null
-        ? w.station().loadedWorkers() : List.of();
+    var station = atWorksite ? w.station() : null;
+    BuildingProject indoorSite = station != null ? station.project() : null;
+    if (indoorSite != null && (!indoorSite.ready
+        || !(w.job() == WorkerJob.RUNNERTON && indoorSite.purpose == WorksitePurpose.WAREHOUSE
+            || w.job() == WorkerJob.LANDSCAPER && indoorSite.purpose == WorksitePurpose.LANDSCAPE
+            || w.job() == WorkerJob.CRAFTERTON && indoorSite.purpose == WorksitePurpose.CRAFT)))
+      indoorSite = null;
+    List<Lumberton> peers = indoorSite != null ? station.loadedWorkers() : List.of();
     if (destination == null || !w.level().hasChunkAt(destination)) {
       w.state(atWorksite ? "Worksite unverified — chunk unloaded" : "Home unavailable");
       return;
@@ -552,7 +590,7 @@ public final class Running {
     }
     // A courier upstairs must use the workshop ladder before searching ground routes home.
     if (!w.isGuard() && w.worksiteAccess.travel(destination)) return;
-    if (idleTarget != null && warehouse != null && occupiedIdlePosition(idleTarget, peers)) {
+    if (idleTarget != null && indoorSite != null && occupiedIdlePosition(idleTarget, peers)) {
       idleTarget = null;
       w.getNavigation().stop();
       ((WorkerMoveControl) w.getMoveControl()).stop();
@@ -583,12 +621,12 @@ public final class Running {
       w.state("Waiting for safe home position");
       return;
     }
-    List<BlockPos> positions = idlePositions(destination, warehouse);
+    List<BlockPos> positions = idlePositions(destination, indoorSite);
     int offset = Math.floorMod(w.getUUID().hashCode(), Math.max(1, positions.size()));
     for (int i = 0; i < positions.size(); i++) {
       int candidate = (idleCandidate + i) % positions.size();
       BlockPos feet = positions.get((offset + candidate) % positions.size());
-      if (warehouse != null && occupiedIdlePosition(feet, peers)) continue;
+      if (indoorSite != null && occupiedIdlePosition(feet, peers)) continue;
       Vec3 center = WorkerMovement.standingPoint(w, feet);
       if (center == null) continue;
       if (w.position().distanceToSqr(center) < .09) {

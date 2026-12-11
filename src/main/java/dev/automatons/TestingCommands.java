@@ -91,6 +91,7 @@ public final class TestingCommands {
             Commands.literal("automatons")
                 .then(WorkerTestCommands.speed())
                 .then(WorkerTestCommands.teleport())
+                .then(WorkerTestCommands.teleportHere())
                 .then(WorkerTestCommands.professionSpeed("setlumberspeed", WorkerJob.LUMBERTON))
                 .then(WorkerTestCommands.professionSpeed("setminingspeed", WorkerJob.MININGTON))
                 .then(WorkerTestCommands.professionSpeed("quarryspeed", WorkerJob.QUARRYTON))

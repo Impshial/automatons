@@ -195,6 +195,25 @@ public final class NetworkOrderGameTests {
     cycle(h, 0, true);
   }
 
+  @GameTest(template="empty", batch="crafterWait", timeoutTicks=1200)
+  public static void crafter_returns_to_workshop_while_waiting_for_raw_iron(GameTestHelper h) {
+    var r = rig(h, 3);
+    var level = h.getLevel();
+    var stock = Storage.handler(level, r.warehouse.chests.get(0), r.warehouse);
+    for (int i = 0; i < stock.getSlots(); i++) stock.extractItem(i, 64, false);
+    r.shop.craftOrders.put(Items.IRON_INGOT, 4);
+    r.runner.setNoAi(true);
+    r.crafter.moveTo(r.warehouse.getBlockPos().south(2).getCenter());
+    var network = LogisticsNetwork.get(r.crafter);
+    network.changed(level);
+    h.onEachTick(() -> {
+      if (r.crafter.status().equals("Waiting for Raw Iron")
+          && r.crafter.getBoundingBox().intersects(r.shop.project().bounds(level).deflate(1,0,1))) {
+        r.crafter.discard(); r.runner.discard(); h.succeed();
+      } else if (h.getTick() == 1100) h.fail(r.crafter.status() + " at " + r.crafter.position());
+    });
+  }
+
   private static void cycle(GameTestHelper h, int ingots, boolean reload) {
     Rig r = rig(h, ingots);
     var l = h.getLevel();
@@ -360,9 +379,64 @@ public final class NetworkOrderGameTests {
                             + Thread.currentThread().getStackTrace()[1]));
     var c1 = loaded.orders.claim(r.crafter, batch, 32);
     var c2 = loaded.orders.claim(peer, batch, 32);
-    h.assertTrue(c1.quantity == 8 && c2.quantity == 8, "Divisible quota was not bounded/disjoint");
+    h.assertTrue(c1.quantity == 16 && c2.quantity == 16, "Two producers did not split the full outstanding order");
     for (var w : List.of(r.crafter, r.runner, r.recipient, peer, recipient2)) w.discard();
     h.succeed();
+  }
+
+  @GameTest(template = "empty", batch = "craftShopping", timeoutTicks = 650)
+  public static void one_log_pickup_covers_only_this_crafters_assigned_orders(GameTestHelper h) {
+    var r = rig(h, 3);
+    var l = h.getLevel();
+    var n = LogisticsNetwork.get(r.crafter);
+    for (var worker : List.of(r.crafter, r.runner, r.recipient)) worker.setNoAi(true);
+    r.shop.craftOrders.put(Items.OAK_DOOR, 12);
+    r.shop.craftOrders.put(Items.CRAFTING_TABLE, 4);
+    r.shop.craftOrders.put(Items.OAK_TRAPDOOR, 6);
+    r.shop.craftOrders.put(Items.STONE_PRESSURE_PLATE, 2);
+    var stock = Storage.handler(l, r.warehouse.chests.get(0), r.warehouse);
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(stock, new ItemStack(Items.OAK_LOG, 64), false);
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(stock, new ItemStack(Items.STONE, 16), false);
+    var local = Storage.handler(l, r.shop.chests.get(0), r.shop);
+    net.minecraftforge.items.ItemHandlerHelper.insertItem(local, new ItemStack(Items.OAK_PLANKS, 8), false);
+    r.crafter.cargo.setStackInSlot(1, new ItemStack(Items.OAK_LOG));
+    n.changed(l); n.refresh(l);
+    for (var order : n.orders.production(l))
+      if (order.output == Items.OAK_DOOR || order.output == Items.CRAFTING_TABLE)
+        n.orders.claim(r.crafter, order, order.quantity);
+    var peer = worker(h, r.home, r.shop);
+    peer.setNoAi(true);
+    var stone = n.orders.production(l).stream().filter(o -> o.output == Items.STONE_PRESSURE_PLATE).findFirst().orElseThrow();
+    n.orders.claim(peer, stone, stone.quantity);
+    n.changed(l); n.refresh(l);
+    String id = NetworkOrders.workshopInput(r.crafter.getUUID(), Items.OAK_LOG);
+    var logs = n.demands.get(id);
+    h.assertTrue(logs != null && n.neededNow(l, logs) == 7,
+        "Expected 7 logs for 12 doors and 4 tables after existing planks and carried log, got " + (logs == null ? "none" : n.neededNow(l, logs)));
+    h.assertTrue(!n.demands.containsKey(NetworkOrders.workshopInput(r.crafter.getUUID(), Items.STONE)),
+        "Crafter requested ingredients for a peer's job");
+    var pickup = new LogisticsNetwork.Parcel();
+    pickup.runner = r.runner.getUUID();
+    pickup.request = id;
+    pickup.source = n.reports.values().stream().filter(report -> report.loaded && report.warehouse
+        && report.contents.stream().anyMatch(s -> s.is(Items.OAK_LOG))).findFirst().orElseThrow().endpoint;
+    pickup.destination = n.rechargeDestination(l, r.shop.identity, new ItemStack(Items.OAK_LOG), null);
+    pickup.item = new ItemStack(Items.OAK_LOG);
+    pickup.quantity = 3;
+    pickup.touched = l.getGameTime();
+    n.parcels.put(pickup.runner, pickup);
+    r.runner.setNoAi(false);
+    h.onEachTick(() -> {
+      if (pickup.picked == 0) {
+        if (h.getTick() >= 600) h.fail("Runner never picked up logs: " + r.runner.status());
+        return;
+      }
+      h.assertTrue(r.runner.mining.carried(Items.OAK_LOG) == 7, "Runner left with " + pickup.picked + " logs");
+      n.changed(l); n.refresh(l);
+      h.assertTrue(n.demands.containsKey(id) && !pickup.returning && pickup.outstanding() == 7, "In-flight supply lost its request");
+      for (var worker : List.of(r.crafter, r.runner, r.recipient, peer)) worker.discard();
+      h.succeed();
+    });
   }
 
   @GameTest(template = "empty", timeoutTicks = 80)
@@ -479,9 +553,20 @@ public final class NetworkOrderGameTests {
             .findFirst()
             .orElseThrow()
             .id;
-    h.assertTrue(
-        cm.describe().getList("Requests", 10).equals(rm.describe().getList("Requests", 10)),
-        "Worker menus expose different queues");
+    var personal = n.orders.describe(l, r.recipient.getUUID());
+    h.assertTrue(personal.getCompound(0).getBoolean("PersonalRequest")
+        && personal.getCompound(0).getString("Recipient").equals(r.recipient.getDisplayName().getString()),
+        "The selected worker's own requests must appear first");
+    var crafterRows = cm.describe().getList("Requests", 10);
+    var runnerRows = rm.describe().getList("Requests", 10);
+    Set<UUID> ids = new HashSet<>();
+    for (var row : crafterRows) {
+      UUID key = ((net.minecraft.nbt.CompoundTag) row).getUUID("Id");
+      h.assertTrue(!n.orders.all.get(key).key.startsWith("collect:"), "Routine pickup in request list");
+      ids.add(key);
+    }
+    h.assertTrue(runnerRows.size() == ids.size() && runnerRows.stream().allMatch(tag ->
+        ids.contains(((net.minecraft.nbt.CompoundTag) tag).getUUID("Id"))), "Worker menus expose different global requests");
     player.moveTo(r.runner.position());
     player.containerMenu = rm;
     WorkActions.handle(player, new WorkActions.Action(72, "delete_request", id.toString()));

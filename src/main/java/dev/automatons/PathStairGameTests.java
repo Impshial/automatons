@@ -11,6 +11,61 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_stairs")
 @PrefixGameTestTemplate(false)
 public final class PathStairGameTests {
+  @GameTest(template="empty",batch="shack_idle",timeoutTicks=800)
+  public static void idle_landscaper_walks_inside_its_shack(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var w=r.worker();var level=h.getLevel();var site=r.site();var building=site.project();
+    var t=building.template(level);
+    for(var cell:t.cells){
+      var pos=t.world(building.anchor,building.front,cell.local());
+      if(!pos.equals(building.anchor))level.setBlock(pos,cell.state().rotate(t.rotationFor(building.front)),2);
+    }
+    site.landscapeFlowers=false;
+    var paths=TownPaths.get(level);paths.surveyedHomes.add(w.homeId);paths.roots.put(w.homeId,building.id);
+    var entrance=BuildingEntrances.settlement(building,level);
+    var corridor=new TownPaths.Corridor();corridor.home=w.homeId;corridor.owner=w.owner;corridor.building=building.id;
+    corridor.steps.add(new TownPaths.Step(entrance.outside(),entrance.outward().getClockWise(),false));
+    paths.corridors.put(building.id,corridor);paths.index();
+    w.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(building.anchor.relative(entrance.outward().getOpposite(),2)));
+    w.setNoAi(false);int[] indoors={0};
+    h.onEachTick(()->{
+      if(building.bounds(level).deflate(1,0,1).contains(w.position()) && w.status().equals("Waiting for new buildings or flowers"))indoors[0]++;
+      else indoors[0]=0;
+      if(indoors[0]>=20)h.succeed();
+      if(h.getTick()==780)h.fail("Landscaper waiting at "+w.position()+" with "+w.status());
+    });
+  }
+
+  @GameTest(template="empty",batch="legacy_lane",timeoutTicks=40)
+  public static void flat_turns_and_legacy_soil_keep_both_lanes(GameTestHelper h) {
+    var rig=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var at=rig.worker().blockPosition().east(2);
+    for(var heading:Direction.Plane.HORIZONTAL)for(boolean left:List.of(true,false)){
+      var side=heading.getClockWise();
+      var next=left?heading.getCounterClockWise():side;
+      var first=new TownPaths.Step(at,side,false);
+      var second=new TownPaths.Step(at.relative(next),next.getClockWise(),false);
+      var corner=TownPaths.Step.withTurns(List.of(first,second)).get(0);
+      h.assertTrue(corner.walking().containsAll(List.of(at,at.relative(side),at.relative(next.getClockWise()),
+          at.relative(side).relative(next.getClockWise()))) && TownPaths.Step.load(corner.save()).walking().equals(corner.walking()),
+          "Incomplete saved turn heading "+heading);
+    }
+    var road=TownExpansionGameTests.route(rig,at);
+    var missed=at.south().below();
+    h.getLevel().setBlock(at.below(),Blocks.DIRT_PATH.defaultBlockState(),3);
+    h.getLevel().setBlock(missed,Blocks.GRASS_BLOCK.defaultBlockState(),3);
+    WorldData.get(h.getLevel()).placedBlocks.add(missed.asLong());
+    road.complete=true;
+    var tag=road.save();tag.remove("WidthChecked");
+    var old=TownPaths.Route.load(tag);
+    var paths=new TownPaths();paths.routes.put(old.id,old);
+    paths.maintain(h.getLevel());
+    h.assertTrue(!old.complete && old.cursor==0 && !old.reviewOldWidth && old.id.equals(road.id),
+        "Legacy review at "+old.reviewFrom+" for "+missed+" ("+h.getLevel().getBlockState(missed)
+            +", eligible="+PathRules.needsPaving(h.getLevel(),missed,h.getLevel().getBlockState(missed))+", pending="+old.reviewOldWidth+")");
+    h.succeed();
+  }
+
   @GameTest(template="empty",batch="crew_paving",timeoutTicks=480)
   public static void second_hire_helps_finish_one_saved_road(GameTestHelper h) {
     var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
@@ -99,6 +154,7 @@ public final class PathStairGameTests {
     BlockPos[] rows = new BlockPos[10];
     for (int i = 0; i < rows.length; i++) rows[i] = start.east(i);
     var route = TownExpansionGameTests.route(rig, rows);
+    for(var row:route.steps)WorldData.get(level).placedBlocks.add(row.walking().get(1).below().asLong());
     worker.tools.setStackInSlot(0, new ItemStack(Items.IRON_SHOVEL));
     worker.tools.setStackInSlot(1, new ItemStack(Items.IRON_PICKAXE));
     worker.setNoAi(false);
@@ -119,6 +175,50 @@ public final class PathStairGameTests {
       h.assertTrue(h.getTick() <= 160, "Too many pauses between paving steps");
       h.assertTrue(!TownPaths.get(level).corridors.containsKey(rig.site().project().id),
           "Started surveying another entrance while paving an assigned route");
+      h.succeed();
+    });
+  }
+
+  @GameTest(template="empty",batch="flower_paving",timeoutTicks=600)
+  public static void landscaper_mixes_flowers_while_paving_and_returns_for_empty_borders(GameTestHelper h) {
+    var r=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var w=r.worker();var level=h.getLevel();var journal=TownPaths.get(level);
+    var start=w.blockPosition().south();
+    var rows=new BlockPos[12];
+    for(int i=0;i<rows.length;i++)rows[i]=start.east(i);
+    var road=TownExpansionGameTests.route(r,rows);
+    r.site().landscapeFlowers=true;
+    w.tools.setStackInSlot(0,new ItemStack(Items.IRON_SHOVEL));
+    w.tools.setStackInSlot(1,new ItemStack(Items.IRON_PICKAXE));
+    w.cargo.setStackInSlot(0,new ItemStack(Items.POPPY,32));
+    w.cargo.setStackInSlot(3,new ItemStack(Items.DANDELION,32));
+    w.cargo.setStackInSlot(5,new ItemStack(Items.CORNFLOWER,32));
+    w.getRandom().setSeed(7321);
+    w.setNoAi(false);
+    Set<Item> mixed=new HashSet<>();
+    int[] emptyAt={-1};
+    h.onEachTick(()->{
+      var planted=journal.decorations.entrySet().stream().filter(e->w.owner.equals(e.getValue()))
+          .map(e->BlockPos.of(e.getKey())).toList();
+      if(h.getTick()==580)h.fail("Row "+road.cursor+" of "+rows.length+", flowers "+mixed+", "+w.status());
+      if(!road.complete && emptyAt[0]<0){
+        for(var pos:planted){
+          h.assertTrue(!journal.reserved(pos),"Flower in a walking lane");
+          mixed.add(level.getBlockState(pos).getBlock().asItem());
+        }
+        if(mixed.size()<2 || road.cursor<4)return;
+        int remaining=w.mining.carried(Items.POPPY)+w.mining.carried(Items.DANDELION)+w.mining.carried(Items.CORNFLOWER);
+        h.assertTrue(remaining+planted.size()==96,"Paving consumed the wrong flower quantity");
+        for(int i=0;i<w.cargo.getSlots();i++)if(Landscaping.decoration(w.cargo.getStackInSlot(i)))w.cargo.setStackInSlot(i,ItemStack.EMPTY);
+        emptyAt[0]=planted.size();
+      }
+      if(!road.complete)return;
+      h.assertTrue(emptyAt[0]>0,"No mix of flowers before completion");
+      if(planted.size()==emptyAt[0]){
+        w.cargo.setStackInSlot(0,new ItemStack(Items.ALLIUM));
+        return;
+      }
+      h.assertTrue(planted.stream().anyMatch(p->level.getBlockState(p).is(Blocks.ALLIUM)),"Missed empty borders after restocking");
       h.succeed();
     });
   }

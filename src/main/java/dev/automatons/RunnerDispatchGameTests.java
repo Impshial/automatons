@@ -145,29 +145,39 @@ public final class RunnerDispatchGameTests {
   }
 
   @GameTest(template = "mine_test", timeoutTicks = 60)
-  public static void mixed_output_claims_survive_reload_and_pickup_respects_other_runner(GameTestHelper h) {
+  public static void first_runner_fills_both_rows_and_second_takes_the_remaining_output(GameTestHelper h) {
     var r = rig(h); var second = runner(h, r); var third = runner(h, r); var site = output(h, r);
     var level = h.getLevel(); var chest = site.project().chests(level).get(0);
     var stock = Storage.handler(level, chest, site);
-    for (int i = 0; i < 4; i++) stock.insertItem(i, new ItemStack(i < 2 ? Items.IRON_ORE : Items.GOLD_ORE, 64), false);
+    // The first Runner has five ore stacks and four coal stacks to pick up. The
+    // other Runner already has a routine claim on the fourteen cobblestone stacks.
+    for (int i = 0; i < 23; i++)
+      stock.insertItem(i, new ItemStack(i < 5 ? Items.IRON_ORE : i < 19 ? Items.COBBLESTONE : Items.COAL, 64), false);
     var network = LogisticsNetwork.get(r.runner()); scan(h, network);
     var first = network.claim(r.runner()); var other = network.claim(second);
-    h.assertTrue(first != null && other != null && first.source.pos().equals(other.source.pos())
-        && first.item.getItem() != other.item.getItem(), "Mixed output was locked to one Runner");
+    h.assertTrue(first != null && first.item.is(Items.IRON_ORE) && other != null && other.item.is(Items.COBBLESTONE),
+        "Expected two routine claims on the same inventory");
     var restored = LogisticsNetwork.load(network.save());
     WorldData.get(level).logistics.put(r.home().identity, restored);
-    // Reports are rebuilt under the normal slot budget; fourteen double chests span
-    // more than one scan. Persisted parcel claims must survive that warm-up.
     scan(h, restored);
-    h.assertTrue(restored.claim(third) == null, "Already reserved stock was claimed twice after reload");
-    for (var worker : List.of(r.runner(), second)) {
-      worker.moveTo(Vec3.atBottomCenterOf(chest.north())); worker.setOnGround(true);
-      worker.running.tick(r.anchor());
-      var p = restored.parcels.get(worker.getUUID());
-      h.assertTrue(p != null && p.picked == 128 && p.freight.isEmpty(), "Pickup differs: status="+worker.status()+" parcel="+(p==null?"null":p.item+" picked="+p.picked+" freight="+p.freight)+" position="+worker.position()+" source="+chest);
+    var worker = r.runner();
+    worker.moveTo(Vec3.atBottomCenterOf(chest.north())); worker.setOnGround(true);
+    worker.running.tick(r.anchor());
+    h.assertTrue(worker.cargo.getSlots() == 18 && !worker.cargo.getStackInSlot(17).isEmpty()
+        && worker.mining.carried(Items.IRON_ORE) == 320 && worker.mining.carried(Items.COBBLESTONE) > 0,
+        "Runner did not use its spare slots for the other collection: " + worker.cargo.serializeNBT());
+    other = restored.parcels.get(second.getUUID());
+    // Either the arriving Runner took the entire cobble claim or the second runner takes its balance.
+    if (other == null) { scan(h, restored); other = restored.claim(second); }
+    h.assertTrue(other != null, "Remaining output had no collection");
+    second.moveTo(Vec3.atBottomCenterOf(chest.north())); second.setOnGround(true); second.running.tick(r.anchor());
+    for (var item : List.of(Items.IRON_ORE, Items.COBBLESTONE, Items.COAL)) {
+      int expected = item == Items.IRON_ORE ? 320 : item == Items.COAL ? 256 : 896;
+      h.assertTrue(worker.mining.carried(item) + second.mining.carried(item) == expected, "Unbalanced mixed collection: " + item);
     }
-    h.assertTrue(r.runner().mining.carried(first.item.getItem()) == 128
-        && second.mining.carried(other.item.getItem()) == 128, "Physical cargo does not match reservations");
+    var saved = LogisticsNetwork.load(restored.save());
+    h.assertTrue(saved.shipments().stream().mapToInt(LogisticsNetwork.Parcel::outstanding).sum() == 23 * 64,
+        "Saved delivery quantities differ from the contents of the two backpacks");
     stock.insertItem(0, new ItemStack(Items.DIAMOND, 64), false);
     stock.insertItem(1, new ItemStack(Items.DIAMOND, 64), false);
     scan(h, restored);

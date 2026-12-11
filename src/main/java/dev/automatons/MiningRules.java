@@ -135,7 +135,10 @@ public final class MiningRules {
     BlockPos p = task.pos();
     if (!l.hasChunkAt(p) || !l.hasChunkAt(p.above()) || !l.hasChunkAt(p.below()))
       return "Area unloaded";
-    boolean wall = s.mine.quarry != null && s.mine.quarry.wallPlacement(s, task);
+    boolean ore = task.activity().equals("Mining quarry wall ore");
+    if (ore && (task.placement() || s.mine.quarry == null || !s.mine.quarry.wallOre(s, p)))
+      return "Outside quarry wall";
+    boolean wall = ore || s.mine.quarry != null && s.mine.quarry.wallPlacement(s, task);
     if (l.isOutsideBuildHeight(p) || !MinePlan.inBounds(s, p) && !wall)
       return "Outside mining range";
     if (WorldData.get(l).protectedAt(p)) return "Protected area";
@@ -165,7 +168,7 @@ public final class MiningRules {
               && p.getY() <= s.mine.quarry.topY + 1
               && (s.mine.quarry.contains(p)
                   || QuarryPlan.FILLERS.contains(state.getBlock().asItem()));
-      if (!state.is(TERRAIN) && !quarryFill) return "Structure excluded";
+      if (!state.is(TERRAIN) && !quarryFill && !ore) return "Structure excluded";
       if (state.getDestroySpeed(l, p) < 0) return "Unbreakable terrain";
       boolean extendingShaft =
           s.mine.strip != null

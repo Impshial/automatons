@@ -122,6 +122,7 @@ public final class ForestryAccess {
           var feet = column.below(down);
           if (!level().hasChunkAt(feet)) break;
           if (!MiningRules.supported(level(), feet) || !level().isEmptyBlock(feet)) continue;
+          if(worker.job()==WorkerJob.LUMBERTON && TreeFinder.cuttableFallFoliage(level(),feet.below()))continue;
           choices.add(feet);
           break;
         }
@@ -152,11 +153,47 @@ public final class ForestryAccess {
   private int climbHeight(BlockPos feet, BlockPos log) {
     for (int up = 0; feet.getY() + up <= log.getY(); up++) {
       BlockPos step = feet.above(up);
-      if (!safe(step) || !level().isEmptyBlock(step) || !level().isEmptyBlock(step.above())) break;
+      if (!safe(step) || !climbSpace(step) || !climbSpace(step.above())) break;
       if (worker.visibleWorkTarget(Vec3.atBottomCenterOf(step).add(0, worker.getEyeHeight(), 0), log))
         return up;
     }
     return -1;
+  }
+
+  private boolean climbSpace(BlockPos p) {
+    return level().isEmptyBlock(p) || trimAllowed(p);
+  }
+
+  private boolean trimAllowed(BlockPos p) {
+    if(worker.job()!=WorkerJob.LUMBERTON || !level().hasChunkAt(p))return false;
+    var data=WorldData.get(level());
+    var state=level().getBlockState(p);
+    return !data.placedBlocks.contains(p.asLong()) && !data.placedPlants.contains(p.asLong())
+        && (TreeFinder.cuttableFallFoliage(level(),p) || state.is(Blocks.VINE))
+        && safe(p);
+  }
+
+  private boolean clearJumpSpace(BlockPos next) {
+    int height=(int)Math.ceil(worker.getBbHeight()+1.02);
+    for(int dy=0;dy<height;dy++){
+      var p=next.above(dy);
+      var state=level().getBlockState(p);
+      if(state.isAir())continue;
+      if(!trimAllowed(p) || !worker.inReach(p) || MiningRules.breakPermission(worker,p,state)<0){
+        finish();return false;
+      }
+      var drops=Block.getDrops(state,level(),p,null,worker,worker.activeTool());
+      if(!Inventories.fits(worker.cargo,drops)){
+        worker.state("No room for foliage drops");finish();return false;
+      }
+      if(level().destroyBlock(p,false,worker)){
+        for(var drop:drops)Inventories.insert(worker.cargo,drop,false);
+        worker.swing(net.minecraft.world.InteractionHand.MAIN_HAND);worker.wear(1);
+        stuck=0;worker.state("Clearing overhead foliage");
+      }
+      return false;
+    }
+    return true;
   }
 
   private int carriedMaterial() {
@@ -217,6 +254,7 @@ public final class ForestryAccess {
     worker.getNavigation().stop();
     ((WorkerMoveControl) worker.getMoveControl()).stop();
     worker.state("Building temporary climbing blocks");
+    if(worker.job()==WorkerJob.LUMBERTON && !clearJumpSpace(next))return true;
     if (worker.job() == WorkerJob.BUILDINGTON && worker.building.active() != null) {
       for (int up = 1; up <= 3; up++) {
         BlockPos obstruction = next.above(up);

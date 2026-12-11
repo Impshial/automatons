@@ -72,6 +72,16 @@ final class CraftProduction {
         && AbstractFurnaceBlockEntity.isFuel(item);
   }
 
+  private static ItemStack spareFuel(Lumberton w, List<Store> stores, NetworkOrders orders,
+      boolean carriedOnly) {
+    var available = inventory(w, stores, orders);
+    return (carriedOnly ? CraftingPlan.contents(w.cargo) : available).stream()
+        .filter(CraftProduction::fuel)
+        .filter(s -> count(available, s.getItem()) > orders.ingredientReserve(w, s.getItem()))
+        .min(Comparator.comparingInt(s -> s.is(Items.COAL) ? 0 : s.is(Items.CHARCOAL) ? 1 : 2))
+        .orElse(ItemStack.EMPTY);
+  }
+
   private static String label(Item item) {
     return new ItemStack(item).getHoverName().getString();
   }
@@ -116,6 +126,28 @@ final class CraftProduction {
           }
       }
     return result;
+  }
+
+  static List<ItemStack> chestContents(Lumberton crafter, Station site) {
+    List<ItemStack> stock = new ArrayList<>();
+    for (Store store : stores(crafter, site)) stock.addAll(CraftingPlan.contents(store.items));
+    return stock;
+  }
+
+  static RecipeQuantities.Purchases purchases(ServerLevel level, LogisticsNetwork network, Station site,
+      Lumberton crafter, List<ItemStack> shared, Map<Item, Integer> outputs, Map<Item, Integer> finishedStock) {
+    var local = new ArrayList<>(CraftingPlan.contents(crafter.cargo));
+    var cooking = new HashSet<RecipeType<?>>();
+    for (var furnace : furnaces(crafter, site)) cooking.add(type(furnace));
+    for (var batch : network.orders.batches.values())
+      if (crafter.getUUID().equals(batch.worker) && batch.pending > 0) local.add(batch.output.copyWithCount(batch.pending));
+    local.addAll(shared);
+    List<ItemStack> external = warehouse(crafter, network);
+    for (var parcel : network.shipments())
+      if (!parcel.returning && site.identity.equals(parcel.destination.totem())
+          && parcel.request.startsWith("input:") && parcel.request.contains(":" + crafter.getUUID() + ":"))
+        external.add(0, parcel.item.copyWithCount(Math.max(0, parcel.quantity - parcel.delivered)));
+    return new RecipeQuantities(level, cooking).purchases(outputs, local, external, finishedStock);
   }
 
   private static boolean fetchInput(
@@ -190,17 +222,9 @@ final class CraftProduction {
           }
           return;
         }
-        ItemStack burn =
-            CraftingPlan.contents(w.cargo).stream()
-                .filter(CraftProduction::fuel)
-                .findFirst()
-                .orElse(ItemStack.EMPTY);
+        ItemStack burn = spareFuel(w, stores, orders, true);
         if (burn.isEmpty()) {
-          ItemStack local =
-              inventory(w, stores, orders).stream()
-                  .filter(CraftProduction::fuel)
-                  .findFirst()
-                  .orElse(ItemStack.EMPTY);
+          ItemStack local = spareFuel(w, stores, orders, false);
           if (!local.isEmpty() && fetch(w, stores, local.getItem(), 1, orders)) return;
           if (parent != null && !parent.dismissed && parent.claims.containsKey(w.getUUID())) {
             parent.claims.get(w.getUUID()).deliveries.put(Items.COAL, 1);
@@ -282,9 +306,10 @@ final class CraftProduction {
       available.removeIf(s -> s.is(order.output));
       List<ItemStack> committed = orders.committed(level, order.id, w.getUUID());
       List<ItemStack> incoming = new ArrayList<>();
-      for (var parcel : network.parcels.values())
+      for (var parcel : network.shipments())
         if (!parcel.returning
-            && parcel.request.startsWith("input:" + order.id + ":" + w.getUUID() + ":")) {
+            && (parcel.request.startsWith("input:" + order.id + ":" + w.getUUID() + ":")
+                || parcel.request.equals(NetworkOrders.workshopInput(w.getUUID(), parcel.item.getItem())))) {
           int left = Math.max(0, parcel.quantity - parcel.delivered);
           if (left > 0) incoming.add(parcel.item.copyWithCount(left));
         }
@@ -365,12 +390,13 @@ final class CraftProduction {
         String message;
         if (!claim.deliveries.isEmpty()) {
           var first = claim.deliveries.entrySet().iterator().next();
-          int missing = first.getValue();
-          message = "Waiting for " + missing + " " + label(first.getKey()) + " from Warehouse";
-          if (!w.crafting.courierExists()) message += "; no Runnerton available";
+          message = "Waiting for " + label(first.getKey());
         } else message = plan.reason();
         order.status = claim.status = message;
-        if (waiting == null) waiting = message;
+        if (waiting == null) {
+          waiting = message;
+          w.crafting.goal(order.output);
+        }
         continue;
       }
       var step = plan.step();
@@ -414,7 +440,7 @@ final class CraftProduction {
       return;
     }
     if (waiting == null && w.patientBed.idle()) return;
-    w.state(waiting == null ? "Waiting for network requests" : waiting);
+    w.running.idle(waiting == null ? "Waiting for network requests" : waiting);
   }
 
   private static boolean cook(
@@ -448,27 +474,14 @@ final class CraftProduction {
         return true;
       }
       if (!f.getBlockState().getValue(AbstractFurnaceBlock.LIT) && !fuel(f.getItem(1))) {
-        ItemStack burn =
-            CraftingPlan.contents(w.cargo).stream()
-                .filter(CraftProduction::fuel)
-                .filter(
-                    s ->
-                        w.mining.carried(s.getItem())
-                            > step.ingredients().getOrDefault(s.getItem(), 0))
-                .findFirst()
-                .orElse(ItemStack.EMPTY);
+        ItemStack burn = spareFuel(w, stores, network.orders, true);
         if (burn.isEmpty()) {
-          ItemStack local =
-              inventory(w, stores, network.orders).stream()
-                  .filter(CraftProduction::fuel)
-                  .filter(s -> !step.ingredients().containsKey(s.getItem()))
-                  .findFirst()
-                  .orElse(ItemStack.EMPTY);
+          ItemStack local = spareFuel(w, stores, network.orders, false);
           if (!local.isEmpty() && fetch(w, stores, local.getItem(), 1, network.orders)) return true;
           claim.deliveries.put(Items.COAL, 1);
           w.crafting.held.put(Items.COAL, 1);
           network.orders.publishInputs(level);
-          state(w, order, claim, "Waiting for furnace fuel from Warehouse");
+          state(w, order, claim, "Waiting for " + label(Items.COAL));
           return false;
         }
         if (!w.travelTo(f.getBlockPos(), "Fueling furnace", "Fueling furnace")) return true;

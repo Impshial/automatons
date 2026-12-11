@@ -18,8 +18,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private String layoutSeen = "";
   private int mouseX, mouseY, candidatePage;
   public boolean buildPopup, issuePopup;
-  private boolean requestsPopup;
+  private boolean requestsPopup, globalRequests;
   private int requestScroll, detailScroll;
+  private static final int REQUEST_ROWS = 7, ROW_TOP = 48, ROW_HEIGHT = 25;
+  private static final int LIST_END = ROW_TOP + REQUEST_ROWS * ROW_HEIGHT;
   private UUID requestSelection;
   private int buildScroll, issuePage, issueLines;
   private UUID selected;
@@ -450,6 +452,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         "Requests",
         () -> {
           requestsPopup = true;
+          globalRequests = false;
+          requestSelection = null;
           requestScroll = detailScroll = 0;
         });
     if (data().getInt("Job") == WorkerJob.CRAFTERTON)
@@ -1140,13 +1144,24 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         requestsPopup = false;
         return true;
       }
-      var rows = list("Requests");
-      for (int i = 0; i < 3 && requestScroll + i < rows.size(); i++)
-        if (y >= py + 31 + i * 38 && y < py + 69 + i * 38) {
+      if (button == 0 && y >= py + 24 && y < py + 44 && x >= px + 6 && x < px + 354) {
+        boolean global = x >= px + 180;
+        if (global != globalRequests) {
+          globalRequests = global;
+          requestScroll = detailScroll = 0;
+          requestSelection = null;
+        }
+        return true;
+      }
+      var rows = requestRows();
+      for (int i = 0; i < REQUEST_ROWS && requestScroll + i < rows.size(); i++)
+        if (x >= px + 6 && x < px + 354 && y >= py + ROW_TOP + i * ROW_HEIGHT
+            && y < py + ROW_TOP + (i + 1) * ROW_HEIGHT - 1) {
           var row = rows.getCompound(requestScroll + i);
           requestSelection = row.getUUID("Id");
           detailScroll = 0;
-          if (x >= px + 300 && x < px + 352 && y < py + 51 + i * 38 && editable())
+          if (button == 0 && x >= px + 300 && x < px + 350
+              && y >= py + ROW_TOP + i * ROW_HEIGHT + 2 && y < py + ROW_TOP + i * ROW_HEIGHT + 20 && editable())
             send("delete_request", requestSelection.toString());
         }
       return true;
@@ -1182,9 +1197,9 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   protected boolean scrollFitted(double x, double y, double amount) {
     int delta = amount > 0 ? -1 : 1;
     if (requestsPopup) {
-      if (y < (height - 280) / 2 + 148)
+      if (y < (height - 280) / 2 + LIST_END)
         requestScroll =
-            Math.max(0, Math.min(Math.max(0, list("Requests").size() - 3), requestScroll + delta));
+            Math.max(0, Math.min(Math.max(0, requestRows().size() - REQUEST_ROWS), requestScroll + delta));
       else detailScroll = Math.max(0, detailScroll + delta);
       return true;
     }
@@ -1274,30 +1289,43 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     return requestsPopup || buildPopup || issuePopup || super.dragFitted(x, y, button, dx, dy);
   }
 
+  private ListTag requestRows() {
+    var rows = list("Requests");
+    if (globalRequests) return rows;
+    ListTag own = new ListTag();
+    for (Tag tag : rows) if (((CompoundTag) tag).getBoolean("PersonalRequest")) own.add(tag);
+    return own;
+  }
+
   private void renderRequests(GuiGraphics g) {
     int x = (width - 360) / 2, y = (height - 280) / 2;
     g.pose().pushPose();
     g.pose().translate(0, 0, 500);
     g.fill(0, 0, width, height, 0xa0000000);
     VanillaGui.panel(g, x, y, 360, 280);
-    g.drawString(font, "Network Requests", x + 10, y + 10, 0x303030, false);
+    g.drawString(font, "Requests", x + 10, y + 10, 0x303030, false);
     g.drawString(font, "X", x + 342, y + 10, 0x303030, false);
-    var rows = list("Requests");
-    requestScroll = Math.min(requestScroll, Math.max(0, rows.size() - 3));
-    if (rows.isEmpty()) g.drawString(font, "No pending requests", x + 10, y + 36, 0x404040, false);
+    VanillaGui.button(g, x + 6, y + 24, 173, 20, "This Automaton", globalRequests, false, mouseX, mouseY);
+    VanillaGui.button(g, x + 180, y + 24, 174, 20, "Global Requests", !globalRequests, false, mouseX, mouseY);
+    var rows = requestRows();
+    requestScroll = Math.min(requestScroll, Math.max(0, rows.size() - REQUEST_ROWS));
+    if (rows.size() > REQUEST_ROWS)
+      g.drawString(font, (requestScroll + 1) + "–" + Math.min(rows.size(), requestScroll + REQUEST_ROWS)
+          + " / " + rows.size(), x + 247, y + 10, 0x404040, false);
+    if (rows.isEmpty()) g.drawString(font, "No pending requests", x + 10, y + ROW_TOP + 5, 0x404040, false);
     CompoundTag selectedRow = null;
     for (int i = 0; i < rows.size(); i++) {
       var row = rows.getCompound(i);
       if (row.getUUID("Id").equals(requestSelection)) selectedRow = row;
     }
-    for (int i = 0; i < 3 && i + requestScroll < rows.size(); i++) {
+    for (int i = 0; i < REQUEST_ROWS && i + requestScroll < rows.size(); i++) {
       var r = rows.getCompound(i + requestScroll);
-      int top = y + 31 + i * 38;
+      int top = y + ROW_TOP + i * ROW_HEIGHT;
       g.fill(
           x + 6,
           top,
           x + 354,
-          top + 36,
+          top + ROW_HEIGHT - 1,
           r.getUUID("Id").equals(requestSelection) ? 0xffa5a5bd : 0xffb1b1b1);
       String title =
           (r.getBoolean("SelectedWorker") ? "* " : "")
@@ -1309,16 +1337,18 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       g.drawString(font, font.plainSubstrByWidth(title, 280), x + 10, top + 3, 0x303030, false);
       g.drawString(
           font,
-          font.plainSubstrByWidth(r.getString("Assigned") + ": " + r.getString("Next"), 335),
+          font.plainSubstrByWidth(r.getString("Assigned") + ": " + r.getString("Next"), 285),
           x + 10,
-          top + 19,
+          top + 14,
           0x404040,
           false);
-      g.fill(x + 300, top + 1, x + 350, top + 17, 0xff777777);
-      g.drawString(font, "Delete", x + 308, top + 5, 0xffffff, false);
+      if (editable()) {
+        g.fill(x + 300, top + 2, x + 350, top + 20, 0xff777777);
+        g.drawString(font, "Delete", x + 308, top + 7, 0xffffff, false);
+      }
     }
     g.drawString(
-        font, "* Selected worker · Scroll list or details", x + 10, y + 148, 0x404040, false);
+        font, "* Selected worker · Scroll list or details", x + 10, y + LIST_END + 3, 0x404040, false);
     List<String> lines = new ArrayList<>();
     if (selectedRow == null) lines.add("Select a request for details.");
     else {
@@ -1327,9 +1357,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     }
     List<net.minecraft.util.FormattedCharSequence> wrapped = new ArrayList<>();
     for (String line : lines) wrapped.addAll(font.split(Component.literal(line), 338));
-    detailScroll = Math.min(detailScroll, Math.max(0, wrapped.size() - 9));
-    for (int i = 0; i < 9 && i + detailScroll < wrapped.size(); i++)
-      g.drawString(font, wrapped.get(i + detailScroll), x + 10, y + 165 + i * 11, 0x303030, false);
+    int detailRows = 3;
+    detailScroll = Math.min(detailScroll, Math.max(0, wrapped.size() - detailRows));
+    for (int i = 0; i < detailRows && i + detailScroll < wrapped.size(); i++)
+      g.drawString(font, wrapped.get(i + detailScroll), x + 10, y + LIST_END + 18 + i * 11, 0x303030, false);
     g.pose().popPose();
   }
 

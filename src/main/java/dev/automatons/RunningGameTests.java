@@ -114,7 +114,7 @@ public final class RunningGameTests {
     var parcel = saved.parcels.get(r.runner.getUUID());
     h.assertTrue(parcel != null && !parcel.freight.isEmpty(), "Additional freight lost on reload");
     h.assertTrue(
-        parcel.outstanding() + parcel.freight.stream().mapToInt(ItemStack::getCount).sum() == 161,
+        parcel.outstanding() + parcel.freight.stream().mapToInt(LogisticsNetwork.Parcel::outstanding).sum() == 161,
         "Pickup accounting differs from physical cargo");
     network.release(r.runner);
     for (int i = 0; i < r.runner.cargo.getSlots(); i++)

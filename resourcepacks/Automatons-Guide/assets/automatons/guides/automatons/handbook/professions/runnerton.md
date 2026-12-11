@@ -23,9 +23,15 @@ Runnertons carry supplies between workplaces and bring finished goods to storage
 
 Powered Runnertons sprint while working, travelling 30% faster than their walking speed. Idle delivery and inventory checks are staggered about every two seconds between couriers; active trips keep moving continuously.
 
+Runnertons use a dry route whenever they can reach a delivery that way. If water is the only way across, they can wade through currents or swim. They can also hand supplies to a worker from the water’s surface.
+
+Runners deliver supplies to the Landscaper’s Shack and leave its stored materials for the Landscaper.
+
 Assign one to a **Warehouse Totem**. All deliveries stay within the same owner's home network.
 
 While waiting for a delivery, an assigned Runnerton returns inside its completed Warehouse and waits in a free floor space outside the entrance aisle. Multiple idle Runnertons choose separate spaces. New requests interrupt the wait. The main Pedestal is the network home: **Call All Home** explicitly recalls workers there. Reopening the world preserves the assigned workplace.
+
+At a pickup chest, the Runner loads requested supplies first. Each request keeps its recipient. The Runner uses remaining slots in both rows for surplus output and can collect from another output chest at the same worksite. If another Runner is still on the way, its collection is reduced to the stock left behind.
 
 Multiple Runnertons can collect separate loads or deliver different requests at the same building. They reserve quantities and destination space; they do not reserve the whole building. Each explicit request has one assigned courier.
 
@@ -92,6 +98,6 @@ Cap, backpack, straps and boots vary independently between workers. [Outfits are
 
 At a Crafting Workshop, Runnertons collect goods made by the Crafterton. They take fuel and other supplies only to fill a matching request.
 
-Use **Requests** on the Status page to inspect the shared Network queue. Select a request to see its Warehouse source, workshop destination, reserved and carried amounts, and delivery state. Crafterton requests keep their original recipient through ingredient delivery and finished-tool handoff. **Delete** cancels that request; the Runner keeps and returns any cargo already picked up. There are no player controls to create or edit orders.
+Open **Requests** on the Status page. **This Automaton** shows the Runner’s own requests. **Global Requests** shows requests across the village. Routine pickups stay out of both tabs. Select a request to see its Warehouse source, workshop destination, reserved and carried amounts, and delivery state. Crafterton requests keep their original recipient through ingredient delivery and finished-tool handoff. **Delete** cancels that request; the Runner keeps and returns any cargo already picked up. There are no player controls to create or edit orders.
 
 Runnertons also stock completed [Guard Towers](../worksites/guard-tower.md) with requested healing potions and full Luminall bottles. Full bottles still come only from eligible Wizard stock. Supplies delivered to a Guard Tower stay reserved there.

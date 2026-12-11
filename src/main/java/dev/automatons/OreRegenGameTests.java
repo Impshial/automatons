@@ -117,7 +117,7 @@ public final class OreRegenGameTests {
       job.step(level);
       h.assertTrue(job.state!=OreRegen.State.PAUSED,"Sweep paused: "+job.status());
       if(job.state!=OreRegen.State.COMPLETED)return;
-      h.assertTrue(job.status().contains("1 processed, 3 skipped") && !job.status().contains("0 ore blocks"),"Wrong sweep result: "+job.status());
+      h.assertTrue(job.status().contains("1 processed, 3 skipped") && !job.status().contains(", 0 ore blocks"),"Wrong sweep result: "+job.status());
       var saved=storage.read(pos).join().orElseThrow();
       h.assertTrue(saved.getString("Status").equals("minecraft:full"),"Changed generation stage");
       h.assertTrue(saved.getCompound("ForgeCaps").getCompound("automatons:ore_sweep").getBoolean("Done"),"Finished receipt not saved with chunk");

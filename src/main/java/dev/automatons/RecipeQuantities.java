@@ -97,6 +97,41 @@ final class RecipeQuantities {
     return new CraftingPlan.Result(null, plan.missing, reason, plan.held);
   }
 
+  /** Simulate the whole queue against one inventory, sharing leftovers between recipes. */
+  record Purchases(Map<Item, Integer> localUsed, Map<Item, Integer> needed) {}
+
+  Purchases purchases(Map<Item, Integer> outputs, List<ItemStack> local,
+      List<ItemStack> external, Map<Item, Integer> finishedStock) {
+    Plan plan = new Plan();
+    local.forEach(s -> plan.stock.add(s.copy()));
+    int start = plan.stock.size();
+    external.forEach(s -> plan.stock.add(s.copy()));
+    // productionNeed already assigned these finished items to their original recipients.
+    finishedStock.forEach((item, n) -> take(plan.stock, Ingredient.of(item), n));
+    int[] before = plan.stock.stream().mapToInt(ItemStack::getCount).toArray();
+    for (var output : outputs.entrySet()) {
+      if (!byOutput.containsKey(output.getKey())) continue;
+      budget = 384;
+      obtain(output.getKey(), output.getValue(), plan, 0);
+    }
+    // All inputs here are planning copies. This allocates shared workshop stock to one producer.
+    Map<Item, Integer> localUsed = new LinkedHashMap<>();
+    for (int i = 0; i < start; i++) {
+      int left = plan.stock.get(i).getCount();
+      if (before[i] > left) localUsed.merge(local.get(i).getItem(), before[i] - left, Integer::sum);
+      local.get(i).setCount(left);
+    }
+    Map<Item, Integer> result = new LinkedHashMap<>();
+    for (int i = start; i < before.length; i++) {
+      int used = before[i] - plan.stock.get(i).getCount();
+      if (used > 0) result.merge(external.get(i - start).getItem(), used, Integer::sum);
+    }
+    plan.missing.forEach((item, n) -> {
+      if (plan.held.containsKey(item)) result.merge(item, n, Integer::sum);
+    });
+    return new Purchases(localUsed, result);
+  }
+
   private static int take(List<ItemStack> stock, Ingredient ingredient, int count) {
     for (ItemStack s : stock)
       if (CraftingPlan.ordinary(s) && ingredient.test(s)) {
@@ -161,10 +196,20 @@ final class RecipeQuantities {
                             .mapToInt(r -> score(r, plan))
                             .max()
                             .orElse(0))
+                .thenComparingInt(s -> rawMetal(s.getItem()) ? 0 : 1)
                 .thenComparing(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString()))
         .map(ItemStack::getItem)
         .findFirst()
         .orElse(null);
+  }
+
+  private static boolean rawMetal(Item item) {
+    return item == Items.RAW_IRON || item == Items.RAW_COPPER || item == Items.RAW_GOLD;
+  }
+
+  private static boolean rawMetalRecipe(Recipe<?> recipe) {
+    return recipe instanceof AbstractCookingRecipe && recipe.getIngredients().stream()
+        .anyMatch(i -> Arrays.stream(i.getItems()).anyMatch(s -> rawMetal(s.getItem())));
   }
 
   private void obtain(Item wanted, int quantity, Plan plan, int depth) {
@@ -179,6 +224,7 @@ final class RecipeQuantities {
           byOutput.getOrDefault(wanted, List.of()).stream()
               .sorted(
                   Comparator.<Recipe<?>>comparingInt(r -> -score(r, plan))
+                      .thenComparingInt(r -> rawMetalRecipe(r) ? 0 : 1)
                       .thenComparingInt(
                           r ->
                               r.getType() == RecipeType.BLASTING

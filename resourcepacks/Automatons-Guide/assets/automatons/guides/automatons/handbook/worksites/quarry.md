@@ -22,6 +22,8 @@ The fenced pit and elevator are **Quarryton-only**. Other workers can visit the 
 
 Quarrytons wait on solid ground outside the shaft. Ordinary walking and pushes cannot take them into it; boarding starts only when the platform is docked. A returning platform stops if an unmounted occupant obstructs it. A miner trapped beside a dock is moved onto the nearest clear, solid landing without changing cargo or assignments. If the landing is obstructed, clear it so recovery can proceed.
 
+A Quarryton can seal water within four blocks through a solid wall. As each layer opens, workers mine exposed ore in the pit’s side walls and replace it with one Cobblestone or Dirt. Supply filler and a pickaxe capable of harvesting the ore.
+
 When the shaft opens into a cave, Quarrytons seal the exposed sides and the floor beneath the bottom stop. Supply **Cobblestone** or **Dirt** for each opening. Assigned Quarrytons also check existing shafts for gaps. The pit-facing entrance stays open for boarding.
 
 <a name="generated-building-preview-start" />

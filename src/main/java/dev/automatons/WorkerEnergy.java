@@ -136,8 +136,9 @@ public final class WorkerEnergy {
       return true;
     }
     if (worker.mining.returnToSurface()) return true;
+    if (worker.isGuard() && drink(false)) return true;
     Station site = worker.isGuard() ? worker.guarding.rechargePoint() : worker.station();
-    if (site == null
+    if (site == null && !worker.isGuard()
         && worker.home != null
         && worker.level().hasChunkAt(worker.home)
         && worker.level().getBlockEntity(worker.home) instanceof Station home
@@ -149,8 +150,7 @@ public final class WorkerEnergy {
     }
     for (int slot = 0; slot < worker.cargo.getSlots(); slot++) {
       if (!fullBottle(worker.cargo.getStackInSlot(slot))) continue;
-      if (worker.isGuard()
-          || worker.travelTo(site.getBlockPos(), "Returning for recharge", "Recharging"))
+      if (worker.travelTo(site.getBlockPos(), "Returning for recharge", "Recharging"))
         drink(false);
       return true;
     }
@@ -158,7 +158,7 @@ public final class WorkerEnergy {
       worker.state("Low charge — waiting for Luminall");
       return true;
     }
-    for (var pos : site.chests) {
+    for (var pos : WorkSupplies.supplyChests(worker, site)) {
       if (worker.job() == WorkerJob.RUNNERTON
           && !Storage.logisticsChest((ServerLevel) worker.level(), site, pos)) continue;
       var stock = Storage.handler((ServerLevel) worker.level(), pos, site);

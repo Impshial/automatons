@@ -65,6 +65,11 @@ public final class PathRules {
   public boolean outsideAreas(BlockPos p) {return buildings.stream().noneMatch(b->area(b,p));}
   public static boolean soil(BlockState s) {return s.is(Blocks.GRASS_BLOCK)||s.is(Blocks.DIRT)||s.is(Blocks.COARSE_DIRT)||s.is(Blocks.ROOTED_DIRT)||s.is(Blocks.PODZOL)||s.is(Blocks.MYCELIUM);}
   public static boolean replacement(BlockState s) {return soil(s)||s.is(Blocks.STONE)||s.is(Blocks.ANDESITE)||s.is(Blocks.DIORITE)||s.is(Blocks.GRANITE)||s.is(Blocks.DEEPSLATE)||s.is(Blocks.SAND)||s.is(Blocks.RED_SAND)||s.is(Blocks.GRAVEL);}
+  static boolean needsPaving(ServerLevel level,BlockPos floor,BlockState state) {
+    var data=WorldData.get(level);
+    return replacement(state) && !data.buildingProtected(level,floor)
+        && (soil(state) || !data.placedBlocks.contains(floor.asLong()));
+  }
   public static boolean small(BlockState s) {return s.is(Blocks.GRASS)||s.is(Blocks.TALL_GRASS)||s.is(Blocks.FERN)||s.is(Blocks.LARGE_FERN)||s.is(BlockTags.FLOWERS)||s.is(BlockTags.REPLACEABLE_BY_TREES)&&!s.is(BlockTags.LOGS)&&!s.is(BlockTags.LEAVES)&&s.getFluidState().isEmpty();}
   public boolean permit(BlockPos p) {
     boolean loaded=level.hasChunkAt(p);
@@ -106,8 +111,7 @@ public final class PathRules {
             ||plannedStair&&state.is(step.stair.getBlock()))) {reason="Bridge deck obstructed";return false;}
       } else if(!missingStair && (dangerous(state)||state.getCollisionShape(level,floor).isEmpty()||!state.getFluidState().isEmpty()
           || state.is(BlockTags.LEAVES)||state.getBlock() instanceof FenceBlock||state.getBlock() instanceof WallBlock)) return false;
-      if(!step.bridge && replacement(state) && !WorldData.get(level).buildingProtected(level,floor)
-          && !WorldData.get(level).placedBlocks.contains(floor.asLong())
+      if(!step.bridge && needsPaving(level,floor,state)
           && !Permissions.allowed(level,floor,owner,Permissions.Action.CUT)) {reason="Protected area";return false;}
       for(int y=1;y<=3;y++) {
         BlockPos air=floor.above(y);
@@ -130,7 +134,6 @@ public final class PathRules {
       ||s.is(Blocks.SWEET_BERRY_BUSH); }
   /** Inspect the built surface. Clearance for a particular traveler is checked when it walks here. */
   static boolean built(ServerLevel level,TownPaths.Step step) {
-    var data=WorldData.get(level);
     for(var floor:step.floors()){
       if(!level.hasChunkAt(floor))return false;
       var actual=level.getBlockState(floor);
@@ -139,7 +142,7 @@ public final class PathRules {
       }else if(step.bridge){
         if(!actual.is(step.deck.getBlock()))return false;
       }else if(actual.getCollisionShape(level,floor).isEmpty() || !actual.getFluidState().isEmpty()
-          || replacement(actual) && !data.placedBlocks.contains(floor.asLong()) && !data.buildingProtected(level,floor))return false;
+          || needsPaving(level,floor,actual))return false;
     }
     return !step.bridge || level.getBlockState(step.feet.relative(step.side,-1)).is(Blocks.OAK_FENCE)
         && level.getBlockState(step.feet.relative(step.side,step.width)).is(Blocks.OAK_FENCE);
