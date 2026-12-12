@@ -29,7 +29,7 @@ Supply a **shovel and pickaxe**, **dirt**, **oak planks**, **oak fences**, and f
 
 ## Work cycle
 
-When you assign the first Landscaper, it surveys the completed village buildings and saves the entrances, junctions, bridges and stairs before paving. Later hires join the saved plan. They can pave another branch or help from the far end of the same unfinished road. Each new building gets one connection from its settlement entrance to a reachable junction on the existing path network. At a Quarry, the settlement entrance is the door facing the village.
+When you assign the first Landscaper, it surveys the completed village buildings and saves the entrances, junctions, bridges and stairs before paving. Later hires join the saved plan. They can pave another branch or help from the far end of the same unfinished road. New buildings connect to a reachable junction on the existing path network. The Pedestal Hall gets a two-block-wide connection at each of its two doorways. At a Quarry, the settlement entrance is the door facing the village.
 
 A Landscaper follows the saved rows and resumes at its recorded position after a reload. If a row is obstructed, its status shows the coordinates. Clearing that space lets the worker continue on the same route. If a building has no accessible connection during the survey, other feasible connections can proceed.
 
@@ -39,7 +39,7 @@ During the survey, the Landscaper sends tree-clearing requests to Lumberjacks in
 
 ## Working areas and bridges
 
-Each building gets one entrance corridor through its workspace. A neighboring building's entrance may cross open Lumber Yard ground in the same Network; that accepted corridor is reserved against tree planting and can be shared. Other roads and junctions stay outside the work areas. Crop beds, livestock pens, the Quarry excavation and Wizard garden remain reserved. A blocked or protected entrance is reported instead of demolished.
+Paths use designated entrance corridors through each workspace. A neighboring building's entrance may cross open Lumber Yard ground in the same Network; that accepted corridor is reserved against tree planting and can be shared. Other roads and junctions stay outside the work areas. Crop beds, livestock pens, the Quarry excavation and Wizard garden remain reserved. A blocked or protected entrance is reported instead of demolished.
 
 Bridges use a **four-block-wide oak-plank deck**, fences on its two outer columns, and two clear walking columns. The starting unsupported limit is **16 blocks**. Supply every plank and fence. Other workers only use completed, safe connections; damage schedules repairs.
 

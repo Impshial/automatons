@@ -34,6 +34,21 @@ public final class BuildingEntrances {
   public static Entrance settlement(BuildingProject project, ServerLevel level) {
     return of(project, level).stream().filter(Entrance::settlement).findFirst().orElseThrow();
   }
+  /** Start a Hall path on the two cells directly outside the selected double door. */
+  static TownPaths.Step hallThreshold(BuildingProject hall, ServerLevel level, boolean rear) {
+    var entrances = of(hall, level);
+    var primary = hall.entrance(level);
+    var front = entrances.stream().filter(e -> e.door().equals(primary)).findFirst().orElse(entrances.get(0)).outward();
+    var outward = rear ? front.getOpposite() : front;
+    var side = outward.getClockWise();
+    for (var leaf : entrances) {
+      if (leaf.outward() == outward && entrances.stream().anyMatch(mate ->
+          mate.outward() == outward && mate.door().equals(leaf.door().relative(side))))
+        return new TownPaths.Step(leaf.outside(), side, false);
+    }
+    return entrances.stream().filter(e -> e.outward() == outward).findFirst()
+        .map(e -> new TownPaths.Step(e.outside(), side, false)).orElse(null);
+  }
   /** Exit the complete footprint through the land-facing door, including courtyards. */
   public static BlockPos exitWaypoint(BuildingProject project, ServerLevel level) {
     Entrance entrance = settlement(project, level);

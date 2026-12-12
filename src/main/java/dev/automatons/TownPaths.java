@@ -57,6 +57,8 @@ public final class TownPaths extends SavedData {
     final Map<Integer,BlockPos> posts = new TreeMap<>();
     public boolean complete;
     public boolean designated;
+    boolean rearEntrance;
+    UUID entranceId() { return rearEntrance ? hallRearId(building) : building; }
     boolean reviewOldWidth;
     int reviewFrom;
     public boolean draft, treesSurveyed, needsRegrade;
@@ -76,6 +78,7 @@ public final class TownPaths extends SavedData {
       if (worker != null) n.putUUID("Worker", worker);
       n.putBoolean("Complete", complete); n.putInt("Cursor", cursor); n.putString("Issue", issue);
       n.putBoolean("Designated",designated);
+      if(rearEntrance)n.putBoolean("RearEntrance",true);
       n.putBoolean("WidthChecked",!reviewOldWidth);
       var lights = new ListTag();
       posts.forEach((row,pos) -> {
@@ -98,6 +101,7 @@ public final class TownPaths extends SavedData {
       Route r = new Route(); r.id=n.getUUID("Id"); r.owner=n.getUUID("Owner"); r.home=n.getUUID("Home"); r.building=n.getUUID("Building");
       r.worker=n.hasUUID("Worker")?n.getUUID("Worker"):null; r.complete=n.getBoolean("Complete"); r.cursor=n.getInt("Cursor"); r.issue=n.getString("Issue");
       r.designated=n.getBoolean("Designated");
+      r.rearEntrance=n.getBoolean("RearEntrance");
       r.reviewOldWidth=r.complete && !r.designated && !n.getBoolean("WidthChecked");
       r.draft=n.getBoolean("Draft"); r.treesSurveyed=n.getBoolean("TreesSurveyed");
       if(n.contains("BlockedAt")){r.blockedAt=BlockPos.of(n.getLong("BlockedAt"));r.retryAt=n.getLong("RetryAt");}
@@ -130,6 +134,7 @@ public final class TownPaths extends SavedData {
   }
   public static final class Corridor {
     public UUID building, owner, home;
+    boolean rearEntrance;
     public final List<Step> steps = new ArrayList<>();
     public final Set<Long> footprint = new HashSet<>();
     public BlockPos gate() { return steps.get(steps.size()-1).feet; }
@@ -169,6 +174,17 @@ public final class TownPaths extends SavedData {
     if(failedSurveys.values().removeIf(f->f.checked.contains(chunk)))setDirty();
   }
   public final Map<UUID, Corridor> corridors = new LinkedHashMap<>();
+  static UUID hallRearId(UUID building) {
+    return UUID.nameUUIDFromBytes(("pedestal_hall/rear/" + building).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+  }
+  private final Map<UUID,Corridor> rearCorridors=new HashMap<>();
+  boolean inCorridor(UUID building,BlockPos pos) {
+    long column=column(pos);
+    var front=corridors.get(building);
+    var rear=rearCorridors.get(building);
+    return front!=null && front.footprint.contains(column) || rear!=null && rear.footprint.contains(column);
+  }
+  boolean hasCorridor(UUID building) { return corridors.containsKey(building) || rearCorridors.containsKey(building); }
   public final Map<UUID, TreeHelp> trees = new LinkedHashMap<>();
   public final Map<Long, UUID> decorations = new HashMap<>();
   public final Set<Long> incompleteBridgeColumns = new HashSet<>();
@@ -181,7 +197,11 @@ public final class TownPaths extends SavedData {
   public boolean reserved(BlockPos p) { return reservedColumns.contains(column(p)); }
   public void index() {
     reservedColumns.clear(); incompleteBridgeColumns.clear();
-    for(Corridor c:corridors.values()) {c.index(); reservedColumns.addAll(c.footprint);}
+    rearCorridors.clear();
+    for(Corridor c:corridors.values()) {
+      c.index(); reservedColumns.addAll(c.footprint);
+      if(c.rearEntrance)rearCorridors.put(c.building,c);
+    }
     for(Route r:routes.values()) for(Step s:r.steps) { for(BlockPos p:s.floors()) reservedColumns.add(column(p)); if(s.bridge&&!r.complete)for(BlockPos p:s.walking())incompleteBridgeColumns.add(p.asLong()); }
     flowerBorders.clear();
     Map<UUID,Set<BlockPos>> edges = new HashMap<>();
@@ -201,8 +221,12 @@ public final class TownPaths extends SavedData {
     var buildings=new HashSet<UUID>();
     for(var b:WorldData.get(level).buildings.values()) buildings.add(b.id);
     // Saved project records include unloaded sites. Only confirmed removal invalidates a job.
-    boolean changed=corridors.keySet().removeIf(id->!buildings.contains(id));
-    changed |= failedSurveys.keySet().removeIf(id->!buildings.contains(id));
+    boolean changed=corridors.values().removeIf(c->!buildings.contains(c.building));
+    if(!failedSurveys.isEmpty()){
+      var entrances=new HashSet<>(buildings);
+      for(var b:WorldData.get(level).buildings.values())if(b.purpose==WorksitePurpose.PEDESTAL_HALL)entrances.add(hallRearId(b.id));
+      changed |= failedSurveys.keySet().removeIf(id->!entrances.contains(id));
+    }
     // Reopen only legacy roads with a missed soil lane, preserving their original rows.
     for(Route r:routes.values())if(r.reviewOldWidth && buildings.contains(r.building)){
       for(int scanned=0;scanned<128 && r.reviewFrom<r.steps.size();scanned++){
@@ -257,7 +281,16 @@ public final class TownPaths extends SavedData {
     });
     n.put("FailedSurveys",failed);
     var rs=new ListTag();for(Route r:routes.values())rs.add(r.save());n.put("Routes",rs);
-    var cs=new ListTag();for(Corridor c:corridors.values()) {var v=new CompoundTag();v.putUUID("Building",c.building);v.putUUID("Owner",c.owner);v.putUUID("Home",c.home);var steps=new ListTag();for(Step s:c.steps)steps.add(s.save());v.put("Steps",steps);cs.add(v);}n.put("Corridors",cs);
+    var cs=new ListTag();
+    for(Corridor c:corridors.values()){
+      var v=new CompoundTag();
+      v.putUUID("Building",c.building);v.putUUID("Owner",c.owner);v.putUUID("Home",c.home);
+      if(c.rearEntrance)v.putBoolean("RearEntrance",true);
+      var steps=new ListTag();
+      for(Step s:c.steps)steps.add(s.save());
+      v.put("Steps",steps);cs.add(v);
+    }
+    n.put("Corridors",cs);
     var ts=new ListTag();for(TreeHelp t:trees.values())ts.add(t.save());n.put("Trees",ts);
     var ds=new ListTag();decorations.forEach((p,o)->{var v=new CompoundTag();v.putLong("Pos",p);v.putUUID("Owner",o);ds.add(v);});n.put("Decorations",ds); return n;
   }
@@ -277,7 +310,13 @@ public final class TownPaths extends SavedData {
       for(long c:v.getLongArray("Unloaded"))hold.unloaded.add(c);
       data.failedSurveys.put(v.getUUID("Building"),hold);
     }
-    for(Tag tag:n.getList("Corridors",10)) {var v=(CompoundTag)tag;var c=new Corridor();c.building=v.getUUID("Building");c.owner=v.getUUID("Owner");c.home=v.getUUID("Home");for(Tag s:v.getList("Steps",10))c.steps.add(Step.load((CompoundTag)s));if(!c.steps.isEmpty() && PathStairs.misaligned(c.steps)<0)data.corridors.put(c.building,c);}
+    for(Tag tag:n.getList("Corridors",10)){
+      var v=(CompoundTag)tag;var c=new Corridor();
+      c.building=v.getUUID("Building");c.owner=v.getUUID("Owner");c.home=v.getUUID("Home");
+      c.rearEntrance=v.getBoolean("RearEntrance");
+      for(Tag s:v.getList("Steps",10))c.steps.add(Step.load((CompoundTag)s));
+      if(!c.steps.isEmpty() && PathStairs.misaligned(c.steps)<0)data.corridors.put(c.rearEntrance?hallRearId(c.building):c.building,c);
+    }
     for(Tag tag:n.getList("Trees",10)) {var t=TreeHelp.load((CompoundTag)tag);data.trees.put(t.id,t);}
     for(Tag tag:n.getList("Decorations",10)) {var v=(CompoundTag)tag;data.decorations.put(v.getLong("Pos"),v.getUUID("Owner"));}data.index();return data;
   }

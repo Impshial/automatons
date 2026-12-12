@@ -15,10 +15,12 @@ import net.minecraftforge.fml.common.Mod;
 public final class PathNetworkPlanning {
   private static final Map<ServerLevel,Map<UUID,State>> STATES=new WeakHashMap<>();
   private enum Stage { ENTRANCE, JOIN, DIRECT }
+  private record Endpoint(BuildingProject site, UUID id, boolean rear) {}
   private static final class State {
-    long tick=-1,next,surveyorLastActive=-1; PathPlanner planner; UUID building; Stage stage;
+    long tick=-1,next,surveyorLastActive=-1; PathPlanner planner; Endpoint endpoint; Stage stage;
     String issue="";
     TownPaths.SurveyHold survey;
+    TownPaths.Step landing;
     final Map<UUID,Map<BlockPos,Long>> failedGates=new HashMap<>();
   }
   @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -69,6 +71,13 @@ public final class PathNetworkPlanning {
       Collections.reverse(tail);steps.addAll(tail);
     }
     return TownPaths.Step.withTurns(steps);
+  }
+
+  private static List<TownPaths.Step> fromLanding(TownPaths.Step landing,List<TownPaths.Step> exit) {
+    if(landing==null || exit.get(0).side==landing.side)return exit;
+    var rows=new ArrayList<TownPaths.Step>();
+    rows.add(landing);rows.addAll(exit);
+    return TownPaths.Step.withTurns(rows);
   }
 
   // The original trunk included the first building's entrance but recorded only the other endpoint.
@@ -165,8 +174,9 @@ public final class PathNetworkPlanning {
     var trunk=data.corridors.get(root);
     var network=roads.stream().filter(r->!r.needsRegrade).toList();
     if(state.planner!=null) {
-      var building=sites.stream().filter(b->b.id.equals(state.building)).findFirst().orElse(null);
-      if(building==null || (state.stage==Stage.JOIN && (data.corridors.get(building.id)==null || network.isEmpty() && trunk==null)
+      var endpoint=state.endpoint;
+      var building=endpoint.site();
+      if(!sites.contains(building) || (state.stage==Stage.JOIN && (data.corridors.get(endpoint.id())==null || network.isEmpty() && trunk==null)
           || state.stage==Stage.DIRECT && network.isEmpty())) {
         state.planner=null;state.next=0;return state.issue="Updating path plan";
       }
@@ -176,21 +186,22 @@ public final class PathNetworkPlanning {
       state.planner=null;state.next=0;
       if(result==null || result.isEmpty()) {
         if(state.stage==Stage.JOIN) {
-          retryExit(state,data,building.id,now);
+          retryExit(state,data,endpoint.id(),now);
           // Try another exit during the survey. Published roads keep their original entrances.
-          if(state.failedGates.getOrDefault(building.id,Map.of()).size()==1)
+          if(state.failedGates.getOrDefault(endpoint.id(),Map.of()).size()==1)
             return state.issue="Checking another exit from "+building.displayName();
         }
-        defer(data,building.id,state.survey,network.size());
+        defer(data,endpoint.id(),state.survey,network.size());
         return state.issue="No accessible path to "+building.displayName();
       }
       if(state.stage==Stage.ENTRANCE) {
-        var c=new TownPaths.Corridor();c.building=building.id;c.home=w.homeId;c.owner=w.owner;c.steps.addAll(result);
-        data.corridors.put(c.building,c);
+        var c=new TownPaths.Corridor();c.building=building.id;c.home=w.homeId;c.owner=w.owner;c.rearEntrance=endpoint.rear();
+        c.steps.addAll(fromLanding(state.landing,result));
+        data.corridors.put(endpoint.id(),c);
       } else {
-        var r=roads.stream().filter(q->q.building.equals(building.id) && q.needsRegrade)
+        var r=roads.stream().filter(q->q.entranceId().equals(endpoint.id()) && q.needsRegrade)
             .findFirst().orElseGet(TownPaths.Route::new);
-        r.home=w.homeId;r.owner=w.owner;r.building=building.id;
+        r.home=w.homeId;r.owner=w.owner;r.building=building.id;r.rearEntrance=endpoint.rear();
         r.steps.clear();r.posts.clear();r.helpers.clear();r.helperEnd=Integer.MAX_VALUE;
         if(state.stage==Stage.DIRECT){
           r.steps.addAll(result);
@@ -200,7 +211,7 @@ public final class PathNetworkPlanning {
             if(result.get(i).walking().stream().anyMatch(p->!rules.outsideAreas(p)))gate=Math.min(i+1,result.size()-1);
           var corridor=new TownPaths.Corridor();corridor.building=building.id;corridor.owner=w.owner;corridor.home=w.homeId;
           corridor.steps.addAll(result.subList(0,gate+1));data.corridors.put(building.id,corridor);
-        }else r.steps.addAll(connection(data.corridors.get(building.id),network.isEmpty()?trunk:null,result));
+        }else r.steps.addAll(connection(data.corridors.get(endpoint.id()),network.isEmpty()?trunk:null,result));
         r.needsRegrade=false;r.draft=true;r.cursor=0;r.blockedAt=null;r.worker=null;r.issue="";
         data.routes.put(r.id,r);
         Landscaping.requestTrees(level,data,r);
@@ -210,33 +221,55 @@ public final class PathNetworkPlanning {
     }
     state.next=now+TownBalance.NETWORK_RECHECK_TICKS;
     var served=new HashSet<UUID>();
-    network.forEach(r->served.add(r.building));
+    network.forEach(r->served.add(r.entranceId()));
     // Only the first trunk needs two entrance surveys. Subsequent buildings join a saved road.
     if(!network.isEmpty())served.add(root);
-    var remaining=sites.stream().filter(b->!served.contains(b.id) && data.needsSurvey(level,b.id,network.size())).toList();
+    var remaining=new ArrayList<Endpoint>();
+    for(var site:sites){
+      if(!served.contains(site.id) && data.needsSurvey(level,site.id,network.size()))
+        remaining.add(new Endpoint(site,site.id,false));
+    }
+    for(var site:sites){
+      if(site.purpose==WorksitePurpose.PEDESTAL_HALL){
+        UUID rear=TownPaths.hallRearId(site.id);
+        if(!served.contains(rear) && data.needsSurvey(level,rear,network.size()))remaining.add(new Endpoint(site,rear,true));
+      }
+    }
     PathRules rules=null;
     if(!remaining.isEmpty())rules=new PathRules(level,w.owner,w.homeId);
-    for(var b:remaining) {
-      if(!network.isEmpty())break;
-      // Once the trunk has both entrances, later branches can survey directly from door to road.
-      if(trunk!=null && remaining.stream().anyMatch(site->level.hasChunkAt(site.anchor) && !site.id.equals(data.roots.get(w.homeId))
-          && data.corridors.containsKey(site.id)))break;
-      if(data.corridors.containsKey(b.id) || !level.hasChunkAt(b.anchor))continue;
+    boolean firstPairReady=trunk!=null && remaining.stream().anyMatch(e->!e.rear() && level.hasChunkAt(e.site().anchor)
+        && !e.id().equals(data.roots.get(w.homeId)) && data.corridors.containsKey(e.id()));
+    for(var endpoint:remaining) {
+      var b=endpoint.site();
+      boolean hall=b.purpose==WorksitePurpose.PEDESTAL_HALL;
+      if(!hall && (!network.isEmpty() || firstPairReady))continue;
+      if(data.corridors.containsKey(endpoint.id()) || !level.hasChunkAt(b.anchor))continue;
       rules.survey=new TownPaths.SurveyHold();
-      var goals=entranceGoals(b,level,rules,state);
-      if(goals.isEmpty()){defer(data,b.id,rules.survey,network.size());continue;}
-      state.building=b.id;state.stage=Stage.ENTRANCE;state.survey=rules.survey;
-      state.planner=new PathPlanner(rules,BuildingEntrances.settlement(b,level).outside(),goals,b.id);
+      var landing=hall?BuildingEntrances.hallThreshold(b,level,endpoint.rear()):null;
+      if(hall && (landing==null || !rules.step(landing,b.id))){defer(data,endpoint.id(),rules.survey,network.size());continue;}
+      var start=hall?landing.feet:BuildingEntrances.settlement(b,level).outside();
+      var goals=entranceGoals(endpoint,start,level,rules,state);
+      if(goals.isEmpty()){defer(data,endpoint.id(),rules.survey,network.size());continue;}
+      state.endpoint=endpoint;state.stage=Stage.ENTRANCE;state.survey=rules.survey;
+      state.landing=landing;
+      var exitRules=rules;
+      state.planner=new PathPlanner(rules,start,goals,b.id,null,path->{
+        if(landing==null)return true;
+        var exit=fromLanding(landing,path);
+        return PathPlanner.compatibleFootprints(exit) && exit.stream().allMatch(row->exitRules.step(row,b.id));
+      });
       state.next=0;return state.issue="Surveying entrance to "+b.displayName();
     }
     if(network.isEmpty() && trunk==null){
-      for(var b:remaining)if(data.corridors.containsKey(b.id)){
-        root=b.id;trunk=data.corridors.get(root);data.roots.put(w.homeId,root);data.setDirty();break;
+      for(var endpoint:remaining)if(!endpoint.rear() && data.corridors.containsKey(endpoint.id())){
+        root=endpoint.id();trunk=data.corridors.get(root);data.roots.put(w.homeId,root);data.setDirty();break;
       }
     }
-    for(var b:remaining) {
-      if(b.id.equals(root) && network.isEmpty())continue;
-      var entrance=data.corridors.get(b.id);
+    for(var endpoint:remaining) {
+      var b=endpoint.site();
+      if(endpoint.id().equals(root) && network.isEmpty())continue;
+      var entrance=data.corridors.get(endpoint.id());
+      if(entrance==null && b.purpose==WorksitePurpose.PEDESTAL_HALL)continue;
       if(!level.hasChunkAt(b.anchor) || network.isEmpty() && (trunk==null || entrance==null))continue;
       var goals=new LinkedHashSet<BlockPos>();
       var start=entrance==null?BuildingEntrances.settlement(b,level).outside():entrance.gate();
@@ -245,12 +278,12 @@ public final class PathNetworkPlanning {
       else for(var road:network)for(var step:road.steps)
         if(!step.bridge && step.stair==null && rules.permit(step.feet)
             && start.distSqr(step.feet)<=TownBalance.PLAN_RANGE*TownBalance.PLAN_RANGE)goals.add(step.feet);
-      if(goals.isEmpty()){defer(data,b.id,rules.survey,network.size());continue;}
+      if(goals.isEmpty()){defer(data,endpoint.id(),rules.survey,network.size());continue;}
       var tail=network.isEmpty()?trunk:null;
       var savedFootprint=new PathPlanner.Footprint();
       for(var road:network)savedFootprint.add(road.steps);
       var joinRules=rules;
-      state.building=b.id;state.stage=entrance==null?Stage.DIRECT:Stage.JOIN;state.survey=rules.survey;
+      state.endpoint=endpoint;state.stage=entrance==null?Stage.DIRECT:Stage.JOIN;state.survey=rules.survey;
       state.planner=new PathPlanner(rules,start,goals,entrance==null?b.id:null,null,path->{
         var branch=entrance==null?path:connection(entrance,tail,path);
         return PathPlanner.compatibleFootprints(branch) && savedFootprint.accepts(branch)
@@ -268,9 +301,8 @@ public final class PathNetworkPlanning {
     return state.issue="";
   }
 
-  private static List<BlockPos> entranceGoals(BuildingProject b,ServerLevel level,PathRules rules,State state) {
-      var door=BuildingEntrances.settlement(b,level);
-      BlockPos start=door.outside();
+  private static List<BlockPos> entranceGoals(Endpoint endpoint,BlockPos start,ServerLevel level,PathRules rules,State state) {
+      var b=endpoint.site();
       List<BlockPos> goals=new ArrayList<>();
       // Each ray exits the relevant workspace. A* chooses the practical short corridor.
       for(Direction d:Direction.Plane.HORIZONTAL)for(int offset=-4;offset<=4;offset++) {
@@ -287,11 +319,11 @@ public final class PathNetworkPlanning {
           }
         }
       }
-      var failed=state.failedGates.get(b.id);
+      var failed=state.failedGates.get(endpoint.id());
       if(failed!=null){
         failed.values().removeIf(until->until<=level.getGameTime());
         goals=alternativeExits(start,goals,failed.keySet());
-        if(failed.isEmpty())state.failedGates.remove(b.id);
+        if(failed.isEmpty())state.failedGates.remove(endpoint.id());
       }
     return goals;
   }

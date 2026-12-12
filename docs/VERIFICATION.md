@@ -1,3 +1,11 @@
+# Release verification - 0.21.10
+
+All 12 settlement GameTests passed. Four cover Pedestal Hall paths. The rotated landings matched both door leaves at each entrance in all four orientations. A Landscaper paved all four doorstep blocks during the initial village survey and build. A village with a completed front road kept that road while the Landscaper paved the rear branch. Both branches survived a save and reload. A newly added Hall connected its front doorway while the rear was blocked, then acquired its second branch after the obstruction was removed.
+
+The landscaping suite passed 17 of 20 tests. The three previously documented failures covered the Guard burst energy reserve, same-tick Wizard infusion charges, and the Wizard refill cycle at a workshop ladder. All path tests passed.
+
+The handbook validator passed all 59 pages. The release JAR matched all 478 authored resources.
+
 # Release verification - 0.21.9
 
 All eight settlement GameTests passed. Two cover greetings. Passing workers exchanged one wave and a delayed reply while staying on their route. A missed greeting had one chance per encounter. A second worker could greet the same player after 90 seconds, and the shared cooldown prevented it before 45 seconds. The handbook passed validation across all 59 pages, and all 478 packaged resources matched their sources.

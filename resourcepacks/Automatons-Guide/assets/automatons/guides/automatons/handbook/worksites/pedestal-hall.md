@@ -10,7 +10,7 @@ categories:
 
 # Pedestal Hall
 
-Place a Pedestal and approve the hall preview. Assemble a worker at the Pedestal and complete the Builder’s Workshop. A Builder can then build the hall around the working Pedestal. The paired doors play one sound when a player or Automaton opens or closes them.
+Place a Pedestal and approve the hall preview. Assemble a worker at the Pedestal and complete the Builder’s Workshop. A Builder can then build the hall around the working Pedestal. Landscapers connect both double doorways to the village path network. The paired doors play one sound when a player or Automaton opens or closes them.
 
 <a name="generated-building-preview-start" />
 

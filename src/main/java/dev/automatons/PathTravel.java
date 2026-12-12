@@ -68,7 +68,7 @@ public final class PathTravel {
     if(!(w.level() instanceof ServerLevel l)||emergency(w))return p->true;
     var paths=TownPaths.get(l); if(paths.corridors.isEmpty())return p->true;
     var rules=new PathRules(l,w.owner,w.homeId);
-    var areas=WorldData.get(l).buildings.values().stream().filter(b->paths.corridors.containsKey(b.id)).toList();
+    var areas=WorldData.get(l).buildings.values().stream().filter(b->paths.hasCorridor(b.id)).toList();
     var destinations=WorldData.get(l).buildings.values().stream()
         .filter(b->b.ready&&Objects.equals(b.owner,w.owner)&&Objects.equals(b.home,w.homeId)
             &&targets.stream().anyMatch(t->b.contains(l,t))).toList();
@@ -82,8 +82,7 @@ public final class PathTravel {
     }
     return p->{
       for(var b:areas) if(!free.contains(b.id)&&rules.area(b,p)) {
-        var c=paths.corridors.get(b.id);
-        if(c.footprint.contains(TownPaths.column(p))||rules.sharedCorridor(b,p))continue;
+        if(paths.inCorridor(b.id,p)||rules.sharedCorridor(b,p))continue;
         // Container, doorway, tower and shelter movement inside the actual structure.
         if(structureTargets.contains(b.id)&&b.structure(l,p.below()))continue;
         // A lumber work radius may overlap another building. Its actual floors remain

@@ -14,7 +14,7 @@ Ordinary supply trips and travel between buildings prefer useful connected paths
 
 Paths do not replace mine ladders, tower access, fishing positions or shelter movement. Escape and combat take precedence. Guardians require outdoor clearance and do not enter ordinary buildings.
 
-A building's working area allows one designated entrance corridor, not branching roads through the job area. Lumberjacks keep that corridor clear of new saplings. Protected land and overlapping workspaces must satisfy every applicable restriction.
+Paths enter working areas through designated corridors. The Pedestal Hall has one at each doorway. A village with an existing Hall path keeps it when the Landscaper connects the other doorway. Lumberjacks keep that corridor clear of new saplings. Protected land and overlapping workspaces must satisfy every applicable restriction.
 
 Incomplete bridges are closed to general traffic. Workers check cached route sections against the world; damaged sections are reported for repair. Unloaded chunks are unavailable information, not proof that a building has been removed.
 

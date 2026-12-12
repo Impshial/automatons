@@ -16,6 +16,130 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_settlement")
 @PrefixGameTestTemplate(false)
 public final class SettlementGameTests {
+  @GameTest(template="empty")
+  public static void hall_landings_cover_both_leaves_in_every_rotation(GameTestHelper h) {
+    var hall=new BuildingProject();hall.purpose=WorksitePurpose.PEDESTAL_HALL;
+    hall.anchor=Update0170GameTests.origin(h);
+    for(Direction front:Direction.Plane.HORIZONTAL){
+      hall.front=front;
+      var expected=new HashSet<BlockPos>();
+      for(var leaf:BuildingEntrances.of(hall,h.getLevel()))expected.add(leaf.outside());
+      var actual=new HashSet<>(BuildingEntrances.hallThreshold(hall,h.getLevel(),false).walking());
+      actual.addAll(BuildingEntrances.hallThreshold(hall,h.getLevel(),true).walking());
+      h.assertTrue(actual.size()==4 && actual.equals(expected),"Landing missed a door leaf at "+front);
+    }
+    h.succeed();
+  }
+
+  @GameTest(template="empty",batch="hall_initial_paths",timeoutTicks=3000)
+  public static void initial_survey_connects_both_hall_doors(GameTestHelper h) {
+    checkHallPaths(h,false);
+  }
+
+  @GameTest(template="empty",batch="hall_saved_paths",timeoutTicks=3000)
+  public static void saved_village_connects_the_missing_hall_door(GameTestHelper h) {
+    checkHallPaths(h,true);
+  }
+
+  private static BuildingProject placeHall(GameTestHelper h,TownExpansionGameTests.Rig rig) {
+    var level=h.getLevel();
+    var worker=rig.worker();
+    var hall=new BuildingProject();
+    hall.purpose=WorksitePurpose.PEDESTAL_HALL;hall.ready=true;hall.approved=true;hall.created=-1;
+    hall.owner=worker.owner;hall.home=worker.homeId;hall.totem=rig.home().identity;
+    hall.anchor=h.absolutePos(new BlockPos(20,1,19));
+    WorldData.get(level).buildings.put(hall.totem,hall);
+    var template=hall.template(level);
+    for(var cell:template.cells)
+      level.setBlock(template.world(hall.anchor,hall.front,cell.local()),cell.state().rotate(template.rotationFor(hall.front)),18);
+    return hall;
+  }
+
+  @GameTest(template="empty",batch="hall_added",timeoutTicks=900)
+  public static void new_hall_connects_each_door_when_its_landing_is_clear(GameTestHelper h) {
+    var level=h.getLevel();
+    var rig=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var paths=TownPaths.get(level);
+    var street=TownExpansionGameTests.route(rig,h.absolutePos(new BlockPos(15,1,8)),h.absolutePos(new BlockPos(16,1,8)));
+    street.complete=true;street.cursor=2;
+    paths.roots.put(street.home,street.building);paths.surveyedHomes.add(street.home);
+    PathNetworkPlanning.tick(rig.worker());
+    var hall=placeHall(h,rig);
+    var rear=BuildingEntrances.hallThreshold(hall,level,true);
+    var obstacle=rear.walking().get(1);
+    level.setBlock(obstacle,Blocks.BRICKS.defaultBlockState(),2);
+    boolean[] cleared={false};
+    h.onEachTick(()->{
+      PathNetworkPlanning.tick(rig.worker());
+      var roads=paths.routes.values().stream().filter(r->hall.id.equals(r.building) && !r.draft).toList();
+      if(roads.isEmpty())return;
+      if(!cleared[0]){
+        h.assertTrue(roads.size()==1 && !roads.get(0).rearEntrance && level.getBlockState(obstacle).is(Blocks.BRICKS),
+            "Blocked rear door interfered with the front path");
+        level.removeBlock(obstacle,false);paths.terrainChanged(obstacle);cleared[0]=true;
+        return;
+      }
+      if(roads.size()<2)return;
+      h.assertTrue(roads.size()==2 && roads.stream().anyMatch(r->r.rearEntrance && r.steps.get(0).walking().containsAll(rear.walking()))
+          && street.complete && street.cursor==2,"New Hall failed to join the saved network at both doors");
+      h.succeed();
+    });
+  }
+
+  private static void checkHallPaths(GameTestHelper h,boolean existing) {
+    var level=h.getLevel();
+    var rig=TownExpansionGameTests.rig(h,WorksitePurpose.LANDSCAPE,WorkerJob.LANDSCAPER);
+    var worker=rig.worker();
+    var hall=placeHall(h,rig);
+    var paths=TownPaths.get(level);
+    var front=BuildingEntrances.hallThreshold(hall,level,false);
+    var rear=BuildingEntrances.hallThreshold(hall,level,true);
+    var legacy=new TownPaths.Route();
+    if(existing){
+      paths.roots.put(hall.home,rig.site().project().id);paths.surveyedHomes.add(hall.home);
+      legacy.owner=hall.owner;legacy.home=hall.home;legacy.building=hall.id;legacy.complete=true;
+      var outward=BuildingEntrances.settlement(hall,level).outward();
+      for(int i=0;i<8;i++)legacy.steps.add(new TownPaths.Step(front.feet.relative(outward,i),front.side,false));
+      legacy.cursor=legacy.steps.size();paths.routes.put(legacy.id,legacy);
+      var corridor=new TownPaths.Corridor();corridor.owner=hall.owner;corridor.home=hall.home;corridor.building=hall.id;
+      corridor.steps.add(front);paths.corridors.put(hall.id,corridor);
+      for(var row:legacy.steps)for(var floor:row.floors())level.setBlock(floor,Blocks.DIRT_PATH.defaultBlockState(),2);
+      paths.index();
+    }
+    var helper=TownExpansionGameTests.hireLandscaper(rig.site(),worker);
+    worker.tools.setStackInSlot(0,new ItemStack(Items.IRON_SHOVEL));
+    worker.tools.setStackInSlot(1,new ItemStack(Items.IRON_PICKAXE));
+    long[] published={-1};
+    h.onEachTick(()->{
+      var status=PathNetworkPlanning.tick(worker);PathNetworkPlanning.tick(helper);
+      var roads=paths.routes.values().stream().filter(r->hall.home.equals(r.home)).toList();
+      if(h.getTick()==2990)h.fail("Hall path stalled: "+status+", "+worker.status()+" at "+worker.blockPosition()+", rows="
+          + roads.stream().map(r->r.cursor+"/"+r.steps.size()+" next "+(r.cursor<r.steps.size()?r.steps.get(r.cursor).feet:"done")+" "+r.issue).toList());
+      if(roads.size()<2 || roads.stream().anyMatch(r->r.draft))return;
+      h.assertTrue(roads.size()==2,"Scheduled a duplicate Hall route");
+      if(published[0]<0){published[0]=h.getTick();worker.setNoAi(false);}
+      if(h.getTick()<published[0]+TownBalance.NETWORK_RECHECK_TICKS+1)return;
+      if(roads.stream().anyMatch(r->!r.complete))return;
+      for(var landing:List.of(front,rear))for(var floor:landing.floors())
+        h.assertTrue(level.getBlockState(floor).is(Blocks.DIRT_PATH),"Unpaved Hall landing at "+floor);
+      var back=roads.stream().filter(r->r.rearEntrance).findFirst().orElseThrow();
+      var first=roads.stream().filter(r->r!=back).findFirst().orElseThrow();
+      var original=new HashSet<BlockPos>();first.steps.forEach(s->original.addAll(s.walking()));
+      h.assertTrue(original.containsAll(front.walking()) && back.steps.get(0).walking().containsAll(rear.walking())
+          && original.contains(back.steps.get(back.steps.size()-1).feet),"Hall doors did not join the same road");
+      var restored=TownPaths.load(paths.save(new net.minecraft.nbt.CompoundTag()));
+      restored.maintain(level);
+      h.assertTrue(restored.routes.get(back.id).entranceId().equals(TownPaths.hallRearId(hall.id))
+          && restored.corridors.containsKey(TownPaths.hallRearId(hall.id))
+          && rear.walking().stream().allMatch(p->restored.inCorridor(hall.id,p)),"Lost rear connection on reload");
+      var rules=new PathRules(level,hall.owner,hall.home);
+      h.assertTrue(back.steps.stream().allMatch(s->rules.step(s,null)),"Rear path crosses a protected cell");
+      if(existing)h.assertTrue(first==legacy && legacy.complete && legacy.cursor==8 && legacy.steps.size()==8,
+          "Existing Hall road was rebuilt");
+      h.succeed();
+    });
+  }
+
   private static final long WAVE_HIT_SEED = 4096L; // First nextInt(4) is zero.
   @GameTest(template="empty", batch="wave")
   public static void passing_workers_exchange_one_wave_without_leaving_their_route(GameTestHelper h) {

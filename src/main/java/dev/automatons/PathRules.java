@@ -47,8 +47,7 @@ public final class PathRules {
       // A neighboring building can designate its own exit through the same town's open
       // lumber grounds. Only the resulting corridor is shared; the shed stays protected.
       if(openLumberGround(b,p) && (corridorBeingPlanned!=null || sharedCorridorColumns.contains(TownPaths.column(p))))continue;
-      var corridor=TownPaths.get(level).corridors.get(b.id);
-      if(!b.id.equals(corridorBeingPlanned) && (corridor==null||!corridor.footprint.contains(TownPaths.column(p)))) {
+      if(!b.id.equals(corridorBeingPlanned) && !TownPaths.get(level).inCorridor(b.id,p)) {
         reason="Outside designated entrance corridor: "+b.purpose.label;return false;
       }
     }
