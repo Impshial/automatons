@@ -1766,6 +1766,7 @@ public final class WorksiteGameTests {
     worker.cargo.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 13));
     var lists = BuildMaterials.network(r.home);
     h.assertTrue(lists.size() == 1, "Pedestal omitted its active build");
+    h.assertTrue(lists.equals(BuildMaterials.network(r.site)), "Workshop material counts differ from the Pedestal");
     var rows = lists.getCompound(0).getList("Rows", 10);
     boolean found = false;
     for (var value : rows) {
@@ -1779,6 +1780,7 @@ public final class WorksiteGameTests {
     h.assertTrue(found, "Build materials missing");
     project.ready = true;
     h.assertTrue(BuildMaterials.network(r.home).isEmpty(), "Completed building remains active");
+    h.assertTrue(BuildMaterials.network(r.site).isEmpty(), "Completed project listed at the Workshop");
     project.ready = false;
     project.paused = true;
     h.assertTrue(
@@ -1786,6 +1788,7 @@ public final class WorksiteGameTests {
     UUID own = project.home;
     project.home = UUID.randomUUID();
     h.assertTrue(BuildMaterials.network(r.home).isEmpty(), "Another network's project leaked");
+    h.assertTrue(BuildMaterials.network(r.site).isEmpty(), "Workshop listed a project from another network");
     project.home = own;
     var unloaded = new BuildingProject();
     unloaded.home = r.home.identity;
@@ -1794,6 +1797,7 @@ public final class WorksiteGameTests {
     unloaded.anchor = new BlockPos(100000, 64, 100000);
     WorldData.get(h.getLevel()).buildings.put(unloaded.totem, unloaded);
     lists = BuildMaterials.network(r.home);
+    h.assertTrue(lists.equals(BuildMaterials.network(r.site)), "Workshop omitted paused or unloaded projects");
     h.assertTrue(
         lists.size() == 2 && !h.getLevel().hasChunkAt(unloaded.anchor),
         "Unloaded project was omitted or force-loaded");

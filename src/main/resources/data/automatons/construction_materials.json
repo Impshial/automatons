@@ -72,6 +72,8 @@
         "minecraft:cobblestone_wall",
         "minecraft:composter",
         "minecraft:crafting_table",
+        "minecraft:cut_copper",
+        "minecraft:cut_copper_stairs",
         "minecraft:dandelion",
         "minecraft:dark_oak_log",
         "minecraft:dark_oak_slab",
@@ -111,8 +113,6 @@
         "minecraft:stonecutter",
         "minecraft:torch",
         "minecraft:water_bucket",
-        "minecraft:waxed_weathered_cut_copper",
-        "minecraft:waxed_weathered_cut_copper_stairs",
         "minecraft:white_bed"
     ]
 }

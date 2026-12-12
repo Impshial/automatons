@@ -1,3 +1,11 @@
+# Release verification - 0.21.8
+
+The settlement, dispatch and worksites GameTests passed 50 of 71 tests. All 21 failing tests also failed in a separate run of the same suites on 0.21.7 (49 of 70 passed). The Hall copper, paired-door, and workshop project-list checks passed, including paused and unloaded projects and exclusion of completed or foreign projects.
+
+An isolated Rackworks Tester client opened **Settings → Build Lists** at a Builder’s Workshop, listed two houses by location, and opened a house’s material table. At a pair of cherry doors, the client received one positional cherry-door sound for each player open, player close, worker open and worker close. A second worker open call while the pair was already open produced no additional sound.
+
+Comparing the two decoded Sponge schematics found exactly 20 material substitutions at the same coordinates. The four solid blocks and sixteen stairs became unwaxed Cut Copper with the same stair properties. The handbook validator checked all 59 pages and their previews. All 478 packaged resources matched their sources.
+
 # Release verification - 0.21.7
 
 All 49 Builder coordination and settlement map GameTests passed. A Builder carrying planks kept the missing-material status for two different shortages across repeated checks and a save and reload. Once new stock arrived, the Builder collected materials from two chests. A separate test redirected a solo Builder, checked the seven planks left in the original project's chest, restored the preferred project from saved data and verified automatic assignment after completion.

@@ -19,6 +19,8 @@ minecraft:cobblestone_stairs,minehead
 minecraft:cobblestone_wall,luminariton_tower_courtyard
 minecraft:composter,farm
 minecraft:crafting_table,builder;crafterton_workshop;crafterton_workshop_v1;infirmary;infirmary_v13;v14/crafterton_workshop
+minecraft:cut_copper,pedestal_hall
+minecraft:cut_copper_stairs,pedestal_hall
 minecraft:dandelion,pedestal_hall
 minecraft:dark_oak_log,house7;v14/house7
 minecraft:dark_oak_slab,house7;v14/house7
@@ -58,6 +60,4 @@ minecraft:stone_pickaxe,minehead;quarryton_surface;v14/quarryton_surface
 minecraft:stonecutter,builder
 minecraft:torch,builder;farm;infirmary;infirmary_v13;lumber;lumber_v1;minington_strip_level;warehouse;warehouse_legacy;warehouse_v11;warehouse_v12
 minecraft:water_bucket,farmington_field;infirmary;infirmary_v13;luminariton_tower_courtyard
-minecraft:waxed_weathered_cut_copper,pedestal_hall
-minecraft:waxed_weathered_cut_copper_stairs,pedestal_hall
 minecraft:white_bed,infirmary;infirmary_v13

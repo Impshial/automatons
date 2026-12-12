@@ -316,7 +316,7 @@
   },
   "pedestal_hall": {
     "source": "src/main/resources/data/automatons/buildings/pedestal_hall.json",
-    "sha256": "8c55185c9009bead3e20d51ecfc2657fefed2ee48942f615bafa905f2aca05af",
+    "sha256": "4f8b468f5a1f67b34aeeff973a93ae8f569a11939539e1b7fe38f7a5c7a2a55d",
     "size": [
       12,
       12,

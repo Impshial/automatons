@@ -129,6 +129,13 @@ public final class BuildingProject {
     if (ready && purpose == WorksitePurpose.INFIRMARY && target.is(Blocks.WATER_CAULDRON)
         && (actual.is(Blocks.WATER_CAULDRON) || actual.is(Blocks.CAULDRON))) return true;
     if (Construction.matches(actual, target)) return true;
+    if (purpose == WorksitePurpose.PEDESTAL_HALL
+        && (target.is(Blocks.CUT_COPPER) || target.is(Blocks.CUT_COPPER_STAIRS))) {
+      // A patina or wax on an installed piece, including an older Hall roof, is not damage.
+      var unwaxed = HoneycombItem.WAX_OFF_BY_BLOCK.get().getOrDefault(actual.getBlock(), actual.getBlock());
+      return WeatheringCopper.getFirst(unwaxed) == target.getBlock()
+          && Construction.matches(target.getBlock().withPropertiesOf(actual), target);
+    }
     if (blueprintVersion >= 7) return false;
     // Keep old buildings intact. Only missing parts of pre-oak projects require new oak stock.
     var registry = net.minecraft.core.registries.BuiltInRegistries.BLOCK;

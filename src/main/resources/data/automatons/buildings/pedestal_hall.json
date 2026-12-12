@@ -2932,126 +2932,128 @@
       "x": 4,
       "y": 10,
       "z": 1,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=south,half=bottom,shape=outer_left,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=south,half=bottom,shape=outer_left,waterlogged=false]"
     },
     {
       "x": 5,
       "y": 10,
       "z": 1,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 10,
       "z": 1,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 7,
       "y": 10,
       "z": 1,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=south,half=bottom,shape=outer_right,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=south,half=bottom,shape=outer_right,waterlogged=false]"
     },
     {
       "x": 4,
       "y": 10,
       "z": 2,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 5,
       "y": 10,
       "z": 2,
-      "state": "minecraft:waxed_weathered_cut_copper"
+      "state": "minecraft:cut_copper"
     },
     {
       "x": 6,
       "y": 10,
       "z": 2,
-      "state": "minecraft:waxed_weathered_cut_copper"
+      "state": "minecraft:cut_copper"
     },
     {
       "x": 7,
       "y": 10,
       "z": 2,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 4,
       "y": 10,
       "z": 3,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 5,
       "y": 10,
       "z": 3,
-      "state": "minecraft:waxed_weathered_cut_copper"
+      "state": "minecraft:cut_copper"
     },
     {
       "x": 6,
       "y": 10,
       "z": 3,
-      "state": "minecraft:waxed_weathered_cut_copper"
+      "state": "minecraft:cut_copper"
     },
     {
       "x": 7,
       "y": 10,
       "z": 3,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 4,
       "y": 10,
       "z": 4,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=north,half=bottom,shape=outer_right,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=north,half=bottom,shape=outer_right,waterlogged=false]"
     },
     {
       "x": 5,
       "y": 10,
       "z": 4,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 10,
       "z": 4,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
     },
     {
       "x": 7,
       "y": 10,
       "z": 4,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=north,half=bottom,shape=outer_left,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=north,half=bottom,shape=outer_left,waterlogged=false]"
     },
     {
       "x": 5,
       "y": 11,
       "z": 2,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=south,half=bottom,shape=outer_left,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=south,half=bottom,shape=outer_left,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 11,
       "z": 2,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=west,half=bottom,shape=outer_left,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=west,half=bottom,shape=outer_left,waterlogged=false]"
     },
     {
       "x": 5,
       "y": 11,
       "z": 3,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=east,half=bottom,shape=outer_left,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=east,half=bottom,shape=outer_left,waterlogged=false]"
     },
     {
       "x": 6,
       "y": 11,
       "z": 3,
-      "state": "minecraft:waxed_weathered_cut_copper_stairs[facing=north,half=bottom,shape=outer_left,waterlogged=false]"
+      "state": "minecraft:cut_copper_stairs[facing=north,half=bottom,shape=outer_left,waterlogged=false]"
     }
   ],
   "materials": {
     "minecraft:bookshelf": 12,
     "minecraft:cobblestone": 36,
+    "minecraft:cut_copper": 4,
+    "minecraft:cut_copper_stairs": 16,
     "minecraft:dandelion": 1,
     "minecraft:flower_pot": 4,
     "minecraft:glass": 44,
@@ -3061,8 +3063,6 @@
     "minecraft:oak_planks": 184,
     "minecraft:oak_slab": 108,
     "minecraft:oxeye_daisy": 1,
-    "minecraft:poppy": 2,
-    "minecraft:waxed_weathered_cut_copper": 4,
-    "minecraft:waxed_weathered_cut_copper_stairs": 16
+    "minecraft:poppy": 2
   }
 }

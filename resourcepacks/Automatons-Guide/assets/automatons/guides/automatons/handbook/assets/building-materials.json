@@ -310,10 +310,12 @@
     "profession": "buildington",
     "title": "Pedestal Hall",
     "source": "src/main/resources/data/automatons/buildings/pedestal_hall.json",
-    "sha256": "8c55185c9009bead3e20d51ecfc2657fefed2ee48942f615bafa905f2aca05af",
+    "sha256": "4f8b468f5a1f67b34aeeff973a93ae8f569a11939539e1b7fe38f7a5c7a2a55d",
     "materials": {
       "minecraft:bookshelf": 12,
       "minecraft:cobblestone": 36,
+      "minecraft:cut_copper": 4,
+      "minecraft:cut_copper_stairs": 16,
       "minecraft:dandelion": 1,
       "minecraft:flower_pot": 4,
       "minecraft:glass": 44,
@@ -323,9 +325,7 @@
       "minecraft:oak_planks": 184,
       "minecraft:oak_slab": 108,
       "minecraft:oxeye_daisy": 1,
-      "minecraft:poppy": 2,
-      "minecraft:waxed_weathered_cut_copper": 4,
-      "minecraft:waxed_weathered_cut_copper_stairs": 16
+      "minecraft:poppy": 2
     },
     "temporary_chest": 1,
     "placement_totem": 0,

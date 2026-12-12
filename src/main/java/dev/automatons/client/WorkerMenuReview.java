@@ -9,13 +9,51 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.network.NetworkHooks;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Opt-in worker status layout review in the isolated smoke world. */
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid=Automatons.ID, value=net.minecraftforge.api.distmarker.Dist.CLIENT)
 public final class WorkerMenuReview {
   private static int ticks;
   private static volatile boolean ready;
   private static UUID worker;
   private static final BlockPos SITE = new BlockPos(80,80,0);
+  private static final BlockPos DOOR = SITE.east(4);
+  private static int opens, closes;
+
+  @net.minecraftforge.eventbus.api.SubscribeEvent
+  public static void doorSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+    if (!Boolean.getBoolean("automatons.workerMenuReview") || event.getSound() == null) return;
+    var sound = event.getSound();
+    var pos = BlockPos.containing(sound.getX(), sound.getY(), sound.getZ());
+    if (!pos.equals(DOOR) && !pos.equals(DOOR.east())) return;
+    var type = ((DoorBlock)Blocks.CHERRY_DOOR).type();
+    if (sound.getLocation().equals(type.doorOpen().getLocation())) opens++;
+    if (sound.getLocation().equals(type.doorClose().getLocation())) closes++;
+  }
+
+  private static void checkDoor(boolean open, int expectedOpens, int expectedCloses) {
+    var level = Minecraft.getInstance().level;
+    for (var pos : java.util.List.of(DOOR, DOOR.east())) {
+      if (level.getBlockState(pos).getValue(DoorBlock.OPEN) != open)
+        throw new IllegalStateException("Wrong door state at " + pos);
+    }
+    if (opens != expectedOpens || closes != expectedCloses)
+      throw new IllegalStateException("Door sounds received: " + opens + " open, " + closes + " close");
+  }
+
+  private static void clickDoor(BlockPos pos) {
+    var mc = Minecraft.getInstance();
+    mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+        new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false));
+  }
 
   private static void server(java.util.function.Consumer<ServerPlayer> action) {
     var mc=Minecraft.getInstance();ready=false;
@@ -121,7 +159,57 @@ public final class WorkerMenuReview {
       if(t==210)server(p->open(p,WorkerJob.CRAFTERTON,false));
       if(t==235)shot("crafter-status");
       if(t==240)server(p->open(p,WorkerJob.RUNNERTON,false));
-      if(t==265){shot("runner-status");System.out.println("WORKER_MENU_REVIEW_COMPLETE");mc.stop();}
+      if(t==265){shot("runner-status");server(p -> {
+        var site = (Station)p.serverLevel().getBlockEntity(SITE);
+        NetworkHooks.openScreen(p, site, b -> { b.writeBoolean(false); b.writeBlockPos(SITE); });
+      });}
+      if(t==285) button("Settings").onPress();
+      if(t==288) {
+        var builds = screen().getMenu().snapshot.getList("ActiveBuilds", 10);
+        if (builds.size() != 2 || builds.getCompound(0).getList("Rows", 10).isEmpty())
+          throw new IllegalStateException("Workshop did not list the two active houses and their materials");
+        button("Build Lists").onPress();
+      }
+      if(t==292) {
+        shot("workshop-build-lists");
+        screen().keyPressed(258,0,0);
+        screen().keyPressed(257,0,0);
+      }
+      if(t==298) {
+        shot("workshop-project-materials");
+        screen().keyPressed(256,0,0);
+        screen().keyPressed(256,0,0);
+        screen().onClose();
+        server(p -> {
+          var level=p.serverLevel();
+          p.teleportTo(level, DOOR.getX()+0.9, DOOR.getY(), DOOR.getZ()+2.7, 180, 10);
+          p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+          for (var pos : java.util.List.of(DOOR, DOOR.east())) {
+            var state=Blocks.CHERRY_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH)
+                .setValue(DoorBlock.HINGE, pos.equals(DOOR) ? DoorHingeSide.LEFT : DoorHingeSide.RIGHT);
+            level.setBlock(pos, state, 18);
+            level.setBlock(pos.above(), state.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
+          }
+        });
+      }
+      if(t==315) {checkDoor(false,0,0); clickDoor(DOOR.above());}
+      if(t==328) {checkDoor(true,1,0); clickDoor(DOOR.east());}
+      if(t==341) {
+        checkDoor(false,1,1);
+        server(p -> {
+          var w=(Lumberton)p.serverLevel().getEntity(worker);
+          w.doors.open(DOOR);
+          w.doors.open(DOOR.east());
+        });
+      }
+      if(t==353) checkDoor(true,2,1);
+      if(t==400) server(p -> ((Lumberton)p.serverLevel().getEntity(worker)).doors.closeWhenClear(DOOR));
+      if(t==414) {
+        checkDoor(false,2,2);
+        System.out.println("PAIRED_DOOR_AUDIO_VERIFIED player=1/1 worker=1/1");
+        System.out.println("WORKER_MENU_REVIEW_COMPLETE");
+        mc.stop();
+      }
     }catch(Throwable ex){ex.printStackTrace();mc.stop();}
   }
 }

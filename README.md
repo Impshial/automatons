@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.7** lets you choose which project a Builder works on and fixes repeated return trips while waiting for materials. JourneyMap shows the visible Pedestal perimeter in yellow on the minimap and fullscreen map.
+Version **0.21.8** adds network build lists to the Builder’s Workshop settings. The Pedestal Hall roof uses four Cut Copper blocks and sixteen Cut Copper Stairs. Players and nearby listeners hear one open or close sound when a player or worker operates paired wooden doors.
+
+Version 0.21.7 lets you choose which project a Builder works on and fixes repeated return trips while waiting for materials. JourneyMap shows the visible Pedestal perimeter in yellow on the minimap and fullscreen map.
 
 Version 0.21.6 shows nearby building footprints and the Pedestal perimeter in yellow while a Totem is selected in the hotbar. Switch slots or place the Totem to hide the lines.
 
@@ -113,7 +115,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.21.7.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.21.8.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

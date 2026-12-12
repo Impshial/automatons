@@ -22,6 +22,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private String layoutSeen = "";
   private int mouseX, mouseY, candidatePage;
   public boolean buildPopup, issuePopup;
+  private boolean networkBuildPopup;
+  private final NetworkBuildListsDialog projects = new NetworkBuildListsDialog(() -> list("ActiveBuilds"));
   private boolean requestsPopup, globalRequests;
   private int requestScroll, detailScroll;
   private static final int REQUEST_ROWS = 7, ROW_TOP = 48, ROW_HEIGHT = 25;
@@ -651,7 +653,13 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             this::editable,
             "");
       }
-      case BUILDER -> button(12, 115, 152, "Check building repairs", () -> action(43));
+      case BUILDER -> {
+        button(12, 115, 152, "Check building repairs", () -> action(43));
+        button(188, 115, 160, () -> "Build Lists", () -> {
+          projects.open();
+          networkBuildPopup = true;
+        }, () -> true, "");
+      }
       default -> {}
     }
   }
@@ -667,6 +675,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     int purpose = data().getInt("Purpose"), job = data().getInt("Job");
     if (purpose != purposeSeen || job != jobSeen) {
       if (job != WorkerJob.BUILDINGTON) choosingProject = false;
+      if (purpose != WorksitePurpose.BUILDER.ordinal()) networkBuildPopup = false;
       if (purposeSeen >= 0 && purpose != purposeSeen) tab = 0;
       purposeSeen = purpose;
       jobSeen = job;
@@ -707,7 +716,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         && mouseY >= topPos + y
         && mouseY < topPos + y + 10
         && !buildPopup
-        && !issuePopup) setTooltipForNextRenderPass(font.split(Component.literal(value), 300));
+        && !issuePopup && !networkBuildPopup) setTooltipForNextRenderPass(font.split(Component.literal(value), 300));
     String shown =
         font.width(value) > width
             ? font.plainSubstrByWidth(value, width - font.width("…")) + "…"
@@ -1188,6 +1197,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   @Override
   protected boolean clickFitted(double x, double y, int button) {
+    if (networkBuildPopup) {
+      if (button == 0 && projects.click(x, y, width, height)) networkBuildPopup = false;
+      return true;
+    }
     if (requestsPopup) {
       int px = (width - 360) / 2, py = (height - 280) / 2;
       if (x >= px + 336 && x < px + 360 && y >= py && y < py + 24) {
@@ -1245,6 +1258,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   @Override
   protected boolean scrollFitted(double x, double y, double amount) {
+    if (networkBuildPopup) {
+      projects.scroll(amount);
+      return true;
+    }
     int delta = amount > 0 ? -1 : 1;
     if (requestsPopup) {
       if (y < (height - 280) / 2 + LIST_END)
@@ -1283,7 +1300,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     mouseY = y;
     renderBackground(g);
     super.renderFitted(g, x, y, partial);
-    if (requestsPopup) renderRequests(g);
+    if (networkBuildPopup) projects.render(g, font, width, height, x, y);
+    else if (requestsPopup) renderRequests(g);
     else if (buildPopup)
       buildScroll =
           BuildListDialog.render(
@@ -1306,6 +1324,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   @Override
   public boolean keyPressed(int key, int scan, int modifiers) {
     if (designKey(key)) return true;
+    if (networkBuildPopup) {
+      if (projects.key(key, key == 256 || minecraft.options.keyInventory.matches(key, scan))) networkBuildPopup = false;
+      return true;
+    }
     if (requestsPopup) {
       if (key == 256) requestsPopup = false;
       return true;
@@ -1331,12 +1353,12 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   @Override
   protected boolean releaseFitted(double x, double y, int button) {
-    return requestsPopup || buildPopup || issuePopup || super.releaseFitted(x, y, button);
+    return networkBuildPopup || requestsPopup || buildPopup || issuePopup || super.releaseFitted(x, y, button);
   }
 
   @Override
   protected boolean dragFitted(double x, double y, int button, double dx, double dy) {
-    return requestsPopup || buildPopup || issuePopup || super.dragFitted(x, y, button, dx, dy);
+    return networkBuildPopup || requestsPopup || buildPopup || issuePopup || super.dragFitted(x, y, button, dx, dy);
   }
 
   private ListTag requestRows() {

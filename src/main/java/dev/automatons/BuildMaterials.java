@@ -10,13 +10,16 @@ import net.minecraft.world.level.block.Blocks;
 /** Server-authoritative, read-only construction costs and physically stored supply counts. */
 public final class BuildMaterials {
   /** Projects stay listed when unloaded, without loading chunks or inventing stock counts. */
-  public static ListTag network(Station home) {
+  public static ListTag network(Station station) {
     ListTag projects = new ListTag();
-    if (home == null || home.isTotem() || !(home.getLevel() instanceof ServerLevel level))
+    if (station == null || !(station.getLevel() instanceof ServerLevel level)
+        || station.isTotem() && station.purpose != WorksitePurpose.BUILDER)
       return projects;
+    UUID home = station.isTotem() ? station.logisticsHome : station.identity;
+    if (home == null) return projects;
     var plans =
         WorldData.get(level).buildings.values().stream()
-            .filter(p -> home.identity.equals(p.home) && Objects.equals(home.owner, p.owner))
+            .filter(p -> home.equals(p.home) && Objects.equals(station.owner, p.owner))
             .sorted(
                 Comparator.comparingLong((BuildingProject p) -> p.created).thenComparing(p -> p.id))
             .toList();

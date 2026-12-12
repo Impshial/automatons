@@ -100,6 +100,25 @@ public final class SettlementGameTests {
   }
 
   @GameTest(template="empty")
+  public static void hall_kit_uses_fresh_cut_copper_and_accepts_aged_roof(GameTestHelper h) {
+    var hall = new BuildingProject();
+    hall.purpose = WorksitePurpose.PEDESTAL_HALL;
+    var kit = TestingCommands.materials(h.getLevel(), hall.purpose);
+    h.assertTrue(kit.getOrDefault(Items.CUT_COPPER, 0) == 4 && kit.getOrDefault(Items.CUT_COPPER_STAIRS, 0) == 16
+        && !kit.containsKey(Items.WAXED_WEATHERED_CUT_COPPER) && !kit.containsKey(Items.WAXED_WEATHERED_CUT_COPPER_STAIRS),
+        "Incorrect copper in Hall kit");
+    var stair = Blocks.CUT_COPPER_STAIRS.defaultBlockState();
+    for (var installed : List.of(Blocks.WEATHERED_CUT_COPPER_STAIRS, Blocks.WAXED_WEATHERED_CUT_COPPER_STAIRS)) {
+      var aged = installed.withPropertiesOf(stair);
+      h.assertTrue(hall.matchesExisting(aged, stair), "Patina marked the Hall roof as damaged");
+      h.assertTrue(!hall.matchesExisting(aged.rotate(Rotation.CLOCKWISE_90), stair), "Accepted a misaligned stair");
+    }
+    h.assertTrue(!hall.matchesExisting(Blocks.COPPER_BLOCK.defaultBlockState(), Blocks.CUT_COPPER.defaultBlockState()),
+        "Accepted uncut copper");
+    h.succeed();
+  }
+
+  @GameTest(template="empty")
   public static void players_operate_both_pairs_of_actual_hall_doors(GameTestHelper h) {
     var level=h.getLevel(); var t=BuildingTemplate.load(level,"pedestal_hall");
     var origin=Update0170GameTests.origin(h);

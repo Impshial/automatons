@@ -614,8 +614,9 @@ public class WorkMenu extends AbstractContainerMenu {
       }
       blockers(lines, worker.alerts);
     }
-    if (station != null && !isTotem) {
+    if (station != null && (!isTotem || station.purpose == WorksitePurpose.BUILDER))
       n.put("ActiveBuilds", BuildMaterials.network(station));
+    if (station != null && !isTotem) {
       if (canEdit()) n.put("Town", TownOverview.describe(station));
       n.put("Ranch", station.ranch.save());
       ListTag craftOrders = new ListTag();

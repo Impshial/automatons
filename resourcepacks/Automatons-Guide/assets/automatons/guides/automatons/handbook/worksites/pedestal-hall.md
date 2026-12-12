@@ -10,7 +10,7 @@ categories:
 
 # Pedestal Hall
 
-Place a Pedestal and approve the hall preview. Assemble a worker at the Pedestal and complete the Builder’s Workshop. A Builder can then build the hall around the working Pedestal.
+Place a Pedestal and approve the hall preview. Assemble a worker at the Pedestal and complete the Builder’s Workshop. A Builder can then build the hall around the working Pedestal. The paired doors play one sound when a player or Automaton opens or closes them.
 
 <a name="generated-building-preview-start" />
 
@@ -38,6 +38,8 @@ The placed Pedestal supplies the anchor. Bring one extra Chest for construction.
 | --- | ---: |
 | <ItemLink id="minecraft:bookshelf" /> | 12 |
 | <ItemLink id="minecraft:cobblestone" /> | 36 |
+| <ItemLink id="minecraft:cut_copper" /> | 4 |
+| <ItemLink id="minecraft:cut_copper_stairs" /> | 16 |
 | <ItemLink id="minecraft:dandelion" /> | 1 |
 | <ItemLink id="minecraft:flower_pot" /> | 4 |
 | <ItemLink id="minecraft:glass" /> | 44 |
@@ -48,7 +50,5 @@ The placed Pedestal supplies the anchor. Bring one extra Chest for construction.
 | <ItemLink id="minecraft:oak_slab" /> | 108 |
 | <ItemLink id="minecraft:oxeye_daisy" /> | 1 |
 | <ItemLink id="minecraft:poppy" /> | 2 |
-| <ItemLink id="minecraft:waxed_weathered_cut_copper" /> | 4 |
-| <ItemLink id="minecraft:waxed_weathered_cut_copper_stairs" /> | 16 |
 
 <a name="generated-building-materials-end" />

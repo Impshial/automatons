@@ -2,11 +2,13 @@ package dev.automatons;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.*;
 
 /** Tracks passages independently of a job, home assignment or current navigation goal. */
@@ -60,15 +62,32 @@ public final class WorkerDoors {
     if (!DoorBlock.isWoodenDoor(level, pos)) return;
     var mate = pairedLeaf(level, pos);
     if (mate != null && !DoorSafety.safeToOpen(worker, mate)) return;
-    openLeaf(pos);
-    if (mate != null) openLeaf(mate);
+    hold(pos);
+    if (mate != null) hold(mate);
+    setDoorsOpen(level, worker, pos, mate, true);
   }
 
-  private void openLeaf(BlockPos pos) {
-    hold(pos);
-    var level = worker.level();
+  private static void setDoorsOpen(Level level, LivingEntity actor, BlockPos pos, BlockPos mate, boolean open) {
     var state = level.getBlockState(pos);
-    if (!state.getValue(DoorBlock.OPEN)) ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, true);
+    var door = (DoorBlock) state.getBlock();
+    if (mate == null) {
+      door.setOpen(actor, level, state, pos, open);
+      return;
+    }
+    var second = level.getBlockState(mate);
+    boolean changeFirst = state.getValue(DoorBlock.OPEN) != open;
+    boolean changeSecond = second.getValue(DoorBlock.OPEN) != open;
+    if (!changeFirst && !changeSecond) return;
+    if (changeFirst) level.setBlock(pos, state.setValue(DoorBlock.OPEN, open), 10);
+    if (changeSecond) level.setBlock(mate, second.setValue(DoorBlock.OPEN, open), 3);
+
+    // The paired click is handled entirely on the server. Include the opener in the broadcast.
+    BlockPos soundPos = changeFirst ? pos : mate;
+    level.playSound(null, soundPos, open ? door.type().doorOpen() : door.type().doorClose(),
+        SoundSource.BLOCKS, 1.0F, 0.9F + level.getRandom().nextFloat() * 0.1F);
+    var event = open ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE;
+    level.gameEvent(actor, event, soundPos);
+    if (actor instanceof Lumberton && changeFirst && changeSecond) level.gameEvent(actor, event, mate);
   }
 
   private static BlockPos pairedLeaf(Level level, BlockPos pos) {
@@ -96,12 +115,7 @@ public final class WorkerDoors {
     var second = level.getBlockState(mate);
     if (first.getValue(DoorBlock.POWERED) || second.getValue(DoorBlock.POWERED)
         || !level.mayInteract(player, clicked) || !level.mayInteract(player, mate)) return;
-    if (!level.isClientSide) {
-      boolean open = !first.getValue(DoorBlock.OPEN);
-      ((DoorBlock)first.getBlock()).setOpen(player, level, first, clicked, open);
-      if (second.getValue(DoorBlock.OPEN) != open)
-        level.setBlock(mate, second.setValue(DoorBlock.OPEN, open), 3);
-    }
+    if (!level.isClientSide) setDoorsOpen(level, player, clicked, mate, !first.getValue(DoorBlock.OPEN));
     event.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide));
     event.setCanceled(true);
   }
@@ -166,8 +180,9 @@ public final class WorkerDoors {
     if (!DoorBlock.isWoodenDoor(level, pos)) return true;
     var mate = pairedLeaf(level, pos);
     if (!clearLeaf(pos) || mate != null && !clearLeaf(mate)) return false;
-    closeLeaf(pos);
-    if (mate != null) closeLeaf(mate);
+    setDoorsOpen(level, worker, pos, mate, false);
+    leases().remove(pos);
+    if (mate != null) leases().remove(mate);
     return true;
   }
 
@@ -186,13 +201,6 @@ public final class WorkerDoors {
             other -> other.isAlive() && approaching(other, door))
         .isEmpty()) return false;
     return true;
-  }
-
-  private void closeLeaf(BlockPos pos) {
-    var level = worker.level();
-    var state = level.getBlockState(pos);
-    if (state.getValue(DoorBlock.OPEN)) ((DoorBlock) state.getBlock()).setOpen(worker, level, state, pos, false);
-    leases().remove(pos);
   }
 
   public void tick() {

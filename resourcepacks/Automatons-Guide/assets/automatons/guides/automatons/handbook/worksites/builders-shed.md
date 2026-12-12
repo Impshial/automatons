@@ -22,7 +22,7 @@ categories:
 
 
 
-Choose **Builder's Workshop** at a Totem, equip an Automaton with a **Hammer** and assign them. They build this shed first, then take on other projects on the network.
+Choose **Builder's Workshop** at a Totem, equip an Automaton with a **Hammer** and assign them. They build this shed first, then take on other projects on the network. Open **Settings → Build Lists** at the workshop Totem and choose a project to see its remaining, available and missing materials.
 
 
 

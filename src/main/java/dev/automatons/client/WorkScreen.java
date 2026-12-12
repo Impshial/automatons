@@ -23,8 +23,7 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   private int buildScroll;
   private boolean missingOnly;
   private Button networkBuildLists;
-  private int projectScroll, projectFocus = -1;
-  private String selectedBuild = "";
+  private final NetworkBuildListsDialog projects = new NetworkBuildListsDialog(this::activeBuilds);
   public boolean townPopup;
   public final TownDialog townDialog = new TownDialog();
 
@@ -117,8 +116,7 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
               Button.builder(
                       Component.literal("Build Lists"),
                       b -> {
-                        selectedBuild = "";
-                        projectScroll = buildScroll = 0;
+                        projects.open();
                         buildPopup = true;
                       })
                   .bounds(leftPos + 186, topPos + 76, 106, 18)
@@ -385,12 +383,8 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       return true;
     }
     if (buildPopup) {
-      if (networkBuildLists != null && selectedBuild.isEmpty()) {
-        projectScroll =
-            net.minecraft.util.Mth.clamp(
-                projectScroll - (int) Math.signum(delta),
-                0,
-                Math.max(0, activeBuilds().size() - 5));
+      if (networkBuildLists != null) {
+        projects.scroll(delta);
         return true;
       }
       buildScroll =
@@ -437,52 +431,11 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   }
 
   private ListTag buildRows() {
-    if (networkBuildLists != null) return selectedBuild().getList("Rows", 10);
     return menu.snapshot.getList(warehousePopup ? "WarehouseBuild" : "MineBuild", 10);
   }
 
   private ListTag activeBuilds() {
     return menu.snapshot.getList("ActiveBuilds", 10);
-  }
-
-  private CompoundTag selectedBuild() {
-    for (var value : activeBuilds()) {
-      var project = (CompoundTag) value;
-      if (project.getString("Key").equals(selectedBuild)) return project;
-    }
-    return new CompoundTag();
-  }
-
-  private void renderActiveBuilds(GuiGraphics g, int x, int y) {
-    g.drawString(font, "Active Build Lists", x + 9, y + 9, 0xff404040, false);
-    g.drawString(
-        font, "Choose a project in this Pedestal's network", x + 9, y + 31, 0xff404040, false);
-    ListTag projects = activeBuilds();
-    projectScroll = Math.min(projectScroll, Math.max(0, projects.size() - 5));
-    if (projects.isEmpty())
-      g.drawString(font, "No active construction projects", x + 12, y + 66, 0xff404040, false);
-    for (int row = 0; row < 5 && row + projectScroll < projects.size(); row++) {
-      var project = projects.getCompound(row + projectScroll);
-      int ry = y + 49 + row * 29;
-      VanillaGui.button(
-          g, x + 7, ry, 302, 27, "", true, projectFocus == row + projectScroll, -1, -1);
-      g.drawString(
-          font,
-          font.plainSubstrByWidth(
-              project.getString("Title") + "  (" + project.getString("Location") + ")", 287),
-          x + 12,
-          ry + 3,
-          0xffffffff,
-          false);
-      g.drawString(
-          font,
-          font.plainSubstrByWidth(project.getString("Status"), 287),
-          x + 12,
-          ry + 15,
-          0xffffffff,
-          false);
-    }
-    g.drawString(font, "Scroll for more  |  ESC to close", x + 9, y + 202, 0xff404040, false);
   }
 
   private void addTab(String label, int value, int x, int y, int w) {
@@ -696,45 +649,12 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
   }
 
   private void renderBuildList(GuiGraphics g, int mouseX, int mouseY) {
-    int x = (width - 320) / 2, y = (height - 216) / 2;
-    g.pose().pushPose();
-    g.pose().translate(0, 0, 400);
-    g.fill(0, 0, width, height, 0xa0000000);
-    VanillaGui.panel(g, x, y, 320, 216);
-    VanillaGui.button(g, x + 294, y + 4, 20, 20, "X", true, projectFocus == -1, mouseX, mouseY);
-    if (networkBuildLists != null && (selectedBuild.isEmpty() || selectedBuild().isEmpty())) {
-      selectedBuild = "";
-      renderActiveBuilds(g, x, y);
-      g.pose().popPose();
+    if (networkBuildLists != null) {
+      projects.render(g, font, width, height, mouseX, mouseY);
       return;
     }
-    String buildTitle =
-        networkBuildLists != null
-            ? selectedBuild().getString("Title") + " — Build List"
-            : warehousePopup
-                ? menu.snapshot.getString("BuildTitle")
-                : "Mine Infrastructure — Build List";
-    g.drawString(font, font.plainSubstrByWidth(buildTitle, 278), x + 9, y + 9, 0xff404040, false);
-    if (networkBuildLists != null && !selectedBuild().getBoolean("Loaded")) {
-      g.drawString(font, "Worksite unloaded", x + 12, y + 52, 0xff404040, false);
-      g.drawString(
-          font, "Material counts update when its chunks load.", x + 12, y + 69, 0xff404040, false);
-      g.drawString(font, "< Back", x + 9, y + 202, 0xff404040, false);
-      g.pose().popPose();
-      return;
-    }
-    buildScroll =
-        BuildListDialog.rows(g, font, x, y, buildRows(), buildScroll, missingOnly, mouseX, mouseY);
-    g.drawString(
-        font,
-        networkBuildLists != null
-            ? "< Back     Scroll for more  |  ESC to close"
-            : "Scroll for more  |  ESC to close",
-        x + 9,
-        y + 202,
-        0xff404040,
-        false);
-    g.pose().popPose();
+    String title = warehousePopup ? menu.snapshot.getString("BuildTitle") : "Mine Infrastructure — Build List";
+    buildScroll = BuildListDialog.render(g, font, width, height, title, buildRows(), buildScroll, missingOnly, mouseX, mouseY);
   }
 
   @Override
@@ -767,28 +687,15 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       return super.clickFitted(x, y, button);
     }
     int px = (width - 320) / 2, py = (height - 216) / 2;
-    if ((networkBuildLists == null || !selectedBuild.isEmpty())
-        && BuildListDialog.filterHit(x, y, px, py)) {
-      missingOnly = !missingOnly;
-      buildScroll = 0;
+    if (networkBuildLists != null) {
+      if (projects.click(x, y, width, height)) buildPopup = false;
       return true;
     }
-    if (x >= px + 294 && x < px + 320 && y >= py && y < py + 25) buildPopup = false;
-    if (networkBuildLists != null) {
-      if (selectedBuild.isEmpty() && x >= px + 7 && x < px + 309 && y >= py + 49 && y < py + 194) {
-        int row = (int) (y - py - 49) / 29 + projectScroll;
-        if (row < activeBuilds().size()) {
-          selectedBuild = activeBuilds().getCompound(row).getString("Key");
-          buildScroll = 0;
-        }
-      } else if (!selectedBuild.isEmpty()
-          && x >= px + 9
-          && x < px + 54
-          && y >= py + 198
-          && y < py + 216) {
-        selectedBuild = "";
-      }
+    if (BuildListDialog.filterHit(x, y, px, py)) {
+      missingOnly = !missingOnly;
+      buildScroll = 0;
     }
+    if (x >= px + 294 && x < px + 320 && y >= py && y < py + 25) buildPopup = false;
     return true;
   }
 
@@ -830,28 +737,12 @@ public class WorkScreen extends FittedContainerScreen<WorkMenu> {
       }
       return super.keyPressed(key, scan, modifiers);
     }
-    if (key == 256 || minecraft.options.keyInventory.matches(key, scan)) {
-      if (networkBuildLists != null && !selectedBuild.isEmpty()) selectedBuild = "";
-      else buildPopup = false;
-    }
-    if (networkBuildLists != null && selectedBuild.isEmpty()) {
-      int count = activeBuilds().size();
-      if (key == 258 || key == 264 || key == 265) {
-        int step = key == 265 || key == 258 && hasShiftDown() ? -1 : 1;
-        projectFocus = Math.floorMod(projectFocus + 1 + step, count + 1) - 1;
-        if (projectFocus >= 0)
-          projectScroll =
-              Math.max(0, Math.min(Math.max(projectScroll, projectFocus - 4), projectFocus));
-      }
-      if (key == 257 || key == 335 || key == 32) {
-        if (projectFocus < 0) buildPopup = false;
-        else if (projectFocus < count) {
-          selectedBuild = activeBuilds().getCompound(projectFocus).getString("Key");
-          buildScroll = 0;
-        }
-      }
+    boolean close = key == 256 || minecraft.options.keyInventory.matches(key, scan);
+    if (networkBuildLists != null) {
+      if (projects.key(key, close)) buildPopup = false;
       return true;
     }
+    if (close) buildPopup = false;
     if (key == 264 || key == 267) mouseScrolled(0, 0, -1);
     if (key == 265 || key == 266) mouseScrolled(0, 0, 1);
     return true;
