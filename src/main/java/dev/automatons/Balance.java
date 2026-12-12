@@ -6,8 +6,6 @@ public final class Balance {
   public static final int LUMBER_SCAN_HEIGHT = 25;
   public static final ForgeConfigSpec.IntValue PLANT_RESERVE, CROP_RESERVE, UNIT_VERSION;
   public static final ForgeConfigSpec SPEC;
-  public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>>
-      RETROGEN_EXCLUSIONS;
   public static final ForgeConfigSpec.IntValue LUMBER,
       HEIGHT,
       CARGO,
@@ -147,17 +145,6 @@ public final class Balance {
               0,
               1000));
     b.pop();
-    b.pop();
-    // Retained only to preserve existing server configuration; no job can start or resume.
-    b.push("lumiteRetrogen");
-    RETROGEN_EXCLUSIONS =
-        b.comment("Legacy exclusion records retained for compatibility. Retrogen is retired.")
-            .defineListAllowEmpty(
-                "excludedChunkRectangles",
-                java.util.List.of(),
-                value ->
-                    value instanceof String s
-                        && s.matches("-?\\d+,\\s*-?\\d+,\\s*-?\\d+,\\s*-?\\d+"));
     b.pop();
     SPEC = b.build();
   }

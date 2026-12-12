@@ -7,5 +7,4 @@ import net.minecraft.nbt.CompoundTag;
 public final class SettlementMapClient {
   public static Consumer<CompoundTag> snapshot = n -> {};
   public static Consumer<CompoundTag> find = n -> {};
-  public static Consumer<CompoundTag> ores = n -> {};
 }

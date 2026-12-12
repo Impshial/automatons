@@ -30,7 +30,6 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
   private final Map<UUID, MarkerOverlay> workers = new java.util.concurrent.ConcurrentHashMap<>();
   private final Map<UUID, CompoundTag> workerData = new HashMap<>();
   private IClientAPI api;
-  private OreMapLayer oreLayer;
   private boolean mapping, warned;
   private volatile boolean labels = true;
   private Object connection;
@@ -46,12 +45,10 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
 
   @Override public void initialize(IClientAPI api) {
     this.api = api;
-    oreLayer = new OreMapLayer(api);
     if (Boolean.getBoolean("automatons.journeyMapReview")) reviewInstance = this;
     labels = readLabels();
     SettlementMapClient.snapshot = this::receive;
     SettlementMapClient.find = this::find;
-    SettlementMapClient.ores = oreLayer::receive;
     MinecraftForge.EVENT_BUS.addListener(this::tick);
     ClientEventRegistry.MAPPING_EVENT.subscribe(Automatons.ID, event -> {
       Minecraft.getInstance().execute(() -> {
@@ -61,7 +58,6 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
       });
     });
     FullscreenEventRegistry.ADDON_BUTTON_DISPLAY_EVENT.subscribe(Automatons.ID, event -> {
-      oreLayer.addButton(event.getThemeButtonDisplay());
       var button = event.getThemeButtonDisplay().addThemeToggleButton(
           "Automaton On", "Automaton Off", HEAD, labels, b -> {
             // Do not depend on whether a particular JM theme toggles before or after its callback.
@@ -74,7 +70,6 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
       button.setTooltip("Automaton On/Off", "Show or hide Automaton and building labels.",
           "Icons and hover details remain visible.", "Purple: plots • green: ranges • red: protection/problems");
     });
-    FullscreenEventRegistry.FULLSCREEN_RENDER_EVENT.subscribe(Automatons.ID, event -> oreLayer.draw(event));
     ClientEventRegistry.ENTITY_RADAR_UPDATE_EVENT.subscribe(Automatons.ID, event -> {
       var wrapped = event.getWrappedEntity();
       if (!(wrapped.getEntityRef().get() instanceof Lumberton worker)) return;
@@ -113,7 +108,6 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
     }
     if (!mapping || mc.level == null || mc.player == null || mc.getConnection() == null) return;
     if (++ticks % 10 != 0) return;
-    oreLayer.tick();
     long now = Util.getMillis();
     if (now >= nextRequest && Network.CHANNEL.isRemotePresent(mc.getConnection().getConnection())) {
       // Different clients drift apart instead of synchronizing all settlement projections.
@@ -248,7 +242,6 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
     catch (Exception e) { if (!warned) { warned = true; LOG.warn("JourneyMap rejected an Automatons overlay", e); } }
   }
   private void clear() {
-    oreLayer.clear();
     api.removeAll(Automatons.ID); entries.clear(); workers.clear(); workerData.clear();
     found = null; findMarker = null; warned = false;
   }
@@ -285,8 +278,6 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
       var previous = List.copyOf(p.entries.values()); p.clear();
       if (previous.stream().anyMatch(e -> p.api.exists(e.overlay)))
         throw new IllegalStateException("Session cleanup left map overlays");
-    } else if (stage >= 5 && stage <= 7) {
-      p.oreLayer.review(stage - 5, p.reviewButton);
     }
   }
 }

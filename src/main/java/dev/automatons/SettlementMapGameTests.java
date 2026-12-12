@@ -48,7 +48,7 @@ public final class SettlementMapGameTests {
   public static void unloaded_worker_uses_saved_status_and_millilumina(GameTestHelper h) {
     var n=record(h,UUID.randomUUID(),WorkerJob.LUMINARITON); var row=SettlementMap.worker(n,null);
     h.assertTrue(!row.getBoolean("Live") && row.getString("Profession").equals("Wizard"),"Last-known Wizard mislabeled");
-    h.assertTrue(row.getFloat("Charge")==123 && row.getFloat("MaxCharge")==200,"Wrong charge units");
+    h.assertTrue(row.getFloat("Charge")==123 && row.getFloat("MaxCharge")==WorkerEnergy.CAPACITY / 1000f,"Wrong charge units");
     h.assertTrue(row.getString("Status").equals("Travelling") && !row.contains("Energy") && !row.contains("Owner"),"Leaked internal record / lost activity");
     h.succeed();
   }

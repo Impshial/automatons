@@ -88,7 +88,6 @@ public final class ClientSetup {
     if (message.kind() == 13) MourningAudio.receive(n);
     if (message.kind() == 10) SettlementMapClient.snapshot.accept(n);
     if (message.kind() == 11) SettlementMapClient.find.accept(n);
-    if (message.kind() == 12) SettlementMapClient.ores.accept(n);
     if (message.kind() == 9) TownEffects.receive(n);
     if (message.kind() == 8) GhostPlacement.receive(n);
     if (message.kind() == 7) WorldOverlay.buildConflicts(n);

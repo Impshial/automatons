@@ -1,3 +1,9 @@
+# Release verification - 0.21.5
+
+All 19 command and settlement map GameTests passed. A separate server loaded a copy of the old ore records, reloaded its data packs and saved the world. The regeneration command was absent after reload, and the saved ore records were unchanged. Twelve newly generated Overworld chunks contained 259 Lumite Ore and 469 Deepslate Lumite Ore blocks.
+
+In an isolated Rackworks Tester instance, JourneyMap displayed the settlement markers, toggled worker labels and located a worker. The handbook validator passed, and all 478 packaged resources matched their sources.
+
 # Release verification - 0.21.4
 
 In an isolated Rackworks Tester instance, a player charged a shard, moved six blocks away and returned. The client reported the player, the supplying Collector and then the returning player as the source for the same shard. The screenshot taken outside donation range shows the particles between the Collector and the shard.

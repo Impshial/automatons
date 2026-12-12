@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.4** makes Infusing Pedestal particles travel from the player, Wizard, Collector or Tank supplying each shard.
+Version **0.21.5** removes Ore Regen, its command and its JourneyMap coverage overlay. Lumite still generates in new Overworld terrain.
+
+Version 0.21.4 made Infusing Pedestal particles travel from the player, Wizard, Collector or Tank supplying each shard.
 
 Version 0.21.3 fixed shards turning black on the Infusing Pedestal as they approach full charge.
 

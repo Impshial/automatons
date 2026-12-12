@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Network {
   public static final SimpleChannel CHANNEL =
       NetworkRegistry.newSimpleChannel(
-          Automatons.id("main"), () -> "17", "17"::equals, "17"::equals);
+          Automatons.id("main"), () -> "18", "18"::equals, "18"::equals);
 
   public static void pickup(LuminaOrb orb, net.minecraft.world.entity.player.Player player) {
     CompoundTag n = new CompoundTag();
@@ -43,7 +43,6 @@ public final class Network {
     AppearanceActions.register();
     TotemPlacement.register();
     SettlementMap.register();
-    OreRegenMap.register();
     CHANNEL.registerMessage(
         3,
         TimberMaintenance.Query.class,

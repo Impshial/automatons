@@ -115,7 +115,6 @@ public final class LuminaWorldSmoke {
               .location()
               .toString());
       count(chunk, entry);
-      check(LumiteChunkData.get(chunk).normal, "New chunk lacks normal-generation provenance");
       if (!report.has("chunks")) report.add("chunks", new JsonArray());
       report.getAsJsonArray("chunks").add(entry);
       System.out.println("LUMITE_WORLD_SAMPLE " + entry);
@@ -137,7 +136,9 @@ public final class LuminaWorldSmoke {
         before = NbtIo.read(input);
       }
       check(
-          LumiteRetrogen.get(l).save(new CompoundTag()).equals(before.getCompound("data")),
+          NbtIo.readCompressed(l.getServer().getWorldPath(LevelResource.ROOT)
+              .resolve("data/automatons_lumite_retrogen.dat").toFile()).getCompound("data")
+              .equals(before.getCompound("data")),
           "Legacy pending history mutated");
       check(l.getForcedChunks().isEmpty(), "Unexpected forced chunks while loading legacy history");
       report.addProperty("pendingHistoryPreserved", true);
@@ -157,7 +158,8 @@ public final class LuminaWorldSmoke {
                 var dispatcher = l.getServer().getCommands().getDispatcher();
                 check(
                     dispatcher.getRoot().getChild("automaton") == null
-                        && dispatcher.getRoot().getChild("automatons").getChild("regen") == null,
+                        && dispatcher.getRoot().getChild("automatons").getChild("regen") == null
+                        && dispatcher.getRoot().getChild("automatons").getChild("oreregen") == null,
                     "Retired command reappeared after reload");
                 check(
                     dispatcher.getRoot().getChild("give") != null

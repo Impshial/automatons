@@ -27,6 +27,17 @@ public final class TestingCommandsGameTests {
         .execute(command, p.createCommandSourceStack().withPermission(2));
   }
 
+  @GameTest(template="empty", timeoutTicks=40)
+  public static void removed_ore_commands_are_absent(GameTestHelper h) {
+    var root = h.getLevel().getServer().getCommands().getDispatcher().getRoot();
+    var commands = root.getChild("automatons");
+    h.assertTrue(commands != null && commands.getChild("kit") != null, "Kit command missing");
+    h.assertTrue(commands.getChild("oreregen") == null && commands.getChild("regen") == null
+        && root.getChild("automaton") == null, "Retired ore generation command registered");
+    h.assertTrue(root.getChild("give") != null && root.getChild("reload") != null, "Vanilla commands missing");
+    h.succeed();
+  }
+
   @GameTest(template="empty", timeoutTicks=1200)
   public static void tphere_summons_only_the_named_worker_to_the_player(GameTestHelper h) throws Exception {
     var p=player(h);

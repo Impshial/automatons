@@ -121,48 +121,9 @@ public final class TestingCommands {
                                     context ->
                                         give(
                                             context.getSource(),
-                                            StringArgumentType.getString(context, "building")))))
-                .then(
-                    Commands.literal("oreregen")
-                        .requires(source -> source.hasPermission(2))
-                        .executes(context -> ore(context.getSource(), "start"))
-                        .then(
-                            Commands.literal("status").executes(c -> ore(c.getSource(), "status")))
-                        .then(
-                            Commands.literal("cancel").executes(c -> ore(c.getSource(), "cancel")))
-                        .then(
-                            Commands.literal("resume")
-                                .executes(c -> ore(c.getSource(), "resume")))));
+                                            StringArgumentType.getString(context, "building"))))));
   }
 
-  private static int ore(CommandSourceStack source, String action) {
-    var level = source.getServer().overworld();
-    var job = OreRegen.get(level);
-    if (action.equals("start")) {
-      UUID owner =
-          source.getEntity() instanceof ServerPlayer player ? player.getUUID() : new UUID(0, 0);
-      if (!job.start(level, owner)) {
-        source.sendFailure(
-            Component.literal(
-                job.status() + " Use status, resume, or cancel; no duplicate sweep started."));
-        return 0;
-      }
-      source.sendSuccess(
-          () ->
-              Component.literal(
-                  "Started an ore-generation sweep of all already-generated Overworld chunks. It"
-                      + " runs in the background. /automatons oreregen status shows progress;"
-                      + " /automatons oreregen cancel stops it."),
-          true);
-    } else {
-      if (action.equals("cancel")) job.cancel(level);
-      if (action.equals("resume")) job.resume();
-      source.sendSuccess(() -> Component.literal(job.status()), false);
-    }
-    return 1;
-  }
-
-  /** The full current blueprint bill, not a particular project's already-reduced shortage. */
   public static Map<Item, Integer> materials(ServerLevel level, WorksitePurpose purpose) {
     if (purpose == WorksitePurpose.UNCONFIGURED) throw new IllegalArgumentException("No building");
     Map<Item, Integer> bill =

@@ -48,11 +48,6 @@ public final class JourneyMapReview {
           quarry.purpose=WorksitePurpose.QUARRY;quarry.anchor=new BlockPos(40,64,40);quarry.approved=true;quarry.paused=true;
           quarry.issue.putString("Reason","Waiting for construction supplies");WorldData.get(l).buildings.put(quarry.totem,quarry);
           WorldData.get(l).protection.put(new net.minecraft.world.level.ChunkPos(-3,-3).toLong(),p.getUUID());ready=true;
-          var coverage=OreRegenMap.get(l);
-          for(int cz=-3;cz<=3;cz++)for(int cx=-3;cx<=3;cx++)
-            if(cx!=0 || cz!=0)coverage.completed(new net.minecraft.world.level.ChunkPos(cx,cz));
-          // A paused sweep must remain paused through both visual toggle directions.
-          var sweep=OreRegen.get(l);sweep.state=OreRegen.State.PAUSED;
         });
       }
       if(!ModList.get().isLoaded("journeymap")) {
@@ -73,17 +68,12 @@ public final class JourneyMapReview {
         KeyMapping.click(key.getKey());
       }
       if(t==200) check(0);
-      if(t==210) {shot("labels-on");check(5);}
-      if(t==220) {shot("ores-off");check(6);}
+      if(t==210) shot("labels-on");
       if(t==230) check(1);
       if(t==240) shot("labels-off");
       if(t==260) check(2);
       if(t==270) server(p->SettlementMap.find(p,(Lumberton)p.serverLevel().getEntity(worker)));
       if(t==290) {shot("find-worker");check(3);}
-      if(t==310) {check(7);server(p->{
-        if(OreRegen.get(p.serverLevel()).state!=OreRegen.State.PAUSED)
-          throw new IllegalStateException("Map toggle changed sweep state");
-      });}
       if(t==330) {check(4);System.out.println("JOURNEYMAP_REVIEW_COMPLETE");mc.stop();}
     } catch(Throwable error) {error.printStackTrace();System.out.println("JOURNEYMAP_REVIEW_FAILED");mc.stop();}
   }

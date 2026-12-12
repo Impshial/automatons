@@ -418,7 +418,7 @@ public final class LuminaGameTests {
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)
-  public static void deterministic_generation_height_boundary_and_chunk_receipts(GameTestHelper h) {
+  public static void deterministic_generation_height_and_chunk_boundary(GameTestHelper h) {
     var cfg = LumiteFeature.configured(h.getLevel().registryAccess());
     h.assertTrue(
         cfg.minimum() == -32
@@ -435,7 +435,7 @@ public final class LuminaGameTests {
           var chunk = new ChunkPos(x - 10, z - 10);
           List<BlockPos> a = LumiteFeature.positions(seed, chunk, cfg),
               b = LumiteFeature.positions(seed, chunk, cfg);
-          h.assertTrue(a.equals(b), "Generation rerolls on resume");
+          h.assertTrue(a.equals(b), "Repeated generation samples differed");
           for (BlockPos p : a) {
             h.assertTrue(
                 p.getY() >= -32 && p.getY() <= 64 && new ChunkPos(p).equals(chunk),
@@ -446,21 +446,6 @@ public final class LuminaGameTests {
         }
     h.assertTrue(
         bands[2] + bands[3] > bands[0] + bands[5], "Vertical distribution does not favor middle");
-    LumiteChunkData data = new LumiteChunkData();
-    data.normal = true;
-    data.job = UUID.randomUUID();
-    data.next = 12;
-    data.completed = true;
-    data.playerPlaced.add(123L);
-    LumiteChunkData copy = new LumiteChunkData();
-    copy.deserializeNBT(data.serializeNBT());
-    h.assertTrue(
-        copy.normal
-            && copy.completed
-            && copy.job.equals(data.job)
-            && copy.next == 12
-            && copy.playerPlaced.contains(123L),
-        "Chunk provenance/progress not persistent");
     System.out.println(
         "LUMITE_CANDIDATES chunks=1200 candidates="
             + sampled
@@ -469,23 +454,4 @@ public final class LuminaGameTests {
     h.succeed();
   }
 
-  @GameTest(template = "empty", timeoutTicks = 40)
-  public static void retired_commands_absent_and_history_preserved(GameTestHelper h) {
-    var history = new CompoundTag();
-    history.putString("State", "RUNNING");
-    history.putUUID("Id", UUID.randomUUID());
-    history.putBoolean("Completed", false);
-    history.putLongArray("UnknownFutureData", new long[] {42L, 117L});
-    var read = LumiteRetrogen.load(history);
-    h.assertTrue(read.save(new CompoundTag()).equals(history), "Pending history was altered");
-    history.putBoolean("Completed", true);
-    h.assertTrue(LumiteRetrogen.load(history).save(new CompoundTag()).equals(history), "Completed history was altered");
-    var root = h.getLevel().getServer().getCommands().getDispatcher().getRoot();
-    h.assertTrue(root.getChild("automaton") == null && root.getChild("automatons").getChild("regen") == null,
-        "Retired one-pass Lumite command is still registered");
-    h.assertTrue(root.getChild("automatons").getChild("kit") != null
-        && root.getChild("automatons").getChild("oreregen") != null, "Testing commands missing");
-    h.assertTrue(root.getChild("give") != null && root.getChild("reload") != null, "Unrelated vanilla commands removed");
-    h.succeed();
-  }
 }
