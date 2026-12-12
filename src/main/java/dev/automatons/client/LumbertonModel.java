@@ -386,6 +386,20 @@ public class LumbertonModel extends EntityModel<Lumberton> implements ArmedModel
       leftArm.xRot -= .12f;
       rightArm.xRot -= .12f;
     }
+    long start = w.waveStart();
+    if (start >= 0 && !w.isPassenger() && !w.isSleeping() && w.fishingPose() == 0 && w.chopTarget() == null) {
+      float time = (w.level().getGameTime() - start) + (age - w.tickCount);
+      if (time >= 0 && time < WorkerWave.DURATION) {
+        float weight = Mth.clamp(Math.min(time / 5f, (WorkerWave.DURATION - time) / 5f), 0, 1);
+        weight = weight * weight * (3 - 2 * weight);
+        // Use the off arm so a carried tool stays low throughout the greeting.
+        boolean left = w.getMainArm() == HumanoidArm.RIGHT;
+        ModelPart arm = left ? leftArm : rightArm;
+        float tilt = 2.45f + .25f * Mth.sin((time - 5) * .65f);
+        arm.zRot = Mth.lerp(weight, arm.zRot, left ? -tilt : tilt);
+        arm.xRot = Mth.lerp(weight, arm.xRot, -.28f);
+      }
+    }
     if (w.mourningPose()) {
       head.xRot = 30 * Mth.DEG_TO_RAD;
       head.yRot = body.yRot = 0;

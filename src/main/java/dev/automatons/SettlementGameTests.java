@@ -16,6 +16,68 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_settlement")
 @PrefixGameTestTemplate(false)
 public final class SettlementGameTests {
+  @GameTest(template="empty", batch="wave")
+  public static void passing_workers_exchange_one_wave_without_leaving_their_route(GameTestHelper h) {
+    var level = h.getLevel();
+    var at = Update0170GameTests.origin(h);
+    var first = Automatons.LUMBERTON.get().create(level);
+    var second = Automatons.GUARDINGTON.get().create(level);
+    first.moveTo(Vec3.atBottomCenterOf(at));
+    second.moveTo(Vec3.atBottomCenterOf(at.east(3)));
+    first.setOnGround(true);
+    second.setOnGround(true);
+    level.addFreshEntity(first);
+    level.addFreshEntity(second);
+    long now = level.getGameTime();
+    first.getRandom().setSeed(0);
+    first.wave.encounter(List.of(second),now);
+    h.assertTrue(first.waveStart() == -1 && second.waveStart() == -1,"Stationary workers greeted each other");
+    first.setDeltaMovement(.12,0,0);
+    var wall = at.east();
+    for (int y=0; y<4; y++) level.setBlock(wall.above(y),Blocks.STONE.defaultBlockState(),2);
+    first.wave.encounter(List.of(second),now);
+    h.assertTrue(first.waveStart() == -1,"Worker greeted through a wall");
+    for (int y=0; y<4; y++) level.removeBlock(wall.above(y),false);
+    first.getRandom().setSeed(1); // First encounter misses its roll.
+    first.wave.encounter(List.of(second),now);
+    first.getRandom().setSeed(0);
+    first.wave.encounter(List.of(second),now);
+    h.assertTrue(first.waveStart() == -1,"Same encounter rolled again");
+    first.wave.encounter(List.of(),now);
+    first.tickCount += Math.floorMod(-first.getId() - first.tickCount,12);
+    first.wave.tick();
+    h.assertTrue(first.waveStart() == now && second.waveStart() == now + WorkerWave.REPLY_DELAY,
+        "Passing worker and Guardian did not exchange a timed greeting");
+    h.assertTrue(first.wave.looking() && !second.wave.looking() && first.getDeltaMovement().x == .12,
+        "Greeting changed movement or skipped the reply delay");
+    first.wave.look();
+    h.assertTrue(Math.abs(first.getLookControl().getWantedX() - second.getX()) < .001,"Wrong greeting target");
+    first.operating(0);
+    first.wave.tick();
+    h.assertTrue(first.waveStart() == -1,"Shutdown retained the wave");
+    first.discard();
+    second.discard();
+    h.succeed();
+  }
+
+  @GameTest(template="empty", batch="wave_player")
+  public static void nearby_player_gets_a_greeting_and_a_shared_cooldown(GameTestHelper h) {
+    var level = h.getLevel();
+    var at = Update0170GameTests.origin(h);
+    var player = h.makeMockPlayer();
+    player.setPos(Vec3.atBottomCenterOf(at));
+    long now = level.getGameTime();
+    for (int i=0; i<2; i++) {
+      var worker = Automatons.LUMBERTON.get().create(level);
+      worker.moveTo(Vec3.atBottomCenterOf(at.east(2)));
+      worker.getRandom().setSeed(0);
+      worker.wave.encounter(List.of(player),now);
+      h.assertTrue(worker.waveStart() == (i==0 ? now : -1),"Player greeting or shared cooldown failed");
+    }
+    player.discard();
+    h.succeed();
+  }
+
   @GameTest(template="empty")
   public static void negative_center_chunk_includes_entire_square(GameTestHelper h) {
     var center=new BlockPos(-1,80,-16);

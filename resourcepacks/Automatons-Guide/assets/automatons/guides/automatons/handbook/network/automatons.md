@@ -20,6 +20,8 @@ Right-click one of your Automatons to open **Status** and **Inventory**. Status 
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 
+Passing Automatons occasionally wave to each other. The other Automaton waves back. They can also wave to a nearby player.
+
 ## Equipment and cargo
 
 Ordinary Automatons have **three equipment slots** and **nine cargo slots**. Runners have **eighteen cargo slots**. The **Equipment** and **Cargo** headings sit above their slots; **Your Inventory** is separate below. Put tools in equipment slots and supplies in cargo or the worksite's chests.

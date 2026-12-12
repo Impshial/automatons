@@ -38,6 +38,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
   public final WorkerShutdown shutdown = new WorkerShutdown(this);
   public final WorkerModules modules = new WorkerModules(this);
   public final WorkerDoors doors = new WorkerDoors(this);
+  final WorkerWave wave = new WorkerWave(this);
   public final Threats threats = new Threats(this);
   long lastHouseChargeTick = Long.MIN_VALUE;
   public final WorkerCombat combat = new WorkerCombat(this);
@@ -84,6 +85,11 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
   private static final EntityDataAccessor<Integer> SERVICE =
       SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.INT);
+  private static final EntityDataAccessor<Long> WAVE_START =
+      SynchedEntityData.defineId(Lumberton.class, EntityDataSerializers.LONG);
+
+  public long waveStart() { return entityData.get(WAVE_START); }
+  void waveStart(long time) { entityData.set(WAVE_START,time); }
 
   public int operating() {
     return entityData.get(OPERATING);
@@ -418,7 +424,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
           @Override
           public boolean canUse() {
-            return building.controlsLook()
+            return wave.looking() || building.controlsLook()
                 || landscaping.controlsLook()
                 || fishing.controlsLook()
                 || isGuard()
@@ -432,6 +438,10 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
 
           @Override
           public void tick() {
+            if (wave.looking()) {
+              wave.look();
+              return;
+            }
             fishing.lookAtLure();
             if (isGuard() && !combat.busy() && getMoveControl().hasWanted())
               getLookControl()
@@ -465,6 +475,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     entityData.define(FISHING_POSE, 0);
     entityData.define(COMBAT_EYES, false);
     entityData.define(SERVICE, 0);
+    entityData.define(WAVE_START, -1L);
   }
 
   @Override
@@ -902,6 +913,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     patientBed.offered = false;
     tickWorker();
     if (!level().isClientSide) {
+      wave.tick();
       healing.endTick();
       if (!patientBed.offered) patientBed.release();
     }

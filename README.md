@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.1** adds the Pedestal Hall, 17 × 17 chunk territories, Landscaper path lights, paired wooden doors for players and Wizard garden bone meal. Worker screens use the new profession titles. Ordinary Automatons have five eye styles.
+Version **0.21.2** adds occasional waves between passing Automatons and greetings for nearby players.
+
+Version 0.21.1 added the Pedestal Hall, 17 × 17 chunk territories, Landscaper path lights, paired wooden doors for players and Wizard garden bone meal. Worker screens use the new profession titles. Ordinary Automatons have five eye styles.
 
 Each Crafter totals ingredients across its assigned jobs. Runners collect requested goods first, then use spare cargo slots for other eligible goods. Landscapers keep the supplies in their chests. The Requests screen has personal and global tabs.
 

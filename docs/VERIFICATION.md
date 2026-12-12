@@ -1,3 +1,9 @@
+# Release verification - 0.21.2
+
+All seven settlement Forge GameTests passed. The greeting checks covered a moving worker meeting a Guardian, the eight-tick reply delay, gaze direction, stationary neighbors, obstructed sight, one roll per encounter, a nearby player, and the shared player cooldown. The worker retained its movement and canceled its gesture on shutdown. The packaged character meshes were also rendered offline to review the raised arm and its return to the walking pose.
+
+The asset and character validators passed. All 478 packaged resources matched their sources. The handbook validator checked 59 pages, 43 recipes and 17 preview structures. A live multiplayer visual check was outside this run.
+
 # Release verification - 0.21.1
 
 The Forge compatibility check read copied records from two Rackworks Tester villages. It exercised 36 saved workers, 41 ledger entries, three Guardians, four house assignments and four active deliveries. It checked worker identity, profession, name, charge, appearance, home links and stored inventory. The fixture has Minecraft and Automatons registries. Items provided by other mods were outside its comparison.
