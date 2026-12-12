@@ -15,6 +15,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private final List<Runnable> bindings = new ArrayList<>();
   private int tab, scroll, rosterPage, guardPage, purposeSeen = -1, jobSeen = -1;
   private boolean renaming, assigning, missingOnly;
+  private boolean choosingProject;
+  private UUID projectChoice;
+  private int projectPage;
+  private static final int PROJECT_ROWS = 6;
   private String layoutSeen = "";
   private int mouseX, mouseY, candidatePage;
   public boolean buildPopup, issuePopup;
@@ -130,7 +134,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (menu.isTotem && !data().getBoolean("HasBuild")) buildPopup = false;
     imageWidth = menu.isWorker && tab == 1 && !renaming ? 244 : 360;
     imageHeight =
-        renaming
+        choosingProject ? 216 : renaming
             ? 128
             : assigning
                 ? 288
@@ -157,7 +161,11 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     inventoryLabelY = 140 + menu.cargoLayoutExtra + menu.inventoryOffset;
     super.init();
     boolean chooser = menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED;
-    menu.view = chooser || renaming || assigning ? -1 : tab;
+    menu.view = chooser || renaming || assigning || choosingProject ? -1 : tab;
+    if (choosingProject) {
+      projectControls();
+      return;
+    }
     if (assigning) {
       assignmentControls();
       return;
@@ -466,7 +474,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             buildPopup = true;
             buildScroll = 0;
           });
-    if (data().getInt("Job") == WorkerJob.BUILDINGTON)
+    if (data().getInt("Job") == WorkerJob.BUILDINGTON) {
       button(
           188,
           137,
@@ -480,6 +488,16 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           data().getBoolean("HasBuild")
               ? "Only this builder's current construction project"
               : "No construction project assigned.");
+      button(188, 159, 160, () -> "Select Project", () -> {
+        choosingProject = true;
+        projectChoice = data().hasUUID("SelectedBuildProject") ? data().getUUID("SelectedBuildProject") : null;
+        projectPage = 0;
+        var projects = list("BuildProjects");
+        for (int i = 0; i < projects.size(); i++)
+          if (projects.getCompound(i).getUUID("Id").equals(projectChoice)) projectPage = i / PROJECT_ROWS;
+        rebuild();
+      }, () -> editable() && list("BuildProjects").size() > 1, "");
+    }
     if (data().getInt("Job") == WorkerJob.GUARDINGTON) {
       button(
           12,
@@ -538,6 +556,31 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                       .getBoolean("Loaded"),
           "Scroll to choose an owned totem, then click to assign protection");
     }
+  }
+
+  private void projectControls() {
+    var projects = list("BuildProjects");
+    int lastPage = Math.max(0, (projects.size() - 1) / PROJECT_ROWS);
+    projectPage = Math.min(projectPage, lastPage);
+    int first = projectPage * PROJECT_ROWS;
+    for (int i = first; i < Math.min(first + PROJECT_ROWS, projects.size()); i++) {
+      var row = projects.getCompound(i);
+      UUID id = row.getUUID("Id");
+      button(12, 29 + (i - first) * 22, 336, () -> row.getString("Label"),
+          () -> projectChoice = id, () -> !id.equals(projectChoice), "");
+    }
+    if (lastPage > 0) {
+      button(12, 163, 80, () -> "Previous", () -> { projectPage--; rebuild(); }, () -> projectPage > 0, "");
+      button(268, 163, 80, () -> "Next", () -> { projectPage++; rebuild(); }, () -> projectPage < lastPage, "");
+    }
+    button(12, 188, 160, () -> "Cancel", () -> { choosingProject = false; rebuild(); }, () -> true, "");
+    button(188, 188, 160, () -> "Select", () -> {
+      if (projectChoice == null) return;
+      send("select_project", projectChoice.toString());
+      choosingProject = false;
+      rebuild();
+    }, () -> editable() && projects.size() > 1
+        && projects.stream().anyMatch(t -> ((CompoundTag) t).getUUID("Id").equals(projectChoice)), "");
   }
 
   private void settingsControls() {
@@ -623,6 +666,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     }
     int purpose = data().getInt("Purpose"), job = data().getInt("Job");
     if (purpose != purposeSeen || job != jobSeen) {
+      if (job != WorkerJob.BUILDINGTON) choosingProject = false;
       if (purposeSeen >= 0 && purpose != purposeSeen) tab = 0;
       purposeSeen = purpose;
       jobSeen = job;
@@ -643,7 +687,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             + ":"
             + data().getBoolean("HasBuild")
             + ":"
-            + data().getBoolean("WorksiteReady");
+            + data().getBoolean("WorksiteReady")
+            + (choosingProject ? list("BuildProjects").toString() : "");
     if (!layout.equals(layoutSeen) && !renaming) {
       layoutSeen = layout;
       rebuild();
@@ -711,6 +756,11 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
 
   @Override
   protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+    if (choosingProject) {
+      text(g, "Select Project", 12, 10, 336);
+      if (list("BuildProjects").isEmpty()) text(g, "No available projects", 12, 33, 336);
+      return;
+    }
     boolean buildingHeader = menu.isTotem && purpose() != WorksitePurpose.UNCONFIGURED && !assigning;
     int nameX = buildingHeader ? 29 : 8;
     if (buildingHeader) g.renderItem(icon(purpose()), 8, 4);
@@ -823,8 +873,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
           building.isEmpty() ? "No construction project assigned" : "Project: " + building,
           12,
           159,
-          336);
-      if (!building.isEmpty()) text(g, data().getString("BuildingLocation"), 12, 171, 336);
+          168);
+      if (!building.isEmpty()) text(g, data().getString("BuildingLocation"), 12, 171, 168);
     }
     if (data().getInt("Job") == WorkerJob.LUMINARITON)
       bar(
@@ -1266,8 +1316,8 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       if (key == 265 || key == 266) mouseScrolled(0, 0, 1);
       return true;
     }
-    if (key == 256 && (renaming || assigning)) {
-      renaming = assigning = false;
+    if (key == 256 && (renaming || assigning || choosingProject)) {
+      renaming = assigning = choosingProject = false;
       rebuild();
       return true;
     }

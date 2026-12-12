@@ -55,6 +55,13 @@ public final class RangeOverlay {
         ? new TerrainOutline(level, BlockPos.of(data.getLong("Center"))) : null;
   }
 
+  /** The same territory the player sees in the world, including Totem placement previews. */
+  public static BlockPos visiblePerimeterCenter() {
+    var level = Minecraft.getInstance().level;
+    TerrainOutline outline = GhostPlacement.showFootprints() ? placement : perimeter;
+    return outline != null && outline.valid(level) ? outline.center : null;
+  }
+
   @SubscribeEvent
   public static void render(RenderLevelStageEvent event) {
     var mc = Minecraft.getInstance();

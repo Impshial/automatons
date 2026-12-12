@@ -25,13 +25,15 @@ Builders construct the network's workplaces. Your first one builds their own wor
 
 Choose **Builder's Workshop** at a Totem. Give an ordinary Automaton a **Hammer**, then assign them with the Wand. You do not need a completed workshop to begin.
 
-Put building materials in reachable chests outside the yellow footprint and entrance. **Build List** shows what is missing. You can supply materials a few at a time; the Builder continues as more arrive.
+Put building materials in reachable chests outside the yellow footprint and entrance. **Build List** shows what is missing. When the Builder runs out of work they can do with their current load, their activity names a missing material. You can supply materials a few at a time.
 
 Builders use their Workshop's interior storage and their own temporary construction chest. They do not borrow from nearby personal chests or unrelated chests beside a new project.
 
 Builders request missing materials and equipment from Runners automatically. Keep construction stock in the Builder's Workshop: [Runners leave those materials there](runnerton.md#builder-stock), even when another worker requests them.
 
 ## Shared construction
+
+When two or more projects are available, open the Builder's **Status** tab and choose **Select Project** beneath **Build List**. Pick the building by name and coordinates, then click **Select**. The Builder leaves supplies for the previous build before switching. After the selected build finishes, automatic assignment resumes.
 
 Available Builders can work on the same project. When another building starts, a helper moves to it while one Builder continues the first project. When the first project finishes, that Builder joins the remaining work. Builders stay within their owner's Network.
 

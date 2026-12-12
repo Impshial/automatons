@@ -41,6 +41,11 @@ public final class WorkerCoordinationGameTests {
     WorksiteGameTests.builder_team_splits_for_new_project_then_rejoins(h);
   }
 
+  @GameTest(template = "empty", timeoutTicks = 120)
+  public static void builder_follows_player_selection(GameTestHelper h) {
+    WorksiteGameTests.builder_keeps_selected_project_until_finished(h);
+  }
+
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void builders_pay_for_separate_blocks(GameTestHelper h) {
     WorksiteGameTests.two_builders_place_separate_paid_blocks_in_same_tick(h);

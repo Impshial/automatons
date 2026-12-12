@@ -2677,6 +2677,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     n.put("Shutdown", shutdown.save());
     n.put("WorkerModules", modules.serializeNBT());
     n.put("Guarding", guarding.save());
+    if (building.preferredProject != null) n.putUUID("PreferredBuildProject", building.preferredProject);
     n.put("GuardEmergency", emergency.save());
     n.put("GuardTowerVisit", towerVisit.save());
     if (isGuard()) n.putInt("GuardHealthVersion", 1);
@@ -2728,6 +2729,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
     energy.load(n.getCompound("Energy"));
     shutdown.load(n.getCompound("Shutdown"));
     guarding.load(n.getCompound("Guarding"));
+    building.preferredProject = n.hasUUID("PreferredBuildProject") ? n.getUUID("PreferredBuildProject") : null;
     emergency.load(n.getCompound("GuardEmergency"));
     towerVisit.load(n.getCompound("GuardTowerVisit"));
     GuardHealth.migrate(this, n);

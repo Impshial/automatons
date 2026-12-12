@@ -24,6 +24,8 @@ Only your workers and buildings are included. Workers outside loaded chunks have
 
 ## Work areas
 
+The minimap and fullscreen map show the Pedestal perimeter as a yellow outline whenever it is visible in the world. Use **Show Perimeter** or **Hide Perimeter** at the Pedestal. Selecting a Totem in the hotbar also shows its placement perimeter on the map.
+
 The fullscreen map shows **green work / scan ranges**, **purple reserved building plots**, **orange quarry excavation footprints**, and **red protected chunks**. Hover an outline for its meaning. These are overhead boundaries, not a promise that every block inside is reachable or safe. Building and quarry outlines rotate with the actual plan. Unfinished and paused building plots remain reserved.
 
 Hunters, Operators and Guards have location markers but no fixed work-range outline. A Hunting Shed still has a reserved building plot.

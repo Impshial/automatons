@@ -53,15 +53,19 @@ final class TerrainOutline {
         && identity.equals(station.identity) && pedestal == !station.isTotem();
   }
 
-  boolean refresh(Level current) {
+  boolean valid(Level current) {
     if (current != level) return false;
     if (identity != null && level.hasChunkAt(center)) {
       if (!(level.getBlockEntity(center) instanceof Station station) || !matches(station)) return false;
-      if (!pedestal) {
-        if (!RangeOverlay.available(station)) return false;
-        setRadius(station.workRange());
-      }
+      if (!pedestal && !RangeOverlay.available(station)) return false;
     }
+    return true;
+  }
+
+  boolean refresh(Level current) {
+    if (!valid(current)) return false;
+    if (!pedestal && level.hasChunkAt(center) && level.getBlockEntity(center) instanceof Station station)
+      setRadius(station.workRange());
     long now = level.getGameTime();
     if (now >= nextScan) {
       int stop = Math.min(cursor + 64, edges.size());

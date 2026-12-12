@@ -37,6 +37,10 @@ public final class WorkActions {
     menu.feedback = "";
     try {
       switch (action.kind) {
+        case "select_project" -> {
+          if (menu.worker == null || !menu.worker.building.selectProject(UUID.fromString(action.value)))
+            menu.feedback = "Project unavailable";
+        }
         case "design_begin" -> { menu.beginDesign(); Network.snapshot(player,menu.containerId,menu.describe()); }
         case "design_cancel" -> { menu.endDesign(); Network.snapshot(player,menu.containerId,menu.describe()); }
         case "delete_request" -> {

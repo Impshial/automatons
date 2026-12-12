@@ -20,6 +20,7 @@ public final class Building {
   private UUID idleShed;
   private long nextIdlePath;
   private long nextAssignmentCheck;
+  UUID preferredProject;
   private boolean handingOff;
   public final BuilderAccess access;
 
@@ -78,7 +79,7 @@ public final class Building {
       w.state("Assign to a Builder Totem");
       return;
     }
-    if (RepairRequests.get(l).tick(w,supply)) return;
+    if (preferredProject == null && RepairRequests.get(l).tick(w,supply)) return;
     BuildingProject p = assignment(supply);
     if (handingOff) return;
     if (p == null) {
@@ -157,34 +158,64 @@ public final class Building {
     if (p.ready) p.supplies.cleanup(w);
   }
 
-  /** Keep existing teams stable; fill uncovered projects before adding helpers. */
+  private boolean available(ServerLevel level, Station supply, BuildingProject project) {
+    if (project.paused || !Objects.equals(project.home, w.homeId)
+        || !Objects.equals(project.owner, w.owner) || !level.hasChunkAt(project.anchor)
+        || project.purpose == WorksitePurpose.PEDESTAL_HALL && !supply.worksiteReady()) return false;
+    Station site = project.constructionStation(level);
+    return site != null && !site.recalled && Objects.equals(site.owner, w.owner);
+  }
+
+  List<BuildingProject> selectableProjects() {
+    Station supply = w.station();
+    if (w.job() != WorkerJob.BUILDINGTON || w.homeId == null || supply == null || supply.purpose != WorksitePurpose.BUILDER
+        || !(w.level() instanceof ServerLevel level)) return List.of();
+    return WorldData.get(level).buildings.values().stream()
+        .filter(p -> (!p.ready || p.elevatorUpgrade) && available(level, supply, p))
+        .sorted(Comparator.comparing(BuildingProject::displayName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(p -> p.anchor).thenComparing(p -> p.id))
+        .toList();
+  }
+
+  boolean selectProject(UUID id) {
+    var projects = selectableProjects();
+    if (projects.size() < 2 || projects.stream().noneMatch(p -> p.id.equals(id))) return false;
+    preferredProject = id;
+    nextAssignmentCheck = 0;
+    return true;
+  }
+
+  /** Keep existing teams stable unless the player selects a specific build. */
   BuildingProject assignment(Station supply) {
     ServerLevel level = (ServerLevel) w.level();
     handingOff = false;
     BuildingProject current = active();
     if (level.getGameTime() < nextAssignmentCheck) return current;
     nextAssignmentCheck = level.getGameTime() + 40;
-    BuildingProject candidate;
+    var projects = WorldData.get(level).buildings.values();
+    BuildingProject candidate = preferredProject == null ? null : projects.stream()
+        .filter(p -> p.id.equals(preferredProject)).findFirst().orElse(null);
+    // Keep a selection across chunk unloads and finish the handoff when the site returns.
+    if (candidate != null && !level.hasChunkAt(candidate.anchor) && !candidate.paused
+        && (!candidate.ready || candidate.elevatorUpgrade) && Objects.equals(candidate.home, w.homeId)
+        && Objects.equals(candidate.owner, w.owner)) return current;
+    boolean preferred = candidate != null && (!candidate.ready || candidate.elevatorUpgrade)
+        && available(level, supply, candidate);
+    if (!preferred) preferredProject = null;
     BuildingProject shed = supply.project();
-    if (!supply.worksiteReady()
+    if (!preferred && !supply.worksiteReady()
         && shed != null
         && (shed.loadedBuilders(level).isEmpty()
             || current == shed && shed.loadedBuilders(level).get(0) == w)) candidate = shed;
-    else
+    else if (!preferred)
       candidate =
-          WorldData.get(level).buildings.values().stream()
+          projects.stream()
               .filter(
                   q ->
                       (!q.ready
                               || q.elevatorUpgrade
                               || q.supplies.chest != null && q.loadedBuilders(level).isEmpty())
-                          && !q.paused
-                          && Objects.equals(q.home, w.homeId)
-                          && Objects.equals(q.owner, w.owner)
-                          && level.hasChunkAt(q.anchor)
-                          && (q.purpose != WorksitePurpose.PEDESTAL_HALL || supply.worksiteReady())
-                          && q.constructionStation(level) != null
-                          && !q.constructionStation(level).recalled)
+                          && available(level, supply, q))
               .min(
                   Comparator.comparingInt((BuildingProject q) -> q.loadedBuilders(level).size())
                       .thenComparingLong(q -> q.created)
@@ -201,7 +232,7 @@ public final class Building {
                   || !current.loadedBuilders(level).isEmpty()
                       && current.loadedBuilders(level).get(0) != w);
       // Only a surplus worker leaves an unfinished site. Keep its first active Builder there.
-      if (!finished && (!split || current.loadedBuilders(level).get(0) == w)) return current;
+      if (!preferred && !finished && (!split || current.loadedBuilders(level).get(0) == w)) return current;
       if (!current.supplies.handoff(w)) {
         handingOff = true;
         nextAssignmentCheck = 0;

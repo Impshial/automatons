@@ -452,7 +452,7 @@ public final class WorksiteGameTests {
     p.claim(w);
     var destination = materialsChest(h, p, r.site.getBlockPos().east(6));
     p.supplies.stocked = true;
-    p.supplies.refill(w, Items.COBBLESTONE);
+    w.cargo.setStackInSlot(0, new ItemStack(Items.OAK_PLANKS, 3));
     BlockPos a = p.entrance(h.getLevel()).relative(p.front, 2).east(), b = a.west(2);
     h.getLevel().setBlock(a, Blocks.CHEST.defaultBlockState(), 3);
     h.getLevel().setBlock(b, Blocks.CHEST.defaultBlockState(), 3);
@@ -461,16 +461,29 @@ public final class WorksiteGameTests {
     r.site.storageComplete = true;
     var first = Storage.handler(h.getLevel(), a, r.site);
     var second = Storage.handler(h.getLevel(), b, r.site);
+    for (Item missing : List.of(Items.STONECUTTER, Items.COBBLESTONE)) {
+      h.assertTrue(!p.supplies.refill(w, missing), "Empty chest reported a pickup");
+      String waiting = "Waiting for materials: " + missing.getDescription().getString();
+      for (int i = 0; i < 12; i++) {
+        if (i == 6) p.supplies.load(p.supplies.save());
+        h.assertTrue(!p.supplies.prepare(w, r.site) && waiting.equals(w.status()),
+            "Old cargo started a supply trip while waiting for " + missing + ": " + w.status());
+      }
+      h.assertTrue(w.mining.carried(Items.OAK_PLANKS) == 3, "Old working stock was lost");
+    }
     // Split the requested masonry and a later required wood type across two chests.
     net.minecraftforge.items.ItemHandlerHelper.insertItem(
         first, new ItemStack(Items.COBBLESTONE, 64), false);
     net.minecraftforge.items.ItemHandlerHelper.insertItem(
-        second, new ItemStack(Items.OAK_PLANKS, 128), false);
+        second, new ItemStack(Items.OAK_PLANKS, 125), false);
     net.minecraftforge.items.ItemHandlerHelper.insertItem(
         second, new ItemStack(Items.DIAMOND, 32), false);
     w.moveTo(Vec3.atBottomCenterOf(a.north()));
     w.setOnGround(true);
-    for (int i = 0; i < 6; i++) p.supplies.prepare(w, r.site);
+    for (int i = 0; i < 6; i++) {
+      p.supplies.prepare(w, r.site);
+      if (i == 0) p.supplies.load(p.supplies.save());
+    }
     h.assertTrue(
         w.mining.carried(Items.COBBLESTONE)
             == Math.min(64, p.remaining(h.getLevel()).getOrDefault(Items.COBBLESTONE, 0)),
@@ -827,6 +840,44 @@ public final class WorksiteGameTests {
       h.assertTrue(saved.builders().equals(second.builders()), "Reload changed team assignments");
       b.building.release();
       h.assertTrue(second.assigned(a.getUUID()) && !second.assigned(b.getUUID()), "Release removed whole team");
+      h.succeed();
+    });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 120)
+  public static void builder_keeps_selected_project_until_finished(GameTestHelper h) {
+    Rig r = rig(h, WorksitePurpose.BUILDER, true);
+    var w = worker(h, r, WorkerJob.BUILDINGTON, new BlockPos(20, 1, 15));
+    w.setNoAi(true);
+    w.setOnGround(true);
+    var first = teamProject(h, r, new BlockPos(15, 20, 15));
+    h.assertTrue(w.building.assignment(r.site) == first && !w.building.selectProject(first.id),
+        "Selection was available for a single project");
+    var second = teamProject(h, r, new BlockPos(15, 40, 15));
+    second.paused = true;
+    h.assertTrue(!w.building.selectProject(second.id), "Accepted a paused project");
+    second.paused = false;
+    second.home = UUID.randomUUID();
+    h.assertTrue(!w.building.selectProject(second.id), "Accepted another network's project");
+    second.home = r.home.identity;
+    var kit = materialsChest(h, first, w.blockPosition().east());
+    w.cargo.setStackInSlot(0, new ItemStack(Items.OAK_PLANKS, 7));
+    h.assertTrue(w.building.selectProject(second.id) && w.building.assignment(r.site) == second,
+        "Player could not redirect the only Builder");
+    h.assertTrue(!first.assigned(w.getUUID()) && second.assigned(w.getUUID())
+        && w.cargoEmpty() && kit.getItem(0).getCount() == 7, "Handoff lost assignment or supplies");
+    var save = new CompoundTag();
+    w.addAdditionalSaveData(save);
+    w.building.preferredProject = null;
+    w.readAdditionalSaveData(save);
+    h.assertTrue(second.id.equals(w.building.preferredProject), "Reload lost selected project");
+    h.runAfterDelay(41, () -> {
+      h.assertTrue(w.building.assignment(r.site) == second, "Automatic scheduling overrode selection");
+      second.ready = true;
+    });
+    h.runAfterDelay(82, () -> {
+      h.assertTrue(w.building.assignment(r.site) == first && w.building.preferredProject == null,
+          "Builder did not resume available work after completing selected project");
       h.succeed();
     });
   }

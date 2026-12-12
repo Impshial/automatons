@@ -1,3 +1,11 @@
+# Release verification - 0.21.7
+
+All 49 Builder coordination and settlement map GameTests passed. A Builder carrying planks kept the missing-material status for two different shortages across repeated checks and a save and reload. Once new stock arrived, the Builder collected materials from two chests. A separate test redirected a solo Builder, checked the seven planks left in the original project's chest, restored the preferred project from saved data and verified automatic assignment after completion.
+
+In an isolated Rackworks Tester client, the Builder's project selector was disabled with no available work. With two houses listed, selecting the second house by coordinates assigned the Builder to that house. The JourneyMap client check verified that showing the perimeter registered a yellow outline for both fullscreen and minimap views at the four outer chunk edges and that hiding it removed the outline. Clearing the mapping session also removed it.
+
+The handbook validator passed all 59 pages. All 478 packaged resources matched their sources.
+
 # Release verification - 0.21.6
 
 All 36 placement and repair GameTests passed. The repair tests checked that a completed workshop retains the same footprint after loading an older save and finishing a repair. The handbook validator checked 59 pages. All 478 packaged resources matched their sources.

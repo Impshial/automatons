@@ -43,7 +43,7 @@ Scroll to see more entries. Press **Esc** or click **X** to close the overview.
 
 ## Network perimeter
 
-Choose **Show Perimeter** to see the 17 × 17 chunk network boundary. A bright yellow line follows the ground, runs up and down block faces, and sits on the surface of water, lava and other fluids. Trees, crops, flowers and grass are ignored. Choose **Hide Perimeter** to turn it off.
+Choose **Show Perimeter** to see the 17 × 17 chunk network boundary. A bright yellow line follows the ground, runs up and down block faces, and sits on the surface of water, lava and other fluids. Trees, crops, flowers and grass are ignored. With JourneyMap installed, the same yellow boundary appears on the minimap and fullscreen map. Choose **Hide Perimeter** to turn it off.
 
 ## Call workers home
 

@@ -32,6 +32,9 @@ public final class WorkerMenuReview {
     w.moveTo(82.5,80,2.5);w.setCustomName(Component.literal("Status review"));level.addFreshEntity(w);worker=w.getUUID();
     w.operating(208000);
     var site=(Station)level.getBlockEntity(SITE);
+    w.homeId = site.logisticsHome;
+    w.home = SITE.west(10);
+    w.homeDimension = level.dimension().location().toString();
     w.assign(site);w.setJob(job);
     site.project().builder=project?worker:null;
     w.state(job==WorkerJob.BUILDINGTON?"Waiting for Oak Planks":"Idle");
@@ -40,6 +43,10 @@ public final class WorkerMenuReview {
   private static ProfessionScreen screen() {
     if(!(Minecraft.getInstance().screen instanceof ProfessionScreen s))throw new IllegalStateException("Worker menu missing");
     return s;
+  }
+  private static Button button(String label) {
+    return screen().children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(label))
+        .map(c -> (Button)c).findFirst().orElseThrow();
   }
   private static void shot(String name) {
     var mc=Minecraft.getInstance();var s=screen();
@@ -65,18 +72,47 @@ public final class WorkerMenuReview {
         }
         level.setBlock(SITE,Automatons.TOTEM.get().defaultBlockState(),3);
         var site=(Station)level.getBlockEntity(SITE);site.owner=p.getUUID();
+        level.setBlock(SITE.west(10), Automatons.PEDESTAL.get().defaultBlockState(), 3);
+        var home = (Station)level.getBlockEntity(SITE.west(10));
+        home.owner = p.getUUID(); home.registerHome(); site.logisticsHome = home.identity;
         WorksiteGameTests.readyFixture(site,WorksitePurpose.BUILDER);
         p.teleportTo(level,82.5,80,4.5,180,0);open(p,WorkerJob.BUILDINGTON,false);
       });}
-      if(t==35)shot("builder-no-project-scale2");
+      if(t==35) {
+        if (button("Select Project").active) throw new IllegalStateException("Enabled project selector with no builds");
+        shot("builder-no-project-scale2");
+      }
       if(t==40){mc.options.guiScale().set(3);mc.resizeDisplay();}
       if(t==65)shot("builder-no-project-scale3");
-      if(t==70)server(p->open(p,WorkerJob.BUILDINGTON,true));
+      if(t==70)server(p->{
+        open(p,WorkerJob.BUILDINGTON,true);
+        var level = p.serverLevel();
+        for (int i = 1; i <= 2; i++) {
+          var pos = SITE.south(i * 12);
+          level.setBlock(pos, Automatons.TOTEM.get().defaultBlockState(), 3);
+          var site = (Station)level.getBlockEntity(pos);
+          site.owner=p.getUUID(); site.logisticsHome=((Station)level.getBlockEntity(SITE)).logisticsHome;
+          WorksiteGameTests.readyFixture(site, WorksitePurpose.HOUSE);
+          site.project().ready=false;
+        }
+      });
       if(t==95)shot("builder-project-scale3");
-      if(t==100)screen().children().stream().filter(c->c instanceof Button b&&b.getMessage().getString().equals("Requests"))
-          .map(c->(Button)c).findFirst().orElseThrow().onPress();
-      if(t==115)shot("builder-requests");
-      if(t==120)server(p->open(p,WorkerJob.GUARDINGTON,false));
+      if(t==97) {
+        var select = button("Select Project");
+        if (!select.active) throw new IllegalStateException("Project selector disabled with two builds");
+        select.onPress();
+      }
+      if(t==101) button("House (" + SITE.south(24).toShortString() + ")").onPress();
+      if(t==104) {shot("builder-select-project"); button("Select").onPress();}
+      if(t==114) server(p -> {
+        var w = (Lumberton)p.serverLevel().getEntity(worker);
+        w.building.tick((Station)p.serverLevel().getBlockEntity(SITE));
+        if (w.building.active() == null || !w.building.active().anchor.equals(SITE.south(24)))
+          throw new IllegalStateException("Dialog did not assign the selected House");
+      });
+      if(t==118) button("Requests").onPress();
+      if(t==123) shot("builder-requests");
+      if(t==128)server(p->open(p,WorkerJob.GUARDINGTON,false));
       if(t==145)shot("guard-status");
       if(t==150)server(p->open(p,WorkerJob.LUMINARITON,false));
       if(t==175)shot("luminariton-status");

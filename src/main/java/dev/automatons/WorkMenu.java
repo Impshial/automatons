@@ -476,6 +476,19 @@ public class WorkMenu extends AbstractContainerMenu {
       // A builder's list is its accepted project, never its shed or the entire network.
       buildStation = null;
       BuildingProject active = worker.building.active();
+      if (canEdit()) {
+        ListTag choices = new ListTag();
+        for (var project : worker.building.selectableProjects()) {
+          CompoundTag row = new CompoundTag();
+          row.putUUID("Id", project.id);
+          row.putString("Label", project.displayName() + " (" + project.anchor.toShortString() + ")");
+          choices.add(row);
+        }
+        n.put("BuildProjects", choices);
+        UUID selected = worker.building.preferredProject;
+        if (selected == null && active != null) selected = active.id;
+        if (selected != null) n.putUUID("SelectedBuildProject", selected);
+      }
       if (active != null) {
         n.putString("BuildingName", active.displayName());
         n.putString("BuildingLocation", active.anchor.toShortString());

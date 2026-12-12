@@ -53,6 +53,8 @@ public final class JourneyMapReview {
       if(!ModList.get().isLoaded("journeymap")) {
         if(t==100 && ready) {System.out.println("JOURNEYMAP_ABSENT_REVIEW_COMPLETE");mc.stop();} return;
       }
+      if(t==130 || t==220 || t==250)
+        RangeOverlay.toggle((Station) mc.level.getBlockEntity(new BlockPos(-20,64,0)));
       if(t==140) {
         var key=java.util.Arrays.stream(mc.options.keyMappings).filter(k->k.getName().equals("key.journeymap.map_toggle_alt")).findFirst().orElseThrow();
         KeyMapping.click(key.getKey());

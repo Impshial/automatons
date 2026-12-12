@@ -22,7 +22,7 @@ public final class ConstructionSupply {
     Item wanted;
     long loadGeneration = -1;
     int loadCrewSize;
-    boolean gathering, delivering, departureLoaded, departureStaged;
+    boolean gathering, collected, delivering, departureLoaded, departureStaged;
   }
   private final Map<UUID, Trip> trips = new HashMap<>();
   private CompoundTag legacyTrip;
@@ -324,12 +324,16 @@ public final class ConstructionSupply {
     required.replaceAll(
         (item, total) -> builderNeed(worker, item, total) + worker.mining.carried(item));
     if (fetch(worker, site, required)) return true;
-    trip(worker).gathering = false;
-    trip(worker).delivering = !worker.cargoEmpty();
-    trip(worker).fetching = null;
-    changed(level);
-    if (trip(worker).delivering) worker.state("Returning with construction supplies");
-    return trip(worker).delivering;
+    Trip trip = trip(worker);
+    trip.gathering = false;
+    // A Builder may still hold a working kit from an earlier trip.
+    trip.delivering = trip.collected && !worker.cargoEmpty();
+    trip.collected = false;
+    if (trip.delivering) {
+      changed(level);
+      worker.state("Returning with construction supplies");
+    }
+    return trip.delivering;
   }
 
   private void waitFor(Lumberton worker, Item item) {
@@ -429,23 +433,27 @@ public final class ConstructionSupply {
       }
       if (travel(worker, pos, "Gathering construction kit", "Gathering construction kit")) {
         // The current blocker gets capacity first, even when it is in a later chest slot.
+        int moved = 0;
         if (trip(worker).wanted != null)
           for (int slot = 0; slot < inventory.getSlots(); slot++)
             if (inventory.getStackInSlot(slot).is(trip(worker).wanted))
-              BuildingProject.move(
+              moved += BuildingProject.move(
                   inventory,
                   slot,
                   worker.cargo,
                   needed.getOrDefault(trip(worker).wanted, 0) - worker.mining.carried(trip(worker).wanted));
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
           Item item = inventory.getStackInSlot(slot).getItem();
-          BuildingProject.move(
+          moved += BuildingProject.move(
               inventory,
               slot,
               worker.cargo,
               needed.getOrDefault(item, 0) - worker.mining.carried(item));
         }
-        changed(level);
+        if (moved > 0) {
+          if (trip(worker).gathering) trip(worker).collected = true;
+          changed(level);
+        }
         trip(worker).fetching = null;
       }
       return true;
@@ -737,6 +745,7 @@ public final class ConstructionSupply {
     tag.putLong("LoadGeneration", trip.loadGeneration);
     tag.putInt("LoadCrewSize", trip.loadCrewSize);
     tag.putBoolean("Gathering", trip.gathering);
+    tag.putBoolean("Collected", trip.collected);
     tag.putBoolean("Delivering", trip.delivering);
     tag.putBoolean("DepartureLoaded", trip.departureLoaded);
     tag.putBoolean("DepartureStaged", trip.departureStaged);
@@ -749,6 +758,8 @@ public final class ConstructionSupply {
     trip.loadGeneration = tag.contains("LoadGeneration") ? tag.getLong("LoadGeneration") : -1;
     trip.loadCrewSize = tag.getInt("LoadCrewSize");
     trip.gathering = tag.getBoolean("Gathering");
+    // Older saves did not distinguish a partly collected load from old cargo.
+    trip.collected = tag.contains("Collected") ? tag.getBoolean("Collected") : trip.gathering;
     trip.delivering = tag.getBoolean("Delivering");
     trip.departureLoaded = tag.getBoolean("DepartureLoaded");
     trip.departureStaged = tag.getBoolean("DepartureStaged");

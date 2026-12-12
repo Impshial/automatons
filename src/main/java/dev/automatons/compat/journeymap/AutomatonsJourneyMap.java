@@ -1,6 +1,7 @@
 package dev.automatons.compat.journeymap;
 
 import dev.automatons.*;
+import dev.automatons.client.RangeOverlay;
 import dev.automatons.client.SettlementMapClient;
 import java.nio.file.*;
 import java.util.*;
@@ -24,6 +25,7 @@ import net.minecraftforge.fml.loading.FMLPaths;
 public final class AutomatonsJourneyMap implements IClientPlugin {
   private static AutomatonsJourneyMap reviewInstance;
   private journeymap.api.v2.client.fullscreen.IThemeButton reviewButton;
+  private PolygonOverlay reviewPerimeter;
   private record Entry(Overlay overlay, CompoundTag data) {}
   private final Map<String, Entry> entries = new HashMap<>();
   // JourneyMap may update its entity radar from its own mapping thread.
@@ -38,6 +40,8 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
   private long nextRequest, findUntil;
   private UUID found;
   private MarkerOverlay findMarker;
+  private BlockPos perimeterCenter;
+  private PolygonOverlay perimeter;
   private static final ResourceLocation HEAD = Automatons.id("textures/item/automaton_head.png");
   private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("automatons.journeymap");
 
@@ -107,6 +111,7 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
       clear(); connection = mc.getConnection(); dimension = current; nextRequest = 0;
     }
     if (!mapping || mc.level == null || mc.player == null || mc.getConnection() == null) return;
+    updatePerimeter(RangeOverlay.visiblePerimeterCenter());
     if (++ticks % 10 != 0) return;
     long now = Util.getMillis();
     if (now >= nextRequest && Network.CHANNEL.isRemotePresent(mc.getConnection().getConnection())) {
@@ -222,6 +227,25 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
     return overlay;
   }
 
+  private void updatePerimeter(BlockPos center) {
+    if (Objects.equals(center, perimeterCenter)) return;
+    if (perimeter != null) api.remove(perimeter);
+    perimeter = null;
+    perimeterCenter = center;
+    if (center == null) return;
+    var chunk = new net.minecraft.world.level.ChunkPos(center);
+    int radius = PedestalNetworks.RADIUS;
+    var min = new BlockPos(chunk.getMinBlockX() - radius, center.getY(), chunk.getMinBlockZ() - radius);
+    var max = new BlockPos(chunk.getMaxBlockX() + 1 + radius, center.getY(), chunk.getMaxBlockZ() + 1 + radius);
+    var shape = new ShapeProperties().setStrokeColor(0xFFFF00).setStrokeOpacity(1)
+        .setStrokeWidth(2).setFillOpacity(0);
+    var outline = journeymap.api.v2.client.util.PolygonHelper.createBlockRect(min, max);
+    perimeter = new PolygonOverlay(Automatons.ID, Minecraft.getInstance().level.dimension(), shape, outline);
+    perimeter.setTitle("Pedestal perimeter").setDisplayOrder(1)
+        .setActiveUIs(Context.UI.Fullscreen, Context.UI.Minimap);
+    show(perimeter);
+  }
+
   private void find(CompoundTag data) {
     if (!mapping || !dimension.equals(data.getString("Dimension"))) return;
     if (findMarker != null) api.remove(findMarker);
@@ -244,6 +268,7 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
   private void clear() {
     api.removeAll(Automatons.ID); entries.clear(); workers.clear(); workerData.clear();
     found = null; findMarker = null; warned = false;
+    perimeter = null; perimeterCenter = null;
   }
 
   /** Explicit packaged-client review only; ordinary sessions never call this hook. */
@@ -252,12 +277,24 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
     var p = Objects.requireNonNull(reviewInstance, "JourneyMap plugin did not initialize");
     if (p.reviewButton == null || p.entries.isEmpty() || p.workers.isEmpty())
       throw new IllegalStateException("Missing toolbar, snapshot or worker markers");
+    if (stage == 0 || stage == 2) {
+      var corners = List.of(new BlockPos(-160,64,144), new BlockPos(112,64,144),
+          new BlockPos(112,64,-128), new BlockPos(-160,64,-128));
+      if (p.perimeter == null || !p.api.exists(p.perimeter)
+          || !p.perimeter.getOuterArea().getPoints().equals(corners)
+          || !p.perimeter.getActiveUIs().containsAll(List.of(Context.UI.Minimap, Context.UI.Fullscreen))
+          || p.perimeter.getShapeProperties().getFillOpacity() != 0)
+        throw new IllegalStateException("Pedestal map perimeter missing or misaligned");
+      p.reviewPerimeter = p.perimeter;
+    }
     if (stage == 0) {
       if (!p.entries.values().stream().allMatch(e -> p.api.exists(e.overlay)))
         throw new IllegalStateException("JourneyMap did not accept overlays");
       if (!p.labels) p.reviewButton.getButton().onPress();
       System.out.println("JOURNEYMAP_REVIEW overlays=" + p.entries.size() + " workers=" + p.workers.size());
     } else if (stage == 1) {
+      if (p.perimeter != null || p.api.exists(p.reviewPerimeter))
+        throw new IllegalStateException("Hide Perimeter left the map outline visible");
       p.reviewButton.getButton().onPress();
       if (p.labels || p.readLabels() || p.reviewButton.getToggled())
         throw new IllegalStateException("Off toggle or persisted preference failed");
@@ -276,7 +313,7 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
     } else if (stage == 4) {
       if (p.findMarker != null) throw new IllegalStateException("Find Worker marker did not expire");
       var previous = List.copyOf(p.entries.values()); p.clear();
-      if (previous.stream().anyMatch(e -> p.api.exists(e.overlay)))
+      if (p.api.exists(p.reviewPerimeter) || previous.stream().anyMatch(e -> p.api.exists(e.overlay)))
         throw new IllegalStateException("Session cleanup left map overlays");
     }
   }
