@@ -12,7 +12,8 @@ public final class WorkerWave {
   public static final int DURATION = 26;
   static final int REPLY_DELAY = 8;
   private static final int RANGE = 6;
-  private static final int COOLDOWN = 20 * 60 * 3;
+  private static final int MIN_COOLDOWN = 45 * 20;
+  private static final int MAX_COOLDOWN = 90 * 20;
   private static final int SCAN_INTERVAL = 12;
   private static final WeakHashMap<Player, Long> playerCooldowns = new WeakHashMap<>();
 
@@ -73,7 +74,7 @@ public final class WorkerWave {
       } else if (!(person instanceof Player player) || person instanceof FakePlayer
           || now < playerCooldowns.getOrDefault(player,0L)) continue;
       encounters.add(person.getId());
-      if (worker.getRandom().nextInt(10) != 0) continue;
+      if (worker.getRandom().nextInt(4) != 0) continue;
       begin(person,now);
       if (person instanceof Lumberton peer) peer.wave.begin(worker,now + REPLY_DELAY);
       else playerCooldowns.put((Player)person,nextGreeting);
@@ -84,7 +85,7 @@ public final class WorkerWave {
   private void begin(LivingEntity recipient, long start) {
     target = recipient;
     worker.waveStart(start);
-    nextGreeting = start + COOLDOWN + worker.getRandom().nextInt(20 * 60 * 2 + 1);
+    nextGreeting = start + MIN_COOLDOWN + worker.getRandom().nextInt(MAX_COOLDOWN - MIN_COOLDOWN + 1);
   }
 
   boolean looking() {

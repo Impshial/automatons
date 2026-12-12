@@ -20,7 +20,7 @@ Right-click one of your Automatons to open **Status** and **Inventory**. Status 
   <IsometricCamera yaw="135" pitch="15" />
 </GameScene>
 
-Passing Automatons occasionally wave to each other. The other Automaton waves back. They can also wave to a nearby player.
+When ready to greet, an Automaton has a one-in-four chance to wave to a passing Automaton or a nearby player. Other Automatons wave back. After a wave, each Automaton waits 45–90 seconds before greeting again.
 
 ## Equipment and cargo
 

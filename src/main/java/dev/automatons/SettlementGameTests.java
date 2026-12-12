@@ -16,6 +16,7 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_settlement")
 @PrefixGameTestTemplate(false)
 public final class SettlementGameTests {
+  private static final long WAVE_HIT_SEED = 4096L; // First nextInt(4) is zero.
   @GameTest(template="empty", batch="wave")
   public static void passing_workers_exchange_one_wave_without_leaving_their_route(GameTestHelper h) {
     var level = h.getLevel();
@@ -29,7 +30,7 @@ public final class SettlementGameTests {
     level.addFreshEntity(first);
     level.addFreshEntity(second);
     long now = level.getGameTime();
-    first.getRandom().setSeed(0);
+    first.getRandom().setSeed(WAVE_HIT_SEED);
     first.wave.encounter(List.of(second),now);
     h.assertTrue(first.waveStart() == -1 && second.waveStart() == -1,"Stationary workers greeted each other");
     first.setDeltaMovement(.12,0,0);
@@ -40,7 +41,7 @@ public final class SettlementGameTests {
     for (int y=0; y<4; y++) level.removeBlock(wall.above(y),false);
     first.getRandom().setSeed(1); // First encounter misses its roll.
     first.wave.encounter(List.of(second),now);
-    first.getRandom().setSeed(0);
+    first.getRandom().setSeed(WAVE_HIT_SEED);
     first.wave.encounter(List.of(second),now);
     h.assertTrue(first.waveStart() == -1,"Same encounter rolled again");
     first.wave.encounter(List.of(),now);
@@ -67,13 +68,18 @@ public final class SettlementGameTests {
     var player = h.makeMockPlayer();
     player.setPos(Vec3.atBottomCenterOf(at));
     long now = level.getGameTime();
-    for (int i=0; i<2; i++) {
-      var worker = Automatons.LUMBERTON.get().create(level);
-      worker.moveTo(Vec3.atBottomCenterOf(at.east(2)));
-      worker.getRandom().setSeed(0);
-      worker.wave.encounter(List.of(player),now);
-      h.assertTrue(worker.waveStart() == (i==0 ? now : -1),"Player greeting or shared cooldown failed");
-    }
+    var first = Automatons.LUMBERTON.get().create(level);
+    first.moveTo(Vec3.atBottomCenterOf(at.east(2)));
+    first.getRandom().setSeed(WAVE_HIT_SEED);
+    first.wave.encounter(List.of(player), now);
+    h.assertTrue(first.waveStart() == now, "Nearby player missed the greeting");
+    var second = Automatons.LUMBERTON.get().create(level);
+    second.moveTo(Vec3.atBottomCenterOf(at.east(3)));
+    second.getRandom().setSeed(WAVE_HIT_SEED);
+    second.wave.encounter(List.of(player), now + 45 * 20 - 1);
+    h.assertTrue(second.waveStart() == -1, "Another worker greeted the player before 45 seconds");
+    second.wave.encounter(List.of(player), now + 90 * 20);
+    h.assertTrue(second.waveStart() == now + 90 * 20, "Player still on cooldown after 90 seconds");
     player.discard();
     h.succeed();
   }

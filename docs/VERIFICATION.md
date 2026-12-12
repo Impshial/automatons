@@ -1,3 +1,7 @@
+# Release verification - 0.21.9
+
+All eight settlement GameTests passed. Two cover greetings. Passing workers exchanged one wave and a delayed reply while staying on their route. A missed greeting had one chance per encounter. A second worker could greet the same player after 90 seconds, and the shared cooldown prevented it before 45 seconds. The handbook passed validation across all 59 pages, and all 478 packaged resources matched their sources.
+
 # Release verification - 0.21.8
 
 The settlement, dispatch and worksites GameTests passed 50 of 71 tests. All 21 failing tests also failed in a separate run of the same suites on 0.21.7 (49 of 70 passed). The Hall copper, paired-door, and workshop project-list checks passed, including paused and unloaded projects and exclusion of completed or foreign projects.
