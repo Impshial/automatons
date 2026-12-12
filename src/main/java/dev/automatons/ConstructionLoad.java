@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.items.IItemHandler;
 
 /** Divide payable placements between the active crew. The inventories remain the only stock. */
@@ -32,6 +33,8 @@ final class ConstructionLoad {
     for (var load : loads)
       load.held.forEach((item, amount) -> stockAndCargo.merge(item, amount, Integer::sum));
     Map<Cost, Integer> jobs = new LinkedHashMap<>();
+    int fill = project.foundation.remaining(level);
+    if (fill > 0) jobs.put(new Cost(Items.DIRT, 1, null), fill);
     project.remainingPlacements(level, (cost, extra) ->
         jobs.merge(new Cost(cost.getItem(), cost.getCount(), extra), 1, Integer::sum));
     var order = new ArrayList<>(jobs.keySet());

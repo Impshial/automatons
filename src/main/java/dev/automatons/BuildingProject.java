@@ -77,6 +77,7 @@ public final class BuildingProject {
   }
 
   public final ConstructionSupply supplies = new ConstructionSupply(this);
+  final BuildingFoundation foundation = new BuildingFoundation(this);
   public final BuildingTrees trees = new BuildingTrees(this);
   public CompoundTag issue = new CompoundTag();
 
@@ -400,6 +401,8 @@ public final class BuildingProject {
       result.merge(cost.getItem(), cost.getCount(), Integer::sum);
       if (extra != null) result.merge(extra, 1, Integer::sum);
     });
+    int fill = foundation.remaining(l);
+    if (fill > 0) result.merge(Items.DIRT, fill, Integer::sum);
     return result;
   }
 
@@ -427,6 +430,7 @@ public final class BuildingProject {
 
   /** Survey only after confirmation; recovering a deleted plot never replaces matching blocks. */
   public void reuseExisting(ServerLevel level) {
+    foundation.ensureSurvey(level);
     for (var cell : template(level).cells) {
       BlockPos pos = template.world(anchor, front, cell.local());
       if (!pos.equals(anchor) && !cell.state().isAir() && matchesCell(level, cell))
@@ -470,6 +474,7 @@ public final class BuildingProject {
 
   /** Smallest payable placement still needing this item (double slabs require two). */
   public int minimumWorkingAmount(ServerLevel level, Item item) {
+    if (item == Items.DIRT && foundation.remaining(level) > 0) return 1;
     if (item == Items.ARMOR_STAND && completedStands.size() < template(level).stands.size())
       return 1;
     int minimum = Integer.MAX_VALUE;
@@ -741,10 +746,20 @@ public final class BuildingProject {
       if (bridge != null) cursor = 0;
     }
     if (!BuildingTerrain.prepare(this, w, s)) return;
+    int fill = foundation.remaining(l);
+    if (fill > 0 && w.mining.carried(Items.DIRT) > 0) {
+      if (!Inventories.tool(WorkerJob.BUILDINGTON, w.activeTool())) {
+        w.state("Needs Hammer");
+        return;
+      }
+      foundation.fill(w, s);
+      return;
+    }
     if (cursor >= order.size()) cursor = 0;
     int visited = 0;
-    boolean missing = false;
-    Item nextMaterial = null;
+    boolean missing = fill > 0;
+    Item nextMaterial = missing ? Items.DIRT : null;
+    if (missing) reason = "Waiting for materials: Dirt";
     while (visited++ < order.size()) {
       cursor = Math.floorMod(cursor, order.size());
       var c = order.get(cursor);
@@ -1000,6 +1015,10 @@ public final class BuildingProject {
     if (incomplete) {
       cursor = 0;
       dirty(l);
+      return;
+    }
+    if (!foundation.complete(l)) {
+      w.state("Waiting for foundation chunks");
       return;
     }
     for (BlockPos chest : chests(l)) {
@@ -1347,6 +1366,7 @@ public final class BuildingProject {
     if (home != null) n.putUUID("Home", home);
     n.putUUID("Project", id);
     n.put("ConstructionSupply", supplies.save());
+    foundation.save(n);
     n.put("TreeCleanup", trees.save());
     n.putInt("Purpose", purpose.ordinal());
     if (!customName.isBlank()) n.putString("BuildingName", customName);
@@ -1396,6 +1416,7 @@ public final class BuildingProject {
     p.customName = n.getString("BuildingName");
     for (int index : n.getIntArray("Stands")) p.completedStands.add(index);
     p.supplies.load(n.getCompound("ConstructionSupply"));
+    p.foundation.load(n);
     p.trees.load(n.getCompound("TreeCleanup"));
     p.home = n.hasUUID("Home") ? n.getUUID("Home") : null;
     p.id = n.hasUUID("Project") ? n.getUUID("Project") : UUID.randomUUID();

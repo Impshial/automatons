@@ -1,3 +1,9 @@
+# Release verification - 0.21.11
+
+All 42 Builder coordination GameTests passed. Three cover dirt foundations. A Builder working on a saved, unfinished Quarry collected five dirt from the shared chest, filled two gaps, and resumed with the correct balance after a save and reload. The cobblestone rim, elevator shaft, ground outside the footprint, water, and a cavity below intact ground all kept their original blocks. A completed Quarry with an excavated floor acquired no foundation work. A newly placed House kept its original survey after reload and credited dirt supplied by the player.
+
+The handbook validator passed all 59 pages. The JAR matched all 478 authored resources. The 0.21.11 JAR and updated handbook were installed in Rackworks Tester. JAR SHA-256 is `E56B4EB2A85DFD291ABBBADC7F9C13458DFA9097696C6755954521BC59498AB2`.
+
 # Release verification - 0.21.10
 
 All 12 settlement GameTests passed. Four cover Pedestal Hall paths. The rotated landings matched both door leaves at each entrance in all four orientations. A Landscaper paved all four doorstep blocks during the initial village survey and build. A village with a completed front road kept that road while the Landscaper paved the rear branch. Both branches survived a save and reload. A newly added Hall connected its front doorway while the rear was blocked, then acquired its second branch after the obstruction was removed.

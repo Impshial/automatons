@@ -27,6 +27,8 @@ Choose **Builder's Workshop** at a Totem. Give an ordinary Automaton a **Hammer*
 
 Put building materials in reachable chests outside the yellow footprint and entrance. **Build List** shows what is missing. When the Builder runs out of work they can do with their current load, their activity names a missing material. You can supply materials a few at a time.
 
+On a slope, the Build List includes the dirt needed to fill dry gaps beneath the planned floors and foundations. Builders fill each gap from the ground up. Projects already under construction get this survey once when their site is loaded.
+
 Builders use their Workshop's interior storage and their own temporary construction chest. They do not borrow from nearby personal chests or unrelated chests beside a new project.
 
 Builders request missing materials and equipment from Runners automatically. Keep construction stock in the Builder's Workshop: [Runners leave those materials there](runnerton.md#builder-stock), even when another worker requests them.

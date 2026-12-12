@@ -59,6 +59,10 @@ public final class BuildMaterials {
       BuildingProject plan = WorldData.get(l).buildings.get(s.identity);
       total.putAll(
           (plan == null ? BuildingTemplate.load(l, "warehouse") : plan.template(l)).materials);
+      if (plan != null) {
+        int foundation = plan.foundation.total(l);
+        if (foundation > 0) total.merge(Items.DIRT, foundation, Integer::sum);
+      }
       total.merge(Items.CHEST, 1, Integer::sum);
       left.putAll(plan == null ? total : plan.supplies.needed(l));
     } else if (s.mine != null && s.mine.quarry != null) {

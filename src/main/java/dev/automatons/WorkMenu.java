@@ -894,7 +894,8 @@ public class WorkMenu extends AbstractContainerMenu {
             "automatons.warehouse.direction",
             Component.translatable("automatons.direction." + warehouse.front.getName()));
         int total =
-            warehouse.template(level).materials.values().stream().mapToInt(Integer::intValue).sum();
+            warehouse.template(level).materials.values().stream().mapToInt(Integer::intValue).sum()
+                + warehouse.foundation.total(level);
         int remaining =
             warehouse.remaining(level).values().stream().mapToInt(Integer::intValue).sum();
         translated(logistics, "automatons.warehouse.progress", total - remaining, total);

@@ -384,6 +384,10 @@ public class Station extends BlockEntity implements MenuProvider {
   }
 
   public static void tick(Level level, BlockPos pos, BlockState state, Station s) {
+    if (level instanceof ServerLevel server && level.getGameTime() % 20 == 0) {
+      var project = s.project();
+      if (project != null && !project.ready) project.foundation.ensureSurvey(server);
+    }
     if (!s.isTotem()) return;
     if (s.worker != null) {
       s.workers.add(s.worker);

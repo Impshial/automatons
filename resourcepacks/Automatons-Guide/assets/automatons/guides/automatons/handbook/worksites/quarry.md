@@ -10,6 +10,8 @@ categories:
 
 # Quarry
 
+During construction, Builders use dirt to bring low ground inside the rim up to the Quarry floor and support the rim on sloping ground. The elevator shaft stays open.
+
 Choose **Quarry** at a Totem. The plan includes the surface building and wooden safety fence around the excavation area. Quarry Miners excavate the pit after construction.
 
 Choose a dry site for the pit and its fence. The placement preview checks the full 17×17 area at the Totem’s height and one block above and below it. Waterlogged blocks and flowing fluids count. If the preview turns red over fluid, drain it or move the preview.
