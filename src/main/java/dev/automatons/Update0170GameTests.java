@@ -258,6 +258,8 @@ public final class Update0170GameTests {
     h.assertTrue(
         LumiteShardItem.paid(inf.shards[0]) == 2 && source.tank.getFluidAmount() == 0,
         "Saved remainder lost or duplicated");
+    h.assertTrue(Infuser.TransferSource.block(at.east(8)).equals(inf.transferSource(0)),
+        "Saved fluid credit lost its tank origin");
     h.succeed();
   }
 
@@ -549,6 +551,21 @@ public final class Update0170GameTests {
                   + wizard.luminaService.available()
                   + " fluid="
                   + collector.tank.getFluidAmount());
+          var clientCopy = new Infuser(at, inf.getBlockState());
+          clientCopy.load(inf.getUpdateTag());
+          h.assertTrue(Infuser.TransferSource.entity(player.getId()).equals(clientCopy.transferSource(0)),
+              "Player-funded corner did not synchronize its player");
+          h.assertTrue(Infuser.TransferSource.entity(wizard.getId()).equals(clientCopy.transferSource(1)),
+              "Wizard-funded corner did not synchronize its wizard");
+          var fromCollector = Infuser.TransferSource.block(collector.getBlockPos());
+          h.assertTrue(fromCollector.equals(clientCopy.transferSource(2)) && fromCollector.equals(clientCopy.transferSource(3)),
+              "Collector-funded corners did not synchronize their collector");
+          player.setPos(Vec3.atCenterOf(at.east(16)));
+          for (int i = 0; i < Balance.INFUSE_INTERVAL.get(); i++)
+            inf.advance(id -> id.equals(player.getUUID()) ? player : null);
+          clientCopy.load(inf.getUpdateTag());
+          h.assertTrue(fromCollector.equals(clientCopy.transferSource(0)) && Lumina.thirds(player) == 97,
+              "A distant shard owner was shown or charged for a collector transfer");
           h.succeed();
         });
   }

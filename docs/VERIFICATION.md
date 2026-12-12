@@ -1,3 +1,9 @@
+# Release verification - 0.21.4
+
+In an isolated Rackworks Tester instance, a player charged a shard, moved six blocks away and returned. The client reported the player, the supplying Collector and then the returning player as the source for the same shard. The screenshot taken outside donation range shows the particles between the Collector and the shard.
+
+All 14 Forge update GameTests passed. Tests checked source synchronization for four corners sharing player, Wizard and Collector payments, and the origin of a Tank's fractional payment after a save and reload. The handbook validator passed and all 478 packaged resources matched their sources.
+
 # Release verification - 0.21.3
 
 The packaged mod rendered raw, half-charged, three-quarter-charged and full shards together in an isolated Rackworks Tester instance. The late-stage shards retained their purple texture. The client checked all 151 charge values at every combination of block and sky light, including monotonic brightness, valid packed light coordinates and full brightness at completion.

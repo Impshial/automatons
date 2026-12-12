@@ -14,6 +14,26 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
 
 public final class Infuser extends BlockEntity {
+  private static final int RESERVOIR_RANGE = 8;
+
+  /** The actual payer of a transfer. Entity IDs are only sent to tracking clients. */
+  public record TransferSource(BlockPos block, int entityId) {
+    static TransferSource block(BlockPos pos) { return new TransferSource(pos, -1); }
+    static TransferSource entity(int id) { return new TransferSource(null, id); }
+
+    void write(CompoundTag corner) {
+      if (block != null) corner.putLong("SourceBlock", block.asLong());
+      else corner.putInt("SourceEntity", entityId);
+    }
+
+    static TransferSource read(CompoundTag corner) {
+      if (corner.contains("SourceBlock")) return block(BlockPos.of(corner.getLong("SourceBlock")));
+      return corner.contains("SourceEntity") ? entity(corner.getInt("SourceEntity")) : null;
+    }
+  }
+
+  private final TransferSource[] transferSources = new TransferSource[4];
+  private BlockPos fluidCreditSource;
   public final ItemStack[] shards = {
     ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY
   };
@@ -39,6 +59,10 @@ public final class Infuser extends BlockEntity {
 
   public Vec3 shardPosition(int corner) {
     return Vec3.atLowerCornerOf(worldPosition).add(offset(corner));
+  }
+
+  public TransferSource transferSource(int corner) {
+    return transferring[corner] ? transferSources[corner] : null;
   }
 
   public void changed() {
@@ -73,8 +97,9 @@ public final class Infuser extends BlockEntity {
     nextSourceScan = level.getGameTime() + 40;
     sources.clear();
     for (BlockPos at :
-        BlockPos.betweenClosed(worldPosition.offset(-8, -8, -8), worldPosition.offset(8, 8, 8)))
-      if (at.distSqr(worldPosition) <= 64
+        BlockPos.betweenClosed(worldPosition.offset(-RESERVOIR_RANGE, -RESERVOIR_RANGE, -RESERVOIR_RANGE),
+            worldPosition.offset(RESERVOIR_RANGE, RESERVOIR_RANGE, RESERVOIR_RANGE)))
+      if (at.distSqr(worldPosition) <= RESERVOIR_RANGE * RESERVOIR_RANGE
           && level.hasChunkAt(at)
           && level.getBlockEntity(at) instanceof Reservoir) sources.add(at.immutable());
     sources.sort(
@@ -82,13 +107,14 @@ public final class Infuser extends BlockEntity {
             .thenComparingLong(BlockPos::asLong));
   }
 
-  private boolean fluidPayment(int corner) {
+  private TransferSource fluidPayment(int corner) {
     if (fluidCreditThirds > 0) {
       fluidCreditThirds--;
-      return true;
+      // Older saves and portable credit have no recorded reservoir.
+      return TransferSource.block(fluidCreditSource == null ? worldPosition : fluidCreditSource);
     }
     UUID owner = owner(corner);
-    if (owner == null) return false;
+    if (owner == null) return null;
     ServerLevel server = (ServerLevel) level;
     var actor =
         net.minecraftforge.common.util.FakePlayerFactory.get(
@@ -112,15 +138,18 @@ public final class Infuser extends BlockEntity {
               net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
       if (paid.getAmount() == 1 && paid.getFluid().isSame(Luminall.SOURCE.get())) {
         fluidCreditThirds = 2;
-        return true;
+        fluidCreditSource = at;
+        return TransferSource.block(at);
       }
     }
-    return false;
+    return null;
   }
 
-  private boolean payment(int corner, ServerPlayer player) {
-    if (eligible(corner, player) && -Lumina.addThirds(player, -1) == 1) return true;
-    if (wizardPayment(wizard(corner))) return true;
+  private TransferSource payment(int corner, ServerPlayer player) {
+    if (eligible(corner, player) && -Lumina.addThirds(player, -1) == 1)
+      return TransferSource.entity(player.getId());
+    Lumberton wizard = wizard(corner);
+    if (wizardPayment(wizard)) return TransferSource.entity(wizard.getId());
     return fluidPayment(corner);
   }
 
@@ -186,7 +215,9 @@ public final class Infuser extends BlockEntity {
           int i = (nextCorner + n) % 4;
           if (!shards[i].is(Automatons.LUMITE_SHARD.get())) continue;
           ServerPlayer candidate = donors[i] == null ? null : players.apply(donors[i]);
-          if (payment(i, candidate)) {
+          TransferSource source = payment(i, candidate);
+          if (source != null) {
+            transferSources[i] = source;
             selected = i;
             player = candidate;
             break;
@@ -261,6 +292,8 @@ public final class Infuser extends BlockEntity {
     super.saveAdditional(n);
     n.putInt("Version", 3);
     n.putInt("FluidCreditThirds", fluidCreditThirds);
+    if (fluidCreditThirds > 0 && fluidCreditSource != null)
+      n.putLong("FluidCreditSource", fluidCreditSource.asLong());
     ListTag credits = new ListTag();
     wizardCredit.forEach(
         (id, amount) -> {
@@ -290,6 +323,10 @@ public final class Infuser extends BlockEntity {
     sources.clear();
     nextSourceScan = 0;
     fluidCreditThirds = Math.max(0, Math.min(2, n.getInt("FluidCreditThirds")));
+    fluidCreditSource = fluidCreditThirds > 0 && n.contains("FluidCreditSource")
+        ? BlockPos.of(n.getLong("FluidCreditSource")) : null;
+    if (fluidCreditSource != null && fluidCreditSource.distSqr(worldPosition) > RESERVOIR_RANGE * RESERVOIR_RANGE)
+      fluidCreditSource = null;
     wizardCredit.clear();
     for (Tag value : n.getList("WizardCredits", 10)) {
       CompoundTag c = (CompoundTag) value;
@@ -299,6 +336,7 @@ public final class Infuser extends BlockEntity {
     Arrays.fill(shards, ItemStack.EMPTY);
     Arrays.fill(donors, null);
     Arrays.fill(transferring, false);
+    Arrays.fill(transferSources, null);
     transferTicks =
         Math.max(0, Math.min(Balance.INFUSE_INTERVAL.get() - 1, n.getInt("TransferTicks")));
     nextCorner = Math.floorMod(n.getInt("NextCorner"), 4);
@@ -308,6 +346,7 @@ public final class Infuser extends BlockEntity {
       shards[i] = ItemStack.of(c.getCompound("Item").copy());
       donors[i] = c.hasUUID("Donor") ? c.getUUID("Donor") : null;
       transferring[i] = c.getBoolean("Transferring");
+      transferSources[i] = TransferSource.read(c);
       lastTransfer[i] = c.contains("LastTransfer") ? c.getLong("LastTransfer") : -1000;
     }
     recovery = ItemStack.of(n.getCompound(n.getInt("Version") < 3 ? "Core" : "Recovery").copy());
@@ -325,8 +364,11 @@ public final class Infuser extends BlockEntity {
     CompoundTag n = saveWithoutMetadata();
     ListTag list = n.getList("Corners", 10);
     for (int i = 0; i < 4; i++) {
-      list.getCompound(i).putBoolean("Transferring", transferring[i]);
-      list.getCompound(i).putLong("LastTransfer", lastTransfer[i]);
+      CompoundTag corner = list.getCompound(i);
+      corner.putBoolean("Transferring", transferring[i]);
+      corner.putLong("LastTransfer", lastTransfer[i]);
+      TransferSource source = transferSource(i);
+      if (source != null) source.write(corner);
     }
     return n;
   }
@@ -338,6 +380,6 @@ public final class Infuser extends BlockEntity {
 
   @Override
   public AABB getRenderBoundingBox() {
-    return new AABB(worldPosition).inflate(Balance.INFUSE_RANGE.get() + 1);
+    return new AABB(worldPosition).inflate(Math.max(RESERVOIR_RANGE, Balance.INFUSE_RANGE.get()) + 2);
   }
 }

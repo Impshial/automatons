@@ -72,6 +72,7 @@ public final class InfusionUpdateReview {
             for (int y = 0; y < 8; y++) level.setBlock(POS.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
           }
           level.setBlock(POS, Automatons.INFUSER.get().defaultBlockState(), 3);
+          level.setBlock(POS.east(2), Luminall.COLLECTOR.get().defaultBlockState(), 3);
           level.setBlock(POS.west(3), Automatons.PEDESTAL.get().defaultBlockState(), 3);
           var home = (Station)level.getBlockEntity(POS.west(3)); home.owner = p.getUUID(); home.changed();
           var inf = (Infuser)level.getBlockEntity(POS);
@@ -104,14 +105,39 @@ public final class InfusionUpdateReview {
         var inf = (Infuser)p.serverLevel().getBlockEntity(POS);
         inf.donors[0] = p.getUUID(); inf.changed();
       });
-      if (t == 130) shot("lumina-transfer");
+      if (t == 130) {
+        var source = ((Infuser)mc.level.getBlockEntity(POS)).transferSource(0);
+        if (source == null || source.entityId() != mc.player.getId())
+          throw new IllegalStateException("Expected the player to supply the shard");
+        shot("lumina-transfer");
+      }
       if (t == 140) server(p -> {
+        var collector = (Reservoir)p.serverLevel().getBlockEntity(POS.east(2));
+        collector.tank.fill(new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 100),
+            net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        p.teleportTo(p.serverLevel(), 62.5, 64, 6.2, 170, 9);
+      });
+      if (t == 168) {
+        var source = ((Infuser)mc.level.getBlockEntity(POS)).transferSource(0);
+        if (source == null || !POS.east(2).equals(source.block()))
+          throw new IllegalStateException("Expected the Collector to supply the shard");
+        shot("collector-to-shard");
+      }
+      if (t == 170) server(p -> {
+        p.teleportTo(p.serverLevel(), 60.5, 64, 3.1, 180, 18);
+      });
+      if (t == 183) {
+        var source = ((Infuser)mc.level.getBlockEntity(POS)).transferSource(0);
+        if (source == null || source.entityId() != mc.player.getId())
+          throw new IllegalStateException("Returning player did not resume supplying the shard");
+      }
+      if (t == 185) server(p -> {
         var inf = (Infuser)p.serverLevel().getBlockEntity(POS);
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         inf.getBlockState().use(p.serverLevel(), p, InteractionHand.MAIN_HAND,
             new BlockHitResult(Vec3.atLowerCornerOf(POS).add(.25, 1, .25), Direction.UP, POS, false));
       });
-      if (t == 170) {
+      if (t == 210) {
         if (pulses < 1 || pops != 1 || xp != 0)
           throw new IllegalStateException("Unexpected sound counts: pulse=" + pulses + " pop=" + pops + " XP=" + xp);
         System.out.println("INFUSION_UPDATE_VISUAL_COMPLETE pulses=" + pulses + " pops=" + pops + " XP=" + xp);

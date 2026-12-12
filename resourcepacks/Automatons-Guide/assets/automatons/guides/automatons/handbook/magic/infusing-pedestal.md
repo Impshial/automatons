@@ -18,7 +18,7 @@ The Infusing Pedestal charges raw Lumite Shards using player Lumina, Wizard serv
 ## Charge a shard
 
 1. Right-click a raised corner with a raw Lumite Shard. Each corner holds one shard.
-2. Stay within **four blocks** with Lumina in your bar.
+2. To donate your own Lumina, stay within **four blocks** with Lumina in your bar. A nearby Collector or Tank can supply the shard while you are away.
 3. Watch the shard fill from the bottom with its infused texture as Lumina transfers. The shard brightens as it charges and stays the same size. A soft crystal sound accompanies the transfer. Green particles and a higher chime mark full charge.
 4. Right-click that corner with an **empty hand** or a **matching stack of infused shards with room** to collect it. A pop confirms retrieval. Partly charged shards still need an empty hand.
 
@@ -44,6 +44,6 @@ During transfer, up to two tiny rune marks briefly appear near shards, fading in
 
 ## Nearby fluid supplies
 
-Loaded Collectors and Tanks within **eight blocks in three dimensions**, including exactly eight, can pay for infusion without a player present. Only Luminall is accepted. **One mB supplies one Lumina point**. The nearest eligible source is used first; source permissions still apply.
+Loaded Collectors and Tanks within **eight blocks in three dimensions**, including exactly eight, can pay for infusion without a player present. Only Luminall is accepted. **One mB supplies one Lumina point**. The pedestal uses the nearest permitted source first. Particles travel from the supplying Collector or Tank to the shard.
 
 All four corners and all donor types share one transfer schedule. At the default interval the pedestal distributes two points every four ticks. A shard needs 50 points. Four shards share that rate. Paid fractional progress remains saved in the shard; paid fluid remainder remains in the pedestal, including its dropped item.
