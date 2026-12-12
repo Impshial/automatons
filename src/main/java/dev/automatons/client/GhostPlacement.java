@@ -39,6 +39,7 @@ public final class GhostPlacement {
   private static net.minecraft.nbt.ListTag networks = new net.minecraft.nbt.ListTag();
   private static boolean pending, released, suppressOpening;
   private static int revision, ticks;
+  private static int sessionSlot = -1, placedSlot = -1;
   private static long sequence, movedAt;
   private static BlockPos sentAnchor;
   private static Direction sentFront;
@@ -48,13 +49,25 @@ public final class GhostPlacement {
     return token != null;
   }
 
+  static boolean showFootprints() {
+    var player = Minecraft.getInstance().player;
+    if (player == null || !player.isAlive() || player.isSpectator()) return false;
+    int slot = player.getInventory().selected;
+    var held = player.getMainHandItem();
+    return slot != placedSlot && (held.is(Automatons.TOTEM.get().asItem())
+        || slot == sessionSlot && active() && held.isEmpty());
+  }
+
   public static void receive(CompoundTag n) {
     var mc = Minecraft.getInstance();
     if (!n.hasUUID("Token")) return;
     UUID incoming = n.getUUID("Token");
     if (dismissed.contains(incoming)) return;
     if (n.getBoolean("Ended")) {
-      if (incoming.equals(token)) clear();
+      if (incoming.equals(token)) {
+        placedSlot = n.contains("PlacedSlot") ? n.getInt("PlacedSlot") : -1;
+        clear();
+      }
       return;
     }
     boolean fresh = !incoming.equals(token);
@@ -62,6 +75,8 @@ public final class GhostPlacement {
     if (fresh) {
       clear();
       token = incoming;
+      sessionSlot = n.contains("HotbarSlot") ? n.getInt("HotbarSlot") : -1;
+      placedSlot = -1;
       sequence = 0;
       movedAt = 0;
     }
@@ -124,6 +139,7 @@ public final class GhostPlacement {
       if (dismissed.size() > 64) dismissed.remove(dismissed.iterator().next());
     }
     token = null;
+    sessionSlot = -1;
     template = null;
     bridge=null;endpoint=null;bridgeBill=new net.minecraft.nbt.ListTag();
     purpose = WorksitePurpose.UNCONFIGURED;
@@ -149,8 +165,11 @@ public final class GhostPlacement {
 
   @SubscribeEvent
   public static void tick(TickEvent.ClientTickEvent e) {
-    if (e.phase != TickEvent.Phase.END || !active()) return;
+    if (e.phase != TickEvent.Phase.END) return;
     var mc = Minecraft.getInstance();
+    if (mc.player == null || mc.player.getInventory().selected != placedSlot
+        || !mc.player.getMainHandItem().is(Automatons.TOTEM.get().asItem())) placedSlot = -1;
+    if (!active()) return;
     if (mc.level == null || mc.player == null) {
       clear();
       return;
@@ -260,6 +279,7 @@ public final class GhostPlacement {
 
   @SubscribeEvent
   public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
+    placedSlot = -1;
     clear();
   }
 

@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 public final class Network {
   public static final SimpleChannel CHANNEL =
       NetworkRegistry.newSimpleChannel(
-          Automatons.id("main"), () -> "18", "18"::equals, "18"::equals);
+          Automatons.id("main"), () -> "19", "19"::equals, "19"::equals);
 
   public static void pickup(LuminaOrb orb, net.minecraft.world.entity.player.Player player) {
     CompoundTag n = new CompoundTag();
@@ -161,6 +161,14 @@ public final class Network {
   }
 
   public static final int PEDESTAL_CREATED = 14;
+  public static final int PLACEMENT_PERIMETER = 15;
+
+  static void placementPerimeter(ServerPlayer player, BlockPos center) {
+    CompoundTag data = new CompoundTag();
+    data.putString("Dimension", player.level().dimension().location().toString());
+    if (center != null) data.putLong("Center", center.asLong());
+    send(player, new ClientData(PLACEMENT_PERIMETER, 0, data));
+  }
 
   static void pedestalCreated(ServerPlayer player) {
     send(player, new ClientData(PEDESTAL_CREATED, 0, new CompoundTag()));

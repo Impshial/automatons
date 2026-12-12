@@ -811,23 +811,11 @@ public class Station extends BlockEntity implements MenuProvider {
   @Override
   public CompoundTag getUpdateTag() {
     CompoundTag n = saveWithoutMetadata();
-    if (isTotem() && level instanceof ServerLevel l) {
-      var plan = WorldData.get(l).buildings.get(identity);
-      if (plan != null && !plan.ready) {
-        int minX = Integer.MAX_VALUE,
-            minZ = Integer.MAX_VALUE,
-            maxX = Integer.MIN_VALUE,
-            maxZ = Integer.MIN_VALUE;
-        for (var cell : plan.template(l).cells) {
-          BlockPos p = plan.template(l).world(plan.anchor, plan.front, cell.local());
-          minX = Math.min(minX, p.getX());
-          minZ = Math.min(minZ, p.getZ());
-          maxX = Math.max(maxX, p.getX() + 1);
-          maxZ = Math.max(maxZ, p.getZ() + 1);
-        }
-        n.putLong("BuildOutlineMin", new BlockPos(minX, plan.anchor.getY(), minZ).asLong());
-        n.putLong("BuildOutlineMax", new BlockPos(maxX, plan.anchor.getY(), maxZ).asLong());
-      }
+    var plan = project();
+    if (plan != null && level instanceof ServerLevel l) {
+      var box = plan.template(l).footprint(plan.anchor, plan.front);
+      n.putLong("BuildOutlineMin", BlockPos.containing(box.minX, box.minY, box.minZ).asLong());
+      n.putLong("BuildOutlineMax", BlockPos.containing(box.maxX, box.maxY, box.maxZ).asLong());
     }
     if (n.contains("Mine")) {
       CompoundTag mineTag = n.getCompound("Mine");
@@ -847,11 +835,10 @@ public class Station extends BlockEntity implements MenuProvider {
 
   @Override
   public AABB getRenderBoundingBox() {
-    if (!isTotem()) return new AABB(worldPosition).inflate(.5).expandTowards(0, 3, 0);
-    AABB bounds =
-        new AABB(worldPosition)
+    AABB bounds = isTotem() ? new AABB(worldPosition)
             .expandTowards(
-                0, level == null ? 320 : level.getMaxBuildHeight() - worldPosition.getY(), 0);
+                0, level == null ? 320 : level.getMaxBuildHeight() - worldPosition.getY(), 0)
+        : new AABB(worldPosition).inflate(.5).expandTowards(0, 3, 0);
     if (buildOutlineMin != null && buildOutlineMax != null)
       bounds = bounds.minmax(new AABB(buildOutlineMin, buildOutlineMax).inflate(.2));
     if (mine != null && mine.entrance != null && mine.stage == MinePlan.Stage.ARCH)

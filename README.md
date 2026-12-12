@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.5** removes Ore Regen, its command and its JourneyMap coverage overlay. Lumite still generates in new Overworld terrain.
+Version **0.21.6** shows nearby building footprints and the Pedestal perimeter in yellow while a Totem is selected in the hotbar. Switch slots or place the Totem to hide the lines.
+
+Version 0.21.5 removes Ore Regen, its command and its JourneyMap coverage overlay. Lumite still generates in new Overworld terrain.
 
 Version 0.21.4 made Infusing Pedestal particles travel from the player, Wizard, Collector or Tank supplying each shard.
 

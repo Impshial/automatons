@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 /** Local preview: terrain outlines for Pedestal networks and worksite ranges. */
 @Mod.EventBusSubscriber(modid = Automatons.ID, value = Dist.CLIENT)
 public final class RangeOverlay {
-  private static TerrainOutline perimeter, building;
+  private static TerrainOutline perimeter, building, placement;
   public static boolean forestry = true, mining = true;
 
   public static boolean available(Station station) {
@@ -45,7 +45,14 @@ public final class RangeOverlay {
 
   @SubscribeEvent
   public static void logout(ClientPlayerNetworkEvent.LoggingOut e) {
-    perimeter = building = null;
+    perimeter = building = placement = null;
+  }
+
+  static void placementPerimeter(net.minecraft.nbt.CompoundTag data) {
+    var level = Minecraft.getInstance().level;
+    placement = level != null && data.contains("Center")
+        && level.dimension().location().toString().equals(data.getString("Dimension"))
+        ? new TerrainOutline(level, BlockPos.of(data.getLong("Center"))) : null;
   }
 
   @SubscribeEvent
@@ -94,6 +101,14 @@ public final class RangeOverlay {
     }
     if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || mc.player == null)
       return;
+    if (GhostPlacement.showFootprints()) {
+      if (placement != null && placement.refresh(mc.level)) {
+        var buffers = mc.renderBuffers().bufferSource();
+        placement.draw(event.getPoseStack().last(), buffers.getBuffer(RenderType.lines()), event.getCamera().getPosition());
+        buffers.endBatch(RenderType.lines());
+      }
+      return;
+    }
     if (perimeter != null && !perimeter.refresh(mc.level)) perimeter = null;
     if (building != null && !building.refresh(mc.level)) building = null;
     if (perimeter == null && building == null) return;

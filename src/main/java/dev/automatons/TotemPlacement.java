@@ -47,6 +47,7 @@ public final class TotemPlacement {
     public long sequence;
     public String reason = "";
     private boolean placementDenied;
+    int hotbarSlot = -1;
     private BuildingProject plan;
 
     Session(UUID token, String dimension, BlockPos anchor, Direction front) {
@@ -163,6 +164,7 @@ public final class TotemPlacement {
         new Session(
             UUID.randomUUID(), player.level().dimension().location().toString(), anchor, front);
     s.networks = networks;
+    if (!hall && held == player.getMainHandItem()) s.hotbarSlot = player.getInventory().selected;
     if (networks.size() == 1) s.home = networks.get(0);
     if (hall) {
       s.purpose = WorksitePurpose.PEDESTAL_HALL;
@@ -432,14 +434,14 @@ public final class TotemPlacement {
         net.minecraft.sounds.SoundSource.BLOCKS,
         1,
         .8f);
-    sendEnd(player, s.token);
+    sendEnd(player, s.token, s.hotbarSlot);
   }
 
   public static void cancel(ServerPlayer player) {
     Session s = sessions.remove(player.getUUID());
     UUID token = s == null ? null : s.token;
     recover(player);
-    if (token != null) sendEnd(player, token);
+    if (token != null) sendEnd(player, token, -1);
   }
 
   /**
@@ -464,10 +466,11 @@ public final class TotemPlacement {
     player.containerMenu.broadcastChanges();
   }
 
-  private static void sendEnd(ServerPlayer player, UUID token) {
+  private static void sendEnd(ServerPlayer player, UUID token, int placedSlot) {
     CompoundTag n = new CompoundTag();
     n.putUUID("Token", token);
     n.putBoolean("Ended", true);
+    n.putInt("PlacedSlot", placedSlot);
     Network.CHANNEL.send(
         PacketDistributor.PLAYER.with(() -> player), new Network.ClientData(8, 0, n));
   }
@@ -476,6 +479,7 @@ public final class TotemPlacement {
     CompoundTag n = new CompoundTag();
     n.putUUID("Token", s.token);
     n.putInt("Revision", s.revision);
+    n.putInt("HotbarSlot", s.hotbarSlot);
     n.putLong("Sequence", s.sequence);
     n.putLong("Anchor", s.anchor.asLong());
     n.putInt("Front", s.front.get3DDataValue());

@@ -16,6 +16,8 @@ public class TotemRenderer implements BlockEntityRenderer<Station> {
   public void render(
       Station s, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
     if (s.getLevel() == null) return;
+    if (s.buildOutlineMin != null && s.buildOutlineMax != null && GhostPlacement.showFootprints())
+      outline(s, pose, buffers, s.buildOutlineMin, s.buildOutlineMax);
     if (!s.isTotem()) {
       double time = s.getLevel().getGameTime() + partial;
       pose.pushPose();
@@ -42,8 +44,6 @@ public class TotemRenderer implements BlockEntityRenderer<Station> {
       pose.popPose();
       return;
     }
-    if (s.buildOutlineMin != null && s.buildOutlineMax != null)
-      outline(s, pose, buffers, s.buildOutlineMin, s.buildOutlineMax);
     if (s.mine != null
         && s.mine.entrance != null
         && !s.mine.entranceComplete
@@ -68,7 +68,7 @@ public class TotemRenderer implements BlockEntityRenderer<Station> {
   public boolean shouldRenderOffScreen(Station s) {
     // Registration happens when the chunk is compiled, often before a Totem is configured.
     // Keep it in the global block-entity pass so a later outline is not culled with its anchor.
-    return s.isTotem();
+    return true;
   }
 
   private static void outline(

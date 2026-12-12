@@ -28,7 +28,7 @@ Use four infused shards and an Empty Core to craft a [Lumina Core](magic/cores.m
 ## Build the first shed
 
 1. Place the Totem and choose **Builder's Workshop**. Aim to position the ghost building and press **R** to rotate it. Right-click once to freeze it, inspect it, then right-click the ghost Totem itself to confirm.
-2. Check the yellow outline. Put your supply chests outside it, leaving the entrance clear.
+2. Check the footprint in the placement preview. Selecting a Totem in your hotbar shows the outline again. Put your supply chests outside it, leaving the entrance clear.
 3. Open **Build List** and supply the missing materials. You can add more while construction is underway.
 4. Put the Hammer in the Automaton's equipment slots.
 5. Set the Wand to **Assign**. Right-click the Automaton, then the Totem.

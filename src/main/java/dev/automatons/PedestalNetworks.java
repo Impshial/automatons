@@ -2,11 +2,13 @@ package dev.automatons;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.world.item.*;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -15,6 +17,33 @@ import net.minecraftforge.fml.common.Mod;
 public final class PedestalNetworks {
   public static final int CHUNK_RADIUS = 8;
   public static final int RADIUS = CHUNK_RADIUS * 16;
+  private static final Map<ServerPlayer, GlobalPos> previewCenters = new WeakHashMap<>();
+
+  @SubscribeEvent
+  public static void placementPerimeter(TickEvent.PlayerTickEvent e) {
+    if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer player)) return;
+    var session = TotemPlacement.session(player);
+    if (!player.getMainHandItem().is(Automatons.TOTEM.get().asItem())
+        && !(session != null && session.hotbarSlot == player.getInventory().selected
+            && player.getMainHandItem().isEmpty())) {
+      if (previewCenters.remove(player) != null) Network.placementPerimeter(player, null);
+      return;
+    }
+    if (player.tickCount % 10 != 0) return;
+    var level = player.serverLevel();
+    var at = player.blockPosition();
+    var center = WorldData.get(level).homes.values().stream()
+        .filter(home -> home.exists() && player.getUUID().equals(home.owner()))
+        .map(WorldData.Home::pos)
+        .filter(pos -> withinChunks(pos, at, CHUNK_RADIUS + 2))
+        .min(Comparator.comparing((BlockPos pos) -> !contains(pos, at))
+            .thenComparingLong(pos -> horizontal(pos, at)))
+        .map(pos -> GlobalPos.of(level.dimension(), pos)).orElse(null);
+    if (Objects.equals(center, previewCenters.get(player))) return;
+    if (center == null) previewCenters.remove(player);
+    else previewCenters.put(player, center);
+    Network.placementPerimeter(player, center == null ? null : center.pos());
+  }
 
   private static boolean withinChunks(BlockPos a, BlockPos b, int radius) {
     return Math.abs((a.getX() >> 4) - (b.getX() >> 4)) <= radius

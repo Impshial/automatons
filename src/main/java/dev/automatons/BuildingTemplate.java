@@ -36,6 +36,7 @@ public final class BuildingTemplate {
   public final Map<BlockPos, Terrain> terrain = new LinkedHashMap<>();
   private final Map<Direction, Map<BlockPos, BlockPos>> collectorRotations =
       new EnumMap<>(Direction.class);
+  private final Map<Direction, net.minecraft.world.phys.AABB> outlines = new EnumMap<>(Direction.class);
 
   private BuildingTemplate(
       List<Cell> cells, BlockPos anchor, BlockPos size, List<Frame> frames, JsonObject metadata) {
@@ -135,6 +136,21 @@ public final class BuildingTemplate {
             .computeIfAbsent(front, this::collectorOffsets)
             .getOrDefault(local, local.subtract(anchor).rotate(rotationFor(front)));
     return origin.offset(offset);
+  }
+
+  /** The original construction border, at the anchor's height, around the authored cells. */
+  public net.minecraft.world.phys.AABB footprint(BlockPos origin, Direction front) {
+    return outlines.computeIfAbsent(front, facing -> {
+      var x = new IntSummaryStatistics();
+      var z = new IntSummaryStatistics();
+      for (var cell : cells) {
+        var p = world(BlockPos.ZERO, facing, cell.local());
+        x.accept(p.getX());
+        z.accept(p.getZ());
+      }
+      return new net.minecraft.world.phys.AABB(x.getMin(), 0, z.getMin(),
+          x.getMax() + 1, 0, z.getMax() + 1);
+    }).move(origin);
   }
 
   public static BlockPos point(JsonElement e) {

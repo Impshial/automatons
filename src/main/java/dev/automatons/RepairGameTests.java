@@ -37,7 +37,7 @@ public final class RepairGameTests {
     var r=TownExpansionGameTests.rig(h,WorksitePurpose.BUILDER,WorkerJob.BUILDINGTON);
     var p=intactWorkshop(h,r);var level=h.getLevel();var reports=RepairRequests.get(level);
     checkButton(h,r.site());
-    h.assertTrue(p.ready&&!reports.requests.containsKey(p.id)&&!r.site().getUpdateTag().contains("BuildOutlineMin"),
+    h.assertTrue(p.ready&&!reports.requests.containsKey(p.id),
         "Checking an intact building reopened construction or created a repair");
     var t=p.template(level);var cell=t.cells.stream().filter(c->c.state().is(Blocks.OAK_PLANKS)).findFirst().orElseThrow();
     var pos=t.world(p.anchor,p.front,cell.local());level.removeBlock(pos,false);
@@ -55,11 +55,15 @@ public final class RepairGameTests {
     var chest=p.handler(level,p.chests(level).get(0));chest.insertItem(0,new ItemStack(Items.DIAMOND,7),false);
     p.ready=false;p.reason="Repairing warehouse";
     var restored=BuildingProject.load(p.save());WorldData.get(level).buildings.put(p.totem,restored);
-    h.assertTrue(r.site().getUpdateTag().contains("BuildOutlineMin"),"Fixture is not in the reported state");
+    var outline = r.site().getUpdateTag();
+    h.assertTrue(!restored.ready && outline.contains("BuildOutlineMin"),"Repair fixture lacks its original footprint");
     h.onEachTick(()->{
       Station.tick(level,r.site().getBlockPos(),r.site().getBlockState(),r.site());
       if(!restored.ready)return;
-      h.assertTrue(!r.site().getUpdateTag().contains("BuildOutlineMin"),"Recovered workshop still has construction outline");
+      var recovered = r.site().getUpdateTag();
+      h.assertTrue(outline.get("BuildOutlineMin").equals(recovered.get("BuildOutlineMin"))
+          && outline.get("BuildOutlineMax").equals(recovered.get("BuildOutlineMax")),
+          "Recovering a finished workshop changed its placement footprint");
       h.assertTrue(chest.getStackInSlot(0).getCount()==7,"Recovery changed chest contents");
       for(var cell:restored.template(level).cells)if(!cell.state().isAir())
         h.assertTrue(restored.matchesCell(level,cell),"Recovery changed a building block");

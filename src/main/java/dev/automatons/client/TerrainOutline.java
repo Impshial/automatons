@@ -39,6 +39,15 @@ final class TerrainOutline {
     setRadius(pedestal ? PedestalNetworks.RADIUS : station.workRange());
   }
 
+  // The server supplies the network center even when the Pedestal chunk is outside view distance.
+  TerrainOutline(Level level, BlockPos center) {
+    this.level = level;
+    this.center = center;
+    identity = null;
+    pedestal = true;
+    setRadius(PedestalNetworks.RADIUS);
+  }
+
   boolean matches(Station station) {
     return station != null && station.getLevel() == level && center.equals(station.getBlockPos())
         && identity.equals(station.identity) && pedestal == !station.isTotem();
@@ -46,7 +55,7 @@ final class TerrainOutline {
 
   boolean refresh(Level current) {
     if (current != level) return false;
-    if (level.hasChunkAt(center)) {
+    if (identity != null && level.hasChunkAt(center)) {
       if (!(level.getBlockEntity(center) instanceof Station station) || !matches(station)) return false;
       if (!pedestal) {
         if (!RangeOverlay.available(station)) return false;

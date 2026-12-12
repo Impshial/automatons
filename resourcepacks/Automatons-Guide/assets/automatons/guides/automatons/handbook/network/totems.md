@@ -20,6 +20,8 @@ Each production Totem supports **six workers** from the same owner and home Pede
 
 ## Preview a new building
 
+Select a Totem in your hotbar to see yellow lines around nearby building footprints and the edge of your Pedestal territory. Finished buildings and construction sites use the same outline. Switch slots or finish placing the Totem to hide the lines. If your stack still has Totems, switch away and back to show them again.
+
 Placing a new Totem opens **Choose a building**. Select a workplace to close the selector and show its translucent schematic. The Totem is provisional: no worksite is reserved and no Builder starts work yet.
 
 The preview starts facing away from you, in the direction you faced when you placed the Totem. Aim at the ground to position it. It snaps to whole blocks. Press **R** to rotate it a quarter-turn around the ghost Totem, which stays at the anchor.

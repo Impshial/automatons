@@ -66,6 +66,10 @@ public final class GhostVisualReview {
     System.out.println("AUTOMATONS_GHOST_IMAGE " + name);
   }
   public static void tick() {
+    if (Boolean.getBoolean("automatons.footprintsReview")) {
+      footprints();
+      return;
+    }
     if (tick > 0 && !ready) return;
     var mc = Minecraft.getInstance(); int t = ++tick;
     mc.player.setNoGravity(true); mc.player.getAbilities().flying = true; mc.player.setDeltaMovement(Vec3.ZERO);
@@ -160,6 +164,114 @@ public final class GhostVisualReview {
       error.printStackTrace(); System.out.println("AUTOMATONS_GHOST_VISUAL_FAILED " + error);
       mc.stop();
     }
+  }
+
+  private static void footprintSite(ServerPlayer player, Station pedestal, BlockPos anchor, boolean finished) {
+    var level = player.serverLevel();
+    level.setBlock(anchor, Automatons.TOTEM.get().defaultBlockState(), 3);
+    var site = (Station) level.getBlockEntity(anchor);
+    site.owner = player.getUUID();
+    site.logisticsHome = pedestal.identity;
+    site.orientation = Direction.EAST;
+    if (!site.configure(WorksitePurpose.HOUSE)) throw new IllegalStateException(site.setupIssue);
+    var project = site.project();
+    if (finished) {
+      var template = project.template(level);
+      for (var cell : template.cells) {
+        var at = template.world(anchor, project.front, cell.local());
+        if (!at.equals(anchor)) level.setBlock(at, cell.state().rotate(template.rotationFor(project.front)), 2);
+      }
+      project.reuseExisting(level);
+      project.ready = true;
+      site.changed();
+    }
+  }
+
+  private static void footprintServer(java.util.function.Consumer<ServerPlayer> action) {
+    ready = false;
+    server(p -> {
+      try { action.accept(p); ready = true; }
+      catch (Throwable failure) {
+        failure.printStackTrace();
+        Minecraft.getInstance().execute(Minecraft.getInstance()::stop);
+      }
+    });
+  }
+
+  private static void footprints() {
+    if (tick > 0 && !ready) return;
+    int t = ++tick;
+    var mc = Minecraft.getInstance();
+    try {
+      if (t == 1) {
+        mc.setScreen(null);
+        footprintServer(p -> {
+          p.setGameMode(GameType.CREATIVE);
+          var level = p.serverLevel();
+          level.setDayTime(6000);
+          for (var ground : BlockPos.betweenClosed(SITE.offset(-30,-1,-25), SITE.offset(30,-1,36)))
+            level.setBlock(ground, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+          BlockPos home = SITE.east(112);
+          level.setBlock(home, Automatons.PEDESTAL.get().defaultBlockState(), 3);
+          var pedestal = (Station) level.getBlockEntity(home);
+          pedestal.owner = p.getUUID();
+          pedestal.registerHome();
+          footprintSite(p, pedestal, SITE.west(7), true);
+          footprintSite(p, pedestal, SITE.east(10), false);
+          camera(p, SITE, 4, 16, 22);
+          p.getInventory().setItem(0, new ItemStack(Automatons.TOTEM.get(), 2));
+          p.getInventory().setItem(1, ItemStack.EMPTY);
+          p.inventoryMenu.broadcastChanges();
+        });
+      }
+      if (t == 25) { mc.setScreen(null); mc.player.getInventory().selected = 0; }
+      if (t == 82) {
+        for (var at : java.util.List.of(SITE.west(7), SITE.east(10))) {
+          if (!(mc.level.getBlockEntity(at) instanceof Station s) || s.buildOutlineMin == null
+              || s.buildOutlineMax == null) throw new IllegalStateException("Missing footprint at " + at);
+        }
+        if (!GhostPlacement.showFootprints() || GhostPlacement.active() || mc.screen != null)
+          throw new IllegalStateException("Selecting a Totem did not show only the placement outlines");
+        shot("hotbar-footprint");
+        mc.player.getInventory().selected = 1;
+      }
+      if (t == 95) {
+        if (GhostPlacement.showFootprints()) throw new IllegalStateException("Footprints survived deselection");
+        shot("hotbar-deselected");
+        mc.player.getInventory().selected = 0;
+      }
+      if (t == 108) {
+        if (!GhostPlacement.showFootprints()) throw new IllegalStateException("Reselection did not restore outlines");
+        footprintServer(p -> {
+          var at = SITE.south(23);
+          camera(p, at, .5, 0, -3);
+          var ground = at.below();
+          var hit = new BlockHitResult(Vec3.atCenterOf(ground).add(0,.5,0), Direction.UP, ground, false);
+          p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, hit));
+          var session = TotemPlacement.session(p);
+          if (session == null) throw new IllegalStateException("Totem did not enter placement");
+          for (int action : new int[]{TotemPlacement.SELECT, TotemPlacement.RELEASE, TotemPlacement.PRESS,
+              TotemPlacement.RELEASE, TotemPlacement.PRESS}) {
+            TotemPlacement.handle(p, new TotemPlacement.Action(session.token, session.sequence + 1, session.revision,
+                action, WorksitePurpose.BUILDER.ordinal(), at, session.front, false));
+          }
+          if (!(p.serverLevel().getBlockEntity(at) instanceof Station site) || site.project() == null)
+            throw new IllegalStateException("Totem did not commit: " + session.reason);
+        });
+      }
+      if (t == 135) {
+        if (GhostPlacement.showFootprints() || GhostPlacement.active() ||
+            !mc.player.getMainHandItem().is(Automatons.TOTEM.get().asItem()))
+          throw new IllegalStateException("Placement from a retained stack left footprints visible");
+        mc.player.getInventory().selected = 1;
+      }
+      if (t == 139) mc.player.getInventory().selected = 0;
+      if (t == 145) {
+        if (!GhostPlacement.showFootprints()) throw new IllegalStateException("Placed stack did not rearm");
+        System.out.println("TOTEM_FOOTPRINT_REVIEW_COMPLETE");
+        mc.stop();
+      }
+    } catch (Throwable error) { error.printStackTrace(); mc.stop(); }
   }
 
   private static int noticeStage, nextNoticeStep;

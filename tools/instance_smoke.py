@@ -129,6 +129,9 @@ if '--lumina-review' in sys.argv:jvm.append('-Dautomatons.luminaReview=true')
 if '--current-review' in sys.argv:jvm.append('-Dautomatons.currentReview=true')
 if '--luminall-review' in sys.argv:jvm.append('-Dautomatons.luminallReview=true')
 if '--machine-review' in sys.argv:jvm.append('-Dautomatons.machineReview=true')
+if '--footprints-review' in sys.argv:
+    assert '--isolated' in sys.argv
+    jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.footprintsReview=true'])
 if '--ghost-review' in sys.argv:jvm.append('-Dautomatons.ghostReview=true')
 if '--pedestal-review' in sys.argv:jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.pedestalReview=true'])
 if '--housing-review' in sys.argv:jvm.extend(['-Dautomatons.ghostReview=true','-Dautomatons.housingReview=true'])
@@ -206,6 +209,7 @@ try:
             process.wait(timeout=15)
             result=124
             print('Smoke client exceeded its review time limit; see instance-smoke.log.',flush=True)
+        if '--footprints-review' in sys.argv and 'TOTEM_FOOTPRINT_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
         if '--current-review' in sys.argv and result == 0:
             if not (INSTANCE/'current-review-passed.json').exists() or (INSTANCE/'current-review-failed.txt').exists():
                 result=1
