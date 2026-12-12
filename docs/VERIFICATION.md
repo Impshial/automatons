@@ -1,3 +1,9 @@
+# Release verification - 0.21.3
+
+The packaged mod rendered raw, half-charged, three-quarter-charged and full shards together in an isolated Rackworks Tester instance. The late-stage shards retained their purple texture. The client checked all 151 charge values at every combination of block and sky light, including monotonic brightness, valid packed light coordinates and full brightness at completion.
+
+All 14 Forge update GameTests passed, including tests for existing partial shards, fluid-powered completion and mixed donors. The pedestal model validator found zero coplanar overlaps. All 478 packaged resources matched their sources. The handbook validator checked 59 pages, 43 recipes and 17 preview structures.
+
 # Release verification - 0.21.2
 
 All seven settlement Forge GameTests passed. The greeting checks covered a moving worker meeting a Guardian, the eight-tick reply delay, gaze direction, stationary neighbors, obstructed sight, one roll per encounter, a nearby player, and the shared player cooldown. The worker retained its movement and canceled its gesture on shutdown. The packaged character meshes were also rendered offline to review the raised arm and its return to the walking pose.

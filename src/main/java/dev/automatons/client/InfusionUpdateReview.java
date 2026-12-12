@@ -2,6 +2,7 @@ package dev.automatons.client;
 
 import dev.automatons.*;
 import net.minecraft.client.*;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.*;
 import net.minecraft.world.*;
 import net.minecraft.world.item.*;
@@ -39,11 +40,29 @@ public final class InfusionUpdateReview {
     System.out.println("INFUSION_UPDATE_IMAGE " + name);
   }
 
+  private static void checkShardLighting() {
+    for (int sky = 0; sky <= 15; sky++) {
+      for (int ambient = 0; ambient <= 15; ambient++) {
+        int previous = ambient;
+        for (int charge = 0; charge <= LumiteShardItem.CAPACITY; charge++) {
+          int packed = InfuserRenderer.shardLight(LightTexture.pack(ambient, sky), charge);
+          int block = LightTexture.block(packed);
+          if (block < previous || block > 15 || packed != LightTexture.pack(block, sky)
+              || (charge == 0 && block != Math.max(5, ambient))
+              || (charge == LumiteShardItem.CAPACITY && block != 15))
+            throw new IllegalStateException("Invalid shard lighting at charge " + charge);
+          previous = block;
+        }
+      }
+    }
+  }
+
   public static void tick() {
     if (tick > 0 && !ready) return;
     var mc = Minecraft.getInstance(); int t = ++tick;
     try {
       if (t == 1) {
+        checkShardLighting();
         mc.options.guiScale().set(2); mc.resizeDisplay();
         server(p -> {
           var level = p.serverLevel(); level.setDayTime(6000);
@@ -56,7 +75,10 @@ public final class InfusionUpdateReview {
           level.setBlock(POS.west(3), Automatons.PEDESTAL.get().defaultBlockState(), 3);
           var home = (Station)level.getBlockEntity(POS.west(3)); home.owner = p.getUUID(); home.changed();
           var inf = (Infuser)level.getBlockEntity(POS);
-          for (int i = 0; i < 4; i++) inf.shards[i] = LumiteShardItem.charge(new ItemStack(Automatons.LUMITE_SHARD.get()), i * 25);
+          int capacity = LumiteShardItem.CAPACITY;
+          int[] charges = {0, capacity / 2, 3 * capacity / 4, capacity};
+          for (int i = 0; i < charges.length; i++)
+            inf.shards[i] = LumiteShardItem.charge(new ItemStack(Automatons.LUMITE_SHARD.get()), charges[i]);
           inf.changed();
           p.getInventory().clearContent(); Lumina.clear(p); Lumina.add(p, 149);
           p.teleportTo(level, 60.5, 64, 3.1, 180, 18);
@@ -76,7 +98,7 @@ public final class InfusionUpdateReview {
         mc.gui.getChat().clearMessages(true);
         server(p -> p.teleportTo(p.serverLevel(), 62.7, 64.8, 3.1, 140, 26));
       }
-      if (t == 90) shot("shards-0-33-67-100");
+      if (t == 90) shot("shards-0-50-75-100");
       if (t == 100) server(p -> {
         p.teleportTo(p.serverLevel(), 60.5, 64, 3.1, 180, 18);
         var inf = (Infuser)p.serverLevel().getBlockEntity(POS);

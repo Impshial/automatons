@@ -67,9 +67,7 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
       pose.translate(end.x, end.y, end.z);
       pose.mulPose(Axis.YP.rotationDegrees((float) (time * 2 % 360)));
       pose.scale(.45f, .45f, .45f);
-      int glow =
-          LightTexture.pack(Math.max((light >> 4) & 15, 5 + charge * 10 / 75), (light >> 20) & 15);
-      InfusionFill.render(s.shards[corner], pose, buffers, glow);
+      InfusionFill.render(s.shards[corner], pose, buffers, shardLight(light, charge));
       pose.popPose();
       if (!effects(s)) continue;
       spray(s, corner, partial, time, end, pose, buffers);
@@ -86,7 +84,7 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
             dot(pose,buffers,end.add((glyph==0?-.23:.23)+Math.cos(a)*.045,.16+Math.sin(a)*.065,0),.008f,color);
           }
       }
-      if (charge == 75)
+      if (charge == LumiteShardItem.CAPACITY)
         for (int i = 0; i < 4; i++) {
           double a = time / 18 + i * Math.PI / 2;
           dot(
@@ -97,6 +95,11 @@ public final class InfuserRenderer implements BlockEntityRenderer<Infuser> {
               0xff8df0a4);
         }
     }
+  }
+
+  static int shardLight(int ambient, int charge) {
+    int glow = 5 + 10 * charge / LumiteShardItem.CAPACITY;
+    return LightTexture.pack(Math.max(LightTexture.block(ambient), glow), LightTexture.sky(ambient));
   }
 
   private void spray(

@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.2** adds occasional waves between passing Automatons and greetings for nearby players.
+Version **0.21.3** fixes shards turning black on the Infusing Pedestal as they approach full charge.
+
+Version 0.21.2 added occasional waves between passing Automatons and greetings for nearby players.
 
 Version 0.21.1 added the Pedestal Hall, 17 × 17 chunk territories, Landscaper path lights, paired wooden doors for players and Wizard garden bone meal. Worker screens use the new profession titles. Ordinary Automatons have five eye styles.
 

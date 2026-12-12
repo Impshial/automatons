@@ -19,7 +19,7 @@ The Infusing Pedestal charges raw Lumite Shards using player Lumina, Wizard serv
 
 1. Right-click a raised corner with a raw Lumite Shard. Each corner holds one shard.
 2. Stay within **four blocks** with Lumina in your bar.
-3. Watch the shard fill from the bottom with its infused texture as Lumina transfers. The shard keeps a constant size while charging. A soft crystal sound accompanies the transfer; green particles and a higher chime mark completion.
+3. Watch the shard fill from the bottom with its infused texture as Lumina transfers. The shard brightens as it charges and stays the same size. A soft crystal sound accompanies the transfer. Green particles and a higher chime mark full charge.
 4. Right-click that corner with an **empty hand** or a **matching stack of infused shards with room** to collect it. A pop confirms retrieval. Partly charged shards still need an empty hand.
 
 <GameScene zoom="2.6" interactive={true}>
