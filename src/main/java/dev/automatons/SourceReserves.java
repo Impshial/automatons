@@ -10,7 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/** A source's remaining physical mB and quarter-mB production fraction survive growth/reloads. */
+/** Plant reserve units and quarter-unit production progress survive growth and reloads. */
 public final class SourceReserves extends SavedData {
   private static final class Entry {
     String block;

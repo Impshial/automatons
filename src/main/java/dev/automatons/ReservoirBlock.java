@@ -165,6 +165,7 @@ public final class ReservoirBlock extends BaseEntityBlock {
         && player.isCreative()
         && level.getBlockEntity(pos) instanceof Reservoir machine
         && (machine.tank.getFluidAmount() > 0
+            || machine.halfCollectedMb
             || !machine.bottle.isEmpty()
             || machine.machineFuelThirds > 0
             || machine.machineFuelFraction > 0)) {

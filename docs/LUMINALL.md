@@ -11,14 +11,14 @@ Wizards have a separate 800-point service reserve, initially empty. Operating re
 ## Collector and Tank
 Tank: eight Glass around an Empty Core. Collector: `SIS / .T. / SIS`, using four Stone, two Infused Lumite Shards and an empty Tank. Filled Tanks are rejected.
 
-Default Collector footprint is centered 9 by 9, with horizontal reach four blocks, reaching four blocks above/below. Capacity is 4,000 mB; Tank capacity is 8,000. The cap is **5 mB per 100 loaded ticks**. Category rates are one quarter of their previous values: logs/crops/fruit 0.75 mB, flowers/berries 0.5, leaves/grass/stems 0.25 per eligible source per interval. Fractional production persists. A capped Collector fills a bottle in 250 seconds.
+A Collector scans four blocks in each direction and stores 4,000 mB. A Tank stores 8,000 mB. The default cap averages **2.5 mB per 100 loaded ticks**. Each eligible log, mature crop or fruit produces an average of 0.375 mB per interval. Flowers and berries produce 0.25 mB each, and leaves, grass and stems produce 0.125 mB each. Fractional production carries over. A Collector running at the cap fills a 250 mB bottle in 8 minutes and 20 seconds at 20 TPS.
 
 Overlapping Collectors share each source's output, rotating allocation among recipients with room. Full or paused collectors do not drain reserves. Collection never force-loads chunks.
 
 ## Eligibility and exhaustion
 Existing Lumina tags, crop maturity and tree recognition define sources. Mature wheat, carrots, potatoes, beetroot and nether wart qualify through crop tags. Ripe berries and eligible fruit, flowers, grass, stems, leaves and tree logs retain their categories. Planted vegetation can feed Collectors; structural logs cannot. Tall flowers count once from the lower block.
 
-Eligible non-tree plants start with 400 source points; crops start with 200. Collection debits exact produced energy. Growth and reload do not replenish reserves. Exhaustion replaces the source with Dead Plant or Dead Crop without living-plant drops. Trees are immune to exhaustion.
+By default, eligible non-tree plants have 400 reserve units and crops have 200. Every two collected units produce one mB, for lifetime yields of 200 mB and 100 mB respectively. Growth and reload do not replenish reserves. Exhaustion replaces the source with Dead Plant or Dead Crop without living-plant drops. Trees are immune to exhaustion.
 
 Dead blocks have static artwork and supported placement items. **Breaking them drops nothing**, including with shears, Silk Touch or Fortune. They produce no Lumina, cannot grow and reject bone meal. Farmers and mages clear dead cells and replant using actual stock in managed areas. Mages do not plant or grow trees.
 

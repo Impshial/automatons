@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.14** gives Automatons a 25% chance to wave to a passing Automaton and a 50% chance to wave to a nearby player.
+Version **0.21.15** halves Lumina from all plant sources for Collectors and player harvesting.
+
+Version 0.21.14 gives Automatons a 25% chance to wave to a passing Automaton and a 50% chance to wave to a nearby player.
 
 Version 0.21.13 makes Automatons run for shelter when a Creeper spots them and restores the closing sound for the Quarry elevator gates.
 
@@ -121,7 +123,7 @@ The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resou
 
 `tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.21.14.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.21.15.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

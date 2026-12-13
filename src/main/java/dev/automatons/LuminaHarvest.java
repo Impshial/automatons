@@ -69,9 +69,14 @@ public final class LuminaHarvest {
     };
   }
 
+  static int playerYield(int rolled, net.minecraft.util.RandomSource random) {
+    // Default rolls are even. Round odd custom yields up or down with equal probability.
+    return rolled / 2 + (rolled % 2 != 0 && random.nextBoolean() ? 1 : 0);
+  }
+
   public static void award(ServerLevel level, Vec3 position, String category) {
-    for (Drop drop :
-        drops(category, Balance.roll(category, level.random), level.random.nextInt(100)))
+    int amount = playerYield(Balance.roll(category, level.random), level.random);
+    for (Drop drop : drops(category, amount, level.random.nextInt(100)))
       LuminaOrb.drop(level, position, drop.largeValue(), drop.small());
   }
 

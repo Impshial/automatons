@@ -40,7 +40,7 @@ public final class LuminallGameTests {
     h.setBlock(local, block);
   }
 
-  @GameTest(template = "empty", timeoutTicks = 40)
+  @GameTest(templateNamespace = "automatons_update", template = "empty", timeoutTicks = 40)
   public static void collector_exact_footprint_and_planted_producers(GameTestHelper h) {
     var origin = new BlockPos(8, 5, 8);
     var machine = machine(h, origin, true);
@@ -55,7 +55,7 @@ public final class LuminallGameTests {
     LuminaCollection.collect(h.getLevel(), List.of(machine), 0);
     LuminaCollection.collect(h.getLevel(), List.of(machine), 1);
     h.assertTrue(
-        machine.tank.getFluidAmount() == 2,
+        machine.tank.getFluidAmount() == 1,
         "Scan included outside boundary or excluded planted flower");
     var box = LuminaCollection.bounds(machine.getBlockPos(), 4);
     h.assertTrue(
@@ -76,28 +76,83 @@ public final class LuminallGameTests {
     h.succeed();
   }
 
-  @GameTest(template = "empty", timeoutTicks = 40)
+  @GameTest(templateNamespace = "automatons_update", template = "empty", timeoutTicks = 40)
   public static void collector_shared_output_full_tanks_and_rate_cap(GameTestHelper h) {
     var a = machine(h, new BlockPos(8, 1, 8), true);
     var b = machine(h, new BlockPos(9, 1, 8), true);
     plant(h, new BlockPos(8, 1, 9), Blocks.POPPY);
-    for (int cycle = 0; cycle < 4; cycle++) LuminaCollection.collect(h.getLevel(), List.of(a, b), cycle);
+    for (int cycle = 0; cycle < 8; cycle++) LuminaCollection.collect(h.getLevel(), List.of(a, b), cycle);
     h.assertTrue(
         a.tank.getFluidAmount() == 1 && b.tank.getFluidAmount() == 1,
         "Overlap multiplied or failed to share output");
     a.tank.fill(new FluidStack(Luminall.SOURCE.get(), a.capacity()), FluidAction.EXECUTE);
     int before = b.tank.getFluidAmount();
-    LuminaCollection.collect(h.getLevel(), List.of(a, b), 4);
-    LuminaCollection.collect(h.getLevel(), List.of(a, b), 5);
+    for (int cycle = 8; cycle < 12; cycle++) LuminaCollection.collect(h.getLevel(), List.of(a, b), cycle);
     h.assertTrue(b.tank.getFluidAmount() == before + 1, "Full collector monopolized producer");
     for (int x = -1; x <= 2; x++)
       for (int z = -1; z <= 2; z++) plant(h, new BlockPos(8 + x, 3, 8 + z), Blocks.POPPY);
     b.tank.drain(Integer.MAX_VALUE, FluidAction.EXECUTE);
-    LuminaCollection.collect(h.getLevel(), List.of(b), 2);
-    LuminaCollection.collect(h.getLevel(), List.of(b), 3);
-    h.assertTrue(
-        b.tank.getFluidAmount() == Balance.COLLECTOR_MAX.get(),
-        "Collector exceeded/did not reach configured cap");
+    int cappedIntervals = 0;
+    int previousUnits = 0;
+    for (int cycle = 12; cycle < 28; cycle++) {
+      LuminaCollection.collect(h.getLevel(), List.of(b), cycle);
+      int units = 2 * b.tank.getFluidAmount() + (b.halfCollectedMb ? 1 : 0);
+      int produced = units - previousUnits;
+      h.assertTrue(produced >= 0 && produced <= Balance.COLLECTOR_MAX.get(), "Exceeded the cap");
+      if (produced == Balance.COLLECTOR_MAX.get()) cappedIntervals++;
+      previousUnits = units;
+    }
+    h.assertTrue(cappedIntervals >= 2, "Dense garden did not reach the cap repeatedly");
+    h.succeed();
+  }
+
+  @GameTest(templateNamespace = "automatons_update", template = "empty", timeoutTicks = 40)
+  public static void collector_carries_half_mb_through_save_and_block_drop(GameTestHelper h) {
+    var local = new BlockPos(8, 3, 8);
+    var m = machine(h, local, true);
+    var plantPos = local.east();
+    plant(h, plantPos, Blocks.GRASS);
+    var saved = m.saveWithoutMetadata();
+    h.assertTrue(!saved.contains("HalfCollectedMb"), "Empty collector saved a fractional credit");
+    m.load(saved);
+    for (int cycle = 0; cycle < 4; cycle++) LuminaCollection.collect(h.getLevel(), List.of(m), cycle);
+    h.assertTrue(m.tank.getFluidAmount() == 0 && m.halfCollectedMb, "Low-yield plant lost its first half mB");
+    var drop = Block.getDrops(m.getBlockState(), h.getLevel(), m.getBlockPos(), m).get(0);
+    var packed = BlockItem.getBlockEntityData(drop);
+    h.assertTrue(packed != null && packed.getBoolean("HalfCollectedMb"), "Collector drop lost the half mB");
+    m.load(packed);
+    for (int cycle = 4; cycle < 8; cycle++) LuminaCollection.collect(h.getLevel(), List.of(m), cycle);
+    h.assertTrue(m.tank.getFluidAmount() == 1 && !m.halfCollectedMb, "Reload did not complete exactly one mB");
+    h.succeed();
+  }
+
+  @GameTest(templateNamespace = "automatons_update", template = "empty", timeoutTicks = 40)
+  public static void all_player_plant_orbs_pay_half_the_base_roll(GameTestHelper h) {
+    var level = h.getLevel();
+    var pos = h.absolutePos(new BlockPos(2, 2, 2));
+    for (String category : Balance.YIELDS.keySet()) {
+      boolean sawReward = false;
+      for (int seed : new int[] {0, 1, 11, 4096}) {
+        var expectedRandom = net.minecraft.util.RandomSource.create(seed);
+        int rolled = Balance.roll(category, expectedRandom);
+        var baseDrops = LuminaHarvest.drops(category, rolled, expectedRandom.nextInt(100));
+        long baseThirds = baseDrops.stream()
+            .mapToLong(d -> (d.small() ? 1L : 3L) * d.largeValue()).sum();
+        level.random.setSeed(seed);
+        LuminaHarvest.award(level, Vec3.atCenterOf(pos), category);
+        var orbs = level.getEntitiesOfClass(LuminaOrb.class, new AABB(pos));
+        long paidThirds = orbs.stream().mapToLong(LuminaOrb::totalThirds).sum();
+        h.assertTrue(2 * paidThirds == baseThirds && orbs.size() == baseDrops.size(),
+            "Incorrect harvest payout for " + category + ": " + paidThirds + " thirds from " + baseThirds);
+        sawReward |= paidThirds > 0;
+        orbs.forEach(LuminaOrb::discard);
+      }
+      h.assertTrue(sawReward, "No positive roll exercised for " + category);
+    }
+    var random = net.minecraft.util.RandomSource.create(11);
+    int paid = 0;
+    for (int i = 0; i < 1000; i++) paid += LuminaHarvest.playerYield(1, random);
+    h.assertTrue(paid > 450 && paid < 550, "Odd custom yields consistently round in one direction");
     h.succeed();
   }
 

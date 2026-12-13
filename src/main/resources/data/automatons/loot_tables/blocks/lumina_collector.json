@@ -13,6 +13,11 @@
               "source": "block_entity",
               "ops": [
                 {
+                  "source": "HalfCollectedMb",
+                  "target": "BlockEntityTag.HalfCollectedMb",
+                  "op": "replace"
+                },
+                {
                   "source": "Tank",
                   "target": "BlockEntityTag.Tank",
                   "op": "replace"

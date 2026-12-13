@@ -9,8 +9,6 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
 
 /** One shared production budget per producer per interval, across all active collectors. */
 public final class LuminaCollection {
@@ -97,7 +95,7 @@ public final class LuminaCollection {
     int height = Balance.COLLECTOR_HEIGHT.get();
     for (Reservoir machine : machines) {
       if (machine.space() <= 0 || machine.isRemoved()) continue;
-      budgets.put(machine, Math.min(machine.space(), Balance.COLLECTOR_MAX.get()));
+      budgets.put(machine, Balance.COLLECTOR_MAX.get());
       BlockPos origin = machine.getBlockPos();
       for (BlockPos pos :
           BlockPos.betweenClosed(origin.offset(-RADIUS, -height, -RADIUS), origin.offset(RADIUS, height, RADIUS))) {
@@ -119,7 +117,7 @@ public final class LuminaCollection {
       if (entry.getValue().stream().noneMatch(m -> budgets.getOrDefault(m, 0) > 0 && m.space() > 0))
         continue;
       int available = SourceReserves.get(level).available(pos, before, category, configured.get());
-      int produced = 0;
+      int collectedUnits = 0;
       List<Reservoir> candidates = entry.getValue();
       int start = SourceReserves.get(level).recipient(pos, before, category, candidates.size());
       int next = start;
@@ -129,12 +127,10 @@ public final class LuminaCollection {
           Reservoir machine = candidates.get((start + i) % candidates.size());
           int budget = budgets.getOrDefault(machine, 0);
           if (budget <= 0 || machine.space() <= 0) continue;
-          int moved =
-              machine.tank.fill(new FluidStack(Luminall.SOURCE.get(), 1), FluidAction.EXECUTE);
-          if (moved == 0) continue;
-          budgets.put(machine, budget - moved);
-          available -= moved;
-          produced += moved;
+          if (!machine.collectPlantUnit()) continue;
+          budgets.put(machine, budget - 1);
+          available--;
+          collectedUnits++;
           next = (start + i + 1) % candidates.size();
           accepted = true;
           machine.lastProducer = pos;
@@ -142,8 +138,8 @@ public final class LuminaCollection {
         }
         if (!accepted) break;
       }
-      if (produced > 0) SourceReserves.get(level).nextRecipient(pos, before, category, next);
-      SourceReserves.get(level).debit(level, pos, before, category, produced);
+      if (collectedUnits > 0) SourceReserves.get(level).nextRecipient(pos, before, category, next);
+      SourceReserves.get(level).debit(level, pos, before, category, collectedUnits);
     }
     for (Reservoir machine : machines) machine.synchronize();
   }

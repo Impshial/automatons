@@ -35,7 +35,7 @@ Place the Collector among flowers, grass, ripe crops or other living plants. Liv
 
 Each Collector reaches **four blocks in every horizontal direction**, a centered **9 by 9 area**. It can reach sources up to four blocks above or below it.
 
-The default maximum rate is **5 mB every five seconds**. The Collector holds **4,000 mB** and stops draining plants when full. Overlapping Collectors share the available energy; adding another does not double a plant's supply.
+At the default maximum rate, a Collector produces **5 mB every ten seconds** on average. Partial amounts carry over between collections. The Collector holds **4,000 mB** and stops draining plants when full. Overlapping Collectors share the available energy; adding another does not double a plant's supply.
 
 ## Fill bottles
 
@@ -47,7 +47,7 @@ Bottles have only two states: **Empty** and **Full**. Drinking or pouring emptie
 
 ## Replace drained plants
 
-A Collector eventually turns exhausted vegetation into **Dead Plants** or **Dead Crops**. By default, plants supply 400 Lumina over their lifetime and crops supply 200. Immature crops do not supply energy.
+A Collector eventually turns exhausted vegetation into **Dead Plants** or **Dead Crops**. By default, plants supply 200 mB over their lifetime and crops supply 100 mB. Immature crops do not supply energy.
 
 Clear dead vegetation and plant something new. Dead Plants and Dead Crops do not grow, respond to bone meal or drop items. Collectors never kill trees or their leaves.
 

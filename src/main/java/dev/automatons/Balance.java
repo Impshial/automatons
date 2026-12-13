@@ -110,10 +110,10 @@ public final class Balance {
     b.push("luminall");
     PLANT_RESERVE =
         b.comment(
-                "Lifetime Lumina of an eligible non-tree plant; debited only by actual collection.")
+                "Lifetime plant reserve units for an eligible non-tree plant. Two units yield one mB.")
             .defineInRange("plantLifetimeLumina", 200, 1, 2000000);
     CROP_RESERVE =
-        b.comment("Lifetime Lumina of an eligible crop; ordinary growth does not replenish it.")
+        b.comment("Lifetime plant reserve units for an eligible crop. Two units yield one mB.")
             .defineInRange("cropLifetimeLumina", 100, 1, 2000000);
     COLLECTOR_HEIGHT =
         b.comment(
@@ -124,7 +124,7 @@ public final class Balance {
     TANK_CAPACITY = b.defineInRange("tankCapacityMb", 8000, 1000, 1000000);
     COLLECTOR_INTERVAL = b.defineInRange("collectionIntervalTicks", 100, 20, 1200);
     COLLECTOR_MAX =
-        b.comment("Maximum mB per collector per collection interval.")
+        b.comment("Maximum plant reserve units per collector per interval. Two units produce one mB.")
             .defineInRange("maximumMbPerCollection", 5, 1, 1000);
     BOTTLE_VOLUME =
         b.comment(

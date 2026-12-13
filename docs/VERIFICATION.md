@@ -1,3 +1,9 @@
+# Release verification - 0.21.15
+
+All 18 Forge GameTests in the update suite passed. Player harvests paid half the previous orb value across all eight plant categories. Collector tests covered low-yield plants, a crowded garden at the production cap, shared sources, full tanks and fractional output after breaking and restoring a Collector.
+
+The handbook validator passed all 59 pages and the JAR matched all 482 authored resources. JAR SHA-256 is `ADBCDD2047B577741BFAA72D49F9A39672889BB96382DA58B37233678E50DAAD`.
+
 # Release verification - 0.21.14
 
 All 12 settlement GameTests passed. The same random seed produced a greeting for a player and a miss for a passing Automaton, exercising the 50% and 25% chances. The tests also verified one roll per encounter, a delayed return wave from another Automaton and the shared player greeting cooldown.

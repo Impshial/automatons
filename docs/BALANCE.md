@@ -48,18 +48,18 @@ Buildingtons retain one placement every two ticks within reach with supplies and
 
 ## Lumina yields and orb sizes
 
-| Category | Large value min | Large value max |
+| Category | Player large orb min | Player large orb max |
 | --- | ---: | ---: |
-| logs | 6 | 14 |
-| crops | 4 | 8 |
-| fruit | 4 | 8 |
-| berries | 2 | 6 |
-| flowers | 2 | 4 |
-| stems | 0 | 4 |
-| leaves | 0 | 2 |
-| grass | 0 | 2 |
+| logs | 3 | 7 |
+| crops | 2 | 4 |
+| fruit | 2 | 4 |
+| berries | 1 | 3 |
+| flowers | 1 | 2 |
+| stems | 0 | 2 |
+| leaves | 0 | 1 |
+| grass | 0 | 1 |
 
-One inclusive uniform large-value roll in steps of two per completed eligible player break preserves the earlier reward distribution after unit conversion. A small orb stores exactly one-third of that roll. Flowers/grass produce one small orb; crops produce one orb with a 10% large chance; logs produce two small orbs plus a 40% chance of one large orb. Fruit, berries, stems and leaves keep their earlier rewards. A zero roll produces no entities. Small orbs render at half the large diameter and merge only with matching size/value. Existing saved orbs stay large. Whole points plus a saved 0â€“2 thirds remainder preserve exact fractions across reloads; each shard consumes exactly 150 thirds (50 points). Numeric bar labels show only whole points, without rounding fractions into spendable points. A reversed configured range is corrected by raising its maximum to its minimum, with a log entry. Ordinary XP and Mending are unaffected. Display levels use the vanilla XP level curve, but all costs and stored balances are exact independent points.
+Each eligible player harvest gets half the configured base roll. Odd custom rolls round up or down with equal probability. A small orb carries one third of the resulting value. Flowers and grass yield one small orb. Crops yield one orb with a 10% chance of a large orb. Logs yield two small orbs with a 40% chance of an additional large orb. Fruit, berries, stems and leaves yield one large orb. A zero roll produces no entities. Small orbs render at half the large diameter and merge only with matching size/value. Existing saved orbs stay large. Whole points plus a saved 0â€“2 thirds remainder preserve exact fractions across reloads; each shard consumes exactly 150 thirds (50 points). Numeric bar labels show only whole points, without rounding fractions into spendable points. A reversed configured range is corrected by raising its maximum to its minimum, with a log entry. Ordinary XP and Mending are unaffected. Display levels use the vanilla XP level curve, but all costs and stored balances are exact independent points.
 
 ## Server settings
 

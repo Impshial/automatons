@@ -20,6 +20,7 @@ public final class Reservoir extends BlockEntity {
   public ItemStack bottle = ItemStack.EMPTY;
   public int machineFuelThirds;
   public double machineFuelFraction;
+  boolean halfCollectedMb;
   public long lastTick = Long.MIN_VALUE, lastCollection = Long.MIN_VALUE;
   public BlockPos lastProducer;
   private boolean dirtyVisuals;
@@ -60,6 +61,16 @@ public final class Reservoir extends BlockEntity {
 
   public int space() {
     return Math.max(0, capacity() - tank.getFluidAmount());
+  }
+
+  /** Each plant reserve unit contributes half a mB to this collector. */
+  boolean collectPlantUnit() {
+    var action =
+        halfCollectedMb ? IFluidHandler.FluidAction.EXECUTE : IFluidHandler.FluidAction.SIMULATE;
+    if (tank.fill(new FluidStack(Luminall.SOURCE.get(), 1), action) != 1) return false;
+    halfCollectedMb = !halfCollectedMb;
+    setChanged();
+    return true;
   }
 
   public void changed() {
@@ -194,6 +205,7 @@ public final class Reservoir extends BlockEntity {
     super.saveAdditional(n);
     n.put("Tank", tank.writeToNBT(new CompoundTag()));
     n.put("Bottle", bottle.save(new CompoundTag()));
+    if (halfCollectedMb) n.putBoolean("HalfCollectedMb", true);
     LuminaUnits.stamp(n);
     n.putInt("MachineFuelThirds", machineFuelThirds);
     n.putDouble("MachineFuelFraction", machineFuelFraction);
@@ -206,6 +218,7 @@ public final class Reservoir extends BlockEntity {
     tank.readFromNBT(
         n.getCompound("Tank")); // Do not clamp away paid contents after config changes.
     bottle = ItemStack.of(n.getCompound("Bottle"));
+    halfCollectedMb = collector && n.getBoolean("HalfCollectedMb");
     if (collector) recoverLegacyBottle();
     machineFuelThirds = Math.max(0, n.getInt("MachineFuelThirds"));
     double fraction = n.getDouble("MachineFuelFraction");

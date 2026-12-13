@@ -8,7 +8,7 @@ navigation:
 
 # Gathering Lumina
 
-Harvest trees, grass, flowers, ripe crops and berries to release Lumina orbs. Collect the orbs to fill your Lumina bar. Lumina is separate from experience, so spending it does not use your levels or affect Mending.
+Harvest natural logs, leaves, grass, flowers, stems, mature crops, fruit and ripe berries to release Lumina orbs. Collect the orbs to fill your Lumina bar. Lumina is separate from experience, so spending it does not use your levels or affect Mending.
 
 Placed logs, immature crops and repeatedly breaking the same resources do not provide a fresh supply. Mining stone or Lumite Ore gives no Lumina.
 
@@ -18,4 +18,4 @@ You can also turn personal Lumina into liquid using a [Lumina Drain](luminall.md
 
 For a steady supply of Luminall, place [Collectors](luminall.md) among living plants. Drained plants eventually die and need replacing. Collectors do not kill trees.
 
-Harvest yields and whether you keep Lumina after death depend on the world's settings.
+Player harvests award half the configured base yield. Small orbs carry one third of the value of a large orb.
