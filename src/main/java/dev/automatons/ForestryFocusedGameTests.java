@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.world.level.block.Block;

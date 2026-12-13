@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
@@ -124,7 +125,7 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
   private boolean ownsLog(int index) {
     BlockPos at = targets.get(index);
     return level().getBlockState(at).equals(TreeFinder.fallenState(wood.get(index), direction))
-        && !WorldData.get((ServerLevel) level()).placedLogs.contains(at.asLong());
+        && !SourceReserves.get((ServerLevel) level()).isPlacedLog(at.asLong());
   }
 
   /** Reconcile only this job's original blocks. Player replacements never become job cargo. */
@@ -470,7 +471,7 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
     WorldData data = WorldData.get(l);
     for (BlockPos source : sources)
       if (l.hasChunkAt(source) && !TreeFinder.supported(l.getBlockState(source)))
-        data.naturalLogs.remove(source.asLong());
+        SourceReserves.get(l).setNaturalLog(source.asLong(), false);
     data.setDirty();
     dropRecoveredLoot();
   }
@@ -510,14 +511,14 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
       }
     }
     WorldData data = WorldData.get(l);
-    for (BlockPos from : sources) data.naturalLogs.remove(from.asLong());
+    for (BlockPos from : sources) SourceReserves.get(l).setNaturalLog(from.asLong(), false);
     for (int i = 0; i < targets.size(); i++) {
       if (consumed(i) || pendingLoot != null && pendingIndex == i) continue;
       BlockPos at = targets.get(i);
       if (placeOnLanding) mark(i);
-      data.placedLogs.remove(at.asLong());
-      data.placedPlants.remove(at.asLong());
-      data.naturalLogs.add(at.asLong());
+      SourceReserves.get(l).setPlacedLog(at.asLong(), false);
+      SourceReserves.get(l).setPlacedPlant(at.asLong(), false);
+      SourceReserves.get(l).setNaturalLog(at.asLong(), true);
       l.getBlockState(at).updateNeighbourShapes(l, at, 3);
       l.updateNeighborsAt(at, l.getBlockState(at).getBlock());
       WorldEvents.changedNear(l, at);
@@ -568,7 +569,7 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
       pendingLoot.addAll(crownLoot);
       crownLoot.clear();
       pendingIndex = index;
-      WorldData.get(l).naturalLogs.remove(targets.get(index).asLong());
+      SourceReserves.get(l).setNaturalLog(targets.get(index).asLong(), false);
       WorldData.get(l).setDirty();
       WorldEvents.changedNear(l, targets.get(index));
     }

@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -19,7 +21,6 @@ public final class WorkerEnergy {
 
   public CompoundTag save() {
     var n = new CompoundTag();
-    LuminaUnits.stamp(n);
     n.putInt("Operating", worker.operating());
     n.putInt("Service", worker.serviceReserve());
     n.putInt("Elapsed", elapsed);
@@ -28,7 +29,6 @@ public final class WorkerEnergy {
   }
 
   public void load(CompoundTag n) {
-    LuminaUnits.migrate(n, "Operating", "Service");
     worker.operating(n.contains("Operating") ? n.getInt("Operating") : CAPACITY);
     worker.serviceReserve(n.getInt("Service"));
     elapsed = Math.floorMod(n.getInt("Elapsed"), 1200);

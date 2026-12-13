@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.*;
@@ -73,7 +74,7 @@ public final class PlayerFelling {
       if (p.equals(job.cut)) continue;
       if (!l.hasChunkAt(p)
           || !l.getBlockState(p).equals(entry.getValue())
-          || data.placedLogs.contains(p.asLong())
+          || SourceReserves.get(l).isPlacedLog(p.asLong())
           || data.reservations.containsKey(p.asLong())) return;
     }
     // Vanilla already paid for the initiating log and damaged the axe once.

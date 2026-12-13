@@ -71,10 +71,7 @@ public class WorldData extends SavedData {
     return true;
   }
 
-  public final Set<Long> placedLogs = new HashSet<>(),
-      placedBlocks = new HashSet<>(),
-      placedPlants = new HashSet<>(),
-      naturalLogs = new HashSet<>();
+  public final Set<Long> placedBlocks = new HashSet<>();
   public int protectionRevision;
 
   public static WorldData get(ServerLevel level) {
@@ -157,10 +154,7 @@ public class WorldData extends SavedData {
     }
     // Standing-tree claims are leases rebuilt by resumed workers. World-owned timber persists its
     // own identity.
-    for (long p : n.getLongArray("PlacedLogs")) d.placedLogs.add(p);
     for (long p : n.getLongArray("PlacedBlocks")) d.placedBlocks.add(p);
-    for (long p : n.getLongArray("PlacedPlants")) d.placedPlants.add(p);
-    for (long p : n.getLongArray("NaturalLogs")) d.naturalLogs.add(p);
     return d;
   }
 
@@ -235,10 +229,7 @@ public class WorldData extends SavedData {
           r.add(c);
         });
     n.put("Reservations", r);
-    n.putLongArray("PlacedLogs", placedLogs.stream().mapToLong(Long::longValue).toArray());
     n.putLongArray("PlacedBlocks", placedBlocks.stream().mapToLong(Long::longValue).toArray());
-    n.putLongArray("PlacedPlants", placedPlants.stream().mapToLong(Long::longValue).toArray());
-    n.putLongArray("NaturalLogs", naturalLogs.stream().mapToLong(Long::longValue).toArray());
     n.putInt("Version", 2);
     return n;
   }

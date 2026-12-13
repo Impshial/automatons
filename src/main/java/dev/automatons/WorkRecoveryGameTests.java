@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -180,7 +181,7 @@ public final class WorkRecoveryGameTests {
     h.setBlock(low, Blocks.STRIPPED_OAK_LOG);
     h.setBlock(floating, Blocks.ACACIA_LOG);
     h.setBlock(protectedLog, Blocks.OAK_LOG);
-    WorldData.get(h.getLevel()).placedLogs.add(h.absolutePos(protectedLog).asLong());
+    SourceReserves.get(h.getLevel()).setPlacedLog(h.absolutePos(protectedLog).asLong(), true);
     var w = lumberton(h, r, new BlockPos(17, 1, 14));
     h.succeedWhen(() -> {
       h.assertTrue(h.getBlockState(low).isAir() && h.getBlockState(floating).isAir(),

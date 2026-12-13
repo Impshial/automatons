@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;

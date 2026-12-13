@@ -1030,7 +1030,7 @@
       "x": 1,
       "y": 1,
       "z": 9,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -1086,7 +1086,7 @@
       "x": 1,
       "y": 1,
       "z": 16,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -1142,7 +1142,7 @@
       "x": 1,
       "y": 1,
       "z": 23,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -1198,7 +1198,7 @@
       "x": 1,
       "y": 1,
       "z": 30,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6630,7 +6630,7 @@
       "x": 8,
       "y": 1,
       "z": 9,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6798,7 +6798,7 @@
       "x": 8,
       "y": 1,
       "z": 30,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -9758,7 +9758,7 @@
       "x": 10,
       "y": 5,
       "z": 2,
-      "state": "automatons:tank",
+      "state": "luminancy:tank",
       "role": "structure",
       "operation": "place"
     },
@@ -9766,7 +9766,7 @@
       "x": 10,
       "y": 5,
       "z": 3,
-      "state": "automatons:tank",
+      "state": "luminancy:tank",
       "role": "structure",
       "operation": "place"
     },
@@ -9782,7 +9782,7 @@
       "x": 10,
       "y": 5,
       "z": 5,
-      "state": "automatons:infusing_pedestal",
+      "state": "luminancy:infusing_pedestal",
       "role": "structure",
       "operation": "place"
     },
@@ -15886,7 +15886,7 @@
       "x": 15,
       "y": 1,
       "z": 9,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -16054,7 +16054,7 @@
       "x": 15,
       "y": 1,
       "z": 30,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -22022,7 +22022,7 @@
       "x": 22,
       "y": 1,
       "z": 9,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -22078,7 +22078,7 @@
       "x": 22,
       "y": 1,
       "z": 16,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -22134,7 +22134,7 @@
       "x": 22,
       "y": 1,
       "z": 23,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -22190,7 +22190,7 @@
       "x": 22,
       "y": 1,
       "z": 30,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -24214,9 +24214,9 @@
   "frames": [],
   "armor_stands": [],
   "materials": {
-    "automatons:infusing_pedestal": 1,
-    "automatons:lumina_collector": 12,
-    "automatons:tank": 2,
+    "luminancy:infusing_pedestal": 1,
+    "luminancy:lumina_collector": 12,
+    "luminancy:tank": 2,
     "minecraft:chest": 4,
     "minecraft:oak_log": 19,
     "minecraft:oak_planks": 137,
@@ -24230,9 +24230,9 @@
   },
   "material_bill": {
     "construction_items": {
-      "automatons:infusing_pedestal": 1,
-      "automatons:lumina_collector": 12,
-      "automatons:tank": 2,
+      "luminancy:infusing_pedestal": 1,
+      "luminancy:lumina_collector": 12,
+      "luminancy:tank": 2,
       "minecraft:chest": 4,
       "minecraft:oak_log": 19,
       "minecraft:oak_planks": 137,

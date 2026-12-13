@@ -3,7 +3,7 @@ navigation:
   title: "Lumina and Lumite"
   parent: "index.md"
   position: 2
-  icon: "automatons:lumite_shard"
+  icon: "luminancy:lumite_shard"
 ---
 
 # Lumina and Lumite

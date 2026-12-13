@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Lumina;
+import dev.luminancy.SourceReserves;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -161,11 +163,11 @@ public final class ModGameTests {
     h.assertTrue(
         TreeFinder.inspect(h.getLevel(), actual, s).tree() != null, "Natural tree not recognized");
     WorldData d = WorldData.get(h.getLevel());
-    d.placedLogs.add(actual.above(2).asLong());
+    SourceReserves.get(h.getLevel()).setPlacedLog(actual.above(2).asLong(), true);
     h.assertTrue(
         TreeFinder.inspect(h.getLevel(), actual, s).tree() == null,
         "Player construction recognized as tree");
-    d.placedLogs.remove(actual.above(2).asLong());
+    SourceReserves.get(h.getLevel()).setPlacedLog(actual.above(2).asLong(), false);
     long chunk = new net.minecraft.world.level.ChunkPos(actual).toLong();
     d.protection.put(chunk, OWNER);
     h.assertTrue(

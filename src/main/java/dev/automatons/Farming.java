@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.DeadVegetation;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -181,7 +183,7 @@ public final class Farming {
     }
     BlockState actual = l.getBlockState(p), ground = l.getBlockState(soil);
     if (DeadVegetation.isDead(actual)) {
-      if (DeadVegetation.clear(w, p)) f.changed(l, s);
+      if (WorkerLuminaHooks.clearDead(w, p)) f.changed(l, s);
       else release();
       return;
     }

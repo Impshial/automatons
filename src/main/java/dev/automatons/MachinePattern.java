@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.Reservoir;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;

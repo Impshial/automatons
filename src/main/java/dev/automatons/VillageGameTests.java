@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminancy;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -237,7 +238,7 @@ public class VillageGameTests {
       }
       if (kind.equals("lantern")) {
         grid.setItem(
-            4, new ItemStack(ForgeRegistries.ITEMS.getValue(Automatons.id("lumite_shard"))));
+            4, new ItemStack(ForgeRegistries.ITEMS.getValue(Luminancy.id("lumite_shard"))));
         h.assertTrue(!matches.get(0).matches(grid, level), "Raw shard accepted");
       }
     }
@@ -280,7 +281,7 @@ public class VillageGameTests {
     h.assertTrue(
         VillageEquipment.SLATE.getSpeed() == 5 && VillageEquipment.SLATE.getEnchantmentValue() == 9,
         "Slate tier");
-    var lamp = VillageEquipment.LANTERN.get();
+    var lamp = Luminancy.LANTERN.get();
     var support = new BlockPos(4, 3, 4);
     h.setBlock(support, Blocks.STONE);
     h.setBlock(support.above(), lamp);

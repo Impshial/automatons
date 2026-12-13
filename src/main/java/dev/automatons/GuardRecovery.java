@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -97,7 +98,7 @@ public final class GuardRecovery {
         || state.hasBlockEntity() || state.getDestroySpeed(level, p) < 0
         || data.protectedAt(p) || data.mineProtected(p, null) || data.farmProtected(p)
         || data.reservations.containsKey(p.asLong()) || data.placedBlocks.contains(p.asLong())
-        || data.placedLogs.contains(p.asLong()) || data.placedPlants.contains(p.asLong())
+        || SourceReserves.get(level).isPlacedLog(p.asLong()) || SourceReserves.get(level).isPlacedPlant(p.asLong())
         || SiteLayout.protectedBed(level, p) || worker.guarding.forbidden(p)
         || MiningRules.fluidAhead(level, p) || MiningRules.fallingRisk(level, p)
         || data.buildings.values().stream()
@@ -117,7 +118,7 @@ public final class GuardRecovery {
     for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, -1, -2), p.offset(2, 2, 2))) {
       if (!level.hasChunkAt(q)) return false;
       var adjacent = level.getBlockState(q);
-      if (data.placedBlocks.contains(q.asLong()) || data.placedLogs.contains(q.asLong())
+      if (data.placedBlocks.contains(q.asLong()) || SourceReserves.get(level).isPlacedLog(q.asLong())
           || adjacent.hasBlockEntity() || adjacent.is(BlockTags.PLANKS)
           || adjacent.getBlock() instanceof DoorBlock || adjacent.getBlock() instanceof StairBlock
           || adjacent.getBlock() instanceof SlabBlock || adjacent.getBlock() instanceof FenceBlock

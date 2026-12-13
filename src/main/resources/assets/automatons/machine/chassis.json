@@ -5275,7 +5275,7 @@
       17,
       -24
     ],
-    "texture": "automatons:block/white_stone",
+    "texture": "luminancy:block/white_stone",
     "color": "ffd9bbf5",
     "glow": true,
     "faces": [
@@ -5342,7 +5342,7 @@
       25,
       -24
     ],
-    "texture": "automatons:block/white_stone",
+    "texture": "luminancy:block/white_stone",
     "color": "ffd9bbf5",
     "glow": true,
     "faces": [
@@ -5409,7 +5409,7 @@
       17,
       -24
     ],
-    "texture": "automatons:block/white_stone",
+    "texture": "luminancy:block/white_stone",
     "color": "ffd9bbf5",
     "glow": true,
     "faces": [
@@ -5476,7 +5476,7 @@
       25,
       -24
     ],
-    "texture": "automatons:block/white_stone",
+    "texture": "luminancy:block/white_stone",
     "color": "ffd9bbf5",
     "glow": true,
     "faces": [

@@ -1,5 +1,11 @@
 package dev.automatons;
 
+import dev.luminancy.Lumina;
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
+import dev.luminancy.PlayerBank;
+import dev.luminancy.Reservoir;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -108,8 +114,8 @@ public final class MachineGameTests {
           "Creative drink kept full bottle");
     }
     h.assertTrue(Lumina.thirds(p) == 375, "Partial drinks duplicated/lost energy");
-    var ledger = Ledger.get(p.server);
-    var restored = Ledger.load(ledger.save(new CompoundTag()));
+    var bank = PlayerBank.get(p.server);
+    var restored = PlayerBank.load(bank.save(new CompoundTag()));
     h.assertTrue(
         restored.bottleFractions.getOrDefault(p.getUUID(), 0d) < 1e-7,
         "Saved drink remainder invalid");
@@ -544,7 +550,7 @@ public final class MachineGameTests {
         15,
         () -> {
           h.assertTrue(
-              m.fuel == Balance.BOTTLE_LUMINA.get() * 3
+              m.fuel == LuminaConfig.BOTTLE_LUMINA.get() * 3
                   && m.equipment.getStackInSlot(2).is(Items.GLASS_BOTTLE),
               "Fuel conversion or container wrong");
           h.assertTrue(m.engine == Machine.Engine.OFF, "Refueling started engine");

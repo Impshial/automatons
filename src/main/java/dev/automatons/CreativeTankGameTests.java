@@ -1,5 +1,9 @@
 package dev.automatons;
 
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
+import dev.luminancy.Reservoir;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.*;
@@ -87,13 +91,13 @@ public final class CreativeTankGameTests {
       p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GLASS_BOTTLE));
       r.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
       h.assertTrue(
-          LuminallBottle.amount(p.getMainHandItem()) == Balance.BOTTLE_VOLUME.get(),
+          LuminallBottle.amount(p.getMainHandItem()) == LuminaConfig.BOTTLE_VOLUME.get(),
           "Bottle not full");
       p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
       r.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
       h.assertTrue(p.getMainHandItem().is(Luminall.BUCKET.get()), "Bucket not filled");
     }
-    p.setItemInHand(InteractionHand.MAIN_HAND, LuminallBottle.create(Balance.BOTTLE_VOLUME.get()));
+    p.setItemInHand(InteractionHand.MAIN_HAND, LuminallBottle.create(LuminaConfig.BOTTLE_VOLUME.get()));
     r.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
     h.assertTrue(
         p.getMainHandItem().is(Luminall.BOTTLE.get()) && r.tank.getFluidAmount() == r.capacity(),

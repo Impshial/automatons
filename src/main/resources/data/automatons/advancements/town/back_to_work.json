@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "item": "automatons:luminall_bottle"
+      "item": "luminancy:luminall_bottle"
     },
     "title": {
       "translate": "advancements.automatons.back_to_work.title"

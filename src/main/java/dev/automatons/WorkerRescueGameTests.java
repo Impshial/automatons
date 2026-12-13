@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
 import net.minecraft.gametest.framework.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.*;

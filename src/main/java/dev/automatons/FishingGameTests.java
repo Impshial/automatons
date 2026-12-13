@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
 import java.util.UUID;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;

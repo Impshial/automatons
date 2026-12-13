@@ -95,3 +95,10 @@ description='''${mod_description}'''
     versionRange="[1.4.0.247]"
     ordering="AFTER"
     side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="luminancy"
+    mandatory=true
+    versionRange="[${luminancy_version},0.3.0)"
+    ordering="AFTER"
+    side="BOTH"

@@ -3,18 +3,11 @@
   "values": [
     "automatons:attachment_mount",
     "automatons:cargo_compartment",
-    "automatons:deepslate_lumite_ore",
-    "automatons:infusing_pedestal",
-    "automatons:lumina_collector",
     "automatons:lumina_engine",
-    "automatons:lumite_ore",
     "automatons:machine_frame",
     "automatons:machine_track",
     "automatons:operator_station",
     "automatons:pedestal",
-    "automatons:tank",
-    "automatons:creative_luminall_tank",
-    "automatons:gravestone",
-    "automatons:lumina_lantern"
+    "automatons:gravestone"
   ]
 }

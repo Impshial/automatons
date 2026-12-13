@@ -27,14 +27,12 @@ public final class LuminaCampfire extends CampfireBlockEntity {
   @Override
   protected void saveAdditional(CompoundTag n) {
     super.saveAdditional(n);
-    LuminaUnits.stamp(n);
     n.putInt("Charge", charge);
   }
 
   @Override
   public void load(CompoundTag n) {
     super.load(n);
-    LuminaUnits.migrate(n, "Charge");
     charge = Math.max(0, Math.min(TownBalance.CAMP_CAPACITY, n.getInt("Charge")));
   }
 

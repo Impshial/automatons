@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
@@ -85,8 +86,8 @@ public final class BuildingTrees {
       report(worker);
       return true;
     }
-    if (WorldData.get(level).placedLogs.contains(at.asLong())
-        || WorldData.get(level).placedPlants.contains(at.asLong())
+    if (SourceReserves.get(level).isPlacedLog(at.asLong())
+        || SourceReserves.get(level).isPlacedPlant(at.asLong())
         || state.is(BlockTags.LEAVES)
             && state.hasProperty(LeavesBlock.PERSISTENT)
             && state.getValue(LeavesBlock.PERSISTENT)) {
@@ -201,8 +202,8 @@ public final class BuildingTrees {
         || current.getDestroySpeed(level, pos) < 0
         || !project.workAllowed(level, pos)
         || project.preserveDuringClearing(level, pos)
-        || WorldData.get(level).placedLogs.contains(pos.asLong())
-        || WorldData.get(level).placedPlants.contains(pos.asLong())
+        || SourceReserves.get(level).isPlacedLog(pos.asLong())
+        || SourceReserves.get(level).isPlacedPlant(pos.asLong())
         || Timber.reserves(level, pos, null)
         || WorldData.get(level).reservations.containsKey(pos.asLong())
             && !project.id.equals(WorldData.get(level).reservations.get(pos.asLong()))

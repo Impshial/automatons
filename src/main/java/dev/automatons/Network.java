@@ -17,13 +17,6 @@ public final class Network {
       NetworkRegistry.newSimpleChannel(
           Automatons.id("main"), () -> "19", "19"::equals, "19"::equals);
 
-  public static void pickup(LuminaOrb orb, net.minecraft.world.entity.player.Player player) {
-    CompoundTag n = new CompoundTag();
-    n.putInt("Orb", orb.getId());
-    n.putInt("Player", player.getId());
-    CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> orb), new ClientData(4, 0, n));
-  }
-
   public record Mode(int delta) {}
 
   public record Confirm(UUID token, boolean yes) {}
@@ -172,10 +165,6 @@ public final class Network {
 
   static void pedestalCreated(ServerPlayer player) {
     send(player, new ClientData(PEDESTAL_CREATED, 0, new CompoundTag()));
-  }
-
-  public static void balance(ServerPlayer p, CompoundTag n) {
-    send(p, new ClientData(3, 0, n));
   }
 
   public static void snapshot(ServerPlayer p, int id, CompoundTag n) {

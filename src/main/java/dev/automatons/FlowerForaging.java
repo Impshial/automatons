@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -96,7 +97,7 @@ final class FlowerForaging {
     var data = WorldData.get(level);
     for (int i = 0; i < (state.getBlock() instanceof DoublePlantBlock ? 2 : 1); i++) {
       var cell = at.above(i);
-      if (data.placedPlants.contains(cell.asLong())
+      if (SourceReserves.get(level).isPlacedPlant(cell.asLong())
           || data.placedBlocks.contains(cell.asLong())
           || paths.decorations.containsKey(cell.asLong())
           || !Permissions.allowed(level, cell, worker.owner, Permissions.Action.CUT)) return false;

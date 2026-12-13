@@ -192,6 +192,8 @@ sourceSets.main.resources {
 }
 
 repositories {
+    mavenLocal { content { includeGroup 'dev.luminancy' } }
+
     mavenCentral()
     maven { url = "https://api.modrinth.com/maven"; content { includeGroup "maven.modrinth" } }
     maven {
@@ -210,6 +212,8 @@ repositories {
 }
 
 dependencies {
+    implementation fg.deobf("dev.luminancy:luminancy:${luminancy_version}")
+
     // Specify the version of Minecraft to use.
     // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.
     // The "userdev" classifier will be requested and setup by ForgeGradle.
@@ -253,6 +257,7 @@ dependencies {
 // See https://docs.gradle.org/current/dsl/org.gradle.language.jvm.tasks.ProcessResources.html
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
+            luminancy_version: luminancy_version,
             minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
             forge_version: forge_version, forge_version_range: forge_version_range,
             loader_version_range: loader_version_range,

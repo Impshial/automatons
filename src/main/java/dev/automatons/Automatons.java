@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.LuminaHooks;
 import java.util.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -29,10 +30,6 @@ public final class Automatons {
     return new ResourceLocation(ID, name);
   }
 
-  public static final DeferredRegister<net.minecraft.world.level.levelgen.feature.Feature<?>>
-      FEATURES = DeferredRegister.create(ForgeRegistries.FEATURES, ID);
-  public static final RegistryObject<LumiteFeature> LUMITE_FEATURE =
-      FEATURES.register("lumite", LumiteFeature::new);
   public static final DeferredRegister<Block> BLOCKS =
       DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
   public static final DeferredRegister<Item> ITEMS =
@@ -72,37 +69,8 @@ public final class Automatons {
       BLOCKS.register("guard_door", GuardDoor::new);
   public static final RegistryObject<Block> TOTEM =
       BLOCKS.register("totem", () -> new StationBlock(true));
-  public static final RegistryObject<Block> INFUSER =
-      BLOCKS.register("infusing_pedestal", InfuserBlock::new);
-  public static final RegistryObject<BlockEntityType<Infuser>> INFUSER_BE =
-      BES.register(
-          "infuser", () -> BlockEntityType.Builder.of(Infuser::new, INFUSER.get()).build(null));
   public static final RegistryObject<Item> AUTOMATON_ITEM =
       ITEMS.register("automaton", AutomatonItem::new);
-  public static final RegistryObject<Item> EMPTY_CORE =
-      ITEMS.register(LegacyMagic.EMPTY_CORE_ID, CoreItem::new);
-  public static final RegistryObject<Item> LUMINA_CORE =
-      ITEMS.register(LegacyMagic.CORE_ID, () -> new Item(new Item.Properties()));
-  public static final RegistryObject<Block> LUMITE_ORE =
-      BLOCKS.register(
-          "lumite_ore",
-          () ->
-              new net.minecraft.world.level.block.DropExperienceBlock(
-                  net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(
-                          net.minecraft.world.level.block.Blocks.IRON_ORE)
-                      .lightLevel(s -> 0)));
-  public static final RegistryObject<Block> DEEPSLATE_LUMITE_ORE =
-      BLOCKS.register(
-          "deepslate_lumite_ore",
-          () ->
-              new net.minecraft.world.level.block.DropExperienceBlock(
-                  net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(
-                          net.minecraft.world.level.block.Blocks.DEEPSLATE_IRON_ORE)
-                      .lightLevel(s -> 0)));
-  public static final RegistryObject<Item> LUMITE_SHARD =
-      ITEMS.register("lumite_shard", LumiteShardItem::new);
-  public static final RegistryObject<Item> INFUSED_LUMITE =
-      ITEMS.register("infused_lumite_shard", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> HEAD =
       ITEMS.register("automaton_head", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> BODY =
@@ -117,15 +85,6 @@ public final class Automatons {
       ITEMS.register("rubber", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> WHEEL =
       ITEMS.register("wheel", () -> new Item(new Item.Properties()));
-  public static final RegistryObject<EntityType<LuminaOrb>> LUMINA_ORB =
-      ENTITIES.register(
-          LegacyMagic.ORB_ID,
-          () ->
-              EntityType.Builder.<LuminaOrb>of(LuminaOrb::new, MobCategory.MISC)
-                  .sized(.5f, .5f)
-                  .clientTrackingRange(6)
-                  .updateInterval(20)
-                  .build(LegacyMagic.ORB_ID));
   public static final RegistryObject<Item> WAND = ITEMS.register("wand", WandItem::new);
   public static final RegistryObject<Item> LOADER =
       ITEMS.register("loader", () -> new Item(new Item.Properties()));
@@ -214,11 +173,6 @@ public final class Automatons {
   }
 
   static {
-    ITEMS.register("lumite_ore", () -> new BlockItem(LUMITE_ORE.get(), new Item.Properties()));
-    ITEMS.register(
-        "deepslate_lumite_ore",
-        () -> new BlockItem(DEEPSLATE_LUMITE_ORE.get(), new Item.Properties()));
-    ITEMS.register("infusing_pedestal", () -> new BlockItem(INFUSER.get(), new Item.Properties()));
     ITEMS.register("pedestal", () -> new PedestalItem(PEDESTAL.get()));
     ITEMS.register("guard_door", () -> new BlockItem(GUARD_DOOR.get(), new Item.Properties()));
     ITEMS.register("totem", () -> new TotemPlacementItem(TOTEM.get(), new Item.Properties()));
@@ -249,10 +203,8 @@ public final class Automatons {
   }
 
   public Automatons() {
-    net.minecraftforge.common.ForgeMod.enableMilkFluid();
     IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
     if (Boolean.getBoolean("automatons.plantingTests")) PlantingTestFixtures.register();
-    Luminall.register(bus);
     // Paused Lumina lights, campfire and Ashwisp. Their resources are in reference/disabled-town-content.
     // TownContent.register(bus);
     SOUNDS.register(bus);
@@ -260,7 +212,6 @@ public final class Automatons {
     VillageEquipment.register();
     MachineParts.register();
     ScooterContent.register(bus);
-    FEATURES.register(bus);
     BLOCKS.register(bus);
     ITEMS.register(bus);
     ENTITIES.register(bus);
@@ -276,14 +227,13 @@ public final class Automatons {
     MinecraftForge.EVENT_BUS.register(TestingCommands.class);
     MinecraftForge.EVENT_BUS.register(Threats.class);
     MinecraftForge.EVENT_BUS.register(WorkerNames.class);
-    MinecraftForge.EVENT_BUS.register(LuminaHarvest.class);
     MinecraftForge.EVENT_BUS.register(PlayerFelling.class);
     bus.addListener(
         (net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent event) ->
             event.enqueueWork(
                 () -> {
+                  LuminaHooks.install(new WorkerLuminaHooks());
                   TownAdvancements.register();
-                  net.minecraftforge.common.crafting.CraftingHelper.register(id("empty_tank"),EmptyTankIngredient.SERIALIZER);
                   LoaderTickets.setup();
                 }));
     MinecraftForge.EVENT_BUS.register(TownAdvancements.class);

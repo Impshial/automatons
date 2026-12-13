@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteFeature;
 import com.google.gson.*;
 import java.nio.file.*;
 import java.util.*;
@@ -53,7 +55,7 @@ public final class LuminaWorldSmoke {
   }
 
   private static boolean ore(net.minecraft.world.level.block.state.BlockState s) {
-    return s.is(Automatons.LUMITE_ORE.get()) || s.is(Automatons.DEEPSLATE_LUMITE_ORE.get());
+    return s.is(Luminancy.LUMITE_ORE.get()) || s.is(Luminancy.DEEPSLATE_LUMITE_ORE.get());
   }
 
   private static int count(LevelChunk chunk, JsonObject entry) {
@@ -68,11 +70,11 @@ public final class LuminaWorldSmoke {
           var state = chunk.getBlockState(p);
           if (!ore(state)) continue;
           check(
-              state.is(Automatons.DEEPSLATE_LUMITE_ORE.get())
+              state.is(Luminancy.DEEPSLATE_LUMITE_ORE.get())
                   ? y >= -64 && y <= 0
                   : y >= -32 && y <= 64,
               "Actual ore outside its variant's vertical range");
-          if (state.is(Automatons.LUMITE_ORE.get())) regular++;
+          if (state.is(Luminancy.LUMITE_ORE.get())) regular++;
           else deep++;
           total++;
           orePositions.add(p);

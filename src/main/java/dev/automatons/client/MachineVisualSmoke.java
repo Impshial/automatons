@@ -1,5 +1,8 @@
 package dev.automatons.client;
 
+import dev.luminancy.Lumina;
+import dev.luminancy.Luminall;
+import dev.luminancy.Reservoir;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.core.*;

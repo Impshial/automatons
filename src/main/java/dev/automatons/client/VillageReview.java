@@ -1,5 +1,6 @@
 package dev.automatons.client;
 
+import dev.luminancy.Luminancy;
 import dev.automatons.*;
 import guideme.*;
 import guideme.ui.GuideUiHost;
@@ -63,9 +64,10 @@ final class VillageReview {
       String replacement =
           lantern ? name.replace("/lantern", "/lumina_lantern") : "item/polished_deepslate_" + name;
       var before = atlas.apply(new ResourceLocation("minecraft", base));
-      var after = atlas.apply(Automatons.id(replacement));
+      var spriteId = lantern ? Luminancy.id(replacement) : Automatons.id(replacement);
+      var after = atlas.apply(spriteId);
       check(
-          after.contents().name().equals(Automatons.id(replacement)),
+          after.contents().name().equals(spriteId),
           "Missing sprite " + replacement);
       var source = before.contents().getOriginalImage();
       var target = after.contents().getOriginalImage();
@@ -104,7 +106,7 @@ final class VillageReview {
             level.setBlock(SITE.offset(x, y, z), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
       }
     for (int x : List.of(-3, 3)) {
-      Block lamp = x < 0 ? Blocks.LANTERN : VillageEquipment.LANTERN.get();
+      Block lamp = x < 0 ? Blocks.LANTERN : Luminancy.LANTERN.get();
       level.setBlock(SITE.offset(x, 0, 1), lamp.defaultBlockState(), 3);
       level.setBlock(SITE.offset(x, 4, -1), Blocks.SMOOTH_STONE.defaultBlockState(), 3);
       level.setBlock(SITE.offset(x, 3, -1), Blocks.CHAIN.defaultBlockState(), 3);
@@ -112,7 +114,7 @@ final class VillageReview {
           SITE.offset(x, 2, -1), lamp.defaultBlockState().setValue(LanternBlock.HANGING, true), 3);
     }
     p.teleportTo(level, SITE.getX() + .5, SITE.getY(), SITE.getZ() + 6, 180, 6);
-    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(VillageEquipment.LANTERN.get()));
+    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Luminancy.LANTERN.get()));
     p.drop(
         new ItemStack(BuiltInRegistries.ITEM.get(Automatons.id("polished_deepslate_pickaxe"))),
         false);
@@ -161,10 +163,10 @@ final class VillageReview {
       if (mc.getOverlay() != null
           || mc.screen instanceof net.minecraft.client.gui.screens.ReceivingLevelScreen) return;
       if (age == 1
-          && (!mc.level.getBlockState(SITE.offset(3, 0, 1)).is(VillageEquipment.LANTERN.get())
+          && (!mc.level.getBlockState(SITE.offset(3, 0, 1)).is(Luminancy.LANTERN.get())
               || mc.player.position().distanceTo(Vec3.atCenterOf(SITE)) > 10)) return;
       if (age == 48
-          && mc.level.getBlockState(SITE.offset(3, 0, 1)).is(VillageEquipment.LANTERN.get()))
+          && mc.level.getBlockState(SITE.offset(3, 0, 1)).is(Luminancy.LANTERN.get()))
         return;
       if (age == 83 && !(mc.level.getBlockEntity(SITE.south(4)) instanceof Station)) return;
       if (age == 85 && !(mc.screen instanceof ProfessionScreen)) {

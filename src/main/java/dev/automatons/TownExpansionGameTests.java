@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminancy;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -237,7 +238,7 @@ public final class TownExpansionGameTests {
     var drops=Block.getDrops(f.getBlockState(),h.getLevel(),f.getBlockPos(),f);
     h.assertTrue(drops.size()==1&&drops.get(0).is(TownContent.CAMPFIRE.get().asItem()),"Campfire did not drop exactly one reusable block");
     var saved=BlockItem.getBlockEntityData(drops.get(0));h.assertTrue(saved!=null&&saved.getInt("Charge")==37000,"Pickup lost reserve");
-    h.assertTrue(TownContent.LAMP.get().defaultBlockState().getLightEmission()==15&&VillageEquipment.LANTERN.get().defaultBlockState().getLightEmission()==15,"Light levels differ from defaults");h.succeed();
+    h.assertTrue(TownContent.LAMP.get().defaultBlockState().getLightEmission()==15&&Luminancy.LANTERN.get().defaultBlockState().getLightEmission()==15,"Light levels differ from defaults");h.succeed();
   }
   @GameTest(template="empty",timeoutTicks=40)
   public static void paused_lights_and_ashwisp_are_absent(GameTestHelper h) {

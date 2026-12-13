@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -176,7 +177,7 @@ final class BuildingFoundation {
         || !project.actionReady(worker) || !project.validate(worker, station)) return;
     var data = WorldData.get(level);
     if (!project.workAllowed(level, pos) || !before.isAir() && (data.placedBlocks.contains(pos.asLong())
-        || data.placedPlants.contains(pos.asLong()) || MiningRules.breakPermission(worker, pos, before) < 0)) {
+        || SourceReserves.get(level).isPlacedPlant(pos.asLong()) || MiningRules.breakPermission(worker, pos, before) < 0)) {
       project.blocked(worker, pos, "Foundation protected", "Allow construction at this position.");
       return;
     }

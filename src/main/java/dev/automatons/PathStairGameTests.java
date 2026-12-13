@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -111,7 +112,7 @@ public final class PathStairGameTests {
     for(var floor:road.steps.get(0).floors())level.setBlock(floor,Blocks.DIRT_PATH.defaultBlockState(),3);
     road.complete=true;paths.index();
     for(var pos:List.of(wild,planted,decoration))level.setBlock(pos,Blocks.POPPY.defaultBlockState(),3);
-    WorldData.get(level).placedPlants.add(planted.asLong());paths.decorations.put(decoration.asLong(),w.owner);
+    SourceReserves.get(level).setPlacedPlant(planted.asLong(), true);paths.decorations.put(decoration.asLong(),w.owner);
     r.site().landscapeFlowers=false;w.setNoAi(false);
     boolean[] carried={false};
     h.onEachTick(()->{

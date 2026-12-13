@@ -50,7 +50,7 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:oak_slab" /> | 7 |
 | <ItemLink id="minecraft:oak_stairs" /> | 56 |
 | <ItemLink id="minecraft:shears" /> | 1 |
-| <ItemLink id="automatons:tank" /> | 1 |
+| <ItemLink id="luminancy:tank" /> | 1 |
 
 Dirt is the maximum fill requirement. Existing suitable ground is reused; the Builder makes grass and paths without requiring Grass Block or Dirt Path items.
 

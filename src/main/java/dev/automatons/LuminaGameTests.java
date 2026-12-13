@@ -1,5 +1,12 @@
 package dev.automatons;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.InfuserBlock;
+import dev.luminancy.Lumina;
+import dev.luminancy.LuminaHarvest;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteFeature;
+import dev.luminancy.LumiteShardItem;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -30,7 +37,7 @@ public final class LuminaGameTests {
   }
 
   private static Infuser infuser(GameTestHelper h, BlockPos local) {
-    h.setBlock(local, Automatons.INFUSER.get());
+    h.setBlock(local, Luminancy.INFUSER.get());
     return (Infuser) h.getLevel().getBlockEntity(h.absolutePos(local));
   }
 
@@ -41,7 +48,7 @@ public final class LuminaGameTests {
       var owner = player(h, "Corners" + count, inf.getBlockPos().south());
       Lumina.addThirds(owner, count * 75L + 2);
       for (int n = 0; n < count; n++) {
-        inf.shards[n] = new ItemStack(Automatons.LUMITE_SHARD.get());
+        inf.shards[n] = new ItemStack(Luminancy.LUMITE_SHARD.get());
         inf.donors[n] = owner.getUUID();
       }
       for (int t = 0; t < 4; t++) inf.advance(id -> owner);
@@ -53,11 +60,11 @@ public final class LuminaGameTests {
             "Corner monopolized budget");
       for (int t = 4; t < count * 100; t++) inf.advance(id -> owner);
       for (int n = 0; n < count; n++)
-        h.assertTrue(inf.shards[n].is(Automatons.INFUSED_LUMITE.get()), "Incomplete batch");
+        h.assertTrue(inf.shards[n].is(Luminancy.INFUSED_LUMITE.get()), "Incomplete batch");
       for (int n = 0; n < count; n++)
         h.assertTrue(
             ItemStack.isSameItemSameTags(
-                inf.shards[n], new ItemStack(Automatons.INFUSED_LUMITE.get())),
+                inf.shards[n], new ItemStack(Luminancy.INFUSED_LUMITE.get())),
             "Completed infusion left empty progress metadata that prevents normal stacking");
       h.assertTrue(Lumina.thirds(owner) == 2, "Batch rounding changed cost or remainder");
       for (int t = 0; t < 40; t++) inf.advance(id -> owner);
@@ -76,7 +83,7 @@ public final class LuminaGameTests {
     Lumina.addThirds(b, 1);
     Lumina.add(stranger, 200);
     for (int i = 0; i < 2; i++) {
-      inf.shards[i] = new ItemStack(Automatons.LUMITE_SHARD.get());
+      inf.shards[i] = new ItemStack(Luminancy.LUMITE_SHARD.get());
       inf.donors[i] = i == 0 ? a.getUUID() : b.getUUID();
     }
     for (int t = 0; t < 4; t++) inf.advance(id -> id.equals(a.getUUID()) ? a : b);
@@ -117,7 +124,7 @@ public final class LuminaGameTests {
     a.moveTo(inf.shardPosition(0));
     for (int t = 0; t < 100; t++) copy.advance(id -> id.equals(a.getUUID()) ? a : null);
     h.assertTrue(
-        copy.shards[0].is(Automatons.INFUSED_LUMITE.get()) && Lumina.thirds(a) == 1,
+        copy.shards[0].is(Luminancy.INFUSED_LUMITE.get()) && Lumina.thirds(a) == 1,
         "Resumed partial was charged twice");
     h.succeed();
   }
@@ -126,7 +133,7 @@ public final class LuminaGameTests {
   public static void all_prongs_targeted_full_pedestal_break_and_no_overwrite(GameTestHelper h) {
     Infuser inf = infuser(h, new BlockPos(8, 1, 8));
     var p = player(h, "Prongs", inf.getBlockPos().south());
-    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Automatons.LUMITE_SHARD.get(), 8));
+    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Luminancy.LUMITE_SHARD.get(), 8));
     for (int i = 0; i < 4; i++) {
       var hit =
           new BlockHitResult(
@@ -160,7 +167,7 @@ public final class LuminaGameTests {
     int count = 0, paid = 0;
     for (var e :
         h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(inf.getBlockPos()).inflate(2))) {
-      if (e.getItem().is(Automatons.LUMITE_SHARD.get())) {
+      if (e.getItem().is(Luminancy.LUMITE_SHARD.get())) {
         count += e.getItem().getCount();
         paid += LumiteShardItem.paid(e.getItem());
       }
@@ -170,81 +177,13 @@ public final class LuminaGameTests {
     h.succeed();
   }
 
-  @GameTest(template = "empty", timeoutTicks = 40)
-  public static void legacy_balances_cores_and_upgrades_recover_once(GameTestHelper h) {
-    var pos = h.absolutePos(new BlockPos(8, 1, 8));
-    var p = player(h, "Legacy", pos);
-    Lumina.addThirds(p, 31);
-    Ledger restored = Ledger.load(Ledger.get(h.getLevel().getServer()).save(new CompoundTag()));
-    h.assertTrue(
-        restored.lumina.get(p.getUUID()) == 10 && restored.luminaThirds.get(p.getUUID()) == 1,
-        "Fractional legacy balance lost");
-    CompoundTag old = new CompoundTag();
-    old.putInt("Version", 2);
-    old.putUUID("Donor", p.getUUID());
-    old.put("Core", CoreItem.vessel(37).save(new CompoundTag()));
-    Infuser inf = infuser(h, new BlockPos(8, 1, 8));
-    inf.load(old);
-    inf.load(inf.saveWithoutMetadata());
-    h.assertTrue(
-        CoreItem.charge(inf.recovery) == 37
-            && inf.recovery.getTag().getUUID("CreditOwner").equals(p.getUUID()),
-        "Legacy paid core lost");
-    p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-    var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
-    inf.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
-    p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-    p.getMainHandItem().use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-    h.assertTrue(
-        Lumina.thirds(p) == 142
-            && CoreItem.charge(p.getMainHandItem()) == 0
-            && inf.recovery.isEmpty(),
-        "Legacy credit duplicated or discarded");
-    h.assertTrue(
-        ItemStack.isSameItemSameTags(
-            p.getMainHandItem(), new ItemStack(Automatons.EMPTY_CORE.get())),
-        "Recovered Empty Core cannot stack or satisfy its uncharged crafting ingredient");
-    old.remove("Donor");
-    inf.load(old);
-    h.assertTrue(
-        CoreItem.charge(inf.recovery) == 37 && !inf.recovery.getTag().hasUUID("CreditOwner"),
-        "Orphan credit invented an owner");
-    h.setBlock(new BlockPos(10, 1, 8), Automatons.TOTEM.get());
-    Station totem = (Station) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(10, 1, 8)));
-    totem.owner = p.getUUID();
-    int base = totem.workRange();
-    for (var item : Automatons.UPGRADES.values()) {
-      ItemStack stack = new ItemStack(item.get());
-      totem.inventory.setStackInSlot(0, stack);
-      h.assertTrue(
-          totem.tier(((UpgradeItem) item.get()).family) == 0 && totem.workRange() == base,
-          "Legacy upgrade remained active");
-      h.assertTrue(
-          !totem.inventory.insertItem(1, stack.copy(), false).isEmpty(),
-          "Automation installed retired upgrade");
-    }
-    for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
-    totem.recoverRetired(p);
-    totem.recoverRetired(p);
-    h.assertTrue(totem.inventory.getStackInSlot(0).isEmpty(), "Retired upgrade stranded");
-    long dropped =
-        h
-            .getLevel()
-            .getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(3))
-            .stream()
-            .filter(e -> e.getItem().getItem() instanceof UpgradeItem)
-            .count();
-    h.assertTrue(dropped == 1, "Full-inventory recovery duplicated or lost old upgrade");
-    WorkMenu menu = new WorkMenu(1, p.getInventory(), totem, null);
-    h.assertTrue(menu.ownSlots == 0 && menu.slots.size() == 36, "Retired GUI slots remain");
-    h.succeed();
-  }
+
 
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void ore_loot_uniform_fortune_silk_and_zero_lumina(GameTestHelper h) {
     BlockPos pos = h.absolutePos(new BlockPos(8, 1, 8));
     var p = player(h, "OreLoot", pos.south());
-    for (Block ore : List.of(Automatons.LUMITE_ORE.get(), Automatons.DEEPSLATE_LUMITE_ORE.get())) {
+    for (Block ore : List.of(Luminancy.LUMITE_ORE.get(), Luminancy.DEEPSLATE_LUMITE_ORE.get())) {
       var state = ore.defaultBlockState();
       h.getLevel().setBlock(pos, state, 3);
       h.assertTrue(state.getLightEmission(h.getLevel(), pos) == 0, "Ore emits world light");
@@ -261,7 +200,7 @@ public final class LuminaGameTests {
       for (int roll = 0; roll < 600; roll++) {
         var drops = Block.getDrops(state, h.getLevel(), pos, null, p, pick);
         h.assertTrue(
-            drops.size() == 1 && drops.get(0).is(Automatons.LUMITE_SHARD.get()),
+            drops.size() == 1 && drops.get(0).is(Luminancy.LUMITE_SHARD.get()),
             "Ordinary ore loot incorrect");
         int count = drops.get(0).getCount();
         h.assertTrue(count >= 1 && count <= 3, "Raw drop outside 1..3");
@@ -304,23 +243,23 @@ public final class LuminaGameTests {
             !ingredient.test(new ItemStack(Items.AMETHYST_SHARD)), "Amethyst still accepted");
     }
     var core =
-        h.getLevel().getRecipeManager().byKey(Automatons.id(LegacyMagic.CORE_ID)).orElseThrow();
+        h.getLevel().getRecipeManager().byKey(Luminancy.id("lumina_core")).orElseThrow();
     var grid = new TransientCraftingContainer(menu, 3, 3);
     for (int i : new int[] {1, 3, 5, 7})
-      grid.setItem(i, new ItemStack(Automatons.INFUSED_LUMITE.get()));
-    grid.setItem(4, new ItemStack(Automatons.EMPTY_CORE.get()));
+      grid.setItem(i, new ItemStack(Luminancy.INFUSED_LUMITE.get()));
+    grid.setItem(4, new ItemStack(Luminancy.EMPTY_CORE.get()));
     var crafting = (net.minecraft.world.item.crafting.CraftingRecipe) core;
     h.assertTrue(
         crafting.matches(grid, h.getLevel())
             && crafting
                 .assemble(grid, h.getLevel().registryAccess())
-                .is(Automatons.LUMINA_CORE.get()),
+                .is(Luminancy.LUMINA_CORE.get()),
         "Four-shard core recipe failed");
-    grid.setItem(1, LumiteShardItem.charge(new ItemStack(Automatons.LUMITE_SHARD.get()), 74));
+    grid.setItem(1, LumiteShardItem.charge(new ItemStack(Luminancy.LUMITE_SHARD.get()), 74));
     h.assertTrue(
         !crafting.matches(grid, h.getLevel()), "Partial raw shard satisfied infused ingredient");
     var inf =
-        h.getLevel().getRecipeManager().byKey(Automatons.id("infusing_pedestal")).orElseThrow();
+        h.getLevel().getRecipeManager().byKey(Luminancy.id("infusing_pedestal")).orElseThrow();
     h.assertTrue(
         inf.getIngredients().stream().filter(i -> i.test(new ItemStack(Items.DIAMOND))).count()
             == 1,
@@ -329,8 +268,8 @@ public final class LuminaGameTests {
         inf.getIngredients().stream()
             .noneMatch(
                 i ->
-                    i.test(new ItemStack(Automatons.LUMINA_CORE.get()))
-                        || i.test(new ItemStack(Automatons.INFUSED_LUMITE.get()))),
+                    i.test(new ItemStack(Luminancy.LUMINA_CORE.get()))
+                        || i.test(new ItemStack(Luminancy.INFUSED_LUMITE.get()))),
         "Bootstrap dependency cycle");
     h.succeed();
   }
@@ -388,8 +327,8 @@ public final class LuminaGameTests {
         List.of(
             Blocks.IRON_ORE,
             Blocks.DEEPSLATE_IRON_ORE,
-            Automatons.LUMITE_ORE.get(),
-            Automatons.DEEPSLATE_LUMITE_ORE.get(),
+            Luminancy.LUMITE_ORE.get(),
+            Luminancy.DEEPSLATE_LUMITE_ORE.get(),
             Blocks.DIAMOND_ORE)) {
       h.getLevel().setBlock(pos, ore.defaultBlockState(), 3);
       h.assertTrue(

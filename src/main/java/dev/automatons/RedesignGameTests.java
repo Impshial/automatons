@@ -1,5 +1,15 @@
 package dev.automatons;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.InfuserBlock;
+import dev.luminancy.Lumina;
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.LuminaHarvest;
+import dev.luminancy.LuminaOrb;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteShardItem;
+import dev.luminancy.PlayerBank;
+import dev.luminancy.SourceReserves;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -135,7 +145,7 @@ public final class RedesignGameTests {
               pillarTop[0] = w[0].blockPosition().below();
               for (var p : branches) h.setBlock(p, Blocks.OAK_LOG);
               h.setBlock(protectedLog, Blocks.SPRUCE_LOG);
-              WorldData.get(h.getLevel()).placedLogs.add(h.absolutePos(protectedLog).asLong());
+              SourceReserves.get(h.getLevel()).setPlacedLog(h.absolutePos(protectedLog).asLong(), true);
             }
           }
           if (!reloaded[0] && w[0].onGround() && w[0].getY() > h.absolutePos(new BlockPos(0, 8, 0)).getY()) {
@@ -278,11 +288,11 @@ public final class RedesignGameTests {
   public static void infusion_exact_cost_pause_competition_and_reload(GameTestHelper h) {
     Rig r = rig(h);
     BlockPos at = h.absolutePos(new BlockPos(4, 1, 3));
-    h.getLevel().setBlock(at, Automatons.INFUSER.get().defaultBlockState(), 3);
+    h.getLevel().setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) h.getLevel().getBlockEntity(at);
     r.player.moveTo(inf.shardPosition(0).add(1, 0, 0));
     Lumina.add(r.player, 25);
-    inf.shards[0] = new ItemStack(Automatons.LUMITE_SHARD.get());
+    inf.shards[0] = new ItemStack(Luminancy.LUMITE_SHARD.get());
     inf.donors[0] = r.player.getUUID();
     for (int i = 0; i < 99; i++) inf.advance(id -> r.player);
     h.assertTrue(
@@ -309,18 +319,13 @@ public final class RedesignGameTests {
             && LumiteShardItem.paid(inf.shards[0]) + LumiteShardItem.paid(loaded.shards[0]) == 147,
         "Competing infusers overspent");
     h.assertTrue(
-        (inf.shards[0].is(Automatons.INFUSED_LUMITE.get())
-            || loaded.shards[0].is(Automatons.INFUSED_LUMITE.get())),
+        (inf.shards[0].is(Luminancy.INFUSED_LUMITE.get())
+            || loaded.shards[0].is(Luminancy.INFUSED_LUMITE.get())),
         "Completion not ready");
     for (int i = 0; i < 40; i++) inf.advance(id -> r.player);
     h.assertTrue(
         LumiteShardItem.paid(inf.shards[0]) + LumiteShardItem.paid(loaded.shards[0]) == 147,
         "Paid total changed after exhaustion");
-    h.assertTrue(
-        CoreItem.vessel(12).getMaxStackSize() == 1
-            && CoreItem.vessel(0).getMaxStackSize() > 1
-            && CoreItem.vessel(50).getMaxStackSize() > 1,
-        "Charge stacking rules");
     h.succeed();
   }
 
@@ -328,13 +333,13 @@ public final class RedesignGameTests {
   public static void infusion_hand_priority_retrieval_and_break_once(GameTestHelper h) {
     Rig r = rig(h);
     BlockPos p = h.absolutePos(new BlockPos(4, 1, 3));
-    h.getLevel().setBlock(p, Automatons.INFUSER.get().defaultBlockState(), 3);
+    h.getLevel().setBlock(p, Luminancy.INFUSER.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) h.getLevel().getBlockEntity(p);
     var block = inf.getBlockState();
     BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(p), Direction.UP, p, false);
     r.player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     r.player.setItemInHand(
-        InteractionHand.OFF_HAND, new ItemStack(Automatons.LUMITE_SHARD.get(), 2));
+        InteractionHand.OFF_HAND, new ItemStack(Luminancy.LUMITE_SHARD.get(), 2));
     h.assertTrue(
         block.use(h.getLevel(), r.player, InteractionHand.MAIN_HAND, hit) == InteractionResult.PASS,
         "Empty main hand swallowed offhand");
@@ -346,14 +351,14 @@ public final class RedesignGameTests {
         "Repeated insert consumed twice");
     block.use(h.getLevel(), r.player, InteractionHand.MAIN_HAND, hit);
     h.assertTrue(
-        r.player.getMainHandItem().is(Automatons.LUMITE_SHARD.get())
+        r.player.getMainHandItem().is(Luminancy.LUMITE_SHARD.get())
             && inf.shards[InfuserBlock.corner(hit, r.player)].isEmpty(),
         "Retrieve failed");
     block.use(h.getLevel(), r.player, InteractionHand.MAIN_HAND, hit);
     h.getLevel().destroyBlock(p, false);
     int count =
         h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p).inflate(2)).stream()
-            .filter(e -> e.getItem().is(Automatons.LUMITE_SHARD.get()))
+            .filter(e -> e.getItem().is(Luminancy.LUMITE_SHARD.get()))
             .mapToInt(e -> e.getItem().getCount())
             .sum();
     h.assertTrue(count == 1, "Break duplicated or lost core");
@@ -368,7 +373,7 @@ public final class RedesignGameTests {
     axe.setDamageValue(100);
     r.player.setItemInHand(InteractionHand.MAIN_HAND, axe);
     int xp = r.player.totalExperience;
-    LuminaOrb orb = Automatons.LUMINA_ORB.get().create(h.getLevel());
+    LuminaOrb orb = Luminancy.LUMINA_ORB.get().create(h.getLevel());
     orb.setValue(7);
     orb.count = 2;
     h.getLevel().addFreshEntity(orb);
@@ -378,7 +383,7 @@ public final class RedesignGameTests {
     h.assertTrue(
         r.player.totalExperience == xp && axe.getDamageValue() == 100, "Lumina altered XP/Mending");
     CompoundTag n = orb.saveWithoutId(new CompoundTag());
-    LuminaOrb loaded = Automatons.LUMINA_ORB.get().create(h.getLevel());
+    LuminaOrb loaded = Luminancy.LUMINA_ORB.get().create(h.getLevel());
     loaded.load(n);
     h.assertTrue(loaded.total() == 7, "Orb save changed value");
     orb.discard();
@@ -398,8 +403,8 @@ public final class RedesignGameTests {
         LuminaHarvest.category(h.getLevel(), p, h.getLevel().getBlockState(p)).isEmpty(),
         "Construction loop pays");
     h.setBlock(relative, Blocks.DANDELION);
-    WorldData.get(h.getLevel()).placedLogs.remove(p.asLong());
-    WorldData.get(h.getLevel()).placedPlants.remove(p.asLong());
+    SourceReserves.get(h.getLevel()).setPlacedLog(p.asLong(), false);
+    SourceReserves.get(h.getLevel()).setPlacedPlant(p.asLong(), false);
     h.assertTrue(
         LuminaHarvest.category(h.getLevel(), p, h.getLevel().getBlockState(p)).equals("flowers"),
         "Flower precedence wrong");
@@ -411,11 +416,11 @@ public final class RedesignGameTests {
             .equals("crops"),
         "Mature crop rejected");
     var random = net.minecraft.util.RandomSource.create(121);
-    for (var entry : Balance.YIELDS.entrySet()) {
+    for (var entry : LuminaConfig.YIELDS.entrySet()) {
       Set<Integer> results = new HashSet<>();
       int min = entry.getValue()[0].get(), max = entry.getValue()[1].get();
       for (int i = 0; i < 1000; i++) {
-        int n = Balance.roll(entry.getKey(), random);
+        int n = LuminaConfig.roll(entry.getKey(), random);
         h.assertTrue(n >= min && n <= max, "Roll outside range");
         results.add(n);
       }
@@ -679,22 +684,22 @@ public final class RedesignGameTests {
         if (choices.length == 0) continue;
         int slot = (i / width) * 3 + i % width;
         grid.setItem(slot, choices[0].copyWithCount(1));
-        if (choices[0].is(Automatons.LUMINA_CORE.get())) coreSlot = slot;
+        if (choices[0].is(Luminancy.LUMINA_CORE.get())) coreSlot = slot;
       }
       h.assertTrue(
           recipe.matches(grid, h.getLevel())
               && !recipe.assemble(grid, h.getLevel().registryAccess()).isEmpty(),
           "Uncraftable recipe " + recipe.getId());
       if (coreSlot >= 0) {
-        grid.setItem(coreSlot, CoreItem.vessel(49));
+        grid.setItem(coreSlot, new ItemStack(Luminancy.EMPTY_CORE.get()));
         h.assertTrue(
-            !recipe.matches(grid, h.getLevel()), "Partial core substituted in " + recipe.getId());
+            !recipe.matches(grid, h.getLevel()), "Empty core substituted in " + recipe.getId());
       }
       if (recipe.getId().getPath().endsWith("_2")) {
         int cores = 0, prior = 0;
         for (var ingredient : ingredients)
           for (ItemStack choice : ingredient.getItems()) {
-            if (choice.is(Automatons.LUMINA_CORE.get())) cores++;
+            if (choice.is(Luminancy.LUMINA_CORE.get())) cores++;
             if (choice.getItem() instanceof UpgradeItem u && u.tier == 1) prior++;
           }
         h.assertTrue(
@@ -1407,7 +1412,7 @@ public final class RedesignGameTests {
     int xp = r.player.totalExperience;
     for (int i = 0; i < 3; i++) {
       r.player.getPersistentData().putLong("LuminaPickupAt", 0);
-      LuminaOrb orb = Automatons.LUMINA_ORB.get().create(h.getLevel());
+      LuminaOrb orb = Luminancy.LUMINA_ORB.get().create(h.getLevel());
       orb.setValue(1);
       orb.setSmall(true);
       h.getLevel().addFreshEntity(orb);
@@ -1419,7 +1424,7 @@ public final class RedesignGameTests {
         Lumina.balance(r.player) == 1 && Lumina.remainder(r.player) == 0,
         "Three thirds did not become one point");
     Lumina.addThirds(r.player, 2);
-    Ledger copy = Ledger.load(Ledger.get(h.getLevel().getServer()).save(new CompoundTag()));
+    PlayerBank copy = PlayerBank.load(PlayerBank.get(h.getLevel().getServer()).save(new CompoundTag()));
     h.assertTrue(
         copy.lumina.get(r.player.getUUID()) == 1 && copy.luminaThirds.get(r.player.getUUID()) == 2,
         "Saved remainder lost");
@@ -1451,18 +1456,18 @@ public final class RedesignGameTests {
     }
     h.assertTrue(cropBig == 10 && logBig == 40, "Incorrect size probabilities");
     h.assertTrue(LuminaHarvest.drops("grass", 0, 0).isEmpty(), "Zero yield produced value");
-    LuminaOrb old = Automatons.LUMINA_ORB.get().create(h.getLevel());
+    LuminaOrb old = Luminancy.LUMINA_ORB.get().create(h.getLevel());
     CompoundTag n = old.saveWithoutId(new CompoundTag());
     n.remove("Small");
     n.putInt("Value", 7);
     old.load(n);
     h.assertTrue(!old.small() && old.totalThirds() == 21, "Old large orb value changed");
-    LuminaOrb small = Automatons.LUMINA_ORB.get().create(h.getLevel());
+    LuminaOrb small = Luminancy.LUMINA_ORB.get().create(h.getLevel());
     small.setValue(7);
     small.setSmall(true);
     h.assertTrue(!old.merge(small), "Small/large kinds merged");
     CompoundTag saved = small.saveWithoutId(new CompoundTag());
-    LuminaOrb loaded = Automatons.LUMINA_ORB.get().create(h.getLevel());
+    LuminaOrb loaded = Luminancy.LUMINA_ORB.get().create(h.getLevel());
     loaded.load(saved);
     h.assertTrue(loaded.small() && loaded.totalThirds() == 7, "Small orb save changed value/type");
     h.succeed();

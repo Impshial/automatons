@@ -3,21 +3,21 @@ navigation:
   title: "Luminall and Collectors"
   parent: "magic/index.md"
   position: 5
-  icon: "automatons:lumina_collector"
+  icon: "luminancy:lumina_collector"
 item_ids:
-  - "automatons:lumina_drain"
-  - "automatons:lumina_collector"
-  - "automatons:tank"
-  - "automatons:creative_luminall_tank"
-  - "automatons:luminall_bottle"
-  - "automatons:luminall_bucket"
-  - "automatons:dead_plant"
-  - "automatons:dead_crop"
+  - "luminancy:lumina_drain"
+  - "luminancy:lumina_collector"
+  - "luminancy:tank"
+  - "luminancy:creative_luminall_tank"
+  - "luminancy:luminall_bottle"
+  - "luminancy:luminall_bucket"
+  - "luminancy:dead_plant"
+  - "luminancy:dead_crop"
 ---
 
 # Luminall and Collectors
 
-**One mB of Luminall equals one Lumina point.** This update doubles old point balances and point costs once; fluid amounts, health, collection intervals and work per bottle stay unchanged.
+**One mB of Luminall equals one Lumina point.**
 
 Luminall is liquid Lumina. Bottle it to recharge Automatons, or use it to fuel [the Machine](../machine/index.md).
 
@@ -29,7 +29,9 @@ Luminall is liquid Lumina. Bottle it to recharge Automatons, or use it to fuel [
 
 ## Set up a Collector
 
-<Recipe id="automatons:lumina_collector" />
+<Recipe id="luminancy:lumina_collector" />
+
+Craft the Collector with four stone, two Infused Lumite Shards and an empty Tank. Sneak with both hands empty or hold the Wand while looking at the Collector to see its range.
 
 Place the Collector among flowers, grass, ripe crops or other living plants. Living trees can also supply it; placed structural logs cannot.
 
@@ -39,7 +41,7 @@ At the default maximum rate, a Collector produces **5 mB every ten seconds** on 
 
 ## Fill bottles
 
-Right-click a Collector with a Glass Bottle. The bottle floats and rotates above the stand. It stays empty until the basin has a full serving (250 mB), then becomes full in one step. **Right-click the floating bottle to pick it up**, empty or full, with no tool required. If your hand is occupied, the bottle goes into inventory; if there is no room, it drops intact. Shift-right-click is reserved for moving Tanks with the Wand. Keep full bottles in your workers' supply chests.
+Right-click a Collector with a Glass Bottle. The bottle floats and rotates above the stand. It stays empty until the basin has a full serving (250 mB), then becomes full in one step. **Right-click the floating bottle to pick it up**, empty or full, with no tool required. If your hand is occupied, the bottle goes into inventory; if there is no room, it drops intact. To pack a Tank, sneak and right-click it with both hands empty or with the Wand. Keep full bottles in your workers' supply chests.
 
 Automatons drink only full bottles. Each restores **250 charge points** and leaves an empty Glass Bottle. Any energy beyond the worker's capacity is wasted. Drinking restores charge, not health.
 
@@ -55,17 +57,17 @@ A [Wizard](../professions/luminariton.md) can tend the garden, replace dead plan
 
 ## Store and move fluid
 
-<Recipe id="automatons:tank" />
+<Recipe id="luminancy:tank" />
 
 Tanks hold Luminall, milk or another compatible fluid, one type at a time. **Right-click a Tank with a Glass Bottle or empty bucket to fill it.** A bottle requires 250 mB of Luminall or water; a bucket requires 1,000 mB of a compatible fluid. If there is not enough, nothing is consumed. Full Luminall bottles can be poured back in one action when the entire serving fits. Tank edges and corners stay solid and glow through a purple-to-light-purple cycle; the clear panels have no white lines. Compatible pipes can connect to any Tank face and to a Collector's sides or bottom.
 
 You can also **place a Tank on top of a Collector** to fill it directly. Remove the Collector's bottle first. The Tank fills from fluid already stored in the Collector, so this does not increase the collection rate.
 
-To move a filled Tank, **sneak-right-click it with the Wand**, then pick up the Tank item that drops. Its contents stay inside. Breaking it normally spills the fluid. A Collector keeps its stored fluid and bottle when broken.
+To move a filled Tank, **sneak and right-click with both hands empty or with the Wand**, then pick up the Tank item that drops. Its contents stay inside. Breaking it normally spills the fluid. A Collector keeps its stored fluid and bottle when broken.
 
 ## Creative Luminall Tank
 
-The **Creative Luminall Tank** supplies unlimited Luminall. Find it in the **Automatons** creative inventory, or use `/give @s automatons:creative_luminall_tank`. It has no survival recipe.
+The **Creative Luminall Tank** supplies unlimited Luminall. Find it in the **Luminancy** creative tab, or use `/give @s luminancy:creative_luminall_tank`. It has no survival recipe.
 
 Right-click it with empty Glass Bottles or buckets to fill them. Pipes can extract from any face. It stays full, including after save/reload, and refuses incoming fluid without consuming it. It does not need a Collector, fuel or plants.
 
@@ -87,6 +89,6 @@ Wither Roses, saplings, azaleas and leaves are not planted. Flowers from other m
 <a name="drain" />
 ## Turn your Lumina into Luminall
 
-<Recipe id="automatons:lumina_drain" />
+<Recipe id="luminancy:lumina_drain" />
 
 Place a **Lumina Drain** above a Tank and stand on it. It transfers **ten of your Lumina points per second**, making ten mB of Luminall. It stops if the Tank is full or contains a different fluid.

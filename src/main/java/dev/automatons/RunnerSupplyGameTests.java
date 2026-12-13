@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;

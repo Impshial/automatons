@@ -16,32 +16,6 @@ def fuel_textures():
             {'parent':'minecraft:item/generated','textures':{'layer0':f'automatons:item/{kind}_piece'}})
 
 
-def ore_models():
-    masks = json.loads((ROOT/'reference/current-run/ore-emissive-pixels.json').read_text())
-    for kind, name in [('stone', 'lumite_ore'), ('deepslate', 'deepslate_lumite_ore')]:
-        texture = f'lumite_ore_{kind}_texture'
-        png = RES/f'assets/automatons/textures/block/{texture}.png'
-        mask = masks[texture]
-        assert hashlib.sha256(png.read_bytes()).hexdigest() == mask['sha256'], 'Update the explicit emissive pixel map after a deliberate texture edit; do not overwrite the PNG.'
-        faces = {side: {'texture': '#ore', 'cullface': side} for side in ['north','south','east','west','up','down']}
-        elements = [{'from':[0,0,0], 'to':[16,16,16], 'faces': faces}]
-        for u, v in mask['pixels']:
-            quads = {
-                'north': ([15-u,15-v,-.001],[16-u,16-v,-.001]),
-                'south': ([u,15-v,16.001],[u+1,16-v,16.001]),
-                'west': ([-.001,15-v,u],[-.001,16-v,u+1]),
-                'east': ([16.001,15-v,15-u],[16.001,16-v,16-u]),
-                'up': ([u,16.001,v],[u+1,16.001,v+1]),
-                'down': ([u,-.001,15-v],[u+1,-.001,16-v]),
-            }
-            for side,(a,b) in quads.items():
-                elements.append({'from':a,'to':b,'shade':False,
-                    'forge_data':{'block_light':15,'sky_light':15,'ambient_occlusion':False},
-                    'faces':{side:{'texture':'#ore','cullface':side,'uv':[u,v,u+1,v+1]}}})
-        write(RES/f'assets/automatons/models/block/{name}.json', {'parent':'minecraft:block/block',
-            'textures':{'ore':f'automatons:block/{texture}','particle':f'automatons:block/{texture}'}, 'elements':elements})
-
-
 def recipe(name, ingredients, item, count, unlock):
     write(RES/f'data/automatons/recipes/{name}.json', {'type':'minecraft:crafting_shapeless',
         'ingredients':ingredients,'result':{'item':item,'count':count}})
@@ -53,7 +27,6 @@ def recipe(name, ingredients, item, count, unlock):
 def author():
 
     fuel_textures()
-    ore_models()
     for kind in ['coal','charcoal']:
         piece=f'automatons:{kind}_piece';parent=f'minecraft:{kind}'
         recipe(f'{kind}_pieces',[{'item':parent}],piece,8,parent)

@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
@@ -168,7 +169,7 @@ public final class ForestryAccess {
     if(worker.job()!=WorkerJob.LUMBERTON || !level().hasChunkAt(p))return false;
     var data=WorldData.get(level());
     var state=level().getBlockState(p);
-    return !data.placedBlocks.contains(p.asLong()) && !data.placedPlants.contains(p.asLong())
+    return !data.placedBlocks.contains(p.asLong()) && !SourceReserves.get(level()).isPlacedPlant(p.asLong())
         && (TreeFinder.cuttableFallFoliage(level(),p) || state.is(Blocks.VINE))
         && safe(p);
   }
@@ -282,7 +283,7 @@ public final class ForestryAccess {
         if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
           // A later player placement at this position sets placedBlocks again.
           var data = WorldData.get(level());
-          data.placedLogs.add(next.asLong());
+          SourceReserves.get(level()).setPlacedLog(next.asLong(), true);
           data.placedBlocks.remove(next.asLong());
           data.setDirty();
         }
@@ -354,8 +355,8 @@ public final class ForestryAccess {
     if (level().setBlock(p, Blocks.AIR.defaultBlockState(), 3)) {
       if (state.is(net.minecraft.tags.BlockTags.LOGS)) {
         var data = WorldData.get(level());
-        data.placedLogs.remove(p.asLong());
-        data.placedPlants.remove(p.asLong());
+        SourceReserves.get(level()).setPlacedLog(p.asLong(), false);
+        SourceReserves.get(level()).setPlacedPlant(p.asLong(), false);
         data.setDirty();
       }
       for (ItemStack drop : drops) {

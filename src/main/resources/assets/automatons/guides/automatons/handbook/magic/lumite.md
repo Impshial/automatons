@@ -3,12 +3,12 @@ navigation:
   title: "Finding Lumite"
   parent: "magic/index.md"
   position: 2
-  icon: "automatons:lumite_ore"
+  icon: "luminancy:lumite_ore"
 item_ids:
-  - "automatons:lumite_ore"
-  - "automatons:deepslate_lumite_ore"
-  - "automatons:lumite_shard"
-  - "automatons:lumina_lantern"
+  - "luminancy:lumite_ore"
+  - "luminancy:deepslate_lumite_ore"
+  - "luminancy:lumite_shard"
+  - "luminancy:lumina_lantern"
 ---
 
 # Finding Lumite
@@ -20,8 +20,8 @@ Look for Lumite in the **Overworld** and mine it with a **stone pickaxe or bette
 | Lumite Ore | Y −32 to 64 | Y 16 |
 | Deepslate Lumite Ore | Y −64 to 0 | Y −32 |
 
-<ItemImage id="automatons:lumite_ore" scale="3" />
-<ItemImage id="automatons:deepslate_lumite_ore" scale="3" />
+<ItemImage id="luminancy:lumite_ore" scale="3" />
+<ItemImage id="luminancy:deepslate_lumite_ore" scale="3" />
 
 Either ore drops **1–3 raw Lumite Shards**. Fortune increases the yield; Silk Touch gives you the ore block.
 
@@ -35,4 +35,4 @@ Take your shards to an [Infusing Pedestal](infusing-pedestal.md).
 
 Place the lantern on a supporting block or hang it from one. It emits light level 15.
 
-<Recipe id="automatons:lumina_lantern" />
+<Recipe id="luminancy:lumina_lantern" />

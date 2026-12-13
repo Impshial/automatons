@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.Luminancy;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -884,7 +886,7 @@ public final class NetworkOrders {
                     && !o.kind.startsWith("site_")
                     && !o.key.startsWith("collect:")
                     && o.output != Luminall.BOTTLE.get()
-                    && o.output != Automatons.INFUSED_LUMITE.get())
+                    && o.output != Luminancy.INFUSED_LUMITE.get())
         .sorted(
             Comparator.comparingLong((Order o) -> o.priority * 600L + o.born)
                 .thenComparing(o -> o.id))

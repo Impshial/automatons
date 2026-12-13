@@ -1,8 +1,6 @@
 {
   "replace": false,
   "values": [
-    "automatons:lumite_ore",
-    "automatons:deepslate_lumite_ore",
     "automatons:machine_track",
     "automatons:machine_frame",
     "automatons:attachment_mount",

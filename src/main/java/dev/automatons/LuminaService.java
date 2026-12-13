@@ -1,5 +1,13 @@
 package dev.automatons;
 
+import dev.luminancy.DeadVegetation;
+import dev.luminancy.Infuser;
+import dev.luminancy.InfuserBlock;
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.Luminall;
+import dev.luminancy.Luminancy;
+import dev.luminancy.Reservoir;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -169,7 +177,7 @@ public final class LuminaService {
     keep.put(Luminall.BOTTLE.get(), refilling ? 3 : 1);
     keep.put(Items.BUCKET, 1);
     keep.put(Luminall.BUCKET.get(), 1);
-    keep.put(Automatons.LUMITE_SHARD.get(), 8);
+    keep.put(Luminancy.LUMITE_SHARD.get(), 8);
     for (int i = 0; i < worker.cargo.getSlots(); i++) {
       var stack = worker.cargo.getStackInSlot(i);
       if (plantingStock(stack)) keep.put(stack.getItem(), 16);
@@ -321,7 +329,7 @@ public final class LuminaService {
       if (DeadVegetation.isDead(state)) {
         if (!worker.canReach(pos)) continue;
         if (worker.travelTo(pos, "Clearing exhausted plant", "Clearing exhausted plant")) {
-          DeadVegetation.clear(worker, pos);
+          WorkerLuminaHooks.clearDead(worker, pos);
           plantCursor = index;
         }
         return true;
@@ -484,7 +492,7 @@ public final class LuminaService {
       boolean own =
           infuser.donors[i] != null
               && (infuser.donors[i].equals(worker.getUUID()) || sameDonor(infuser.donors[i]));
-      if (own && infuser.shards[i].is(Automatons.INFUSED_LUMITE.get())) {
+      if (own && infuser.shards[i].is(Luminancy.INFUSED_LUMITE.get())) {
         if (!Inventories.fits(worker.cargo, List.of(infuser.shards[i]))) return false;
         if (worker.travelTo(pos, "Collecting infused shard", "Collecting infused shard")) {
           Inventories.insert(worker.cargo, infuser.shards[i], false);
@@ -496,18 +504,18 @@ public final class LuminaService {
         return true;
       }
       if (own
-          && infuser.shards[i].is(Automatons.LUMITE_SHARD.get())
+          && infuser.shards[i].is(Luminancy.LUMITE_SHARD.get())
           && worker.serviceReserve() >= 2000) {
         if (worker.travelTo(pos, "Infusing Lumite", "Infusing Lumite")
-            && level.getGameTime() - infuser.lastTransfer[i] >= Balance.INFUSE_INTERVAL.get()) {
+            && level.getGameTime() - infuser.lastTransfer[i] >= LuminaConfig.INFUSE_INTERVAL.get()) {
           infuser.infuseFrom(worker, i);
         }
         return true;
       }
     }
     if (worker.serviceReserve() < 50000) return false;
-    int raw = slot(Automatons.LUMITE_SHARD.get());
-    if (raw < 0) return WorkSupplies.take(worker, site, Automatons.LUMITE_SHARD.get(), 8);
+    int raw = slot(Luminancy.LUMITE_SHARD.get());
+    if (raw < 0) return WorkSupplies.take(worker, site, Luminancy.LUMITE_SHARD.get(), 8);
     for (int i = 0; i < 4; i++)
       if (infuser.shards[i].isEmpty()) {
         if (worker.travelTo(pos, "Placing raw Lumite", "Placing raw Lumite")) {
@@ -519,7 +527,7 @@ public final class LuminaService {
     return false;
   }
 
-  private boolean sameDonor(UUID id) {
+  boolean sameDonor(UUID id) {
     var record = Ledger.get(worker.getServer()).workers.get(id);
     return record != null
         && record.hasUUID("Owner")

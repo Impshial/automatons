@@ -54,10 +54,10 @@
     "items": [
         "automatons:guard_door",
         "automatons:hammer",
-        "automatons:infusing_pedestal",
-        "automatons:lumina_collector",
-        "automatons:tank",
         "automatons:wrench",
+        "luminancy:infusing_pedestal",
+        "luminancy:lumina_collector",
+        "luminancy:tank",
         "minecraft:armor_stand",
         "minecraft:birch_door",
         "minecraft:birch_planks",

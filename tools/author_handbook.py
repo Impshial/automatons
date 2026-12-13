@@ -48,8 +48,8 @@ for name in ['minehead', 'warehouse', 'builder', 'lumber', 'farm', 'hunterton_sh
 (BOOK/'assets/structures/source-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
 corners=[]
 for i in range(4):
-    item=compound(tag(8,'id',nbt_string('automatons:lumite_shard')),tag(1,'Count',b'\1'))
+    item=compound(tag(8,'id',nbt_string('luminancy:lumite_shard')),tag(1,'Count',b'\1'))
     corners.append(compound(tag(10,'Item',item)))
-structure('infusion',[1,1,1],[{'x':0,'y':0,'z':0,'state':'automatons:infusing_pedestal','nbt':compound(tag(8,'id',nbt_string('automatons:infuser')),tag(3,'Version',integer(3)),tag(9,'Corners',listing(10,corners)))}])
+structure('infusion',[1,1,1],[{'x':0,'y':0,'z':0,'state':'luminancy:infusing_pedestal','nbt':compound(tag(8,'id',nbt_string('luminancy:infuser')),tag(3,'Version',integer(3)),tag(9,'Corners',listing(10,corners)))}])
 structure('network',[9,2,5],[{'x':x,'y':0,'z':z,'state':'minecraft:grass_block'} for x in range(9) for z in range(5)]+[{'x':1,'y':1,'z':2,'state':'automatons:pedestal'},{'x':6,'y':1,'z':2,'state':'automatons:totem'},{'x':7,'y':1,'z':2,'state':'minecraft:chest[facing=south,type=single,waterlogged=false]'}])
 print('Exported fifteen current building scenes plus infusion and network scenes; Markdown and screenshots left untouched.')

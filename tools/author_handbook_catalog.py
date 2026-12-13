@@ -20,7 +20,7 @@ BUILDINGS = [
     ('fisherton_hut_dock', 'fishing-dock', 'Fishing Dock', 'fisherton', 'minecraft:fishing_rod'),
     ('rancherton_ranch', 'ranch', 'Ranch', 'rancherton', 'minecraft:lead'),
     ('quarryton_surface', 'quarry', 'Quarry', 'quarryton', 'minecraft:diamond_pickaxe'),
-    ('luminariton_tower_courtyard', 'luminariton-tower', "Wizard's Tower", 'luminariton', 'automatons:luminall_bottle'),
+    ('luminariton_tower_courtyard', 'luminariton-tower', "Wizard's Tower", 'luminariton', 'luminancy:luminall_bottle'),
     ('guard_tower', 'guard-tower', 'Guard Tower', 'guardington', 'automatons:guard_door'),
     ('pedestal_hall', 'pedestal-hall', 'Pedestal Hall', 'buildington', 'automatons:pedestal'),
     ('infirmary', 'infirmary', 'Infirmary', 'healerton', 'minecraft:brewing_stand'),

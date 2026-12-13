@@ -1,5 +1,8 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.Luminancy;
+import dev.luminancy.Reservoir;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
@@ -173,8 +176,8 @@ public final class WorkInterface {
     n.putInt("Buckets", stock.getOrDefault(Items.BUCKET, 0));
     n.putInt("Leads", stock.getOrDefault(Items.LEAD, 0));
     n.putInt("Rods", stock.getOrDefault(Items.FISHING_ROD, 0));
-    n.putInt("RawShards", stock.getOrDefault(Automatons.LUMITE_SHARD.get(), 0));
-    n.putInt("InfusedShards", stock.getOrDefault(Automatons.INFUSED_LUMITE.get(), 0));
+    n.putInt("RawShards", stock.getOrDefault(Luminancy.LUMITE_SHARD.get(), 0));
+    n.putInt("InfusedShards", stock.getOrDefault(Luminancy.INFUSED_LUMITE.get(), 0));
     if (s.farm != null) n.putBoolean("BoneMeal", s.farm.boneMeal);
     n.putString(
         "QuarryPauseAction", s.mine == null ? "Pause Excavation" : QuarryPlan.pauseAction(s.mine));

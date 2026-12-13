@@ -1,5 +1,6 @@
 package dev.automatons.compat.journeymap;
 
+import dev.luminancy.Luminancy;
 import dev.automatons.*;
 import dev.automatons.client.RangeOverlay;
 import dev.automatons.client.SettlementMapClient;
@@ -251,7 +252,7 @@ public final class AutomatonsJourneyMap implements IClientPlugin {
     if (findMarker != null) api.remove(findMarker);
     found = data.getUUID("Worker"); findUntil = Util.getMillis() + 30_000;
     findMarker = new MarkerOverlay(Automatons.ID, BlockPos.of(data.getLong("Position")),
-        icon(Automatons.id("textures/item/magica_core.png"), 0xFFFFFF, 1, 30));
+        icon(Luminancy.id("textures/item/lumina_core.png"), 0xFFFFFF, 1, 30));
     findMarker.setDimension(Minecraft.getInstance().level.dimension()).setDisplayOrder(40)
         .setLabel("Find Worker: " + data.getString("Name")).setTitle("Temporary 30-second highlight");
     show(findMarker);

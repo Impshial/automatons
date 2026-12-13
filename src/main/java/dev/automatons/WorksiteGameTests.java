@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -52,7 +53,7 @@ public final class WorksiteGameTests {
     worker.activateTool(0);
     initial.claim(worker);
     BlockPos protectedLog = root.above(17);
-    WorldData.get(level).placedLogs.add(protectedLog.asLong());
+    SourceReserves.get(level).setPlacedLog(protectedLog.asLong(), true);
     initial.trees.intercept(worker, root, level.getBlockState(root));
     h.assertTrue(
         !initial.trees.active() && tree.stream().noneMatch(p -> level.getBlockState(p).isAir()),
@@ -60,7 +61,7 @@ public final class WorksiteGameTests {
     h.assertTrue(
         worker.workIssue.getLong("Position") == protectedLog.asLong(),
         "Wrong structural-wood blocker coordinate: " + worker.workIssue);
-    WorldData.get(level).placedLogs.remove(protectedLog.asLong());
+    SourceReserves.get(level).setPlacedLog(protectedLog.asLong(), false);
     var chest = materialsChest(h, initial, r.site.getBlockPos().east(6));
     chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
     initial.supplies.stocked = true;

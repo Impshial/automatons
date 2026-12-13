@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.DeadVegetation;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

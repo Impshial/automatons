@@ -1,5 +1,6 @@
 package dev.automatons.client;
 
+import dev.luminancy.Luminall;
 import com.google.gson.*;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;

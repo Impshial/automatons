@@ -162,7 +162,7 @@ Surplus adults are led physically into the shed and dispatched with the gate clo
 'quarryton': ('Quarry Miner', 'minecraft:diamond_pickaxe', '''Excavates the supplied 15×15 footprint in complete horizontal layers. The default bottom is the dimension's minimum build height; Settings may choose a higher bottom. Bedrock stays intact. Quarrying is separate from Tunnel Miner strip mining.
 
 The access ladder and its backing remain outside the excavation footprint. Supply real ladders, suitable filler and torches, and a usable pickaxe. A Quarry Miner waits for a pickaxe before beginning excavation and requests a replacement when it breaks. Shovels are optional for soil; they do not replace the required pickaxe. Harder blocks require the appropriate pickaxe tier. Workers contain reachable fluids with paid filler and keep workspaces at block-light level eight. Caves pause work for inspection and acknowledgement. A full inventory returns through the surface route to unload; waiting for a path, tool or storage never marks cells finished.'''),
-'luminariton': ('Wizard', 'automatons:luminall_bottle', '''Works in the raised tower and four connected gardens, with twelve Collectors, dirt paths, low cobblestone walls and a central fountain. They physically climb the rear ladder for workshop storage and infusion, then return to Collectors and the dry healing point at courtyard M17. Ordinary workers and couriers may use that ladder; guards stay on the ground.
+'luminariton': ('Wizard', 'luminancy:luminall_bottle', '''Works in the raised tower and four connected gardens, with twelve Collectors, dirt paths, low cobblestone walls and a central fountain. They physically climb the rear ladder for workshop storage and infusion, then return to Collectors and the dry healing point at courtyard M17. Ordinary workers and couriers may use that ladder; guards stay on the ground.
 
 Their 200 operating points are separate from a 400-point service reserve, initially empty. Full bottles fund each meter independently. At 125 service points or less they replenish toward 400 when stock is available. Operating recharge takes priority. Healing reaches four blocks from the actual mage, restores up to one HP per recipient per second, and costs two service points per HP. They prioritize the most injured fraction and can heal themself. Injured network workers at half health or less seek a safe visit.
 
@@ -180,8 +180,8 @@ page('magic/luminall.md', '''# Luminall, collectors and upkeep
 
 The fixed conversion is **one Lumina point = two mB**. A full bottle holds **250 mB = 125 points**, a bucket **1,000 mB = 500 points**, and an 8,000 mB tank holds **4,000 points**. The Machine's engine capacity remains 10,000 points.
 
-<Recipe id="automatons:tank" />
-<Recipe id="automatons:lumina_collector" />
+<Recipe id="luminancy:tank" />
+<Recipe id="luminancy:lumina_collector" />
 
 The Collector recipe uses four Stone, **two Infused Lumite Shards** and an empty Tank. Its reservoir holds 4,000 mB by default. It produces at most **five mB every 100 ticks**, one quarter of the original rate. Per-source fractions accumulate; low-yield plants still produce over time. Overlapping collectors share one source budget, and full collectors stop extracting.
 
@@ -197,7 +197,7 @@ Place a Glass Bottle on a collector by right-clicking; it fills from actual stor
 
 Buckets transfer 1,000 mB. Compatible pipes extract through collector sides/bottom; its top supports a bottle or a placed Tank. Retrieve the bottle first, then place a Tank on top to fill it at five mB per tick from stored Luminall. Full or incompatible tanks leave the fluid in the Collector. Tanks accept compatible registered fluids on all faces and never mix fluids. Shift-right-click a Tank with the Wand to drop it on the ground with its contents intact. Breaking a Tank normally drops an empty tank and spills its fluid; a Collector retains its stored fluid and bottle when broken.
 
-<Recipe id="automatons:lumina_drain" />
+<Recipe id="luminancy:lumina_drain" />
 
 Place a Lumina Drain above a Tank and stand on it to convert personal energy at **five points per second = ten mB**. Full or incompatible tanks refuse the transfer. Fractional energy remains conserved.
 

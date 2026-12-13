@@ -1,5 +1,8 @@
 package dev.automatons.compat.jei;
 
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteShardItem;
 import dev.automatons.*;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -21,7 +24,7 @@ final class InfusionCategory implements IRecipeCategory<InfusionCategory.Display
   InfusionCategory(IGuiHelper gui) {
     icon =
         gui.createDrawableIngredient(
-            VanillaTypes.ITEM_STACK, new ItemStack(Automatons.INFUSER.get()));
+            VanillaTypes.ITEM_STACK, new ItemStack(Luminancy.INFUSER.get()));
   }
 
   @Override
@@ -54,11 +57,11 @@ final class InfusionCategory implements IRecipeCategory<InfusionCategory.Display
     builder
         .addSlot(RecipeIngredientRole.INPUT, 26, 16)
         .setStandardSlotBackground()
-        .addItemStack(new ItemStack(Automatons.LUMITE_SHARD.get()));
+        .addItemStack(new ItemStack(Luminancy.LUMITE_SHARD.get()));
     builder
         .addSlot(RecipeIngredientRole.OUTPUT, 130, 16)
         .setOutputSlotBackground()
-        .addItemStack(new ItemStack(Automatons.INFUSED_LUMITE.get()));
+        .addItemStack(new ItemStack(Luminancy.INFUSED_LUMITE.get()));
   }
 
   @Override
@@ -69,7 +72,7 @@ final class InfusionCategory implements IRecipeCategory<InfusionCategory.Display
     g.drawString(font, cost, (170 - font.width(cost)) / 2, 46, 0xff6d408d, false);
     g.drawWordWrap(
         font,
-        Component.translatable("jei.automatons.infusion.help", Balance.INFUSE_RANGE.get()),
+        Component.translatable("jei.automatons.infusion.help", LuminaConfig.INFUSE_RANGE.get()),
         4,
         62,
         162,

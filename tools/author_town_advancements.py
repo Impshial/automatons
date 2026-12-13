@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NODES = [
- ('root', None, 'Automatons', 'Discover Lumite or collect Lumina from nature.', 'automatons:lumite_shard', None),
+ ('root', None, 'Automatons', 'Discover Lumite or collect Lumina from nature.', 'luminancy:lumite_shard', None),
  ('signs_of_life', 'root', 'Signs of Life', 'Collect Lumina released by harvesting a natural source.', 'minecraft:oak_sapling', 'harvest_lumina'),
- ('a_little_spark', 'signs_of_life', 'A Little Spark', 'Complete an infusion with your own Lumina at an Infusing Pedestal.', 'automatons:infused_lumite_shard', 'spark'),
+ ('a_little_spark', 'signs_of_life', 'A Little Spark', 'Complete an infusion with your own Lumina at an Infusing Pedestal.', 'luminancy:infused_lumite_shard', 'spark'),
  ('some_assembly_required', 'a_little_spark', 'Some Assembly Required', 'Assemble an ordinary Automaton and take them from the pedestal.', 'automatons:automaton', 'assembly'),
  ('under_one_roof', 'some_assembly_required', 'Under One Roof', "Have a Buildington complete a Builder's Workshop.", 'minecraft:oak_door', 'builder'),
  ('timber', 'under_one_roof', 'Timber!', 'Have a Lumberton successfully fell a tree.', 'minecraft:iron_axe', 'lumber'),
@@ -20,7 +20,7 @@ NODES = [
  ('breaking_new_ground', 'under_one_roof', 'Breaking New Ground', 'Have Quarrytons excavate and finish a full planned quarry layer.', 'minecraft:diamond_pickaxe', 'quarry'),
  ('a_healing_hand', 'back_to_work', 'A Healing Hand', 'Have a Luminariton restore another Automaton\'s health.', 'minecraft:glistering_melon_slice', 'healer'),
  ('on_guard', 'some_assembly_required', 'On Guard', 'Have a Guardington defeat a valid combat target.', 'minecraft:iron_sword', 'guard'),
- ('back_to_work', 'some_assembly_required', 'Back to Work', 'Restore an owned Automaton\'s charge with a full Luminall bottle.', 'automatons:luminall_bottle', 'recharge'),
+ ('back_to_work', 'some_assembly_required', 'Back to Work', 'Restore an owned Automaton\'s charge with a full Luminall bottle.', 'luminancy:luminall_bottle', 'recharge'),
  ('there_goes_the_neighborhood', 'under_one_roof', 'There Goes the Neighborhood', 'Have Buildingtons complete three different types of workplace.', 'automatons:totem', 'neighborhood'),
  ('rock_bottom', 'breaking_new_ground', 'Rock Bottom', 'Complete a quarry at the dimension\'s bottom, leaving bedrock intact.', 'minecraft:bedrock', 'rock_bottom'),
  ('many_hands_make_light_work', 'there_goes_the_neighborhood', 'Many Hands Make Light Work', 'Complete all twelve profession milestones across your Automaton networks.', 'automatons:pedestal', None),
@@ -46,7 +46,7 @@ def main():
   if parent:data['parent']='automatons:town/'+parent
   else:display['background']='minecraft:textures/block/oak_planks.png'
   if key=='root':
-   data['criteria']={'raw_shard':{'trigger':'minecraft:inventory_changed','conditions':{'items':[{'items':['automatons:lumite_shard']}]}},'lumina':criterion('harvest_lumina')}
+   data['criteria']={'raw_shard':{'trigger':'minecraft:inventory_changed','conditions':{'items':[{'items':['luminancy:lumite_shard']}]}},'lumina':criterion('harvest_lumina')}
    data['requirements']=[['raw_shard','lumina']]
   elif key=='many_hands_make_light_work':
    data['criteria']={p:criterion(p) for p in PROFESSIONS};data['requirements']=[[p] for p in PROFESSIONS]

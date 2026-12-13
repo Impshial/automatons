@@ -1,5 +1,8 @@
 package dev.automatons;
 
+import dev.luminancy.DeadVegetation;
+import dev.luminancy.LuminaCollection;
+import dev.luminancy.LuminaHarvest;
 import com.google.gson.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;

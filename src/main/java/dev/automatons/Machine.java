@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Lumina;
+import dev.luminancy.Luminall;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
@@ -179,7 +181,6 @@ public final class Machine extends Entity implements MenuProvider {
     CompoundTag n = new CompoundTag();
     n.putString("Engine", engine.name());
     n.putInt("EngineTicks", engineTicks);
-    LuminaUnits.stamp(n);
     n.putInt("Fuel", fuel);
     n.putInt("Attachment", attachment());
     n.putString("Mode", mode.name());
@@ -451,7 +452,6 @@ public final class Machine extends Entity implements MenuProvider {
   }
 
   private void takePackedFuel(CompoundTag data) {
-    LuminaUnits.fraction(data, "MachineFuelThirds", "MachineFuelFraction");
     double stored =
         Math.max(0, data.getInt("MachineFuelThirds"))
             + fraction(data.getDouble("MachineFuelFraction"));
@@ -749,7 +749,6 @@ public final class Machine extends Entity implements MenuProvider {
       spawnAtLocation(new ItemStack(MachineParts.item(e.getKey()), e.getValue()));
     ItemStack tank = new ItemStack(Luminall.TANK_ITEM.get());
     // Remaining engine energy is returned as a reusable fuel capsule carried by the Tank.
-    LuminaUnits.fraction(tankData, "MachineFuelThirds", "MachineFuelFraction");
     tankData.putInt("MachineFuelThirds", fuel + tankData.getInt("MachineFuelThirds"));
     tankData.putDouble(
         "MachineFuelFraction", fuelFraction + tankData.getDouble("MachineFuelFraction"));
@@ -805,7 +804,6 @@ public final class Machine extends Entity implements MenuProvider {
     if (operator != null) n.putUUID("Operator", operator);
     n.putLong("Grid", grid.asLong());
     n.putInt("Heading", heading.get2DDataValue());
-    LuminaUnits.stamp(n);
     n.putInt("Fuel", fuel);
     n.putDouble("FuelFraction", fuelFraction);
     n.putString("Engine", engine.name());
@@ -821,7 +819,6 @@ public final class Machine extends Entity implements MenuProvider {
 
   @Override
   protected void readAdditionalSaveData(CompoundTag n) {
-    LuminaUnits.fraction(n, "Fuel", "FuelFraction");
     owner = n.hasUUID("Owner") ? n.getUUID("Owner") : null;
     homeId = n.hasUUID("HomeId") ? n.getUUID("HomeId") : null;
     home = homeId == null ? null : BlockPos.of(n.getLong("Home"));

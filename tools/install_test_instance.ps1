@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $instanceRoot = (Resolve-Path -LiteralPath $InstanceDirectory).Path
 $running = Get-CimInstance Win32_Process -Filter "Name='javaw.exe' OR Name='java.exe'" | Where-Object { $_.CommandLine -and ($_.CommandLine.Replace('/','\') -match [regex]::Escape($instanceRoot)) }
 if ($running) { throw 'Save and close Rackworks Tester before installing. No game process or files were changed.' }
-$releaseVersion = '0.21.16'
+$releaseVersion = '0.22.0'
 if (-not $ReleaseDirectory) {
     if (Test-Path -LiteralPath (Join-Path $PSScriptRoot "automatons-$releaseVersion.jar")) { $ReleaseDirectory = $PSScriptRoot }
     else { $ReleaseDirectory = Join-Path (Split-Path -Parent $PSScriptRoot) 'build\libs' }
@@ -14,13 +14,15 @@ if (-not $ReleaseDirectory) {
 $sourceJar = Join-Path $ReleaseDirectory "automatons-$releaseVersion.jar"
 $expected = (Get-FileHash -LiteralPath $sourceJar -Algorithm SHA256).Hash
 $modsRoot = (Resolve-Path -LiteralPath (Join-Path $instanceRoot 'mods')).Path
+$baseJar = Join-Path $modsRoot 'luminancy-0.2.0.jar'
+if (-not (Test-Path -LiteralPath $baseJar -PathType Leaf)) { throw 'Install Luminancy 0.2.0 before this add-on.' }
 $guideJar = Join-Path $modsRoot 'guideme-20.1.15.jar'
 if (-not (Test-Path -LiteralPath $guideJar)) { throw 'Install required GuideME 20.1.15 before this release. No mod files were changed.' }
 $targetJar = Join-Path $modsRoot "automatons-$releaseVersion.jar"
 $stagedJar = Join-Path $modsRoot "automatons-$releaseVersion.jar.pending"
 $backupRoot = [System.IO.Path]::GetFullPath((Join-Path $instanceRoot ('.automatons-release-backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))))
 if (-not $backupRoot.StartsWith($instanceRoot + '\')) { throw 'Backup path outside the designated instance' }
-$oldJars = @(Get-ChildItem -LiteralPath $modsRoot -Filter 'automatons-*.jar' -File)
+$oldJars = @(Get-ChildItem -LiteralPath $modsRoot -Filter 'automatons-*.jar' -File | Where-Object Name -Match '^automatons-\d+\.\d+\.\d+\.jar$')
 foreach ($oldJar in $oldJars) { if ($oldJar.DirectoryName -ne $modsRoot) { throw 'Unexpected mod path' } }
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
 foreach ($oldJar in $oldJars) { Copy-Item -LiteralPath $oldJar.FullName -Destination (Join-Path $backupRoot $oldJar.Name) }

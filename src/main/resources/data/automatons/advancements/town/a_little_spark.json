@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "item": "automatons:infused_lumite_shard"
+      "item": "luminancy:infused_lumite_shard"
     },
     "title": {
       "translate": "advancements.automatons.a_little_spark.title"

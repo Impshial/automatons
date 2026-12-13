@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -82,8 +83,8 @@ public final class PathRules {
     return true;
   }
   public boolean tree(BlockPos p) {
-    var s=level.getBlockState(p);var d=WorldData.get(level);
-    return (s.is(BlockTags.LOGS)||s.is(BlockTags.LEAVES))&&!d.placedLogs.contains(p.asLong())&&!d.placedPlants.contains(p.asLong())
+    var s=level.getBlockState(p);var sources=SourceReserves.get(level);
+    return (s.is(BlockTags.LOGS)||s.is(BlockTags.LEAVES))&&!sources.isPlacedLog(p.asLong())&&!sources.isPlacedPlant(p.asLong())
         && !(s.hasProperty(LeavesBlock.PERSISTENT)&&s.getValue(LeavesBlock.PERSISTENT));
   }
   /** No digging headroom or tunnels. Only small plants and identifiable natural trees may obstruct. */

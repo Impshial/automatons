@@ -1,5 +1,9 @@
 package dev.automatons.client;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
+import dev.luminancy.Luminancy;
+import dev.luminancy.Reservoir;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.core.*;
@@ -25,7 +29,7 @@ public final class OreGlowReview {
 
   private static void checkModels() {
     var mc = Minecraft.getInstance();
-    for (Block block : new Block[] {Automatons.LUMITE_ORE.get(), Automatons.DEEPSLATE_LUMITE_ORE.get()}) {
+    for (Block block : new Block[] {Luminancy.LUMITE_ORE.get(), Luminancy.DEEPSLATE_LUMITE_ORE.get()}) {
       var state = block.defaultBlockState();
       var model = mc.getBlockRenderer().getBlockModel(state);
       for (Direction face : Direction.values()) {
@@ -72,8 +76,8 @@ public final class OreGlowReview {
             boolean wall = Math.abs(x) == 6 || y == -1 || y == 4 || z == -2 || z == 7;
             level.setBlock(POS.offset(x,y,z), (wall ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
           }
-          level.setBlock(POS.offset(-1,1,0), Automatons.LUMITE_ORE.get().defaultBlockState(), 3);
-          level.setBlock(POS.offset(1,1,0), Automatons.DEEPSLATE_LUMITE_ORE.get().defaultBlockState(), 3);
+          level.setBlock(POS.offset(-1,1,0), Luminancy.LUMITE_ORE.get().defaultBlockState(), 3);
+          level.setBlock(POS.offset(1,1,0), Luminancy.DEEPSLATE_LUMITE_ORE.get().defaultBlockState(), 3);
           p.getInventory().clearContent(); p.setGameMode(GameType.CREATIVE);
           p.teleportTo(level, 60.5,64,4.6,180,2);
           ready = true;

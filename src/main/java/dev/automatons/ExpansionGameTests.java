@@ -1,5 +1,13 @@
 package dev.automatons;
 
+import dev.luminancy.DeadVegetation;
+import dev.luminancy.LuminaCollection;
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.LuminaHarvest;
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
+import dev.luminancy.Reservoir;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -1879,7 +1887,7 @@ public final class ExpansionGameTests {
     var reserves = SourceReserves.get(level);
     var cactus = Blocks.CACTUS.defaultBlockState();
     reserves.available(base, cactus, "stems", 1);
-    reserves.debit(level, base, cactus, "stems", Balance.PLANT_RESERVE.get() * 2);
+    reserves.debit(level, base, cactus, "stems", LuminaConfig.PLANT_RESERVE.get() * 2);
     h.assertTrue(
         level.getBlockState(base).is(DeadVegetation.PLANT.get())
             && level.isEmptyBlock(base.above())
@@ -2094,7 +2102,7 @@ public final class ExpansionGameTests {
     worker.owner = UUID.randomUUID();
     worker.setJob(WorkerJob.FARMINGTON);
     worker.moveTo(pos.getX() + .5, pos.getY(), pos.getZ() + 1.5);
-    h.assertTrue(DeadVegetation.clear(worker, pos), "Worker could not clear dead crop");
+    h.assertTrue(WorkerLuminaHooks.clearDead(worker, pos), "Worker could not clear dead crop");
     h.assertTrue(h.getLevel().isEmptyBlock(pos), "Worker left dead crop behind");
     for (int i = 0; i < worker.cargo.getSlots(); i++)
       h.assertTrue(worker.cargo.getStackInSlot(i).isEmpty(), "Clearing manufactured an item");
@@ -2103,7 +2111,7 @@ public final class ExpansionGameTests {
         "Worker scattered dead crop loot");
     h.setBlock(local, Blocks.WHEAT);
     h.assertTrue(
-        !DeadVegetation.clear(worker, pos), "Dead-clear operation destroyed a living crop");
+        !WorkerLuminaHooks.clearDead(worker, pos), "Dead-clear operation destroyed a living crop");
     h.succeed();
   }
 

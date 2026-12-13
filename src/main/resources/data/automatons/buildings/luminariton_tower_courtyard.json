@@ -6006,7 +6006,7 @@
       "x": 3,
       "y": 1,
       "z": 11,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6014,7 +6014,7 @@
       "x": 8,
       "y": 1,
       "z": 11,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6022,7 +6022,7 @@
       "x": 16,
       "y": 1,
       "z": 11,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6030,7 +6030,7 @@
       "x": 21,
       "y": 1,
       "z": 11,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6118,7 +6118,7 @@
       "x": 3,
       "y": 1,
       "z": 16,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6126,7 +6126,7 @@
       "x": 21,
       "y": 1,
       "z": 16,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6318,7 +6318,7 @@
       "x": 3,
       "y": 1,
       "z": 24,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6326,7 +6326,7 @@
       "x": 21,
       "y": 1,
       "z": 24,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6414,7 +6414,7 @@
       "x": 3,
       "y": 1,
       "z": 29,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6422,7 +6422,7 @@
       "x": 8,
       "y": 1,
       "z": 29,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6430,7 +6430,7 @@
       "x": 16,
       "y": 1,
       "z": 29,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -6438,7 +6438,7 @@
       "x": 21,
       "y": 1,
       "z": 29,
-      "state": "automatons:lumina_collector",
+      "state": "luminancy:lumina_collector",
       "role": "structure",
       "operation": "place"
     },
@@ -17910,7 +17910,7 @@
       "x": 10,
       "y": 5,
       "z": 2,
-      "state": "automatons:tank",
+      "state": "luminancy:tank",
       "role": "structure",
       "operation": "place"
     },
@@ -17966,7 +17966,7 @@
       "x": 10,
       "y": 5,
       "z": 3,
-      "state": "automatons:tank",
+      "state": "luminancy:tank",
       "role": "structure",
       "operation": "place"
     },
@@ -18078,7 +18078,7 @@
       "x": 10,
       "y": 5,
       "z": 5,
-      "state": "automatons:infusing_pedestal",
+      "state": "luminancy:infusing_pedestal",
       "role": "structure",
       "operation": "place"
     },
@@ -20078,9 +20078,9 @@
   "frames": [],
   "armor_stands": [],
   "materials": {
-    "automatons:infusing_pedestal": 1,
-    "automatons:lumina_collector": 12,
-    "automatons:tank": 2,
+    "luminancy:infusing_pedestal": 1,
+    "luminancy:lumina_collector": 12,
+    "luminancy:tank": 2,
     "minecraft:chest": 4,
     "minecraft:cobblestone_wall": 88,
     "minecraft:oak_log": 19,
@@ -20095,9 +20095,9 @@
   },
   "material_bill": {
     "construction_items": {
-      "automatons:infusing_pedestal": 1,
-      "automatons:lumina_collector": 12,
-      "automatons:tank": 2,
+      "luminancy:infusing_pedestal": 1,
+      "luminancy:lumina_collector": 12,
+      "luminancy:tank": 2,
       "minecraft:chest": 4,
       "minecraft:cobblestone_wall": 88,
       "minecraft:oak_log": 19,

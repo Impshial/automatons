@@ -95,7 +95,7 @@ def main():
             ground = 'minecraft:dirt_path' if role == 'path' else 'minecraft:grass_block[snowy=false]' if role == 'grass' else 'minecraft:dirt'
             put(x, -1, z+7, ground, 'terrain_'+role, 'prepare_terrain')
             terrain.append(dict(pos=[x, -1, z+7], role='grass' if role == 'grass' else 'path' if role == 'path' else 'support'))
-            if role == 'collector': put(x, 0, z+7, 'automatons:lumina_collector')
+            if role == 'collector': put(x, 0, z+7, 'luminancy:lumina_collector')
             elif role == 'wall': put(x, 0, z+7, 'minecraft:cobblestone_wall')
     for x in range(10, 15):
         for z in (5, 6):

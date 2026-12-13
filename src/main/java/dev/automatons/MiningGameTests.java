@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.LuminaOrb;
+import dev.luminancy.Luminancy;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -417,8 +419,8 @@ public final class MiningGameTests {
     Rig r = rig(h, true);
     MinePlan m = r.totem.mine;
     BlockPos first = m.exit().above(), second = m.exit();
-    h.getLevel().setBlock(first, Automatons.LUMITE_ORE.get().defaultBlockState(), 3);
-    h.getLevel().setBlock(second, Automatons.DEEPSLATE_LUMITE_ORE.get().defaultBlockState(), 3);
+    h.getLevel().setBlock(first, Luminancy.LUMITE_ORE.get().defaultBlockState(), 3);
+    h.getLevel().setBlock(second, Luminancy.DEEPSLATE_LUMITE_ORE.get().defaultBlockState(), 3);
     ItemStack pick = r.worker.tools.getStackInSlot(0);
     pick.enchant(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH, 1);
     pick.enchant(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, 3);
@@ -433,8 +435,8 @@ public final class MiningGameTests {
                     .getBlockState(targets[i])
                     .is(
                         i == 0
-                            ? Automatons.LUMITE_ORE.get()
-                            : Automatons.DEEPSLATE_LUMITE_ORE.get());
+                            ? Luminancy.LUMITE_ORE.get()
+                            : Luminancy.DEEPSLATE_LUMITE_ORE.get());
             if (present[i] && !now) {
               h.assertTrue(
                   pick.getDamageValue() == previousDamage[0] + 1,
@@ -446,9 +448,9 @@ public final class MiningGameTests {
           previousDamage[0] = pick.getDamageValue();
           if (!seen[0] || !seen[1]) return;
           h.assertTrue(
-              r.worker.mining.carried(Automatons.LUMITE_ORE.get().asItem()) == 1
-                  && r.worker.mining.carried(Automatons.DEEPSLATE_LUMITE_ORE.get().asItem()) == 1
-                  && r.worker.mining.carried(Automatons.LUMITE_SHARD.get()) == 0,
+              r.worker.mining.carried(Luminancy.LUMITE_ORE.get().asItem()) == 1
+                  && r.worker.mining.carried(Luminancy.DEEPSLATE_LUMITE_ORE.get().asItem()) == 1
+                  && r.worker.mining.carried(Luminancy.LUMITE_SHARD.get()) == 0,
               "Worker silk loot lost, doubled or ignored");
           r.worker.setNoAi(true);
           h.succeed();

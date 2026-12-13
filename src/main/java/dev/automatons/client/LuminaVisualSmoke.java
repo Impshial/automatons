@@ -1,5 +1,8 @@
 package dev.automatons.client;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.Lumina;
+import dev.luminancy.Luminancy;
 import dev.automatons.*;
 import java.util.*;
 import net.minecraft.client.*;
@@ -56,9 +59,9 @@ public final class LuminaVisualSmoke {
                 l.setBlock(
                     new BlockPos(x, y, -5),
                     (x == -5 || x == -4
-                            ? Automatons.LUMITE_ORE.get()
+                            ? Luminancy.LUMITE_ORE.get()
                             : x == -3 || x == -2
-                                ? Automatons.DEEPSLATE_LUMITE_ORE.get()
+                                ? Luminancy.DEEPSLATE_LUMITE_ORE.get()
                                 : Blocks.STONE)
                         .defaultBlockState(),
                     3);
@@ -79,9 +82,9 @@ public final class LuminaVisualSmoke {
                 l.setBlock(
                     new BlockPos(x, y, -10),
                     (x == 2 || x == 3
-                            ? Automatons.LUMITE_ORE.get()
+                            ? Luminancy.LUMITE_ORE.get()
                             : x == 4 || x == 5
-                                ? Automatons.DEEPSLATE_LUMITE_ORE.get()
+                                ? Luminancy.DEEPSLATE_LUMITE_ORE.get()
                                 : Blocks.STONE)
                         .defaultBlockState(),
                     3);
@@ -105,13 +108,13 @@ public final class LuminaVisualSmoke {
             p.getInventory().clearContent();
             Item[] items = {
               Automatons.HAMMER.get(),
-              Automatons.LUMITE_SHARD.get(),
-              Automatons.INFUSED_LUMITE.get(),
-              Automatons.LUMITE_ORE.get().asItem(),
-              Automatons.DEEPSLATE_LUMITE_ORE.get().asItem(),
-              Automatons.EMPTY_CORE.get(),
-              Automatons.LUMINA_CORE.get(),
-              Automatons.INFUSER.get().asItem()
+              Luminancy.LUMITE_SHARD.get(),
+              Luminancy.INFUSED_LUMITE.get(),
+              Luminancy.LUMITE_ORE.get().asItem(),
+              Luminancy.DEEPSLATE_LUMITE_ORE.get().asItem(),
+              Luminancy.EMPTY_CORE.get(),
+              Luminancy.LUMINA_CORE.get(),
+              Luminancy.INFUSER.get().asItem()
             };
             for (int i = 0; i < items.length; i++)
               p.getInventory().setItem(i, new ItemStack(items[i]));
@@ -161,7 +164,7 @@ public final class LuminaVisualSmoke {
         server(
             p -> {
               var inf = (Infuser) p.serverLevel().getBlockEntity(INFUSER);
-              inf.shards[i] = new ItemStack(Automatons.LUMITE_SHARD.get());
+              inf.shards[i] = new ItemStack(Luminancy.LUMITE_SHARD.get());
               inf.changed();
             });
       if (t == 735 + corner * 40) shot("06-prongs-" + (corner + 1));
@@ -183,7 +186,7 @@ public final class LuminaVisualSmoke {
           p -> {
             var inf = (Infuser) p.serverLevel().getBlockEntity(INFUSER);
             if (Lumina.thirds(p) != 0
-                || Arrays.stream(inf.shards).anyMatch(s -> !s.is(Automatons.INFUSED_LUMITE.get())))
+                || Arrays.stream(inf.shards).anyMatch(s -> !s.is(Luminancy.INFUSED_LUMITE.get())))
               throw new IllegalStateException(
                   "Packaged infusion did not spend exactly 100 Lumina for four shards");
             System.out.println("LUMINA_CLIENT_BATCH fourInfused=true balanceThirds=0");

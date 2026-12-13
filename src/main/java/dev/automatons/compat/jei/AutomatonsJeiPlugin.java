@@ -1,5 +1,6 @@
 package dev.automatons.compat.jei;
 
+import dev.luminancy.Luminancy;
 import dev.automatons.*;
 import dev.automatons.client.WorkScreen;
 import java.util.*;
@@ -19,7 +20,7 @@ public final class AutomatonsJeiPlugin implements IModPlugin {
   public static final RecipeType<CreationRecipe> ASSEMBLY =
       RecipeType.create(Automatons.ID, "assembly", CreationRecipe.class);
   public static final RecipeType<InfusionCategory.Display> INFUSION =
-      RecipeType.create(Automatons.ID, "infusion", InfusionCategory.Display.class);
+      RecipeType.create(Luminancy.MOD_ID, "infusion", InfusionCategory.Display.class);
   private static IJeiRuntime runtime;
 
   @Override
@@ -47,7 +48,7 @@ public final class AutomatonsJeiPlugin implements IModPlugin {
   @Override
   public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
     registration.addRecipeCatalyst(new ItemStack(Automatons.PEDESTAL.get()), ASSEMBLY);
-    registration.addRecipeCatalyst(new ItemStack(Automatons.INFUSER.get()), INFUSION);
+    registration.addRecipeCatalyst(new ItemStack(Luminancy.INFUSER.get()), INFUSION);
   }
 
   private static final IGuiContainerHandler<WorkScreen> SCREENS =
@@ -109,7 +110,7 @@ public final class AutomatonsJeiPlugin implements IModPlugin {
     var factory = runtime.getJeiHelpers().getFocusFactory();
     ItemStack result =
         infusion
-            ? new ItemStack(Automatons.INFUSED_LUMITE.get())
+            ? new ItemStack(Luminancy.INFUSED_LUMITE.get())
             : new ItemStack(Automatons.AUTOMATON_ITEM.get());
     var focus = factory.createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, result);
     long matches =
@@ -136,7 +137,7 @@ public final class AutomatonsJeiPlugin implements IModPlugin {
             .findFirst()
             .orElseThrow();
     var item =
-        new ItemStack(deep ? Automatons.DEEPSLATE_LUMITE_ORE.get() : Automatons.LUMITE_ORE.get());
+        new ItemStack(deep ? Luminancy.DEEPSLATE_LUMITE_ORE.get() : Luminancy.LUMITE_ORE.get());
     var focus =
         runtime
             .getJeiHelpers()

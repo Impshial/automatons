@@ -3,7 +3,7 @@ navigation:
   title: "Gathering Lumina"
   parent: "magic/index.md"
   position: 1
-  icon: "automatons:magica_core"
+  icon: "luminancy:lumina_core"
 ---
 
 # Gathering Lumina

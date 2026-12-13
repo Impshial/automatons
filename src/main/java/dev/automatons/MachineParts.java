@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
 import java.util.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.*;

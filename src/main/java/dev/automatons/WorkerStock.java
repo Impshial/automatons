@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.Luminancy;
 import java.util.*;
 import net.minecraft.world.item.*;
 
@@ -55,7 +57,7 @@ public final class WorkerStock {
       case WorkerJob.LUMINARITON -> {
         need.put(Items.GLASS_BOTTLE, 16);
         need.put(Items.BUCKET, 1);
-        need.put(Automatons.LUMITE_SHARD.get(), 8);
+        need.put(Luminancy.LUMITE_SHARD.get(), 8);
       }
       case WorkerJob.CRAFTERTON -> need.putAll(worker.crafting.requested);
       case WorkerJob.QUARRYTON -> need.putAll(worker.mining.requiredStock());

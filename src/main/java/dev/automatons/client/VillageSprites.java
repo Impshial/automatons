@@ -36,13 +36,11 @@ public final class VillageSprites implements SpriteSource {
   @Override
   public void run(ResourceManager resources, Output output) {
     for (String tool : List.of("pickaxe", "axe", "shovel", "hoe", "sword"))
-      add(resources, output, "item/stone_" + tool, "item/polished_deepslate_" + tool, false);
-    add(resources, output, "item/lantern", "item/lumina_lantern", true);
-    add(resources, output, "block/lantern", "block/lumina_lantern", true);
+      add(resources, output, "item/stone_" + tool, "item/polished_deepslate_" + tool);
   }
 
   private static void add(
-      ResourceManager resources, Output output, String source, String target, boolean lantern) {
+      ResourceManager resources, Output output, String source, String target) {
     var file = TEXTURE_ID_CONVERTER.idToFile(new ResourceLocation("minecraft", source));
     resources
         .getResource(file)
@@ -60,7 +58,7 @@ public final class VillageSprites implements SpriteSource {
                         var image = NativeImage.read(stream);
                         for (int y = 0; y < image.getHeight(); y++)
                           for (int x = 0; x < image.getWidth(); x++)
-                            image.setPixelRGBA(x, y, recolor(image.getPixelRGBA(x, y), lantern));
+                            image.setPixelRGBA(x, y, recolor(image.getPixelRGBA(x, y)));
                         return new SpriteContents(
                             Automatons.id(target),
                             animation.calculateFrameSize(image.getWidth(), image.getHeight()),
@@ -74,22 +72,14 @@ public final class VillageSprites implements SpriteSource {
   }
 
   // NativeImage stores ABGR. Read a private copy of each frame; preserve the original alpha.
-  static int recolor(int pixel, boolean lantern) {
+  static int recolor(int pixel) {
     int r = pixel & 255, g = pixel >>> 8 & 255, b = pixel >>> 16 & 255;
     if ((pixel >>> 24) == 0) return pixel;
-    if (lantern) {
-      if (r < g || g <= b || r - b < 32) return pixel;
-      int light = (r + 2 * g + b) / 4;
-      r = Math.min(255, 36 + light);
-      g = light * light / 260;
-      b = Math.min(255, 68 + light);
-    } else {
-      if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 12) return pixel;
-      int slate = (r + g + b) * 7 / 30;
-      r = slate;
-      g = slate + 1;
-      b = slate + 7;
-    }
+    if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 12) return pixel;
+    int slate = (r + g + b) * 7 / 30;
+    r = slate;
+    g = slate + 1;
+    b = slate + 7;
     return pixel & 0xff000000 | b << 16 | g << 8 | r;
   }
 }

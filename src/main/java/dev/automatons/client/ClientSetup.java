@@ -1,5 +1,6 @@
 package dev.automatons.client;
 
+import dev.luminancy.client.CollectorBottleInteraction;
 import dev.automatons.*;
 import java.util.*;
 import net.minecraft.client.*;
@@ -19,7 +20,6 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
     value = Dist.CLIENT)
 public final class ClientSetup {
   public static final Set<Long> protectedChunks = new HashSet<>();
-  public static int lumina, luminaThirds;
   public static String protectionDimension = "";
 
   @SubscribeEvent
@@ -35,9 +35,9 @@ public final class ClientSetup {
                           menu.isWorker || menu.isTotem
                               ? new ProfessionScreen(menu, inventory, title)
                               : new WorkScreen(menu, inventory, title));
+          CollectorBottleInteraction.suspendWhile(GhostPlacement::active);
           MenuScreens.register(MachineParts.MENU.get(), MachineScreen::new);
           // net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(TownContent.CAMPFIRE.get(), net.minecraft.client.renderer.RenderType.cutout());
-          net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VillageEquipment.LANTERN.get(), net.minecraft.client.renderer.RenderType.cutout());
           if (net.minecraftforge.fml.ModList.get().isLoaded("jeresources"))
             dev.automatons.compat.jer.AutomatonsJerPlugin.initialize();
         });
@@ -57,9 +57,7 @@ public final class ClientSetup {
   public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
     // e.registerEntityRenderer(TownContent.ASHWISP.get(), AshwispRenderer::new);
     // e.registerBlockEntityRenderer(TownContent.CAMPFIRE_BE.get(), net.minecraft.client.renderer.blockentity.CampfireRenderer::new);
-    e.registerEntityRenderer(Automatons.LUMINA_ORB.get(), LuminaOrbRenderer::new);
     e.registerEntityRenderer(Automatons.FISHING_HOOK.get(), WorkerFishingHookRenderer::new);
-    e.registerBlockEntityRenderer(Automatons.INFUSER_BE.get(), InfuserRenderer::new);
     e.registerEntityRenderer(Automatons.LUMBERTON.get(), LumbertonRenderer::new);
     e.registerEntityRenderer(Automatons.GUARDINGTON.get(), c -> new LumbertonRenderer(c, true));
     e.registerEntityRenderer(Automatons.TIMBER.get(), TimberRenderer::new);
@@ -105,18 +103,6 @@ public final class ClientSetup {
       protectedChunks.clear();
       for (long chunk : n.getLongArray("Chunks")) protectedChunks.add(chunk);
       protectionDimension = n.getString("Dimension");
-    }
-    if (message.kind() == 4 && mc.level != null) {
-      var orb = mc.level.getEntity(n.getInt("Orb"));
-      var player = mc.level.getEntity(n.getInt("Player"));
-      if (orb instanceof LuminaOrb && player instanceof net.minecraft.world.entity.player.Player)
-        mc.particleEngine.add(
-            new net.minecraft.client.particle.ItemPickupParticle(
-                mc.getEntityRenderDispatcher(), mc.renderBuffers(), mc.level, orb, player));
-    }
-    if (message.kind() == 3) {
-      lumina = Math.max(0, n.getInt("Lumina"));
-      luminaThirds = Math.max(0, Math.min(2, n.getInt("Thirds")));
     }
     if (message.kind() == 2) {
       Screen previous = mc.screen;

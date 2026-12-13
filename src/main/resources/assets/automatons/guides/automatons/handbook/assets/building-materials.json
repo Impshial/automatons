@@ -178,7 +178,7 @@
     "source": "src/main/resources/data/automatons/buildings/rancherton_ranch.json",
     "sha256": "1b55dc98e9a0e73080f4597d6110656abc4ef6c147564ed8b55dd2444c5ce57c",
     "materials": {
-      "automatons:tank": 1,
+      "luminancy:tank": 1,
       "minecraft:chest": 4,
       "minecraft:dirt": 280,
       "minecraft:hay_block": 2,
@@ -225,9 +225,9 @@
     "source": "src/main/resources/data/automatons/buildings/luminariton_tower_courtyard.json",
     "sha256": "fc996e3514e1b619238590ee0b6841bcf4ff353e6bf503777d593f2025757374",
     "materials": {
-      "automatons:infusing_pedestal": 1,
-      "automatons:lumina_collector": 12,
-      "automatons:tank": 2,
+      "luminancy:infusing_pedestal": 1,
+      "luminancy:lumina_collector": 12,
+      "luminancy:tank": 2,
       "minecraft:chest": 4,
       "minecraft:cobblestone_wall": 88,
       "minecraft:dirt": 614,

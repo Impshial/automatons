@@ -3,7 +3,7 @@ navigation:
   title: "Wizard"
   parent: "professions/index.md"
   position: 12
-  icon: "automatons:luminall_bottle"
+  icon: "luminancy:luminall_bottle"
 ---
 
 # Wizard

@@ -3,7 +3,7 @@ navigation:
   title: "Wizard's Tower"
   parent: "worksites/index.md"
   position: 16
-  icon: "automatons:luminall_bottle"
+  icon: "luminancy:luminall_bottle"
 categories:
   - "worksites"
 ---
@@ -40,17 +40,17 @@ Bring **one Totem** to place the site and **one extra Chest** for the temporary 
 | <ItemLink id="minecraft:cobblestone_wall" /> | 88 |
 | <ItemLink id="minecraft:dirt" /> | 614 |
 | <ItemLink id="minecraft:glass" /> | 6 |
-| <ItemLink id="automatons:infusing_pedestal" /> | 1 |
+| <ItemLink id="luminancy:infusing_pedestal" /> | 1 |
 | <ItemLink id="minecraft:ladder" /> | 5 |
 | <ItemLink id="minecraft:lantern" /> | 1 |
-| <ItemLink id="automatons:lumina_collector" /> | 12 |
+| <ItemLink id="luminancy:lumina_collector" /> | 12 |
 | <ItemLink id="minecraft:oak_log" /> | 19 |
 | <ItemLink id="minecraft:oak_planks" /> | 137 |
 | <ItemLink id="minecraft:oak_slab" /> | 1 |
 | <ItemLink id="minecraft:oak_stairs" /> | 64 |
 | <ItemLink id="minecraft:purple_banner" /> | 2 |
 | <ItemLink id="minecraft:stone_bricks" /> | 113 |
-| <ItemLink id="automatons:tank" /> | 2 |
+| <ItemLink id="luminancy:tank" /> | 2 |
 | <ItemLink id="minecraft:water_bucket" /> | 1 |
 
 Dirt is the maximum fill requirement. Existing suitable ground is reused; the Builder makes grass and paths without requiring Grass Block or Dirt Path items.

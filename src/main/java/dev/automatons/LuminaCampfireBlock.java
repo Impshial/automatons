@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.Luminancy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.*;
@@ -35,11 +36,11 @@ public final class LuminaCampfireBlock extends CampfireBlock {
       BlockState s, Level l, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
     if (l.getBlockEntity(p) instanceof LuminaCampfire fire) {
       var held = player.getItemInHand(hand);
-      if (held.is(Automatons.INFUSED_LUMITE.get()) || held.isEmpty()) {
+      if (held.is(Luminancy.INFUSED_LUMITE.get()) || held.isEmpty()) {
         if (!player.mayBuild() || player.isSpectator() || !l.mayInteract(player, p))
           return InteractionResult.FAIL;
         if (!l.isClientSide) {
-          if (held.is(Automatons.INFUSED_LUMITE.get()) && fire.fuel()) held.shrink(1);
+          if (held.is(Luminancy.INFUSED_LUMITE.get()) && fire.fuel()) held.shrink(1);
           player.displayClientMessage(
               Component.literal("Lumina Campfire: " + fire.charge / 1000f + " / 200 Lumina"), true);
         }

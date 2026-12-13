@@ -1726,7 +1726,7 @@
       "x": 4,
       "y": 1,
       "z": 11,
-      "state": "automatons:tank",
+      "state": "luminancy:tank",
       "role": "structure",
       "operation": "place"
     },
@@ -10896,7 +10896,7 @@
   ],
   "armor_stands": [],
   "materials": {
-    "automatons:tank": 1,
+    "luminancy:tank": 1,
     "minecraft:chest": 4,
     "minecraft:hay_block": 2,
     "minecraft:item_frame": 1,
@@ -10912,7 +10912,7 @@
   },
   "material_bill": {
     "construction_items": {
-      "automatons:tank": 1,
+      "luminancy:tank": 1,
       "minecraft:chest": 4,
       "minecraft:hay_block": 2,
       "minecraft:item_frame": 1,

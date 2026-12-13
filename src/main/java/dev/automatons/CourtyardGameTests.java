@@ -1,5 +1,10 @@
 package dev.automatons;
 
+import dev.luminancy.DeadVegetation;
+import dev.luminancy.LuminaCollection;
+import dev.luminancy.Luminall;
+import dev.luminancy.Reservoir;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;

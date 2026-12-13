@@ -1,5 +1,6 @@
 package dev.automatons;
 
+import dev.luminancy.LuminaHarvest;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;

@@ -1,5 +1,16 @@
 package dev.automatons;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.Lumina;
+import dev.luminancy.LuminaCollection;
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.LuminaHarvest;
+import dev.luminancy.LuminaOrb;
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteFeature;
+import dev.luminancy.Reservoir;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -96,10 +107,10 @@ public final class LuminallGameTests {
     int previousUnits = 0;
     for (int cycle = 12; cycle < 28; cycle++) {
       LuminaCollection.collect(h.getLevel(), List.of(b), cycle);
-      int units = 2 * b.tank.getFluidAmount() + (b.halfCollectedMb ? 1 : 0);
+      int units = 2 * b.tank.getFluidAmount() + (b.hasHalfMillibucket() ? 1 : 0);
       int produced = units - previousUnits;
-      h.assertTrue(produced >= 0 && produced <= Balance.COLLECTOR_MAX.get(), "Exceeded the cap");
-      if (produced == Balance.COLLECTOR_MAX.get()) cappedIntervals++;
+      h.assertTrue(produced >= 0 && produced <= LuminaConfig.COLLECTOR_MAX.get(), "Exceeded the cap");
+      if (produced == LuminaConfig.COLLECTOR_MAX.get()) cappedIntervals++;
       previousUnits = units;
     }
     h.assertTrue(cappedIntervals >= 2, "Dense garden did not reach the cap repeatedly");
@@ -116,13 +127,13 @@ public final class LuminallGameTests {
     h.assertTrue(!saved.contains("HalfCollectedMb"), "Empty collector saved a fractional credit");
     m.load(saved);
     for (int cycle = 0; cycle < 4; cycle++) LuminaCollection.collect(h.getLevel(), List.of(m), cycle);
-    h.assertTrue(m.tank.getFluidAmount() == 0 && m.halfCollectedMb, "Low-yield plant lost its first half mB");
+    h.assertTrue(m.tank.getFluidAmount() == 0 && m.hasHalfMillibucket(), "Low-yield plant lost its first half mB");
     var drop = Block.getDrops(m.getBlockState(), h.getLevel(), m.getBlockPos(), m).get(0);
     var packed = BlockItem.getBlockEntityData(drop);
     h.assertTrue(packed != null && packed.getBoolean("HalfCollectedMb"), "Collector drop lost the half mB");
     m.load(packed);
     for (int cycle = 4; cycle < 8; cycle++) LuminaCollection.collect(h.getLevel(), List.of(m), cycle);
-    h.assertTrue(m.tank.getFluidAmount() == 1 && !m.halfCollectedMb, "Reload did not complete exactly one mB");
+    h.assertTrue(m.tank.getFluidAmount() == 1 && !m.hasHalfMillibucket(), "Reload did not complete exactly one mB");
     h.succeed();
   }
 
@@ -130,11 +141,11 @@ public final class LuminallGameTests {
   public static void all_player_plant_orbs_pay_half_the_base_roll(GameTestHelper h) {
     var level = h.getLevel();
     var pos = h.absolutePos(new BlockPos(2, 2, 2));
-    for (String category : Balance.YIELDS.keySet()) {
+    for (String category : LuminaConfig.YIELDS.keySet()) {
       boolean sawReward = false;
       for (int seed : new int[] {0, 1, 11, 4096}) {
         var expectedRandom = net.minecraft.util.RandomSource.create(seed);
-        int rolled = Balance.roll(category, expectedRandom);
+        int rolled = LuminaConfig.roll(category, expectedRandom);
         var baseDrops = LuminaHarvest.drops(category, rolled, expectedRandom.nextInt(100));
         long baseThirds = baseDrops.stream()
             .mapToLong(d -> (d.small() ? 1L : 3L) * d.largeValue()).sum();
@@ -233,14 +244,14 @@ public final class LuminallGameTests {
   public static void full_bottle_drinking_ignores_hunger_and_obeys_bank_capacity(GameTestHelper h) {
     var p = player(h, h.absolutePos(new BlockPos(8, 1, 8)));
     p.getFoodData().setFoodLevel(20);
-    var full = LuminallBottle.create(Balance.BOTTLE_VOLUME.get());
+    var full = LuminallBottle.create(LuminaConfig.BOTTLE_VOLUME.get());
     p.setItemInHand(InteractionHand.MAIN_HAND, full);
     h.assertTrue(
         full.use(h.getLevel(), p, InteractionHand.MAIN_HAND).getResult().consumesAction(),
         "Full hunger prevented drinking");
     var result = full.finishUsingItem(h.getLevel(), p);
     h.assertTrue(
-        result.is(Items.GLASS_BOTTLE) && Lumina.balance(p) == Balance.BOTTLE_LUMINA.get(),
+        result.is(Items.GLASS_BOTTLE) && Lumina.balance(p) == LuminaConfig.BOTTLE_LUMINA.get(),
         "Drink reward/empty bottle mismatch");
     Lumina.add(p, Integer.MAX_VALUE);
     p.setItemInHand(InteractionHand.MAIN_HAND, full);
@@ -331,7 +342,7 @@ public final class LuminallGameTests {
   public static void collector_runs_on_server_ticks_and_resumes_after_extraction(GameTestHelper h) {
     var m = machine(h, new BlockPos(8, 1, 8), true);
     plant(h, new BlockPos(9, 1, 8), Blocks.POPPY);
-    int interval = Balance.COLLECTOR_INTERVAL.get();
+    int interval = LuminaConfig.COLLECTOR_INTERVAL.get();
     h.runAfterDelay(
         interval * 2 + 5,
         () -> {
@@ -403,7 +414,7 @@ public final class LuminallGameTests {
       GameTestHelper h) {
     var grid = grid();
     for (int i = 0; i < 9; i++)
-      grid.setItem(i, new ItemStack(i == 4 ? Automatons.EMPTY_CORE.get() : Items.GLASS));
+      grid.setItem(i, new ItemStack(i == 4 ? Luminancy.EMPTY_CORE.get() : Items.GLASS));
     var recipes = h.getLevel().getRecipeManager();
     var tank = recipes.getRecipeFor(RecipeType.CRAFTING, grid, h.getLevel()).orElseThrow();
     h.assertTrue(
@@ -411,7 +422,7 @@ public final class LuminallGameTests {
         "Tank recipe mismatch");
     for (int i = 0; i < 9; i++)
       grid.setItem(i, i == 3 || i == 5 ? ItemStack.EMPTY : new ItemStack(i == 4
-          ? Luminall.TANK_ITEM.get() : i % 2 == 0 ? Items.STONE : Automatons.INFUSED_LUMITE.get()));
+          ? Luminall.TANK_ITEM.get() : i % 2 == 0 ? Items.STONE : Luminancy.INFUSED_LUMITE.get()));
     var collector = recipes.getRecipeFor(RecipeType.CRAFTING, grid, h.getLevel()).orElseThrow();
     h.assertTrue(
         collector.assemble(grid, h.getLevel().registryAccess()).is(Luminall.COLLECTOR_ITEM.get()),
@@ -426,12 +437,12 @@ public final class LuminallGameTests {
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void infused_shards_never_auto_retrieve_to_offhand_and_float_higher(
       GameTestHelper h) {
-    h.setBlock(new BlockPos(8, 1, 8), Automatons.INFUSER.get());
+    h.setBlock(new BlockPos(8, 1, 8), Luminancy.INFUSER.get());
     var inf = (Infuser) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(8, 1, 8)));
     var p = player(h, inf.getBlockPos().south());
-    inf.shards[0] = new ItemStack(Automatons.INFUSED_LUMITE.get());
+    inf.shards[0] = new ItemStack(Luminancy.INFUSED_LUMITE.get());
     inf.donors[0] = p.getUUID();
-    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Automatons.INFUSED_LUMITE.get()));
+    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Luminancy.INFUSED_LUMITE.get()));
     p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
     var hit = new BlockHitResult(inf.shardPosition(0), Direction.UP, inf.getBlockPos(), false);
     inf.getBlockState().use(h.getLevel(), p, InteractionHand.OFF_HAND, hit);
@@ -441,7 +452,7 @@ public final class LuminallGameTests {
     p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     inf.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
     h.assertTrue(
-        p.getMainHandItem().is(Automatons.INFUSED_LUMITE.get()) && inf.shards[0].isEmpty(),
+        p.getMainHandItem().is(Luminancy.INFUSED_LUMITE.get()) && inf.shards[0].isEmpty(),
         "Main-hand retrieval broke");
     h.assertTrue(
         Math.abs(Infuser.offset(0).y - (1.17 + 3.0 / 16)) < .00001,

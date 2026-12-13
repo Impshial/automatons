@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.LuminaCollection;
+import dev.luminancy.LuminaConfig;
 import com.google.gson.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -94,7 +96,7 @@ public final class SiteLayout {
               p ->
                   collectors.stream()
                       .anyMatch(
-                          c -> LuminaCollection.includes(c, p, Balance.COLLECTOR_HEIGHT.get())))
+                          c -> LuminaCollection.includes(c, p, LuminaConfig.COLLECTOR_HEIGHT.get())))
           .toList();
     }
     List<BlockPos> result = new ArrayList<>();

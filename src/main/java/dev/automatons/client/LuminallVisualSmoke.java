@@ -1,5 +1,10 @@
 package dev.automatons.client;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
+import dev.luminancy.Luminancy;
+import dev.luminancy.Reservoir;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.core.BlockPos;
@@ -97,10 +102,10 @@ public final class LuminallVisualSmoke {
           p -> {
             var level = p.serverLevel();
             var at = new BlockPos(0, 64, 3);
-            level.setBlock(at, Automatons.INFUSER.get().defaultBlockState(), 3);
+            level.setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
             var infuser = (Infuser) level.getBlockEntity(at);
             for (int i = 0; i < 4; i++)
-              infuser.shards[i] = new ItemStack(Automatons.INFUSED_LUMITE.get());
+              infuser.shards[i] = new ItemStack(Luminancy.INFUSED_LUMITE.get());
             infuser.setChanged();
             level.sendBlockUpdated(at, infuser.getBlockState(), infuser.getBlockState(), 3);
             p.teleportTo(level, .5, 65, 5.9, 180, 25);

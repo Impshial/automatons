@@ -14,7 +14,6 @@ public final class WorldEvents {
 
   @SubscribeEvent
   public static void reload(net.minecraftforge.event.AddReloadListenerEvent e) {
-    e.addListener(new TreeSpecies());
     e.addListener(new FlowerPlanting());
   }
 
@@ -183,7 +182,6 @@ public final class WorldEvents {
   public static void login(PlayerEvent.PlayerLoggedInEvent e) {
     if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
       Network.protections(p);
-      Lumina.sync(p);
     }
   }
 
@@ -191,7 +189,6 @@ public final class WorldEvents {
   public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e) {
     if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) {
       Network.protections(p);
-      Lumina.sync(p);
     }
   }
 }

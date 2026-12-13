@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.LuminaHarvest;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -67,7 +69,7 @@ public final class WorkerFixGameTests {
     h.assertTrue(l.getBlockState(root).is(Blocks.BIRCH_LOG),"Bonemeal failed to grow fixture");
     var tree=TreeFinder.atTrunkCut(l,root,null).tree();
     h.assertTrue(tree!=null && tree.logs().size()>=4,"Real bonemeal transaction marked tree structural");
-    for(var p:tree.logs())h.assertTrue(!WorldData.get(l).placedLogs.contains(p.asLong()),"Grown log recorded as player structure");
+    for(var p:tree.logs())h.assertTrue(!SourceReserves.get(l).isPlacedLog(p.asLong()),"Grown log recorded as player structure");
     var site=new Station(root.west(5),Automatons.TOTEM.get().defaultBlockState());site.setLevel(l);site.owner=player.getUUID();
     l.setBlock(root,Blocks.AIR.defaultBlockState(),18);l.setBlock(root.above(),Blocks.AIR.defaultBlockState(),18);
     var floating=TreeFinder.work(l,root.above(2),site).tree();

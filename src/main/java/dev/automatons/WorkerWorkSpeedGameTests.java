@@ -1,5 +1,9 @@
 package dev.automatons;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteShardItem;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -99,22 +103,22 @@ public final class WorkerWorkSpeedGameTests {
     wizard.operating(150000);
     wizard.serviceReserve(200000);
     BlockPos p = h.absolutePos(new BlockPos(10, 1, 10));
-    h.getLevel().setBlock(p, Automatons.INFUSER.get().defaultBlockState(), 3);
+    h.getLevel().setBlock(p, Luminancy.INFUSER.get().defaultBlockState(), 3);
     var infuser = (Infuser) h.getLevel().getBlockEntity(p);
     wizard.setPos(Vec3.atCenterOf(p).add(1, 0, 0));
     h.assertTrue(
-        infuser.place(0, new ItemStack(Automatons.LUMITE_SHARD.get()), wizard.getUUID())
+        infuser.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), wizard.getUUID())
             && infuser.infuseFrom(wizard, 0),
         "Wizard infusion fixture unavailable");
     wizard.speed.set(5);
-    for (int i = 0; i < Balance.INFUSE_INTERVAL.get(); i++) infuser.advance(id -> null);
+    for (int i = 0; i < LuminaConfig.INFUSE_INTERVAL.get(); i++) infuser.advance(id -> null);
     h.assertTrue(
         LumiteShardItem.paid(infuser.shards[0]) == 96
             && wizard.serviceReserve() == 168000
             && wizard.operating() == 150000,
         "Fast infusion lost rate or charge accounting");
     wizard.speed.set(1);
-    for (int i = 0; i < Balance.INFUSE_INTERVAL.get(); i++) infuser.advance(id -> null);
+    for (int i = 0; i < LuminaConfig.INFUSE_INTERVAL.get(); i++) infuser.advance(id -> null);
     h.assertTrue(
         LumiteShardItem.paid(infuser.shards[0]) == 102 && wizard.serviceReserve() == 166000,
         "Normal infusion rate not restored");

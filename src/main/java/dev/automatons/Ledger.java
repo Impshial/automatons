@@ -5,11 +5,8 @@ import net.minecraft.nbt.*;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
-/** Server-wide identities and balances, independent of player life and dimension. */
+/** Server-wide worker identities, independent of player life and dimension. */
 public final class Ledger extends SavedData {
-  public final Map<UUID, Integer> lumina = new HashMap<>();
-  public final Map<UUID, Integer> luminaThirds = new HashMap<>();
-  public final Map<UUID, Double> bottleFractions = new HashMap<>();
   public final Map<UUID, CompoundTag> workers = new HashMap<>();
   public NameRegistry names = new NameRegistry();
   public final Map<UUID, Boolean> homeNames = new HashMap<>();
@@ -49,39 +46,9 @@ public final class Ledger extends SavedData {
     data.quarryUpgrade0170 = n.getBoolean("QuarryUpgrade0170");
     for (Tag v : n.getList("QuarryRecall0170", Tag.TAG_INT_ARRAY))
       data.quarryRecall0170.add(NbtUtils.loadUUID(v));
-    if (n.getInt(LuminaUnits.KEY) < LuminaUnits.VERSION) {
-      for (Tag t : n.getList("Balances", 10)) {
-        CompoundTag c = (CompoundTag) t;
-        double fraction = c.getDouble("BottleFraction");
-        fraction = Double.isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
-        long whole =
-            2
-                * (Math.max(0L, c.getInt("Points")) * 3
-                    + Math.max(0, Math.min(2, c.getInt("Thirds"))));
-        double doubled = fraction * 2;
-        whole = Math.min(Integer.MAX_VALUE * 3L + 2, whole + (int) doubled);
-        c.putInt("Points", (int) (whole / 3));
-        c.putInt("Thirds", (int) (whole % 3));
-        c.putDouble("BottleFraction", doubled - (int) doubled);
-      }
-      LuminaUnits.stamp(n);
-      data.setDirty();
-    }
-    for (Tag t : n.getList("Balances", 10)) {
-      CompoundTag c = (CompoundTag) t;
-      if (c.hasUUID("Player")) {
-        data.lumina.put(c.getUUID("Player"), Math.max(0, c.getInt("Points")));
-        data.luminaThirds.put(c.getUUID("Player"), Math.max(0, Math.min(2, c.getInt("Thirds"))));
-        double fraction = c.getDouble("BottleFraction");
-        data.bottleFractions.put(
-            c.getUUID("Player"),
-            Double.isFinite(fraction) ? Math.max(0, Math.min(.999999999, fraction)) : 0);
-      }
-    }
     for (Tag t : n.getList("Workers", 10)) {
       CompoundTag c = (CompoundTag) t;
       if (c.hasUUID("Id")) {
-        LuminaUnits.migrate(c.getCompound("Energy"), "Operating", "Service");
         data.workers.put(c.getUUID("Id"), c.copy());
       }
     }
@@ -114,7 +81,6 @@ public final class Ledger extends SavedData {
     ListTag recalls = new ListTag();
     quarryRecall0170.forEach(id -> recalls.add(NbtUtils.createUUID(id)));
     n.put("QuarryRecall0170", recalls);
-    LuminaUnits.stamp(n);
     n.put("Names", names.save());
     ListTag moves = new ListTag();
     pedestalMoves.forEach(
@@ -133,17 +99,6 @@ public final class Ledger extends SavedData {
           homes.add(c);
         });
     n.put("HomeNames", homes);
-    ListTag balances = new ListTag();
-    lumina.forEach(
-        (id, points) -> {
-          CompoundTag c = new CompoundTag();
-          c.putUUID("Player", id);
-          c.putInt("Points", points);
-          c.putInt("Thirds", luminaThirds.getOrDefault(id, 0));
-          c.putDouble("BottleFraction", bottleFractions.getOrDefault(id, 0d));
-          balances.add(c);
-        });
-    n.put("Balances", balances);
     ListTag entries = new ListTag();
     workers.values().forEach(c -> entries.add(c.copy()));
     n.put("Workers", entries);

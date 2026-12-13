@@ -1,5 +1,8 @@
 package dev.automatons;
 
+import dev.luminancy.InfusionDonor;
+import dev.luminancy.Reservoir;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +30,31 @@ import net.minecraft.world.phys.*;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.network.NetworkHooks;
 
-public class Lumberton extends PathfinderMob implements MenuProvider {
+public class Lumberton extends PathfinderMob implements MenuProvider, InfusionDonor {
+  @Override
+  public net.minecraft.world.entity.Entity donorEntity() { return this; }
+
+  @Override
+  public boolean sharesCornerWith(java.util.UUID donor) {
+    return luminaService.sameDonor(donor);
+  }
+
+  @Override
+  public boolean canDonate(net.minecraft.world.phys.Vec3 corner) {
+    return luminaService.available() && distanceToSqr(corner) <= 16;
+  }
+
+  @Override
+  public int transferRate() { return speed.paidWorkUnits(); }
+
+  @Override
+  public int payThird(int credit) {
+    int cost = (1000 - credit + 2) / 3;
+    if (serviceReserve() < cost) return -1;
+    serviceReserve(serviceReserve() - cost);
+    return credit + cost * 3 - 1000;
+  }
+
   @Override
   public Direction getBedOrientation() {
     if (getPose() == Pose.SLEEPING && getSleepingPos().isEmpty()) return Direction.fromYRot(getYRot());
@@ -1444,7 +1471,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
       for (BlockPos candidate : BlockPos.withinManhattan(eye, radius, radius, radius)) {
         if (!level.hasChunkAt(candidate)
             || !level.getBlockState(candidate).is(net.minecraft.tags.BlockTags.LOGS)
-            || data.placedLogs.contains(candidate.asLong()) || data.reservations.containsKey(candidate.asLong())
+            || SourceReserves.get(level).isPlacedLog(candidate.asLong()) || data.reservations.containsKey(candidate.asLong())
             || failedTrees.getOrDefault(candidate.asLong(), 0L) > level.getGameTime()
             || !inReach(candidate)) continue;
         var tree = TreeFinder.work(level, candidate, yard).tree();
@@ -2312,8 +2339,8 @@ public class Lumberton extends PathfinderMob implements MenuProvider {
         }
         if (l.destroyBlock(pendingAction, false, this)) {
           for (ItemStack drop : drops) Inventories.insert(cargo, drop, false);
-          data.placedLogs.remove(pendingAction.asLong());
-          data.naturalLogs.remove(pendingAction.asLong());
+          SourceReserves.get(l).setPlacedLog(pendingAction.asLong(), false);
+          SourceReserves.get(l).setNaturalLog(pendingAction.asLong(), false);
           data.setDirty();
           wear(1);
           s.trees.remove(pending.root().asLong());

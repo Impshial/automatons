@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Luminancy;
+import dev.luminancy.SourceReserves;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -22,7 +24,7 @@ import net.minecraftforge.gametest.*;
 public final class CurrentRunGameTests {
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void infuser_collision_matches_rendered_solids(GameTestHelper h) throws Exception {
-    var state = Automatons.INFUSER.get().defaultBlockState();
+    var state = Luminancy.INFUSER.get().defaultBlockState();
     var rendered = net.minecraft.world.phys.shapes.Shapes.empty();
     try (var input =
         CurrentRunGameTests.class.getResourceAsStream(
@@ -289,7 +291,7 @@ public final class CurrentRunGameTests {
     h.assertTrue(
         TreeFinder.atTrunkCut(h.getLevel(), root.offset(1, 2, 0), null).tree() == null,
         "Side branch counted as rooted trunk");
-    WorldData.get(h.getLevel()).placedLogs.add(root.asLong());
+    SourceReserves.get(h.getLevel()).setPlacedLog(root.asLong(), true);
     h.assertTrue(
         TreeFinder.atTrunkCut(h.getLevel(), root, null).tree() == null,
         "Placed building log became a natural tree");

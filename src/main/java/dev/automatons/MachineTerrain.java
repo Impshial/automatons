@@ -1,5 +1,9 @@
 package dev.automatons;
 
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.LuminaHarvest;
+import dev.luminancy.LuminaOrb;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
@@ -324,14 +328,14 @@ public final class MachineTerrain {
       m.fuel -= MachineRules.BREAK_COST;
       for (var reward :
           LuminaHarvest.drops(
-              c.category, Balance.roll(c.category, level.random), level.random.nextInt(100)))
+              c.category, LuminaConfig.roll(c.category, level.random), level.random.nextInt(100)))
         m.fuel =
             Math.min(
                 MachineRules.FUEL_THIRDS, m.fuel + reward.largeValue() * (reward.small() ? 1 : 3));
       var world = WorldData.get(level);
-      world.placedLogs.remove(c.pos.asLong());
-      world.placedPlants.remove(c.pos.asLong());
-      world.naturalLogs.remove(c.pos.asLong());
+      SourceReserves.get(level).setPlacedLog(c.pos.asLong(), false);
+      SourceReserves.get(level).setPlacedPlant(c.pos.asLong(), false);
+      SourceReserves.get(level).setNaturalLog(c.pos.asLong(), false);
       world.setDirty();
       WorldEvents.changedNear(level, c.pos);
       level.levelEvent(2001, c.pos, Block.getId(c.state));

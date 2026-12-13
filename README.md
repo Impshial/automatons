@@ -1,5 +1,11 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.16** bundles the handbook, adds Hunterton wildlife replenishment, a building Recharger, a Lumina Lantern and five Polished Deepslate tools, reduces Machine costs and expands the Totem chooser to three columns.
+Automatons **0.22.0** is a Luminancy add-on for new worlds. Both client and server require Luminancy 0.2.x and GuideME 20.1.15. Luminancy provides Lumite, player Lumina, infusion, Luminall storage and Lumina Lanterns. The Automaton Pedestal and Torso belong to Automatons.
+
+To build with JDK 17, run `.\gradlew.bat clean build publishToMavenLocal` in Luminancy 0.2.0 first. Then run `.\gradlew.bat clean build` here. ForgeGradle resolves `dev.luminancy:luminancy:0.2.0` from local Maven and remaps it for development. Install both production JARs.
+
+## Release history
+
+Version 0.21.16 bundles the handbook, adds Hunterton wildlife replenishment, a building Recharger, a Lumina Lantern and five Polished Deepslate tools, reduces Machine costs and expands the Totem chooser to three columns.
 
 Version 0.21.15 halves Lumina from all plant sources for Collectors and player harvesting.
 

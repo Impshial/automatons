@@ -190,7 +190,7 @@
   },
   "rancherton_ranch": {
     "source": "src/main/resources/data/automatons/buildings/rancherton_ranch.json",
-    "sha256": "1b55dc98e9a0e73080f4597d6110656abc4ef6c147564ed8b55dd2444c5ce57c",
+    "sha256": "1554a4c79f5466b42e6e6212390b84aa455519af5ff6f79335f63cff4f3a4ab8",
     "size": [
       23,
       9,
@@ -242,7 +242,7 @@
   },
   "luminariton_tower_courtyard": {
     "source": "src/main/resources/data/automatons/buildings/luminariton_tower_courtyard.json",
-    "sha256": "fc996e3514e1b619238590ee0b6841bcf4ff353e6bf503777d593f2025757374",
+    "sha256": "f3bbab9738ba8e6fb0f372df475540d5f9adcc8ba556a17553b0e2c02ea8c7f0",
     "size": [
       25,
       14,

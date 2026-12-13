@@ -3,17 +3,17 @@ navigation:
   title: "Infusing Pedestal"
   parent: "magic/index.md"
   position: 3
-  icon: "automatons:infusing_pedestal"
+  icon: "luminancy:infusing_pedestal"
 item_ids:
-  - "automatons:infusing_pedestal"
-  - "automatons:infused_lumite_shard"
+  - "luminancy:infusing_pedestal"
+  - "luminancy:infused_lumite_shard"
 ---
 
 # Infusing Pedestal
 
 The Infusing Pedestal charges raw Lumite Shards using player Lumina, Wizard service energy or nearby stored Luminall. Each shard costs **50 Lumina**.
 
-<Recipe id="automatons:infusing_pedestal" />
+<Recipe id="luminancy:infusing_pedestal" />
 
 ## Charge a shard
 

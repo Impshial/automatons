@@ -1,5 +1,7 @@
 package dev.automatons.compat.jer;
 
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteDefaults;
 import dev.automatons.*;
 import jeresources.jei.JEIConfig;
 import jeresources.jei.worldgen.WorldGenWrapper;
@@ -23,8 +25,8 @@ public final class JerEstimateDecorator implements IRecipeCategoryDecorator<Worl
     return recipe.getBlocks().stream()
         .anyMatch(
             s ->
-                s.is(Automatons.LUMITE_ORE.get().asItem())
-                    || s.is(Automatons.DEEPSLATE_LUMITE_ORE.get().asItem()));
+                s.is(Luminancy.LUMITE_ORE.get().asItem())
+                    || s.is(Luminancy.DEEPSLATE_LUMITE_ORE.get().asItem()));
   }
 
   @Override
@@ -57,7 +59,7 @@ public final class JerEstimateDecorator implements IRecipeCategoryDecorator<Worl
     var config =
         LumiteDefaults.read(
             recipe.getBlocks().stream()
-                .anyMatch(s -> s.is(Automatons.DEEPSLATE_LUMITE_ORE.get().asItem())));
+                .anyMatch(s -> s.is(Luminancy.DEEPSLATE_LUMITE_ORE.get().asItem())));
     tooltip.add(Component.translatable("jer.automatons.estimate"));
     tooltip.add(
         Component.translatable(

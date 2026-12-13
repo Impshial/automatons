@@ -65,47 +65,6 @@ public final class RangeOverlay {
   @SubscribeEvent
   public static void render(RenderLevelStageEvent event) {
     var mc = Minecraft.getInstance();
-    if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
-        && mc.level != null
-        && mc.player != null
-        && (mc.player.getMainHandItem().is(Automatons.WAND.get())
-            || mc.player.getOffhandItem().is(Automatons.WAND.get()))
-        && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
-        && mc.level.getBlockEntity(hit.getBlockPos()) instanceof Reservoir machine
-        && machine.collector) {
-      var pose = event.getPoseStack();
-      var camera = event.getCamera().getPosition();
-      pose.pushPose();
-      pose.translate(-camera.x, -camera.y, -camera.z);
-      RenderSystem.enableBlend();
-      RenderSystem.defaultBlendFunc();
-      RenderSystem.disableDepthTest();
-      RenderSystem.depthMask(false);
-      RenderSystem.setShader(GameRenderer::getPositionColorShader);
-      var lines = Tesselator.getInstance().getBuilder();
-      lines.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
-      var bounds = LuminaCollection.bounds(hit.getBlockPos(), Balance.COLLECTOR_HEIGHT.get());
-      lineBox(pose, lines, bounds, .85f, .73f, .96f, .9f);
-      lineBox(
-          pose,
-          lines,
-          new net.minecraft.world.phys.AABB(
-              bounds.minX,
-              hit.getBlockPos().getY() + .03,
-              bounds.minZ,
-              bounds.maxX,
-              hit.getBlockPos().getY() + .03,
-              bounds.maxZ),
-          .85f,
-          .73f,
-          .96f,
-          1);
-      BufferUploader.drawWithShader(lines.end());
-      RenderSystem.depthMask(true);
-      RenderSystem.enableDepthTest();
-      RenderSystem.disableBlend();
-      pose.popPose();
-    }
     if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || mc.level == null || mc.player == null)
       return;
     if (GhostPlacement.showFootprints()) {

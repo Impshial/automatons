@@ -1,5 +1,9 @@
 package dev.automatons.compat.jer;
 
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteConfiguration;
+import dev.luminancy.LumiteDefaults;
+import dev.luminancy.LumiteFeature;
 import dev.automatons.*;
 import jeresources.api.*;
 import jeresources.api.conditionals.Conditional;
@@ -36,12 +40,12 @@ public final class AutomatonsJerPlugin implements IJERPlugin {
     api.getWorldGenRegistry()
         .register(
             new ItemStack(
-                deepslate ? Automatons.DEEPSLATE_LUMITE_ORE.get() : Automatons.LUMITE_ORE.get()),
+                deepslate ? Luminancy.DEEPSLATE_LUMITE_ORE.get() : Luminancy.LUMITE_ORE.get()),
             estimate,
             Restriction.OVERWORLD,
             true,
             new LootDrop(
-                Automatons.LUMITE_SHARD.get(),
+                Luminancy.LUMITE_SHARD.get(),
                 1,
                 3,
                 Conditional.affectedByFortune,

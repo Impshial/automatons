@@ -1,5 +1,12 @@
 package dev.automatons.client;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.Lumina;
+import dev.luminancy.Luminall;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteShardItem;
+import dev.luminancy.Reservoir;
+import dev.luminancy.client.InfuserRenderer;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.client.renderer.LightTexture;
@@ -71,7 +78,7 @@ public final class InfusionUpdateReview {
             level.setBlock(POS.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
             for (int y = 0; y < 8; y++) level.setBlock(POS.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
           }
-          level.setBlock(POS, Automatons.INFUSER.get().defaultBlockState(), 3);
+          level.setBlock(POS, Luminancy.INFUSER.get().defaultBlockState(), 3);
           level.setBlock(POS.east(2), Luminall.COLLECTOR.get().defaultBlockState(), 3);
           level.setBlock(POS.west(3), Automatons.PEDESTAL.get().defaultBlockState(), 3);
           var home = (Station)level.getBlockEntity(POS.west(3)); home.owner = p.getUUID(); home.changed();
@@ -79,7 +86,7 @@ public final class InfusionUpdateReview {
           int capacity = LumiteShardItem.CAPACITY;
           int[] charges = {0, capacity / 2, 3 * capacity / 4, capacity};
           for (int i = 0; i < charges.length; i++)
-            inf.shards[i] = LumiteShardItem.charge(new ItemStack(Automatons.LUMITE_SHARD.get()), charges[i]);
+            inf.shards[i] = LumiteShardItem.charge(new ItemStack(Luminancy.LUMITE_SHARD.get()), charges[i]);
           inf.changed();
           p.getInventory().clearContent(); Lumina.clear(p); Lumina.add(p, 149);
           p.teleportTo(level, 60.5, 64, 3.1, 180, 18);

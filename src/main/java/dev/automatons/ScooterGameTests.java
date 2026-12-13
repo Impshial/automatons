@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.EmptyTankIngredient;
+import dev.luminancy.Luminall;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;

@@ -1,5 +1,10 @@
 package dev.automatons;
 
+import dev.luminancy.Lumina;
+import dev.luminancy.LuminaDrain;
+import dev.luminancy.Luminall;
+import dev.luminancy.Reservoir;
+import dev.luminancy.ReservoirBlock;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.*;

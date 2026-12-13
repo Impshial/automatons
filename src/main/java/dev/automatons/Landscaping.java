@@ -1,5 +1,7 @@
 package dev.automatons;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.CompoundTag;
@@ -568,7 +570,7 @@ public final class Landscaping {
     if(state.getBlock() instanceof DoublePlantBlock && !MiningRules.place(w,at.above(),state.setValue(
         DoublePlantBlock.HALF,net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER))){
       level.setBlock(at,Blocks.AIR.defaultBlockState(),3);
-      WorldData.get(level).placedBlocks.remove(at.asLong());WorldData.get(level).placedPlants.remove(at.asLong());
+      WorldData.get(level).placedBlocks.remove(at.asLong());SourceReserves.get(level).setPlacedPlant(at.asLong(), false);
       return false;
     }
     w.cargo.extractItem(slot,1,false);paths.decorations.put(at.asLong(),w.owner);

@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT/'src/main/resources'
 def write(path, value):
     p=RES/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(value,indent=2)+'\n',encoding='utf-8')
-T={'iron':'minecraft:block/iron_block','dark':'minecraft:block/polished_deepslate','wood':'minecraft:block/oak_planks','seat':'minecraft:block/brown_wool','copper':'minecraft:block/copper_block','diamond':'minecraft:block/diamond_block','violet':'minecraft:block/purple_concrete','white':'automatons:block/white_stone','red':'minecraft:block/redstone_block','glass':'minecraft:block/glass','paper':'minecraft:block/white_concrete'}
+T={'iron':'minecraft:block/iron_block','dark':'minecraft:block/polished_deepslate','wood':'minecraft:block/oak_planks','seat':'minecraft:block/brown_wool','copper':'minecraft:block/copper_block','diamond':'minecraft:block/diamond_block','violet':'minecraft:block/purple_concrete','white':'luminancy:block/white_stone','red':'minecraft:block/redstone_block','glass':'minecraft:block/glass','paper':'minecraft:block/white_concrete'}
 def box(lo,hi,texture,**kw):return {'from':lo,'to':hi,'texture':T[texture],**kw}
 def frame():
     result=[]
@@ -78,7 +78,7 @@ for x in [-16,0,16]:
             bore.append(box([x-radius,y-radius,z0],[x+radius,y+radius,z1],material,group='drill',pivot=[x,y,27]))
 for name,data in [('chassis',chassis),('blade',blade),('bore',bore)]:write(f'assets/automatons/machine/{name}.json',surfaces(data))
 
-ingredients={'I':'minecraft:iron_ingot','C':'minecraft:copper_ingot','F':'automatons:machine_frame','S':'automatons:infused_lumite_shard','K':'automatons:magica_core','P':'minecraft:piston','H':'minecraft:chain','D':'minecraft:diamond_pickaxe','L':'minecraft:leather','R':'minecraft:redstone','B':'minecraft:redstone_block','T':'minecraft:chest','A':'minecraft:paper','W':'#minecraft:planks'}
+ingredients={'I':'minecraft:iron_ingot','C':'minecraft:copper_ingot','F':'automatons:machine_frame','S':'luminancy:infused_lumite_shard','K':'luminancy:lumina_core','P':'minecraft:piston','H':'minecraft:chain','D':'minecraft:diamond_pickaxe','L':'minecraft:leather','R':'minecraft:redstone','B':'minecraft:redstone_block','T':'minecraft:chest','A':'minecraft:paper','W':'#minecraft:planks'}
 recipes={'machine_frame':(['ICI','C C','ICI'],4),'machine_track':(['IHI','I I','IHI'],2),'attachment_mount':(['IPI','CFC','I I'],1),'blade_attachment':(['FFF','SSS','III'],1),'bore_attachment':(['DDD','FKF','ICI'],1),'operator_station':([' L ','IRI','WSW'],1),'cargo_compartment':(['III','ITI','III'],2),'lumina_engine':(['IKI','KBK','CKC'],1),'program':(['AR','AS'],1)}
 for name,(pattern,count) in recipes.items():
     keys={k:({'tag':ingredients[k][1:]} if ingredients[k].startswith('#') else {'item':ingredients[k]}) for k in set(''.join(pattern)) if k!=' '}

@@ -1,5 +1,10 @@
 package dev.automatons;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.Luminall;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteShardItem;
+import dev.luminancy.Reservoir;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -149,9 +154,9 @@ public final class TownServiceGameTests {
   @GameTest(template="empty",timeoutTicks=40)
   public static void wizard_availability_and_shared_infuser_preserve_operating_charge(GameTestHelper h) {
     var r=rig(h,WorksitePurpose.LUMINA,WorkerJob.LUMINARITON);var w=r.w;w.serviceReserve(200000);w.operating(150000);
-    var at=w.blockPosition().east();h.getLevel().setBlock(at,Automatons.INFUSER.get().defaultBlockState(),3);var infuser=(Infuser)h.getLevel().getBlockEntity(at);
+    var at=w.blockPosition().east();h.getLevel().setBlock(at,Luminancy.INFUSER.get().defaultBlockState(),3);var infuser=(Infuser)h.getLevel().getBlockEntity(at);
     h.assertTrue(w.luminaService.available(),"Ready Wizard unavailable");r.site.project().paused=true;h.assertTrue(!w.luminaService.available(),"Paused Wizard offered healing");r.site.project().paused=false;r.site.recalled=true;h.assertTrue(!w.luminaService.available(),"Recalled Wizard offered healing");r.site.recalled=false;
-    h.assertTrue(infuser.place(0,new ItemStack(Automatons.LUMITE_SHARD.get()),w.getUUID()),"Raw shard rejected");h.assertTrue(!infuser.place(0,new ItemStack(Automatons.LUMITE_SHARD.get()),w.getUUID()),"Duplicate placement accepted");
+    h.assertTrue(infuser.place(0,new ItemStack(Luminancy.LUMITE_SHARD.get()),w.getUUID()),"Raw shard rejected");h.assertTrue(!infuser.place(0,new ItemStack(Luminancy.LUMITE_SHARD.get()),w.getUUID()),"Duplicate placement accepted");
     h.assertTrue(infuser.infuseFrom(w,0),"Wizard could not infuse");int paid=LumiteShardItem.paid(infuser.shards[0]);int reserve=w.serviceReserve();
     h.assertTrue(!infuser.infuseFrom(w,0)&&w.serviceReserve()==reserve&&LumiteShardItem.paid(infuser.shards[0])==paid,"Same-tick infusion charged twice");
     h.assertTrue(reserve==199000&&w.operating()==150000,"Infusion mixed service and operating energy");
@@ -166,11 +171,11 @@ public final class TownServiceGameTests {
     r.site.chests.addAll(project.chests(l));w.setNoGravity(true);w.fallDistance=0;
     // The fixture moves between committed destinations; the real service controller handles stocks and priorities.
     for(var pos:List.of(infuserPos,layout.feature("healing_position")))l.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),2);
-    l.setBlock(infuserPos,Automatons.INFUSER.get().defaultBlockState(),3);var infuser=(Infuser)l.getBlockEntity(infuserPos);
+    l.setBlock(infuserPos,Luminancy.INFUSER.get().defaultBlockState(),3);var infuser=(Infuser)l.getBlockEntity(infuserPos);
     var tankPos=project.template(l).cells.stream().filter(c->c.state().is(Luminall.TANK.get())).map(c->project.template(l).world(project.anchor,project.front,c.local())).findFirst().orElseThrow();
     l.setBlock(tankPos,Luminall.TANK.get().defaultBlockState(),3);var tank=(Reservoir)l.getBlockEntity(tankPos);tank.tank.setFluid(new FluidStack(Luminall.SOURCE.get(),4000));
     for(var p:layout.plantingCells())l.setBlock(p.below(),Blocks.DIRT.defaultBlockState(),2);
-    w.serviceReserve(200000);w.cargo.setStackInSlot(0,new ItemStack(Items.GLASS_BOTTLE,8));w.cargo.setStackInSlot(1,new ItemStack(Automatons.LUMITE_SHARD.get(),2));w.cargo.setStackInSlot(2,new ItemStack(Items.DANDELION,16));
+    w.serviceReserve(200000);w.cargo.setStackInSlot(0,new ItemStack(Items.GLASS_BOTTLE,8));w.cargo.setStackInSlot(1,new ItemStack(Luminancy.LUMITE_SHARD.get(),2));w.cargo.setStackInSlot(2,new ItemStack(Items.DANDELION,16));
     boolean[] observed={false,false,false};int[] firstCharge={-1};
     h.onEachTick(()->{
       // Follow the committed travel target in a controlled fixture, without waiting for tower construction.
@@ -186,14 +191,14 @@ public final class TownServiceGameTests {
       w.luminaService.tick(r.site);
       observed[0]|=tank.tank.getFluidAmount()<4000;
       observed[1]|=layout.plantingCells().stream().anyMatch(p->l.getBlockState(p).is(Blocks.DANDELION));
-      int storedRaw=0,storedFull=0;for(var chest:r.site.chests){var stock=Storage.handler(l,chest,r.site);if(stock!=null)for(int i=0;i<stock.getSlots();i++){var item=stock.getStackInSlot(i);if(item.is(Automatons.INFUSED_LUMITE.get()))storedFull+=item.getCount();if(item.is(Automatons.LUMITE_SHARD.get()))storedRaw+=item.getCount();}}
-      observed[2]|=w.mining.carried(Automatons.INFUSED_LUMITE.get())+storedFull>0;
+      int storedRaw=0,storedFull=0;for(var chest:r.site.chests){var stock=Storage.handler(l,chest,r.site);if(stock!=null)for(int i=0;i<stock.getSlots();i++){var item=stock.getStackInSlot(i);if(item.is(Luminancy.INFUSED_LUMITE.get()))storedFull+=item.getCount();if(item.is(Luminancy.LUMITE_SHARD.get()))storedRaw+=item.getCount();}}
+      observed[2]|=w.mining.carried(Luminancy.INFUSED_LUMITE.get())+storedFull>0;
       if(h.getTick()==1399)h.fail("Service stalled: "+w.status()+" pos="+w.blockPosition()+" nav="+w.getNavigation().getTargetPos()+" "+w.luminaService.save()+" observed="+Arrays.toString(observed)+" reserve="+w.serviceReserve()+" shards="+Arrays.toString(infuser.shards));
       if(h.getTick()%200==0)System.out.println("WIZARD_CYCLE "+h.getTick()+" "+w.status()+" "+w.luminaService.save()+" plants="+w.mining.carried(Items.DANDELION));
       if(h.getTick()==500){var saved=w.luminaService.save();w.luminaService.load(saved);}
       if(observed[0]&&observed[1]&&observed[2]) {
         h.assertTrue(w.operating()>190000,"Service work consumed operating reserve");
-        h.assertTrue(storedRaw+storedFull+w.mining.carried(Automatons.LUMITE_SHARD.get())+w.mining.carried(Automatons.INFUSED_LUMITE.get())+Arrays.stream(infuser.shards).filter(s->!s.isEmpty()).count()==2,"Combined service cycle lost or duplicated shards");h.succeed();
+        h.assertTrue(storedRaw+storedFull+w.mining.carried(Luminancy.LUMITE_SHARD.get())+w.mining.carried(Luminancy.INFUSED_LUMITE.get())+Arrays.stream(infuser.shards).filter(s->!s.isEmpty()).count()==2,"Combined service cycle lost or duplicated shards");h.succeed();
       }
     });
   }

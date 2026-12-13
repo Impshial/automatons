@@ -1,5 +1,14 @@
 package dev.automatons;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.Lumina;
+import dev.luminancy.LuminaConfig;
+import dev.luminancy.LuminaDrain;
+import dev.luminancy.Luminall;
+import dev.luminancy.LuminallBottle;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteShardItem;
+import dev.luminancy.Reservoir;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -44,87 +53,11 @@ public final class Update0170GameTests {
     return s;
   }
 
-  @GameTest(template = "empty", timeoutTicks = 60)
-  public static void point_migration_is_exact_and_once_for_offline_balances_and_workers(
-      GameTestHelper h) {
-    UUID player = UUID.randomUUID();
-    CompoundTag old = new CompoundTag(), balance = new CompoundTag();
-    ListTag balances = new ListTag();
-    balance.putUUID("Player", player);
-    balance.putInt("Points", 125);
-    balance.putInt("Thirds", 2);
-    balance.putDouble("BottleFraction", .75);
-    balances.add(balance);
-    old.put("Balances", balances);
-    Ledger ledger = Ledger.load(old);
-    h.assertTrue(
-        ledger.lumina.get(player) == 251
-            && ledger.luminaThirds.get(player) == 2
-            && ledger.bottleFractions.get(player) == .5,
-        "Fractional balance lost");
-    Ledger twice = Ledger.load(ledger.save(new CompoundTag()));
-    h.assertTrue(
-        twice.lumina.equals(ledger.lumina)
-            && twice.luminaThirds.equals(ledger.luminaThirds)
-            && twice.bottleFractions.equals(ledger.bottleFractions),
-        "Repeated point conversion");
-    var worker = Automatons.LUMBERTON.get().create(h.getLevel());
-    CompoundTag energy = new CompoundTag();
-    energy.putInt("Operating", 125123);
-    energy.putInt("Service", 250123);
-    energy.putInt("Elapsed", 1199);
-    worker.energy.load(energy);
-    h.assertTrue(
-        worker.operating() == 250246 && worker.serviceReserve() == 500246,
-        "Worker milli-points wrong");
-    worker.energy.load(worker.energy.save());
-    h.assertTrue(worker.operating() == 250246, "Worker doubled twice");
-    worker.energy.passiveTick();
-    h.assertTrue(worker.operating() == 248246, "Time or passive expenditure changed");
-    h.succeed();
-  }
 
-  @GameTest(template = "empty", timeoutTicks = 60)
-  public static void partial_shards_and_machine_fractions_keep_credit(GameTestHelper h) {
-    ItemStack shard = new ItemStack(Automatons.LUMITE_SHARD.get());
-    shard.getOrCreateTag().putInt("LuminaPaidThirds", 37);
-    h.assertTrue(
-        LumiteShardItem.paid(shard) == 74 && LumiteShardItem.paid(shard) == 74,
-        "Shard partial migration repeated");
-    ItemStack full = LumiteShardItem.charge(shard, 76);
-    h.assertTrue(
-        full.is(Automatons.INFUSED_LUMITE.get()) && !full.hasTag(),
-        "Finished shard cannot merge with ordinary finished shards");
-    CompoundTag n = new CompoundTag();
-    n.putInt("Fuel", 10);
-    n.putDouble("Fraction", .75);
-    LuminaUnits.fraction(n, "Fuel", "Fraction");
-    LuminaUnits.fraction(n, "Fuel", "Fraction");
-    h.assertTrue(
-        n.getInt("Fuel") == 21 && n.getDouble("Fraction") == .5,
-        "Machine fractional credit changed");
-    h.succeed();
-  }
 
-  @GameTest(template = "empty", timeoutTicks = 60)
-  public static void old_bottle_is_250_points_without_changing_fluid(GameTestHelper h) {
-    var p = player(h, origin(h));
-    var bottle = new ItemStack(Luminall.BOTTLE.get());
-    var n = bottle.getOrCreateTag();
-    n.putInt("Volume", 250);
-    n.putInt("Amount", 250);
-    n.putInt("Lumina", 125);
-    LuminallBottle.sealLegacy(bottle);
-    LuminallBottle.sealLegacy(bottle);
-    h.assertTrue(
-        LuminallBottle.amount(bottle) == 250 && LuminallBottle.reward(bottle) == 250,
-        "Bottle volume changed");
-    var empty = bottle.finishUsingItem(h.getLevel(), p);
-    h.assertTrue(
-        empty.is(Items.GLASS_BOTTLE) && Lumina.thirds(p) == 750,
-        "Bottle does not yield exactly 250 points");
-    h.succeed();
-  }
+
+
+
 
   @GameTest(template = "empty", timeoutTicks = 60)
   public static void network_boundaries_and_persistent_unloaded_regions(GameTestHelper h) {
@@ -181,7 +114,7 @@ public final class Update0170GameTests {
     var p = player(h, at);
     Station old = home(h, at, p.getUUID());
     UUID id = old.identity;
-    old.inventory.setStackInSlot(0, new ItemStack(Automatons.LUMINA_CORE.get()));
+    old.inventory.setStackInSlot(0, new ItemStack(Luminancy.LUMINA_CORE.get()));
     WorldData data = WorldData.get(h.getLevel());
     UUID site = UUID.randomUUID();
     data.siteLinks.put(site, new WorldData.SiteLink(id, p.getUUID(), at.east(128)));
@@ -237,24 +170,24 @@ public final class Update0170GameTests {
     BlockPos at = origin(h);
     var level = h.getLevel();
     level.getChunk(at.east(8));
-    level.setBlock(at, Automatons.INFUSER.get().defaultBlockState(), 3);
+    level.setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
     level.setBlock(at.east(8), Luminall.TANK.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) level.getBlockEntity(at);
     Reservoir source = (Reservoir) level.getBlockEntity(at.east(8));
     source.tank.fill(new FluidStack(Luminall.SOURCE.get(), 1), FluidAction.EXECUTE);
-    var shard = new ItemStack(Automatons.LUMITE_SHARD.get());
+    var shard = new ItemStack(Luminancy.LUMITE_SHARD.get());
     shard = LumiteShardItem.charge(shard, LumiteShardItem.CAPACITY - 1);
     inf.place(0, shard, UUID.randomUUID());
-    for (int i = 0; i < Balance.INFUSE_INTERVAL.get(); i++) inf.advance(id -> null);
+    for (int i = 0; i < LuminaConfig.INFUSE_INTERVAL.get(); i++) inf.advance(id -> null);
     h.assertTrue(
-        inf.shards[0].is(Automatons.INFUSED_LUMITE.get()) && source.tank.getFluidAmount() == 0,
+        inf.shards[0].is(Luminancy.INFUSED_LUMITE.get()) && source.tank.getFluidAmount() == 0,
         "Source at eight did not finish shard");
     CompoundTag saved = inf.saveWithoutMetadata();
     h.assertTrue(saved.getInt("FluidCreditThirds") == 2, "Paid sub-point remainder lost");
     inf.load(saved);
     inf.shards[0] = ItemStack.EMPTY;
-    inf.place(0, new ItemStack(Automatons.LUMITE_SHARD.get()), UUID.randomUUID());
-    for (int i = 0; i < Balance.INFUSE_INTERVAL.get(); i++) inf.advance(id -> null);
+    inf.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), UUID.randomUUID());
+    for (int i = 0; i < LuminaConfig.INFUSE_INTERVAL.get(); i++) inf.advance(id -> null);
     h.assertTrue(
         LumiteShardItem.paid(inf.shards[0]) == 2 && source.tank.getFluidAmount() == 0,
         "Saved remainder lost or duplicated");
@@ -268,12 +201,12 @@ public final class Update0170GameTests {
     BlockPos at = origin(h);
     var level = h.getLevel();
     level.getChunk(at.east(9));
-    level.setBlock(at, Automatons.INFUSER.get().defaultBlockState(), 3);
+    level.setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
     level.setBlock(at.east(9), Luminall.TANK.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) level.getBlockEntity(at);
     Reservoir source = (Reservoir) level.getBlockEntity(at.east(9));
     source.tank.fill(new FluidStack(Luminall.SOURCE.get(), 200), FluidAction.EXECUTE);
-    inf.place(0, new ItemStack(Automatons.LUMITE_SHARD.get()), UUID.randomUUID());
+    inf.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), UUID.randomUUID());
     for (int i = 0; i < 20; i++) inf.advance(id -> null);
     h.assertTrue(
         LumiteShardItem.paid(inf.shards[0]) == 0 && source.tank.getFluidAmount() == 200,
@@ -461,18 +394,18 @@ public final class Update0170GameTests {
                 == 1,
         "Removing one Loader removed shared coverage");
     BlockPos infPos = second.getBlockPos().east(80);
-    level.setBlock(infPos, Automatons.INFUSER.get().defaultBlockState(), 3);
+    level.setBlock(infPos, Luminancy.INFUSER.get().defaultBlockState(), 3);
     level.setBlock(infPos.east(), Luminall.TANK.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) level.getBlockEntity(infPos);
     Reservoir tank = (Reservoir) level.getBlockEntity(infPos.east());
     tank.tank.fill(new FluidStack(Luminall.SOURCE.get(), 50), FluidAction.EXECUTE);
-    inf.place(0, new ItemStack(Automatons.LUMITE_SHARD.get()), p.getUUID());
+    inf.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), p.getUUID());
     // No player is registered near these chunks. Only Loader tickets tick the reservoir and
     // infuser.
     h.succeedWhen(
         () -> {
           h.assertTrue(
-              inf.shards[0].is(Automatons.INFUSED_LUMITE.get()),
+              inf.shards[0].is(Luminancy.INFUSED_LUMITE.get()),
               "Unattended work has not completed");
           h.assertTrue(
               tank.tank.getFluidAmount() == 0 && inf.fluidCreditThirds == 0,
@@ -523,17 +456,17 @@ public final class Update0170GameTests {
         () -> {
           h.assertTrue(
               level.getEntity(wizard.getUUID()) == wizard, "Wizard fixture is not entity-ticking");
-          level.setBlock(at, Automatons.INFUSER.get().defaultBlockState(), 3);
+          level.setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
           level.setBlock(at.south(), Luminall.COLLECTOR.get().defaultBlockState(), 3);
           var inf = (Infuser) level.getBlockEntity(at);
           var collector = (Reservoir) level.getBlockEntity(at.south());
           collector.tank.fill(new FluidStack(Luminall.SOURCE.get(), 100), FluidAction.EXECUTE);
           Lumina.addThirds(player, 100);
-          inf.place(0, new ItemStack(Automatons.LUMITE_SHARD.get()), player.getUUID());
-          inf.place(1, new ItemStack(Automatons.LUMITE_SHARD.get()), wizard.getUUID());
-          inf.place(2, new ItemStack(Automatons.LUMITE_SHARD.get()), UUID.randomUUID());
-          inf.place(3, new ItemStack(Automatons.LUMITE_SHARD.get()), UUID.randomUUID());
-          for (int i = 0; i < Balance.INFUSE_INTERVAL.get() * 2; i++)
+          inf.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), player.getUUID());
+          inf.place(1, new ItemStack(Luminancy.LUMITE_SHARD.get()), wizard.getUUID());
+          inf.place(2, new ItemStack(Luminancy.LUMITE_SHARD.get()), UUID.randomUUID());
+          inf.place(3, new ItemStack(Luminancy.LUMITE_SHARD.get()), UUID.randomUUID());
+          for (int i = 0; i < LuminaConfig.INFUSE_INTERVAL.get() * 2; i++)
             inf.advance(id -> id.equals(player.getUUID()) ? player : null);
           for (ItemStack shard : inf.shards)
             h.assertTrue(
@@ -561,7 +494,7 @@ public final class Update0170GameTests {
           h.assertTrue(fromCollector.equals(clientCopy.transferSource(2)) && fromCollector.equals(clientCopy.transferSource(3)),
               "Collector-funded corners did not synchronize their collector");
           player.setPos(Vec3.atCenterOf(at.east(16)));
-          for (int i = 0; i < Balance.INFUSE_INTERVAL.get(); i++)
+          for (int i = 0; i < LuminaConfig.INFUSE_INTERVAL.get(); i++)
             inf.advance(id -> id.equals(player.getUUID()) ? player : null);
           clientCopy.load(inf.getUpdateTag());
           h.assertTrue(fromCollector.equals(clientCopy.transferSource(0)) && Lumina.thirds(player) == 97,
@@ -570,32 +503,5 @@ public final class Update0170GameTests {
         });
   }
 
-  @GameTest(template = "empty", timeoutTicks = 60)
-  public static void custom_config_conversion_preserves_intervals_and_runs_once(GameTestHelper h) {
-    var config = com.electronwill.nightconfig.core.CommentedConfig.inMemory();
-    config.set(Balance.UNIT_VERSION.getPath(), 1);
-    config.set(Balance.PLANT_RESERVE.getPath(), 137);
-    config.set(Balance.CROP_RESERVE.getPath(), 63);
-    var yield = Balance.YIELDS.values().iterator().next();
-    config.set(yield[0].getPath(), 3);
-    config.set(yield[1].getPath(), 9);
-    config.set(Balance.INFUSE_INTERVAL.getPath(), 7);
-    config.set(Balance.TANK_CAPACITY.getPath(), 7999);
-    h.assertTrue(LuminaConfigMigration.convertSnapshot(config), "Legacy config was not converted");
-    h.assertTrue(
-        config.getInt(Balance.PLANT_RESERVE.getPath()) == 274
-            && config.getInt(Balance.CROP_RESERVE.getPath()) == 126
-            && config.getInt(yield[0].getPath()) == 6
-            && config.getInt(yield[1].getPath()) == 18,
-        "Custom point values lost");
-    h.assertTrue(
-        config.getInt(Balance.INFUSE_INTERVAL.getPath()) == 7
-            && config.getInt(Balance.TANK_CAPACITY.getPath()) == 7999,
-        "Time or mB config changed");
-    h.assertTrue(
-        !LuminaConfigMigration.convertSnapshot(config)
-            && config.getInt(Balance.PLANT_RESERVE.getPath()) == 274,
-        "Config doubled on reload");
-    h.succeed();
-  }
+
 }

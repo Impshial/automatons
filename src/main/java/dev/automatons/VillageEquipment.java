@@ -14,9 +14,6 @@ import net.minecraftforge.registries.RegistryObject;
 public final class VillageEquipment {
   public static final RegistryObject<Item> RECHARGER =
       Automatons.ITEMS.register("recharger", () -> new Item(new Item.Properties().stacksTo(1)));
-  public static final RegistryObject<Block> LANTERN =
-      Automatons.BLOCKS.register(
-          "lumina_lantern", () -> new LanternBlock(BlockBehaviour.Properties.copy(Blocks.LANTERN)));
   public static final Tier SLATE =
       TierSortingRegistry.registerTier(
           new ForgeTier(
@@ -32,8 +29,6 @@ public final class VillageEquipment {
           List.of(Tiers.IRON));
 
   static void register() {
-    Automatons.ITEMS.register(
-        "lumina_lantern", () -> new BlockItem(LANTERN.get(), new Item.Properties()));
     Automatons.ITEMS.register(
         "polished_deepslate_pickaxe",
         () -> new PickaxeItem(SLATE, 1, -2.8F, new Item.Properties()));

@@ -3,21 +3,21 @@ navigation:
   title: "Cores"
   parent: "magic/index.md"
   position: 4
-  icon: "automatons:magica_core"
+  icon: "luminancy:lumina_core"
 item_ids:
-  - "automatons:empty_magica_core"
-  - "automatons:magica_core"
+  - "luminancy:empty_core"
+  - "luminancy:lumina_core"
 ---
 
 # Empty Cores and Lumina Cores
 
 Craft an **Empty Core** with glass and a raw, uncharged Lumite Shard.
 
-<Recipe id="automatons:empty_magica_core" />
+<Recipe id="luminancy:empty_core" />
 
 Surround the Empty Core with **four Infused Lumite Shards** to make a **Lumina Core**. Use fully infused shards for this recipe; partly charged shards will not work.
 
-<Recipe id="automatons:magica_core" />
+<Recipe id="luminancy:lumina_core" />
 
 The energy comes from the four infused shards, so crafting the core does not spend any more of your Lumina.
 

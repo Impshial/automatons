@@ -1,7 +1,0 @@
-{
-  "parent": "automatons:block/tank",
-  "textures": {
-    "frame": "minecraft:block/amethyst_block",
-    "particle": "minecraft:block/amethyst_block"
-  }
-}

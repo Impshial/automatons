@@ -1,5 +1,7 @@
 package dev.automatons.client;
 
+import dev.luminancy.Luminall;
+import dev.luminancy.Reservoir;
 import dev.automatons.*;
 import java.util.*;
 import java.util.function.Consumer;

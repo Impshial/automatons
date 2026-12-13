@@ -1,5 +1,6 @@
 package dev.automatons.client;
 
+import dev.luminancy.Luminall;
 import dev.automatons.*;
 import java.util.*;
 import java.util.function.*;

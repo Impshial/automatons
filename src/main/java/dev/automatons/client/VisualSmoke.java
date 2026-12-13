@@ -1,5 +1,10 @@
 package dev.automatons.client;
 
+import dev.luminancy.Infuser;
+import dev.luminancy.Lumina;
+import dev.luminancy.LuminaOrb;
+import dev.luminancy.Luminancy;
+import dev.luminancy.LumiteShardItem;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -230,7 +235,7 @@ public final class VisualSmoke {
                 .forEach(net.minecraft.world.entity.Entity::discard);
             l.setBlock(HOME, Automatons.PEDESTAL.get().defaultBlockState(), 3);
             l.setBlock(TOTEM, Automatons.TOTEM.get().defaultBlockState(), 3);
-            l.setBlock(INFUSER, Automatons.INFUSER.get().defaultBlockState(), 3);
+            l.setBlock(INFUSER, Luminancy.INFUSER.get().defaultBlockState(), 3);
             Station home = (Station) l.getBlockEntity(HOME),
                 totem = (Station) l.getBlockEntity(TOTEM);
             home.owner = p.getUUID();
@@ -378,7 +383,7 @@ public final class VisualSmoke {
             p.teleportTo(p.serverLevel(), -2, 64, 7.5, 165, 20);
             Lumina.add(p, 50);
             Infuser inf = (Infuser) p.serverLevel().getBlockEntity(INFUSER);
-            inf.shards[0] = new ItemStack(Automatons.LUMITE_SHARD.get());
+            inf.shards[0] = new ItemStack(Luminancy.LUMITE_SHARD.get());
             inf.donors[0] = p.getUUID();
             inf.changed();
           });
@@ -416,7 +421,7 @@ public final class VisualSmoke {
       server(
           p -> {
             for (int i = 0; i < 2; i++) {
-              LuminaOrb orb = Automatons.LUMINA_ORB.get().create(p.serverLevel());
+              LuminaOrb orb = Luminancy.LUMINA_ORB.get().create(p.serverLevel());
               orb.setValue(7);
               orb.setSmall(i == 0);
               orb.setPos(p.position().add(i == 0 ? -.55 : .55, 1.1, -2.8));

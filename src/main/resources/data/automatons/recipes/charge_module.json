@@ -7,13 +7,13 @@
   ],
   "key": {
     "F": {
-      "type": "automatons:empty_tank"
+      "type": "luminancy:empty_tank"
     },
     "C": {
       "item": "minecraft:copper_ingot"
     },
     "K": {
-      "item": "automatons:magica_core"
+      "item": "luminancy:lumina_core"
     },
     "R": {
       "item": "minecraft:redstone"
