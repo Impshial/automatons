@@ -140,7 +140,8 @@ public final class SettlementGameTests {
     });
   }
 
-  private static final long WAVE_HIT_SEED = 4096L; // First nextInt(4) is zero.
+  private static final long WAVE_HIT_SEED = 4096L; // Hits both greeting rolls.
+  private static final long PLAYER_ONLY_WAVE_SEED = 6144L; // Hits one in two, misses one in four.
   @GameTest(template="empty", batch="wave")
   public static void passing_workers_exchange_one_wave_without_leaving_their_route(GameTestHelper h) {
     var level = h.getLevel();
@@ -163,7 +164,7 @@ public final class SettlementGameTests {
     first.wave.encounter(List.of(second),now);
     h.assertTrue(first.waveStart() == -1,"Worker greeted through a wall");
     for (int y=0; y<4; y++) level.removeBlock(wall.above(y),false);
-    first.getRandom().setSeed(1); // First encounter misses its roll.
+    first.getRandom().setSeed(PLAYER_ONLY_WAVE_SEED);
     first.wave.encounter(List.of(second),now);
     first.getRandom().setSeed(WAVE_HIT_SEED);
     first.wave.encounter(List.of(second),now);
@@ -194,7 +195,11 @@ public final class SettlementGameTests {
     long now = level.getGameTime();
     var first = Automatons.LUMBERTON.get().create(level);
     first.moveTo(Vec3.atBottomCenterOf(at.east(2)));
-    first.getRandom().setSeed(WAVE_HIT_SEED);
+    first.getRandom().setSeed(1); // Misses both rolls.
+    first.wave.encounter(List.of(player), now);
+    h.assertTrue(first.waveStart() == -1, "Player greeted on a missed roll");
+    first.wave.encounter(List.of(), now);
+    first.getRandom().setSeed(PLAYER_ONLY_WAVE_SEED);
     first.wave.encounter(List.of(player), now);
     h.assertTrue(first.waveStart() == now, "Nearby player missed the greeting");
     var second = Automatons.LUMBERTON.get().create(level);

@@ -1,3 +1,9 @@
+# Release verification - 0.21.14
+
+All 12 settlement GameTests passed. The same random seed produced a greeting for a player and a miss for a passing Automaton, exercising the 50% and 25% chances. The tests also verified one roll per encounter, a delayed return wave from another Automaton and the shared player greeting cooldown.
+
+The handbook validator passed all 59 pages and the JAR matched all 482 authored resources. JAR SHA-256 is `994B34514DF5B2E282DE4B3837C8B134CD68BCD460E5569384DB4E5A52500D72`.
+
 # Release verification - 0.21.13
 
 All 49 Forge GameTests in the elevator, shelter, hostile targeting and Guard Tower suites passed. The elevator test recorded one opening sound at the lower dock, silence during a blocked departure, and one closing sound at the double gates when the lift started moving.

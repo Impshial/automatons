@@ -74,7 +74,8 @@ public final class WorkerWave {
       } else if (!(person instanceof Player player) || person instanceof FakePlayer
           || now < playerCooldowns.getOrDefault(player,0L)) continue;
       encounters.add(person.getId());
-      if (worker.getRandom().nextInt(4) != 0) continue;
+      int waveOdds = person instanceof Player ? 2 : 4;
+      if (worker.getRandom().nextInt(waveOdds) != 0) continue;
       begin(person,now);
       if (person instanceof Lumberton peer) peer.wave.begin(worker,now + REPLY_DELAY);
       else playerCooldowns.put((Player)person,nextGreeting);
