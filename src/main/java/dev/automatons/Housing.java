@@ -84,10 +84,13 @@ public final class Housing {
     BlockPos feet = restPosition(w, house);
     if (w.position().distanceToSqr(Vec3.atBottomCenterOf(feet)) >= .49
         || !level.hasChunkAt(house.anchor) || !ShelterFinder.enclosed(w, feet)) return false;
-    if (w.lastHouseChargeTick != level.getGameTime()) {
-      w.operating(w.operating() + REST_MILLI_LUMINA_PER_TICK);
-      w.lastHouseChargeTick = level.getGameTime();
-    }
+    passiveCharge(w, level.getGameTime());
     return true;
+  }
+
+  static void passiveCharge(Lumberton w, long gameTime) {
+    if (w.lastHouseChargeTick == gameTime) return;
+    w.lastHouseChargeTick = gameTime;
+    w.operating(w.operating() + REST_MILLI_LUMINA_PER_TICK);
   }
 }

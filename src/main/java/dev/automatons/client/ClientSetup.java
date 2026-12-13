@@ -37,7 +37,7 @@ public final class ClientSetup {
                               : new WorkScreen(menu, inventory, title));
           MenuScreens.register(MachineParts.MENU.get(), MachineScreen::new);
           // net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(TownContent.CAMPFIRE.get(), net.minecraft.client.renderer.RenderType.cutout());
-          // net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(TownContent.LANTERN.get(), net.minecraft.client.renderer.RenderType.cutout());
+          net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(VillageEquipment.LANTERN.get(), net.minecraft.client.renderer.RenderType.cutout());
           if (net.minecraftforge.fml.ModList.get().isLoaded("jeresources"))
             dev.automatons.compat.jer.AutomatonsJerPlugin.initialize();
         });

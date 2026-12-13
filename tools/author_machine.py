@@ -79,7 +79,7 @@ for x in [-16,0,16]:
 for name,data in [('chassis',chassis),('blade',blade),('bore',bore)]:write(f'assets/automatons/machine/{name}.json',surfaces(data))
 
 ingredients={'I':'minecraft:iron_ingot','C':'minecraft:copper_ingot','F':'automatons:machine_frame','S':'automatons:infused_lumite_shard','K':'automatons:magica_core','P':'minecraft:piston','H':'minecraft:chain','D':'minecraft:diamond_pickaxe','L':'minecraft:leather','R':'minecraft:redstone','B':'minecraft:redstone_block','T':'minecraft:chest','A':'minecraft:paper','W':'#minecraft:planks'}
-recipes={'machine_frame':(['ICI','C C','ICI'],2),'machine_track':(['IHI','I I','IHI'],2),'attachment_mount':(['IPI','CFC','I I'],1),'blade_attachment':(['FFF','SSS','III'],1),'bore_attachment':(['DDD','FKF','ICI'],1),'operator_station':([' L ','IRI','WSW'],1),'cargo_compartment':(['III','ITI','III'],1),'lumina_engine':(['IKI','KBK','CKC'],1),'program':(['AR','AS'],1)}
+recipes={'machine_frame':(['ICI','C C','ICI'],4),'machine_track':(['IHI','I I','IHI'],2),'attachment_mount':(['IPI','CFC','I I'],1),'blade_attachment':(['FFF','SSS','III'],1),'bore_attachment':(['DDD','FKF','ICI'],1),'operator_station':([' L ','IRI','WSW'],1),'cargo_compartment':(['III','ITI','III'],2),'lumina_engine':(['IKI','KBK','CKC'],1),'program':(['AR','AS'],1)}
 for name,(pattern,count) in recipes.items():
     keys={k:({'tag':ingredients[k][1:]} if ingredients[k].startswith('#') else {'item':ingredients[k]}) for k in set(''.join(pattern)) if k!=' '}
     write(f'data/automatons/recipes/{name}.json',{'type':'automatons:bore' if name=='bore_attachment' else 'minecraft:crafting_shaped','pattern':pattern,'key':keys,'result':{'item':'automatons:'+name,'count':count}})

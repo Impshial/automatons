@@ -48,7 +48,7 @@ public final class GhostVisualReview {
   private static void choose(WorksitePurpose purpose) {
     var mc = Minecraft.getInstance();
     if (!(mc.screen instanceof GhostPlacement.Selector)) throw new IllegalStateException("Placement selector did not open");
-    for (var child : mc.screen.children()) if (child instanceof Button b && b.getMessage().getString().equals(purpose.label)) { b.onPress(); return; }
+    for (var child : mc.screen.children()) if (child instanceof Button b && b.getMessage().getString().equals(ProfessionScreen.chooserLabel(purpose,mc.font,b.getWidth()))) { b.onPress(); return; }
     throw new IllegalStateException("Missing selector choice: " + purpose);
   }
   private static void click(boolean shift) {
@@ -286,19 +286,20 @@ public final class GhostVisualReview {
   }
 
   private static void checkBuildingButtons(net.minecraft.client.gui.screens.Screen screen) {
-    var choices = WorksitePurpose.BUILD_CHOICES.stream().map(p -> p.label).toList();
+    var choices = WorksitePurpose.BUILD_CHOICES;
     var buttons = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-        .filter(b -> choices.contains(b.getMessage().getString()))
-        .sorted(java.util.Comparator.comparingInt(Button::getY).thenComparingInt(Button::getX))
-        .toList();
-    var labels = buttons.stream().map(b -> b.getMessage().getString()).toList();
-    var expected = new java.util.ArrayList<>(choices.stream()
-        .filter(label -> !label.equals("Bridge") && !label.equals("House")).sorted().toList());
-    expected.addAll(java.util.List.of("Bridge", "House"));
-    if (!labels.equals(expected)) throw new IllegalStateException("Building button order: " + labels);
-    for (int i = 1; i < buttons.size(); i += 2)
-      if (buttons.get(i).getY() != buttons.get(i-1).getY() || buttons.get(i).getX() <= buttons.get(i-1).getX())
-        throw new IllegalStateException("Building choices did not form left-to-right pairs");
+        .filter(b -> choices.stream().anyMatch(p -> b.getMessage().getString().equals(
+            ProfessionScreen.chooserLabel(p,Minecraft.getInstance().font,b.getWidth()))))
+        .sorted(java.util.Comparator.comparingInt(Button::getY).thenComparingInt(Button::getX)).toList();
+    if (buttons.size()!=choices.size()) throw new IllegalStateException("Missing building choices: "+buttons.size());
+    var layout=new BuildingChooser(choices.size()-2,0);
+    for (int i=0;i<buttons.size();i++) {
+      var button=buttons.get(i);
+      if(!button.getMessage().getString().equals(ProfessionScreen.chooserLabel(choices.get(i),Minecraft.getInstance().font,button.getWidth()))
+          || button.getX()!=buttons.get(layout.visible(i).column()).getX()
+          || (i>0 && ((button.getY()==buttons.get(i-1).getY()) != (layout.visible(i).row()==layout.visible(i-1).row()))))
+        throw new IllegalStateException("Incorrect chooser position for "+choices.get(i));
+    }
   }
 
   private static void pedestalReview(int t) {

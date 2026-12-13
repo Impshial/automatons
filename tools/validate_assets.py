@@ -49,6 +49,10 @@ for path in (resources/'assets/automatons/models/block').glob('*.json'):
     if path.stem=='lumina_campfire':
         assert m['parent']=='minecraft:block/template_campfire' and m['textures']['fire']=='automatons:block/lumina_campfire_fire'
         continue
+    if path.stem in ('lumina_lantern','lumina_lantern_hanging'):
+        assert m['parent']=='minecraft:block/'+path.stem.replace('lumina_','')
+        assert m['textures']=={'lantern':'automatons:block/lumina_lantern'}
+        continue
     if 'elements' not in m:
         assert m.get('parent') == 'minecraft:block/cross', (path, 'Unsupported inherited block model')
         assert m.get('render_type') == 'minecraft:cutout', path

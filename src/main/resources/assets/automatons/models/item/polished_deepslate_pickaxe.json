@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/stone_pickaxe",
+  "textures": {
+    "layer0": "automatons:item/polished_deepslate_pickaxe"
+  }
+}

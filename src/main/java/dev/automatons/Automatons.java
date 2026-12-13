@@ -257,6 +257,7 @@ public final class Automatons {
     // TownContent.register(bus);
     SOUNDS.register(bus);
     Graves.register();
+    VillageEquipment.register();
     MachineParts.register();
     ScooterContent.register(bus);
     FEATURES.register(bus);

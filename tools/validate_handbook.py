@@ -6,7 +6,7 @@ from import_mine_arch import read_nbt
 root=Path(__file__).resolve().parents[1]
 res=root/'src/main/resources'
 parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--pack', type=Path, default=root/'resourcepacks/Automatons-Guide')
+parser.add_argument('--pack', type=Path, default=root/'src/main/resources')
 parser.add_argument('--baseline', action='store_true', help='Check the original release content counts too')
 args=parser.parse_args()
 pack=args.pack.resolve()

@@ -35,7 +35,7 @@ if baseline.exists():
  for path,sha in json.loads(baseline.read_text()).items():assert hashlib.sha256((root/path).read_bytes()).hexdigest()==sha,path
  assert len(list((resources/'data/automatons/advancements/recipes').rglob('*.json')))==len(json.loads(baseline.read_text()))+1
  assert (resources/'data/automatons/advancements/recipes/wrench.json').exists()
-book=root/'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook'
+book=root/'src/main/resources/assets/automatons/guides/automatons/handbook'
 pages=list(book.rglob('*.md'));assert len(pages)==46
 assert not (book/'professions/runnington.md').exists()
 text='\n'.join(p.read_text(encoding='utf-8') for p in pages)
@@ -53,7 +53,7 @@ if snapshot.exists():
  with zipfile.ZipFile(snapshot) as z:
   for name in z.namelist():
    if name.startswith('resourcepacks/Automatons-Guide/') and name.endswith(('.png','.nbt','source-manifest.json')):
-    actual = (root/name).read_bytes(); before = z.read(name)
+    actual = (resources/name.removeprefix('resourcepacks/Automatons-Guide/')).read_bytes(); before = z.read(name)
     if name.endswith('.nbt') and Path(name).stem in manifest:
      continue
     if name.endswith('.nbt'):

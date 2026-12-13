@@ -1,4 +1,11 @@
 {
+  "item.automatons.recharger": "Recharger",
+  "block.automatons.lumina_lantern": "Lumina Lantern",
+  "item.automatons.polished_deepslate_axe": "Polished Deepslate Axe",
+  "item.automatons.polished_deepslate_pickaxe": "Polished Deepslate Pickaxe",
+  "item.automatons.polished_deepslate_hoe": "Polished Deepslate Hoe",
+  "item.automatons.polished_deepslate_shovel": "Polished Deepslate Shovel",
+  "item.automatons.polished_deepslate_sword": "Polished Deepslate Sword",
   "automatons.pedestal.placed": "Automaton Pedestal Placed",
   "automatons.pedestal.guide": "Create your first Automaton and make a",
   "automatons.pedestal.workshop": "Builder’s Workshop to start your village",

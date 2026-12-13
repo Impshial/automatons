@@ -34,10 +34,46 @@ with zipfile.ZipFile(vanilla) as jar:
             assert b['from'][1]>=0 and b['to'][1]<=(48 if name=='bore' else 32)
             assert b['from'][2]>=-24.1 and b['to'][2]<=(24.1 if name=='chassis' else 40)
 recipes=res/'data/automatons/recipes'
-assert json.loads((recipes/'machine_frame.json').read_text())['result']['count']==2
+assert json.loads((recipes/'machine_frame.json').read_text())['result']['count']==4
 assert json.loads((recipes/'machine_track.json').read_text())['result']['count']==2
 bore=json.loads((recipes/'bore_attachment.json').read_text())
 assert bore['type']=='automatons:bore' and ''.join(bore['pattern']).count('D')==3
+# Expand from the exact crafting grid, carrying intermediate leftovers between components.
+from collections import Counter
+def machine_cost(outfitted):
+    crafts, needed, stock, raw = Counter(), Counter(), Counter(), Counter()
+    components = dict(machine_frame=10,machine_track=6,cargo_compartment=4,attachment_mount=1,
+                      operator_station=1,tank=1,lumina_engine=1)
+    if outfitted: components.update(blade_attachment=1,bore_attachment=1)
+    vanilla_ids = {'chest','piston','chain','diamond_pickaxe','stick','iron_nugget'}
+    def consume(item,amount,archive):
+        needed[item] += amount
+        used = min(stock[item],amount)
+        stock[item] -= used
+        amount -= used
+        if not amount: return
+        if item.startswith('automatons:') and (recipes/(item.split(':')[1]+'.json')).exists():
+            recipe=json.loads((recipes/(item.split(':')[1]+'.json')).read_text())
+        elif item.split(':')[-1] in vanilla_ids:
+            recipe=json.loads(archive.read('data/minecraft/recipes/'+item.split(':')[-1]+'.json'))
+        else:
+            raw[item] += amount
+            return
+        size=recipe['result'].get('count',1)
+        times=(amount+size-1)//size
+        stock[item]+=times*size-amount
+        crafts[item]+=times
+        grid=[recipe['key'][c] for c in ''.join(recipe['pattern']) if c!=' '] if 'pattern' in recipe else recipe['ingredients']
+        for ingredient in grid:
+            consume(ingredient.get('item') or ingredient['tag'], times, archive)
+    with zipfile.ZipFile(vanilla) as archive:
+        for item,count in components.items(): consume('automatons:'+item,count,archive)
+    return (needed['automatons:machine_frame'], crafts['automatons:machine_frame'],
+            crafts['automatons:cargo_compartment'],raw['minecraft:iron_ingot'],raw['minecraft:copper_ingot'],raw['minecraft:planks'])
+for outfitted,expected in [(False,(11,3,2,63,16,21)),(True,(16,4,2,72,21,25))]:
+    actual=machine_cost(outfitted)
+    assert actual==expected,(outfitted,actual,expected)
+    print('Machine costs',outfitted,actual)
 manifest=json.loads((root/'reference/current-run/ore-emissive-pixels.json').read_text())
 results={}
 for name in ['lumite_ore_stone_texture','lumite_ore_deepslate_texture']:

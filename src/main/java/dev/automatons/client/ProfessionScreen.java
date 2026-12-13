@@ -14,6 +14,7 @@ import net.minecraft.world.item.*;
 public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
   private final List<Runnable> bindings = new ArrayList<>();
   private int tab, scroll, rosterPage, guardPage, purposeSeen = -1, jobSeen = -1;
+  private int chooserScroll;
   private boolean renaming, assigning, missingOnly;
   private boolean choosingProject;
   private UUID projectChoice;
@@ -159,7 +160,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
                                 + (list("Protectors").isEmpty()
                                     ? 0
                                     : 18 + 32 * Math.min(3, list("Protectors").size())))
-                        : tab == 2 ? 234 : house && ready ? 161 : 250;
+                        : tab >= 2 ? 234 : house && ready ? 161 : 250;
     inventoryLabelY = 140 + menu.cargoLayoutExtra + menu.inventoryOffset;
     super.init();
     boolean chooser = menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED;
@@ -203,16 +204,14 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (chooser) {
       for (int i = 0; i < WorksitePurpose.BUILD_CHOICES.size(); i++) {
         WorksitePurpose p = WorksitePurpose.BUILD_CHOICES.get(i);
-        button(
-            34 + (i % 2) * 174,
-            chooserRowY(i),
-            140,
-            () -> siteName(p),
-            () -> action(160 + p.ordinal()),
-            this::editable,
-            p == WorksitePurpose.GUARD_TOWER
-                ? "Shared Guardian recovery"
-                : p == WorksitePurpose.HOUSE ? "Houses two residents" : "Assigns " + jobName(p.job()));
+        var cell = chooserLayout().visible(i);
+        if (cell == null) continue;
+        button(cell.buttonX(), cell.y(), BuildingChooser.BUTTON_WIDTH,
+            () -> chooserLabel(p), () -> action(160 + p.ordinal()), this::editable, siteName(p));
+      }
+      if (chooserLayout().maxScroll() > 0) {
+        button(204, 213, 68, () -> "Previous", () -> scrollChooser(-1), () -> chooserScroll > 0, "");
+        button(278, 213, 68, () -> "Next", () -> scrollChooser(1), () -> chooserScroll < chooserLayout().maxScroll(), "");
       }
       button(
           12,
@@ -228,9 +227,13 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
         menu.isWorker
             ? new String[] {"Status", "Inventory"}
             : house ? new String[] {"Overview"} : new String[] {"Overview", "Workers", "Settings"};
+    boolean chargingRoom = menu.isTotem && data().getBoolean("ChargingRoom");
+    int tabWidth = 348 / (tabs.length + (chargingRoom ? 1 : 0));
+    if (chargingRoom) button(8 + tabs.length * tabWidth, 24, tabWidth - 4, () -> "Recharger",
+        () -> tab(3), () -> tab != 3, "Charges Automatons inside this building");
     for (int i = 0; i < tabs.length; i++) {
       final int index = i;
-      button(8 + i * 116, 24, 112, () -> tabs[index], () -> tab(index), () -> tab != index, "");
+      button(8 + i * tabWidth, 24, tabWidth - 4, () -> tabs[index], () -> tab(index), () -> tab != index, "");
     }
     button(
         imageWidth - 82,
@@ -299,7 +302,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             "");
       }
     } else if (tab == 1) rosterControls();
-    else settingsControls();
+    else if (tab == 2) settingsControls();
   }
 
   private void workerRow(String key, int index, int y) {
@@ -694,6 +697,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
             + ":"
             + list("Blockers").isEmpty()
             + ":"
+            + data().getBoolean("ChargingRoom")
             + data().getBoolean("HasBuild")
             + ":"
             + data().getBoolean("WorksiteReady")
@@ -792,8 +796,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     }
     if (menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED) {
       text(g, "Choose a building", 12, 34, 336);
-      for (int i = 0; i < WorksitePurpose.BUILD_CHOICES.size(); i++)
-        g.renderItem(icon(WorksitePurpose.BUILD_CHOICES.get(i)), 12 + (i % 2) * 174, chooserRowY(i) + 1);
+      for (int i = 0; i < WorksitePurpose.BUILD_CHOICES.size(); i++) {
+        var cell = chooserLayout().visible(i);
+        if (cell != null) g.renderItem(icon(WorksitePurpose.BUILD_CHOICES.get(i)), cell.iconX(), cell.y() + 1);
+      }
       text(
           g,
           data().getString("Feedback").isEmpty()
@@ -807,7 +813,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     if (menu.isWorker) renderWorker(g);
     else if (tab == 0) renderOverview(g);
     else if (tab == 1) renderWorkers(g);
-    else renderSettings(g);
+    else if (tab == 3) {
+      text(g, "Recharger", 16, 52, 170);
+      text(g, "Charges indoor Automatons by 0.1 per second.", 44, 71, 285);
+    } else renderSettings(g);
     if (menu.showInventory()) text(g, "Your Inventory", 8, inventoryLabelY, 162);
     if (menu.isTotem && tab == 2) text(g, data().getString("Feedback"), 188, 214, 160);
     else text(g, data().getString("Feedback"), 12, imageHeight - 12, 336);
@@ -817,9 +826,26 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     return job == WorkerJob.HEALERTON ? Component.translatable("automatons.infirmary.profession").getString() : WorkerJob.name(job);
   }
 
-  private static int chooserRowY(int index) {
-    int rows = (WorksitePurpose.BUILD_CHOICES.size() + 1) / 2;
-    return 56 + (index / 2) * Math.min(25, 147 / rows);
+  private BuildingChooser chooserLayout() {
+    return new BuildingChooser(WorksitePurpose.BUILD_CHOICES.size() - 2, chooserScroll);
+  }
+
+  private void scrollChooser(int delta) {
+    chooserScroll = Math.max(0, Math.min(chooserLayout().maxScroll(), chooserScroll + delta));
+    rebuild();
+  }
+
+  private String chooserLabel(WorksitePurpose p) { return chooserLabel(p,font,BuildingChooser.BUTTON_WIDTH); }
+
+  static String chooserLabel(WorksitePurpose p, net.minecraft.client.gui.Font font, int width) {
+    String full = siteName(p);
+    if (font.width(full) <= width - 8) return full;
+    return switch (p) {
+      case BUILDER -> "Builder’s Shop";
+      case CRAFT -> "Crafting Shop";
+      case LANDSCAPE -> "Landscaper";
+      default -> full;
+    };
   }
 
   private static String siteName(WorksitePurpose purpose) {
@@ -1172,7 +1198,7 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
     }
   }
 
-  private static ItemStack icon(WorksitePurpose p) {
+  static ItemStack icon(WorksitePurpose p) {
     return new ItemStack(
         switch (p) {
           case LUMBER -> Items.IRON_AXE;
@@ -1263,6 +1289,10 @@ public final class ProfessionScreen extends FittedContainerScreen<WorkMenu> {
       return true;
     }
     int delta = amount > 0 ? -1 : 1;
+    if (menu.isTotem && purpose() == WorksitePurpose.UNCONFIGURED && chooserLayout().maxScroll() > 0) {
+      scrollChooser(delta);
+      return true;
+    }
     if (requestsPopup) {
       if (y < (height - 280) / 2 + LIST_END)
         requestScroll =

@@ -1,4 +1,4 @@
-param([switch]$Worksites, [switch]$Forestry, [switch]$Machine, [switch]$Mining, [switch]$Expansion, [switch]$Courtyard, [switch]$Shelter, [switch]$Online)
+param([switch]$Village, [switch]$Worksites, [switch]$Forestry, [switch]$Machine, [switch]$Mining, [switch]$Expansion, [switch]$Courtyard, [switch]$Shelter, [switch]$Online)
 # Preserve the preceding test world because GameTest does not remove all out-of-template entities.
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -20,6 +20,7 @@ if (-not $Online) {
     # ForgeGradle's online certificate preflight is unnecessary for a cache-only build.
     $gradleArguments += @('--offline', '-Dnet.minecraftforge.gradle.check.certs=false')
 }
+if ($Village) { $gradleArguments += '-PgameTestNamespaces=automatons_village,automatons_hunting,automatons_housing,automatons_machine' }
 if ($Worksites) { $gradleArguments += '-PworksiteTests' }
 if ($Forestry) { $gradleArguments += '-PforestryTests' }
 if ($Machine) { $gradleArguments += '-PmachineTests' }

@@ -1,3 +1,15 @@
+# Release verification - 0.21.16
+
+The reobfuscated JAR has SHA-256 `394FE9FEC6A350B2A2EC20960D0FF2ACDEE329E6EF5C0264CAD1502C613B0167`. It contains all 60 handbook pages and matches all 516 authored resources. A Forge 47.4.10 dedicated server started with this JAR and GuideME 20.1.15, accepted a player-list command and shut down cleanly.
+
+- `gradlew.bat --offline -Dnet.minecraftforge.gradle.check.certs=false -PgameTestNamespaces=automatons_village,automatons_hunting,automatons_housing build runGameTestServer` passed all 12 tests. Coverage includes shared wildlife deadlines, population limits, spawn vetoes, both resident positions in all eight house designs and four rotations, indoor charging and slot permissions, crafting batches, tool harvest limits and chooser layout.
+- The broader run including `automatons_machine` passed 42 of 46 tests. The same four fuel-conversion assertions also failed in the archived 0.18.10 baseline. They are `hand_refueling_drains_partial_bottles_and_carried_tanks`, `partial_refueling_preserves_overflow_and_fraction_on_reload`, `drinking_partial_bottles_empties_creative_vessels_and_conserves_energy` and `drain_conserves_lumina_and_stops_when_full_or_incompatible`.
+- `python tools/validate_handbook.py`, `python tools/validate_assets.py`, `python tools/validate_machine.py` and `python tools/verify_machine_package.py` passed. A bare Machine required 63 iron ingots, 16 copper ingots and 21 planks. With a Blade and a Bore it required 72 iron, 21 copper and 25 planks.
+- `tools/test_embedded_install.ps1` installed the release twice in a disposable instance and verified the previous JAR backup, locally edited handbook and resource-pack selections.
+- In the packaged client, standing and hanging lanterns were compared on the same stone surfaces. The violet tint disappeared when the Lumina Lanterns were removed. The five tools retained their alpha masks and grip pixels across resource reload. All 16 buildings fitted the chooser at GUI scales 2 and 3.
+
+A clean packaged client with GuideME as the only dependency opened the embedded handbook, found Recharger as the first search result, and reopened the handbook after resource reload. Rackworks Tester's installed JAR hash matches the release. Its older external handbook remains enabled in the player's options and can override bundled pages.
+
 # Release verification - 0.21.15
 
 All 18 Forge GameTests in the update suite passed. Player harvests paid half the previous orb value across all eight plant categories. Collector tests covered low-yield plants, a crowded garden at the production cap, shared sources, full tanks and fractional output after breaking and restoring a Collector.

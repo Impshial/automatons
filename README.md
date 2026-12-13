@@ -1,5 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Version **0.21.15** halves Lumina from all plant sources for Collectors and player harvesting.
+Version **0.21.16** bundles the handbook, adds Hunterton wildlife replenishment, a building Recharger, a Lumina Lantern and five Polished Deepslate tools, reduces Machine costs and expands the Totem chooser to three columns.
+
+Version 0.21.15 halves Lumina from all plant sources for Collectors and player harvesting.
 
 Version 0.21.14 gives Automatons a 25% chance to wave to a passing Automaton and a 50% chance to wave to a nearby player.
 
@@ -87,6 +89,8 @@ Version **0.10.0** expands the existing six professions to thirteen. It adds Hun
 
 This is a fresh-world prerelease. Use Java 17, Forge 47.4.10 and GuideME 20.1.15, with matching mod versions on client and server. JEI 15.56.0.205 and JER 1.4.0.247 are optional client integrations.
 
+The handbook is included in the mod JAR. If an enabled older Automatons-Guide pack masks new pages, back up the pack and disable it in Resource Packs.
+
 ## Getting started
 1. Craft the Handbook from a book and any plank. Mine Lumite, collect Lumina from eligible vegetation, and infuse shards at the Infusing Pedestal. Each shard costs 50 Lumina; four infused shards around an Empty Core make a Lumina Core.
 2. Craft a home Automaton Pedestal, Wand, Totem and six ordinary body components. Preview and approve the Pedestal Hall, then assemble one head, one torso, two arms and two legs at the home Pedestal.
@@ -119,11 +123,11 @@ Guardians require six matching armored components. They have a permanent profess
 ## Guides and development
 See [network setup](docs/THE_NETWORK.md), [mining and quarrying](docs/MININGTON.md), [couriers](docs/RUNNERTON.md), [Luminall](docs/LUMINALL.md), [Machine controls](docs/MACHINE.md), [limits](docs/LIMITS.md), [balance](docs/BALANCE.md) and [verification](docs/VERIFICATION.md).
 
-The editable handbook is in `resourcepacks/Automatons-Guide`. Enable it in Resource Packs; edit its Markdown and press F3+T to reload. The installer preserves local edits. See [authoring](docs/HANDBOOK-AUTHORING.md).
+The complete handbook ships in the Automatons JAR. GuideME 20.1.15 is required. See [handbook authoring and older packs](docs/HANDBOOK-AUTHORING.md).
 
-`tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
+`tools/test_release.ps1` builds and runs the full Forge GameTest suite; `-Expansion` selects expansion tests and `-Village` includes the village equipment, hunting, housing and Machine suites. Tests use disposable worlds under `build/gametest-redesign`. Also run `validate_assets.py`, `validate_handbook.py` and `verify_machine_package.py` from `tools`.
 
-The build output is `build/libs/automatons-0.21.15.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, installs the handbook and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
+The build output is `build/libs/automatons-0.21.16.jar`. Close Minecraft before installation. `tools/install_test_instance.ps1` targets Rackworks Tester, backs up the previous JAR, and verifies the copied hash. Versioned distributions use `F:/Minecraft/Automatons/releases`. Consult verification for the actual release status.
 
 The original schematic bundle is preserved under `reference/schematics-2026-10-27/Automatons-Schematics`. `tools/import_expansion.py` verifies and imports its ten native layouts, matching exports, metadata and material bills.
 

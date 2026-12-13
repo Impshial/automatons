@@ -27,6 +27,20 @@ public final class BuildingTemplate {
   public final List<BlockPos> stands;
   public final boolean explicitAir;
 
+  private Set<BlockPos> chargingRoom;
+
+  Set<BlockPos> chargingRoom(WorksitePurpose purpose) {
+    if (chargingRoom == null) chargingRoom = ChargingRoom.cells(this, purpose);
+    return chargingRoom;
+  }
+
+  boolean insideChargingRoom(BlockPos origin, Direction front, BlockPos feet, WorksitePurpose purpose) {
+    var rotation = rotationFor(front);
+    var inverse = rotation.getRotated(Rotation.CLOCKWISE_180);
+    if (rotation == Rotation.NONE || rotation == Rotation.CLOCKWISE_180) inverse = rotation;
+    return chargingRoom(purpose).contains(feet.subtract(origin).rotate(inverse).offset(anchor));
+  }
+
   public enum Terrain {
     GRASS,
     PATH,

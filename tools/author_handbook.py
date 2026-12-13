@@ -1,6 +1,6 @@
 """Export only handbook scene NBTs from current worksite blueprints.
 
-Markdown pages in resourcepacks/Automatons-Guide are the editable source of truth.
+Markdown pages in src/main/resources are the editable source of truth.
 This optional exporter never writes pages or screenshots; ordinary text edits
 need only a resource reload, not this script or a mod build.
 """
@@ -9,7 +9,7 @@ import gzip, hashlib, json, struct
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'src/main/resources'
-BOOK = ROOT / 'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook'
+BOOK = ROOT / 'src/main/resources/assets/automatons/guides/automatons/handbook'
 
 
 def nbt_string(value):

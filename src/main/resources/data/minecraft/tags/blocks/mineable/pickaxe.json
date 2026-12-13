@@ -14,6 +14,7 @@
     "automatons:pedestal",
     "automatons:tank",
     "automatons:creative_luminall_tank",
-    "automatons:gravestone"
+    "automatons:gravestone",
+    "automatons:lumina_lantern"
   ]
 }

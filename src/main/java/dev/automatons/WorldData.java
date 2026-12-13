@@ -15,6 +15,7 @@ public class WorldData extends SavedData {
   public final Map<UUID, SiteLink> siteLinks = new HashMap<>();
   public final Map<UUID, BlockPos> loaderCenters = new HashMap<>();
 
+  final Wildlife wildlife = new Wildlife();
   public final Map<Long, UUID> protection = new HashMap<>();
   public final Map<UUID, Home> homes = new HashMap<>();
   public final Map<Long, UUID> reservations = new HashMap<>();
@@ -109,6 +110,7 @@ public class WorldData extends SavedData {
 
   public static WorldData load(CompoundTag n) {
     WorldData d = new WorldData();
+    d.wildlife.load(n.getList("HuntingDeadlines", 10));
     for (Tag t : n.getList("Farms", 10)) {
       CompoundTag f = (CompoundTag) t;
       d.farms.put(f.getUUID("Totem"), FarmPlan.load(f.getCompound("Field")));
@@ -164,6 +166,7 @@ public class WorldData extends SavedData {
 
   @Override
   public CompoundTag save(CompoundTag n) {
+    n.put("HuntingDeadlines", wildlife.save());
     ListTag fields = new ListTag();
     farms.forEach(
         (totem, farm) -> {

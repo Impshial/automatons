@@ -96,6 +96,8 @@ public class StationBlock extends BaseEntityBlock {
       BlockState old, Level l, BlockPos p, BlockState replacement, boolean moving) {
     if (!old.is(replacement.getBlock()) && l.getBlockEntity(p) instanceof Station station) {
       station.destroyed();
+      if (!l.isClientSide && !station.relocating)
+        Containers.dropItemStack(l, p.getX()+.5, p.getY()+.5, p.getZ()+.5, station.recharger.extractItem(0, 1, false));
       if (!station.relocating)
         for (int i = 0; i < station.inventory.getSlots(); i++) {
           Containers.dropItemStack(

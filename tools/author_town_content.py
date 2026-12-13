@@ -89,7 +89,7 @@ for name in ['landscaper_shack','fisherton_hut_dock']:
     emit(f'data/automatons/buildings/{name}.json',d)
     raw=native_nbt({'dimensions':d['size'],'blocks':[{'pos':[b['x'],b['y'],b['z']],'state':b['state']} for b in d['blocks']]})
     (RES/f'data/automatons/structures/expansion/{name}.nbt').write_bytes(raw)
-    (ROOT/f'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook/assets/structures/{name}.nbt').write_bytes(raw)
+    (ROOT/f'src/main/resources/assets/automatons/guides/automatons/handbook/assets/structures/{name}.nbt').write_bytes(raw)
 lang=RES/'assets/automatons/lang/en_us.json';d=json.loads(lang.read_text(encoding='utf-8'))
 for key,value in list(d.items()):d[key]=value.replace('Luminariton Tower',"Wizard's Tower").replace('Luminariton','Wizard')
 d['subtitles.automatons.guard_burst']='Guardington releases Lumina'

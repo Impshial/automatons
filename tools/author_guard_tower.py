@@ -46,7 +46,7 @@ def main():
     write(RES/'data/automatons/buildings/guard_tower.json', dict(version=4,kind='worksite',size=[8,8,8],anchor=[5,1,7],logical_min=[0,-1,0],blocks=[dict(b,y=b['y']+1) for b in blocks],materials=dict(sorted(costs.items())),features=dict(door=[3,0,0],totem=[5,0,7]),worksite=dict(entrances=[dict(feature='door',outward='north',role='settlement',width=2,height=3)],storage_groups=[dict(name='recovery supplies',blocks=[[1,0,6],[2,0,6]],double_chests=1,empty=True)])))
     from author_courtyard import native_nbt
     scene=[dict(pos=[b['x'],b['y']+1,b['z']],state=b['state']) for b in blocks]
-    preview=ROOT/'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook/assets/structures/guard_tower.nbt'
+    preview=ROOT/'src/main/resources/assets/automatons/guides/automatons/handbook/assets/structures/guard_tower.nbt'
     preview.parent.mkdir(parents=True,exist_ok=True)
     preview.write_bytes(native_nbt(dict(dimensions=[8,8,8],blocks=scene)))
     variants={}

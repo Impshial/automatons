@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,hashlib
 ROOT=Path(__file__).resolve().parents[1]
-BOOK=ROOT/'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook'
+BOOK=ROOT/'src/main/resources/assets/automatons/guides/automatons/handbook'
 for p in BOOK.rglob('*.md'):
  s=p.read_text(encoding='utf-8').replace('Wizard Tower',"Wizard's Tower").replace('Wizards','Wizards').replace('Wizard','Wizard')
  p.write_text(s,encoding='utf-8')

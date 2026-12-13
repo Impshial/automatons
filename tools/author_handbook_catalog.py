@@ -8,7 +8,7 @@ from pathlib import Path
 import hashlib, json, re, zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-BOOK = ROOT/'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook'
+BOOK = ROOT/'src/main/resources/assets/automatons/guides/automatons/handbook'
 BUILDINGS = [
     ('minehead', 'mine', 'Mine', 'minington', 'minecraft:stone_pickaxe'),
     ('lumber', 'lumber-yard', 'Lumber Yard', 'lumberton', 'minecraft:stone_axe'),

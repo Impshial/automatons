@@ -336,7 +336,15 @@ public final class GhostPlacement {
   }
 
   static final class Selector extends Screen {
-    private int rows() { return chooseNetwork ? Math.max(1, networks.size()) : (WorksitePurpose.BUILD_CHOICES.size() + 1) / 2; }
+    private int scroll;
+    private BuildingChooser layout() { return new BuildingChooser(WorksitePurpose.BUILD_CHOICES.size()-2,scroll); }
+    private int rows() { return chooseNetwork ? Math.max(1, networks.size()) : Math.min(BuildingChooser.VISIBLE_ROWS,layout().finalRow()+1); }
+    @Override public boolean mouseScrolled(double x,double y,double delta) {
+      if (chooseNetwork || layout().maxScroll()==0) return super.mouseScrolled(x,y,delta);
+      scroll=Math.max(0,Math.min(layout().maxScroll(),scroll-(int)Math.signum(delta)));
+      rebuildWidgets();
+      return true;
+    }
     private int rowHeight() { return Math.min(24, (height - 70) / rows()); }
     private int panelHeight() { return 64 + rows() * rowHeight(); }
     Selector() {
@@ -364,10 +372,14 @@ public final class GhostPlacement {
         }
       } else
         for (int i = 0; i < WorksitePurpose.BUILD_CHOICES.size(); i++) {
+          var cell = layout().visible(i);
+          if (cell == null) continue;
+          int column = cell.column(), row = cell.row();
+          int colWidth = (w-8)/BuildingChooser.COLUMNS;
           WorksitePurpose option = WorksitePurpose.BUILD_CHOICES.get(i);
           addRenderableWidget(
               Button.builder(
-                      Component.literal(option.label),
+                      Component.literal(ProfessionScreen.chooserLabel(option,font,colWidth-22)),
                       button -> {
                         if (pending) return;
                         if(option==WorksitePurpose.BRIDGE){Minecraft.getInstance().setScreen(new BridgeOptions());return;}
@@ -379,8 +391,8 @@ public final class GhostPlacement {
                                   if (child instanceof Button b) b.active = false;
                                 });
                       })
-                  .bounds(x + 8 + (i % 2) * (w / 2), y + 34 + (i / 2) * rowHeight,
-                      w / 2 - 16, Math.min(rowHeight, 20))
+                  .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(option.label)))
+                  .bounds(x+24+column*colWidth,y+34+row*rowHeight,colWidth-22,Math.min(rowHeight,20))
                   .build());
         }
       addRenderableWidget(
@@ -418,6 +430,11 @@ public final class GhostPlacement {
           y + 22,
           0x303030,
           false);
+      if (!chooseNetwork) for (int i=0;i<WorksitePurpose.BUILD_CHOICES.size();i++) {
+        var cell=layout().visible(i);
+        if (cell!=null) g.renderItem(ProfessionScreen.icon(WorksitePurpose.BUILD_CHOICES.get(i)),
+            x+7+(cell.column())*((w-8)/3),y+35+(cell.row())*rowHeight());
+      }
       super.render(g, mouseX, mouseY, partialTick);
     }
   }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/lantern",
+  "textures": {
+    "layer0": "automatons:item/lumina_lantern"
+  }
+}

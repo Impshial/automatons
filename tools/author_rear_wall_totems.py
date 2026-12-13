@@ -9,7 +9,7 @@ from author_handbook_catalog import costs
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'src/main/resources/data/automatons'
-BOOK = ROOT / 'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook'
+BOOK = ROOT / 'src/main/resources/assets/automatons/guides/automatons/handbook'
 # Local coordinates in the authored orientation. For two-door sites, use the settlement entrance.
 # An old interior Totem leaves air; an old wall Totem leaves a matching wall plank.
 WALLS = {

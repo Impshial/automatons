@@ -77,7 +77,7 @@ public class WorkMenu extends AbstractContainerMenu {
   }
 
   public boolean showInventory() {
-    return !player.level().isClientSide || (!isWorker && !isTotem) || view == (isWorker ? 1 : 2);
+    return !player.level().isClientSide || (!isWorker && !isTotem) || view == (isWorker ? 1 : 2) || isTotem && view == 3;
   }
 
   private Slot playerSlot(Inventory inv, int index, int x, int y) {
@@ -118,7 +118,7 @@ public class WorkMenu extends AbstractContainerMenu {
     cargoLayoutExtra = isWorker ? Math.max(0, (cargoMenuSlots + 8) / 9 - 3) * 18 : 0;
     inventoryOffset = isWorker ? 14 - Math.max(0, 3 - (cargoMenuSlots + 8) / 9) * 18 : 0;
     resultSlot = !isWorker && !isTotem ? 6 : -1;
-    ownSlots = isWorker ? 5 + cargoMenuSlots : isTotem ? 0 : 8;
+    ownSlots = isWorker ? 5 + cargoMenuSlots : isTotem ? 1 : 8;
     if (isWorker) {
       for (int i = 0; i < 3; i++) addSlot(ownedSlot(worker.tools, i, 26 + i * 42, 58));
       for (int i = 0; i < 2; i++) {
@@ -154,7 +154,17 @@ public class WorkMenu extends AbstractContainerMenu {
         });
       }
     } else if (isTotem) {
-      // No upgrade slots; saved legacy items are returned on the owner's next interaction.
+      addSlot(new SlotItemHandler(station.recharger, 0, 18, 67) {
+        @Override public boolean isActive() {
+          return player.level().isClientSide ? view == 3 && snapshot.getBoolean("ChargingRoom") : station.hasChargingRoom();
+        }
+        @Override public boolean mayPlace(ItemStack stack) {
+          return isActive() && stillValid(player) && canEdit() && super.mayPlace(stack);
+        }
+        @Override public boolean mayPickup(Player p) {
+          return isActive() && stillValid(p) && canEdit() && super.mayPickup(p);
+        }
+      });
     } else {
       IItemHandler input = station == null ? new ItemStackHandler(6) : station.inventory;
       int[][] positions = {{80, 31}, {44, 57}, {80, 57}, {116, 57}, {62, 83}, {98, 83}};
@@ -275,6 +285,7 @@ public class WorkMenu extends AbstractContainerMenu {
     ItemStack current = slot.getItem(), copy = current.copy();
     boolean moved;
     if (index < ownSlots) moved = moveItemStackTo(current, ownSlots, slots.size(), true);
+    else if (isTotem) moved = moveItemStackTo(current, 0, 1, false);
     else if (isWorker && current.getItem() instanceof WorkerModuleItem)
       moved = moveItemStackTo(current,3,5,false);
     else if (isWorker)
@@ -638,6 +649,7 @@ public class WorkMenu extends AbstractContainerMenu {
     }
     if (isTotem) {
       n.putInt("Purpose", station.purpose.ordinal());
+      n.putBoolean("ChargingRoom", station.hasChargingRoom());
       n.put("Ranch", station.ranch.save());
       ListTag craftOrders = new ListTag();
       station.craftOrders.forEach(

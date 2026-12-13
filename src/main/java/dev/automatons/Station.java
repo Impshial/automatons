@@ -23,6 +23,28 @@ public class Station extends BlockEntity implements MenuProvider {
   public UUID workerHome;
   public UUID logisticsHome;
   public boolean recalled, relocating;
+  public final ItemStackHandler recharger = new ItemStackHandler(1) {
+    @Override public boolean isItemValid(int slot, ItemStack stack) { return stack.is(VillageEquipment.RECHARGER.get()); }
+    @Override public int getSlotLimit(int slot) { return 1; }
+    @Override protected void onContentsChanged(int slot) { changed(); }
+  };
+
+  boolean hasChargingRoom() {
+    var project = project();
+    return isTotem() && project != null && project.purpose != WorksitePurpose.BRIDGE
+        && !project.template((ServerLevel) level).chargingRoom(project.purpose).isEmpty();
+  }
+
+  private void chargeOccupants(ServerLevel server) {
+    if (recharger.getStackInSlot(0).isEmpty()) return;
+    var project = project();
+    if (project == null || !project.ready || !hasChargingRoom()) return;
+    var template = project.template(server);
+    for (var worker : server.getEntitiesOfClass(Lumberton.class, project.bounds(server),
+        w -> w.isAlive() && template.insideChargingRoom(project.anchor, project.front, w.blockPosition(), project.purpose)))
+      Housing.passiveCharge(worker, server.getGameTime());
+  }
+
   public final ItemStackHandler loader =
       new ItemStackHandler(1) {
         @Override
@@ -389,6 +411,7 @@ public class Station extends BlockEntity implements MenuProvider {
       if (project != null && !project.ready) project.foundation.ensureSurvey(server);
     }
     if (!s.isTotem()) return;
+    if (level instanceof ServerLevel server) s.chargeOccupants(server);
     if (s.worker != null) {
       s.workers.add(s.worker);
       s.worker = null;
@@ -728,6 +751,7 @@ public class Station extends BlockEntity implements MenuProvider {
     n.putInt("Alerts", alerts);
     n.put("Inventory", inventory.serializeNBT());
     n.put("Loader", loader.serializeNBT());
+    n.put("Recharger", recharger.serializeNBT());
     n.put("PendingAppearance", pendingAppearance.save());
     if (mine != null) n.put("Mine", mine.save());
     n.put("Ranch", ranch.save());
@@ -799,6 +823,9 @@ public class Station extends BlockEntity implements MenuProvider {
     CompoundTag loaderTag = n.getCompound("Loader").copy();
     loaderTag.putInt("Size", 1);
     loader.deserializeNBT(loaderTag);
+    CompoundTag charger = n.getCompound("Recharger").copy();
+    charger.putInt("Size", 1);
+    recharger.deserializeNBT(charger);
     pendingAppearance.load(n.getCompound("PendingAppearance"));
     workers.clear();
     guards.clear();

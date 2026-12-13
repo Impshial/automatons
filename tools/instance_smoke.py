@@ -13,18 +13,18 @@ if '--isolated' in sys.argv:
     INSTANCE=PROJECT/'build/packaged-smoke'/time.strftime('%Y%m%d-%H%M%S')
     INSTANCE.mkdir(parents=True,exist_ok=False)
     for folder in ['mods','config','defaultconfigs','resourcepacks']:
+        if '--minimal' in sys.argv:
+            if folder=='mods':
+                mods=INSTANCE/'mods'
+                mods.mkdir()
+                shutil.copy2(SOURCE_INSTANCE/'mods/guideme-20.1.15.jar',mods)
+            continue
         source=SOURCE_INSTANCE/folder
         if source.exists():
             # Review the release pack exactly, without obsolete pages from the installed copy.
             ignore=(lambda directory,names: {'Automatons-Guide'} if Path(directory)==source else set()) if folder=='resourcepacks' else None
             shutil.copytree(source,INSTANCE/folder,ignore=ignore)
-    if (SOURCE_INSTANCE/'options.txt').exists():shutil.copy2(SOURCE_INSTANCE/'options.txt',INSTANCE/'options.txt')
-    # Test the external release pack in the disposable instance without touching
-    # the user's editable guide or enabling development-source overrides.
-    from install_handbook_pack import PACK_NAME, enable_pack
-    shutil.copytree(PROJECT/'resourcepacks'/PACK_NAME, INSTANCE/'resourcepacks'/PACK_NAME, dirs_exist_ok=True)
-    smoke_options=INSTANCE/'options.txt'
-    smoke_options.write_bytes(enable_pack(smoke_options.read_bytes() if smoke_options.exists() else b''))
+    if '--minimal' not in sys.argv and (SOURCE_INSTANCE/'options.txt').exists():shutil.copy2(SOURCE_INSTANCE/'options.txt',INSTANCE/'options.txt')
     print('Isolated game directory:',INSTANCE,flush=True)
     if '--with-jer' in sys.argv:
         shutil.copy2(PROJECT/'build/upstream-current/jer.jar',INSTANCE/'mods/JustEnoughResources-1.20.1-1.4.0.247.jar')
@@ -140,6 +140,9 @@ if '--terrain-review' in sys.argv:
     assert '--isolated' in sys.argv
     jvm.append('-Dautomatons.terrainReview=true')
 if '--range-settings-review' in sys.argv:jvm.append('-Dautomatons.rangeSettingsReview=true')
+if '--village-review' in sys.argv:
+    assert '--isolated' in sys.argv
+    jvm.append('-Dautomatons.villageReview=true')
 if '--handbook-catalog-review' in sys.argv:jvm.append('-Dautomatons.handbookCatalogReview=true')
 if '--quarry-elevator-review' in sys.argv:jvm.append('-Dautomatons.quarryElevatorReview=true')
 if '--quarry-burst-review' in sys.argv:jvm.append('-Dautomatons.quarryBurstReview=true')
@@ -191,6 +194,10 @@ try:
     elif not lab.exists():shutil.copytree(PROJECT/'run/saves/Automatons Lab',lab)
     # Review the new default without inheriting the old lab world's display setting.
     lab_config=lab/'serverconfig/automatons-server.toml'
+    if '--minimal' in sys.argv:
+        assert '--isolated' in sys.argv and '--world-copy' not in sys.argv
+        lab_config.unlink(missing_ok=True)
+        options.write_text('pauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\n', encoding='utf-8')
     if '--guard-update-review' in sys.argv:
         assert '--isolated' in sys.argv, 'Tower review requires a disposable instance'
         # This fixture tests new tower assets, not historical lab configuration migration.
@@ -202,7 +209,7 @@ try:
         process=subprocess.Popen([str(JAVA),'@'+str(argfile)],cwd=INSTANCE,stdout=log,stderr=subprocess.STDOUT)
         print('Instance client PID',process.pid,flush=True)
         try:
-            result=process.wait(timeout=600 if any(a in sys.argv for a in ['--worksite-review','--elevator-host','--elevator-observer','--mourning-audio-review','--mourning-audio-observer']) else 360)
+            result=process.wait(timeout=600 if any(a in sys.argv for a in ['--village-review','--worksite-review','--elevator-host','--elevator-observer','--mourning-audio-review','--mourning-audio-observer']) else 360)
         except subprocess.TimeoutExpired:
             # Only terminate the test process started above, never another Minecraft session.
             process.terminate()
@@ -210,6 +217,7 @@ try:
             result=124
             print('Smoke client exceeded its review time limit; see instance-smoke.log.',flush=True)
         if '--footprints-review' in sys.argv and 'TOTEM_FOOTPRINT_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'): result=1
+        if '--village-review' in sys.argv and 'VILLAGE_REVIEW_COMPLETE' not in LOG.read_text(encoding='utf-8',errors='replace'):result=1
         if '--current-review' in sys.argv and result == 0:
             if not (INSTANCE/'current-review-passed.json').exists() or (INSTANCE/'current-review-failed.txt').exists():
                 result=1

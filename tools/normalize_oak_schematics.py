@@ -49,10 +49,10 @@ def main():
             path.write_text(json.dumps(after, indent=2)+'\n', encoding='utf-8')
             changed.append(str(path.relative_to(ROOT)))
     for folder in [ROOT/'src/main/resources/data/automatons/structures',
-                   ROOT/'resourcepacks/Automatons-Guide']:
+                   ROOT/'src/main/resources/assets/automatons/guides/automatons/handbook/assets/structures']:
         for path in sorted(folder.rglob('*.nbt')):
             if normalize_structure(path): changed.append(str(path.relative_to(ROOT)))
-    manifest_path = ROOT/'resourcepacks/Automatons-Guide/assets/automatons/guides/automatons/handbook/assets/structures/source-manifest.json'
+    manifest_path = ROOT/'src/main/resources/assets/automatons/guides/automatons/handbook/assets/structures/source-manifest.json'
     manifest = json.loads(manifest_path.read_text())
     for name, entry in manifest.items():
         if name == 'lumber': entry['source'] = 'src/main/resources/data/automatons/buildings/lumber_v1.json'

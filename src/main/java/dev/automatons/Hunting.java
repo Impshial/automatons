@@ -103,6 +103,7 @@ public final class Hunting {
       worker.state("Needs home pedestal for hunting range");
       return;
     }
+    if (worker.homeId != null) WorldData.get(level).wildlife.active(worker);
     Mob animal = target != null && level.getEntity(target) instanceof Mob a ? a : null;
     if (animal != null && !animal.isAlive()) {
       drops = animal.blockPosition();

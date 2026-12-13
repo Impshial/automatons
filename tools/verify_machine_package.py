@@ -6,8 +6,18 @@ jar=root/f'build/libs/automatons-{version}.jar'
 with zipfile.ZipFile(jar) as z:
     names=set(z.namelist())
     assert 'dev/automatons/Machine.class' in names and 'dev/automatons/client/ProgramEditor.class' in names
-    assert not any(n.startswith('assets/automatons/guides/') for n in names),'Handbook pages must remain external'
     resources=root/'src/main/resources'
+    guide='assets/automatons/guides/automatons/handbook/'
+    expected={p.relative_to(resources).as_posix() for p in (resources/guide).rglob('*') if p.is_file()}
+    assert guide+'index.md' in expected and {n for n in names if n.startswith(guide) and not n.endswith('/')} == expected
+    for name in expected:
+        assert z.read(name)==(resources/name).read_bytes(),name
+    assert not any(name.startswith('guideme/') for name in names), 'GuideME must remain a separate dependency'
+    for item in ['recharger','lumina_lantern']+['polished_deepslate_'+kind for kind in ('axe','pickaxe','shovel','hoe','sword')]:
+        assert 'data/automatons/recipes/'+item+'.json' in names
+        assert 'assets/automatons/models/item/'+item+'.json' in names
+    assert 'assets/automatons/textures/item/recharger.png' in names
+    assert json.loads(z.read('assets/minecraft/atlases/blocks.json'))['sources']==[{'type':'automatons:village_materials'}]
     count=0
     for p in resources.rglob('*'):
         if p.is_file() and p.suffix in ['.png','.json','.nbt','.ogg']:
@@ -23,4 +33,4 @@ with zipfile.ZipFile(jar) as z:
     assert not tank['pools'][0]['entries'][0].get('functions'),'Ordinary Tank drops must be empty'
     for name in ['MachineItem','LuminaDrain','FluidSpill','Scooter','ScooterItem','WorkerModules','BridgePlan','RepairRequests','WorkerShutdown']:
         assert f'dev/automatons/{name}.class' in names
-print(f'PASS: {version} JAR matches {count} authored assets/data/structures; portable/fluid classes present; handbook external; ordinary Tank loot empty.')
+print(f'PASS: {version} JAR matches {count} authored assets/data/structures; portable/fluid classes present; complete embedded handbook verified; ordinary Tank loot empty.')
