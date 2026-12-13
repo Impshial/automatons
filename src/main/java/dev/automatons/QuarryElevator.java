@@ -7,6 +7,8 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -545,19 +547,7 @@ public final class QuarryElevator extends Entity {
       upper = up;
       dockedAt = level().getGameTime();
       exiting.addAll(seats.keySet());
-      if (!up && gatesInstalled && !gatesOpen) {
-        gatesOpen = true;
-        level()
-            .playSound(
-                null,
-                getX(),
-                getY() + 1,
-                getZ(),
-                net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN,
-                net.minecraft.sounds.SoundSource.BLOCKS,
-                1,
-                1);
-      } else if (up) gatesOpen = false;
+      setGatesOpen(!up);
       departureAt = 0;
       publish();
       return;
@@ -586,7 +576,7 @@ public final class QuarryElevator extends Entity {
         else playerCalls.remove(player.getUUID());
       }
     }
-    gatesOpen = false;
+    setGatesOpen(false);
     maintenanceDescent = approachBreach;
     maintenanceWait = 0;
     departureAt = 0;
@@ -682,19 +672,7 @@ public final class QuarryElevator extends Entity {
         duration = 0;
         dockedAt = now;
         exiting.addAll(seats.keySet());
-        if (!upper && gatesInstalled && !gatesOpen) {
-          gatesOpen = true;
-          level()
-              .playSound(
-                  null,
-                  getX(),
-                  getY() + 1,
-                  getZ(),
-                  net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN,
-                  net.minecraft.sounds.SoundSource.BLOCKS,
-                  1,
-                  1);
-        }
+        setGatesOpen(!upper);
         for (Entity passenger : List.copyOf(getPassengers())) {
           if (!(passenger instanceof net.minecraft.world.entity.player.Player)) continue;
           positionRider(passenger, Entity::setPos);
@@ -1083,6 +1061,14 @@ public final class QuarryElevator extends Entity {
     }
   }
 
+  private void setGatesOpen(boolean open) {
+    if (!gatesInstalled || gatesOpen == open) return;
+    gatesOpen = open;
+    Vec3 center = gatePosition(0).lerp(gatePosition(1), 0.5).add(0.5, 0.5, 0.5);
+    level().playSound(null, center.x, center.y, center.z,
+        open ? SoundEvents.FENCE_GATE_OPEN : SoundEvents.FENCE_GATE_CLOSE, SoundSource.BLOCKS, 1, 1);
+  }
+
   public boolean gatesInstalled() {
     return gatesInstalled;
   }
@@ -1191,7 +1177,7 @@ public final class QuarryElevator extends Entity {
     duration = 0;
     from = to = layout.top;
     upper = true;
-    gatesOpen = false;
+    setGatesOpen(false);
     departureAt = 0;
     setPos(layout.center(layout.top));
     publish();

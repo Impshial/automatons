@@ -17,6 +17,17 @@ public final class Mourning {
   public Mourning(Lumberton worker) { w = worker; }
   public boolean active() { return active != null; }
 
+  void interruptForDanger() {
+    var journal = Graves.get((ServerLevel) w.level());
+    var visit = journal.next(w);
+    if (visit != null && visit.arrived) {
+      visit.arrived = false;
+      journal.setDirty();
+    }
+    if (active != null) cancel(active.grave);
+    w.mourningPose(false);
+  }
+
   public void cancel(BlockPos grave) {
     if (active == null || !active.grave.equals(grave)) return;
     active = null;

@@ -15,6 +15,56 @@ import net.minecraftforge.gametest.*;
 public final class QuarryElevatorGameTests {
   record Rig(Station site, Station home, QuarryElevatorLayout layout) {}
 
+  @GameTest(template = "empty", batch = "elevatorGateSounds", timeoutTicks = 60)
+  public static void gate_pair_sounds_once_per_transition_at_lower_dock(GameTestHelper h) {
+    var rig = rig(h, Direction.EAST, 5);
+    var lift = QuarryElevator.get(rig.site());
+    var save = lift.saveWithoutId(new CompoundTag());
+    save.putBoolean("Upper", false);
+    save.putInt("Elapsed", 5);
+    var motion = save.getCompound("Motion");
+    motion.putBoolean("Upper", false);
+    motion.putInt("Duration", 5);
+    motion.putDouble("From", rig.layout().top);
+    motion.putDouble("To", lift.lowerY());
+    var events = new ArrayList<net.minecraft.sounds.SoundEvent>();
+    var open = net.minecraft.sounds.SoundEvents.FENCE_GATE_OPEN;
+    var close = net.minecraft.sounds.SoundEvents.FENCE_GATE_CLOSE;
+    java.util.function.Consumer<net.minecraftforge.event.PlayLevelSoundEvent.AtPosition> listener = event -> {
+      var sound = event.getSound().value();
+      if (event.getLevel() == h.getLevel() && (sound == open || sound == close)) {
+        var middle = lift.gatePosition(0).lerp(lift.gatePosition(1), .5).add(.5, .5, .5);
+        h.assertTrue(event.getPosition().distanceToSqr(middle) < .01
+            && event.getSource() == net.minecraft.sounds.SoundSource.BLOCKS, "Incorrect gate sound origin");
+        events.add(sound);
+      }
+    };
+    var bus = net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+    bus.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, false,
+        net.minecraftforge.event.PlayLevelSoundEvent.AtPosition.class, listener);
+    try {
+      lift.load(save);
+      lift.tick();
+      h.assertTrue(lift.atLower() && lift.gatesOpen(), "Gates did not open on arrival");
+      save = lift.saveWithoutId(new CompoundTag());
+      save.putLong("Docked", h.getLevel().getGameTime() - QuarryElevator.BOARD_TICKS - 1);
+      lift.load(save);
+      var blocker = EntityType.PIG.create(h.getLevel());
+      blocker.moveTo(lift.gatePosition(1).add(.5, 0, .5));
+      h.getLevel().addFreshEntity(blocker);
+      lift.tick();
+      h.assertTrue(lift.gatesOpen() && events.equals(List.of(open)), "Blocked departure made a closing sound");
+      blocker.discard();
+      lift.tick();
+      lift.tick();
+      h.assertTrue(lift.moving() && !lift.gatesOpen() && events.equals(List.of(open, close)),
+          "Expected one open and one close for the pair, heard " + events);
+    } finally {
+      bus.unregister(listener);
+    }
+    h.succeed();
+  }
+
   @GameTest(template = "empty", batch = "player_elevator_calls", timeoutTicks = 400)
   public static void players_call_from_two_rows_at_either_dock(GameTestHelper h) {
     var rig = rig(h, Direction.EAST, 5);

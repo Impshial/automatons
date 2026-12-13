@@ -27,8 +27,8 @@ public final class Running {
   /** Use vanilla's non-stacking 30% sprint modifier; keep the configured walking base. */
   public void updatePace() {
     boolean sprint =
-        w.job() == WorkerJob.RUNNERTON
-            && w.authorized
+        (w.job() == WorkerJob.RUNNERTON && w.authorized
+            || w.threats.hidingFromCreeper() && !w.threats.stayingInside() && !w.towerVisit.insideShelter())
             && !w.packing
             && !w.isNoAi()
             && w.operating() > 0;

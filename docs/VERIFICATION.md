@@ -1,3 +1,11 @@
+# Release verification - 0.21.13
+
+All 49 Forge GameTests in the elevator, shelter, hostile targeting and Guard Tower suites passed. The elevator test recorded one opening sound at the lower dock, silence during a blocked departure, and one closing sound at the double gates when the lift started moving.
+
+A Creeper pursuing another mob triggered a Builder's retreat before the Builder took damage. A second worker behind a solid wall received no alert. The Builder reached shelter and resumed its routine after the danger cleared. A healthy, armed Guardian entered its Guard Tower and returned outside after the Creeper was gone.
+
+The handbook validator passed all 59 pages. The release JAR matched all 482 authored resources. The JAR and handbook were installed in Rackworks Tester. JAR SHA-256 is `7FE99E8C7FA8C25DEA79B90E58551A91B21D57F51784010F5095CC4CFF6586C2`.
+
 # Release verification - 0.21.12
 
 All three crafting recipe GameTests passed. The crafting table produced one Automaton Arm or Leg from the center column and two from the outer columns. The arm worked in both vertical positions. A single outer column and grids containing an extra ingredient were rejected. Both single recipes use the same ingredient tags and iron-ingot unlock as the paired recipes.

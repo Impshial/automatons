@@ -7,6 +7,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.sensing.Sensor;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.entity.monster.piglin.*;
@@ -85,6 +86,12 @@ final class HostileWorkerAI {
 
   static void tick(Mob mob) {
     if (mob.level().getDifficulty() == Difficulty.PEACEFUL) return;
+    if (mob instanceof Creeper creeper && (mob.tickCount + mob.getId()) % 5 == 0) {
+      double range = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+      var sight = TargetingConditions.forCombat().range(range);
+      for (var worker : mob.level().getNearbyEntities(Lumberton.class, sight, creeper,
+          mob.getBoundingBox().inflate(range))) worker.threats.seenBy(creeper);
+    }
     if (mob instanceof Slime slime) {
       // Slime.push only attacks IronGolems, while playerTouch only accepts Players.
       // Invoke the same native attack for overlapping workers, including MagmaCube overrides.

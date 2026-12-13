@@ -106,11 +106,14 @@ public final class GuardEmergency {
 
   /** Also used by the 20-HP tower retreat when no tower is currently reachable. */
   public boolean retreatFromThreat() {
+    return retreatFromThreat(worker.threats.nearest(24));
+  }
+
+  boolean retreatFromThreat(Mob threat) {
     worker.setTarget(null);
     worker.stopUsingItem();
     ServerLevel level = (ServerLevel) worker.level();
-    Mob threat = worker.threats.nearest(24);
-    if (threat != null && worker.distanceToSqr(threat) < 16 * 16) {
+    if (threat != null && (worker.threats.hidingFromCreeper() || worker.distanceToSqr(threat) < 16 * 16)) {
       if (level.getGameTime() >= nextSearch || refuge == null) {
         nextSearch = level.getGameTime() + 40;
         Vec3 away = worker.position().subtract(threat.position()).multiply(1, 0, 1).normalize();

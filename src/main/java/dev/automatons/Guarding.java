@@ -30,6 +30,7 @@ public final class Guarding {
         && !worker.packing
         && !worker.isNoAi()
         && !worker.towerVisit.active
+        && !worker.threats.hidingFromCreeper()
         && !worker.emergency.recovering
         && worker.operating() > WorkerEnergy.LOW;
   }

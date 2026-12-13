@@ -34,7 +34,7 @@ public final class WorkerScooter {
       } else if(!s.tripComplete&&l.getGameTime()-rideMovedAt>=60) {
         blockedAt=s.position();s.tripComplete=true;s.stop();
       }
-      if(Graves.get(l).next(w)!=null||w.threats.escaping||!w.isGuard()&&Threats.nightOrStorm(l)
+      if(Graves.get(l).next(w)!=null||w.threats.escaping||w.threats.hidingFromCreeper()||!w.isGuard()&&Threats.nightOrStorm(l)
           ||w.emergency.recovering||w.combat.busy()||w.guarding.responding()
           ||w.getLastHurtByMob()!=null&&w.getLastHurtByMob().isAlive()
               &&w.tickCount-w.getLastHurtByMobTimestamp()<100||!w.authorized){s.tripComplete=true;s.stop();}

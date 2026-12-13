@@ -34,6 +34,7 @@ public class WorkMenu extends AbstractContainerMenu {
       return false;
     if (worker != null)
       return !worker.isGuard()
+          && !worker.threats.hidingFromCreeper()
           && worker.job() > 0
           && worker.job() == designJob
           && worker.designerMenu == this;
@@ -47,7 +48,7 @@ public class WorkMenu extends AbstractContainerMenu {
     feedback = "";
     if (!canEdit() || !stillValid(player)) return;
     if (worker != null) {
-      if (worker.isGuard()
+      if (worker.isGuard() || worker.threats.hidingFromCreeper()
           || worker.job() == 0
           || worker.designerMenu != null && worker.designerMenu != this) return;
       worker.refreshOutfit();

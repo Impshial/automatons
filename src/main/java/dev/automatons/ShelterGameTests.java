@@ -155,6 +155,40 @@ public final class ShelterGameTests {
     return w;
   }
 
+  @GameTest(template = "empty", batch = "creeperSight", timeoutTicks = 400)
+  public static void creeper_sight_interrupts_work_and_worker_takes_shelter(GameTestHelper h) {
+    var level = h.getLevel();
+    daylight(level);
+    BlockPos door = house(h);
+    var w = worker(h, WorkerJob.BUILDINGTON, door.north(2));
+    var creeper = EntityType.CREEPER.create(level);
+    creeper.moveTo(Vec3.atBottomCenterOf(door.north(9)));
+    creeper.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+    level.addFreshEntity(creeper);
+    var cow = EntityType.COW.create(level);
+    cow.setNoAi(true);
+    cow.moveTo(creeper.position().add(8, 0, 0));
+    level.addFreshEntity(cow);
+    creeper.setTarget(cow);
+    var hidden = worker(h, WorkerJob.RUNNERTON, door.south(4).east(4));
+    hidden.setNoAi(true);
+    long[] entered = {-1};
+    boolean[] ran = {false};
+    h.onEachTick(() -> {
+      h.assertTrue(!hidden.threats.hidingFromCreeper(), "Creeper saw through the shelter wall");
+      ran[0] |= w.isSprinting() && w.threats.attackedRecently();
+      if (entered[0] < 0 && w.threats.stayingInside() && w.getZ() > door.getZ() + 1) {
+        h.assertTrue(ran[0] && w.getLastHurtByMob() == null, "Worker did not flee on sight before damage");
+        entered[0] = h.getTick();
+        creeper.discard();
+      }
+      if (entered[0] >= 0 && !w.threats.escaping && !w.isSprinting()) {
+        hidden.discard(); cow.discard(); w.discard(); h.succeed();
+      }
+      if (h.getTick() == 375) h.fail("Worker at " + w.position() + " activity " + w.status());
+    });
+  }
+
   @GameTest(template = "empty", batch = "night", timeoutTicks = 2200)
   public static void non_guard_professions_enter_at_dusk_hold_and_resume(GameTestHelper h) {
     BlockPos door = house(h);

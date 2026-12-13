@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.*;
@@ -79,9 +80,34 @@ public final class Threats {
   private Mob shelterIntruder;
   private long clearAt, nextScan;
   private long attackUntil;
+  private Creeper creeper;
+  private long seenUntil;
   private BuildingProject nightHouse;
 
   boolean restingAtHome() { return nightHouse != null && stayingInside; }
+
+  void seenBy(Creeper observer) {
+    if (worker.operating() == 0 || worker.packing) return;
+    boolean alreadySpotted = hidingFromCreeper();
+    if (!alreadySpotted) {
+      worker.mourning.interruptForDanger();
+      if (worker.patientBed.active()) worker.patientBed.release();
+      if (!escaping) attacked();
+      worker.guarding.attacked(observer);
+    }
+    if (!alreadySpotted || !creeper.isAlive() || worker.distanceToSqr(observer) <= worker.distanceToSqr(creeper)
+        || !creeper.getSensing().hasLineOfSight(worker)) creeper = observer;
+    seenUntil = worker.level().getGameTime() + 100;
+    attackUntil = clearAt = seenUntil;
+  }
+
+  boolean hidingFromCreeper() {
+    if (creeper == null) return false;
+    long now = worker.level().getGameTime();
+    // Finish the trip when a corner or the doorway itself breaks line of sight.
+    return now < seenUntil || now < seenUntil + 800
+        && (worker.isGuard() ? worker.towerVisit.approachingShelter() : shelter != null && !stayingInside);
+  }
 
   void attacked() {
     attackUntil = worker.level().getGameTime() + 100;
@@ -93,7 +119,7 @@ public final class Threats {
     shelters.restart();
   }
 
-  boolean attackedRecently() { return worker.level().getGameTime() < attackUntil; }
+  boolean attackedRecently() { return worker.level().getGameTime() < attackUntil || hidingFromCreeper(); }
   private ShelterFinder.Place shelter;
   private final ShelterFinder shelters;
   public boolean escaping;
@@ -146,7 +172,14 @@ public final class Threats {
   }
 
   public boolean tick() {
-    if (worker.isGuard()) {
+    boolean spotted = hidingFromCreeper();
+    if (!spotted) creeper = null;
+    if (worker.isGuard() || worker.owner == null && !spotted) {
+      if (spotted) {
+        if (worker.towerVisit.tick()) return true;
+        worker.emergency.retreatFromThreat(creeper);
+        return true;
+      }
       if (escaping) worker.resetWorkPath();
       escaping = stayingInside = false;
       shelter = null;
@@ -154,13 +187,13 @@ public final class Threats {
       shelters.release();
       return false;
     }
-    if (worker.owner == null || worker.operating() == 0) return false;
+    if (worker.operating() == 0) return false;
     var level = (ServerLevel) worker.level();
     boolean night = afterDusk(level);
     boolean storm = level.isThundering();
     if (level.getGameTime() >= nextScan) {
       nextScan = level.getGameTime() + 10;
-      danger = nearest(16);
+      danger = spotted ? creeper : nearest(16);
       if (worker.getLastHurtByMob() instanceof Mob attacker
           && attacker.isAlive()
           && worker.tickCount - worker.getLastHurtByMobTimestamp() < 100) danger = attacker;

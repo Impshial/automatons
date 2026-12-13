@@ -10,7 +10,7 @@ public final class PathTravel {
   private static final Map<Lumberton,Journey> journeys=new WeakHashMap<>();
   private static final class Journey {BlockPos target;List<TownPaths.Step> route=List.of();int cursor;long retry;boolean following;}
   private record Queue(BlockPos p,double cost){}
-  public static boolean emergency(Lumberton w){return w.threats.escaping||w.emergency.recovering||w.combat.busy()||w.onClimbable()||w.isPassenger();}
+  public static boolean emergency(Lumberton w){return w.threats.escaping||w.threats.hidingFromCreeper()||w.emergency.recovering||w.combat.busy()||w.onClimbable()||w.isPassenger();}
   public static boolean follow(Lumberton w,BlockPos target,String activity) {
     if(!(w.level() instanceof ServerLevel level)||w.owner==null||w.homeId==null||emergency(w)
         || Math.abs(w.getY()-target.getY())>6 || w.distanceToSqr(Vec3.atCenterOf(target))<36)return false;

@@ -60,6 +60,36 @@ public final class GuardTowerGameTests {
     return w;
   }
 
+  @GameTest(template = "empty", batch = "creeperGuard", timeoutTicks = 650)
+  public static void healthy_guard_hides_from_creeper_then_returns_to_patrol(GameTestHelper h) {
+    var level = h.getLevel();
+    level.setDayTime(6000);
+    var r = rig(h, Direction.NORTH);
+    var door = BuildingEntrances.settlement(r.project, level).door();
+    var seam = GuardDoor.seam(door, level.getBlockState(door));
+    var w = guard(h, r, seam.add(0, 0, -3));
+    w.operating(WorkerEnergy.CAPACITY);
+    w.tools.setStackInSlot(0, new ItemStack(Items.IRON_SWORD));
+    var creeper = net.minecraft.world.entity.EntityType.CREEPER.create(level);
+    creeper.moveTo(seam.add(0, 0, -11));
+    creeper.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+    level.addFreshEntity(creeper);
+    boolean[] sheltered = {false};
+    h.onEachTick(() -> {
+      if (!sheltered[0] && r.project.bounds(level).contains(w.position())
+          && w.status().equals("Sheltering from Creeper")) {
+        sheltered[0] = true;
+        h.assertTrue(w.getHealth() == w.getMaxHealth(), "Guard waited for damage before retreating");
+        creeper.discard();
+      }
+      if (sheltered[0] && !w.towerVisit.active && !r.project.bounds(level).contains(w.position())) {
+        w.discard(); h.succeed();
+      }
+      if (h.getTick() == 620) h.fail("Guard at " + w.position() + " activity " + w.status()
+          + " tower " + w.towerVisit.save());
+    });
+  }
+
   @GameTest(template = "empty", batch = "guardDawnPatrol", timeoutTicks = 950)
   public static void guards_resume_quarry_patrol_from_inactive_tower_exit(GameTestHelper h) {
     Rig r = rig(h, Direction.WEST);

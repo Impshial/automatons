@@ -33,7 +33,9 @@ Guards shoot only within **16 blocks**, with a clear predicted arrow trajectory.
 
 Use the Guardian's controls to protect one Totem or patrol a circuit between sites. After a tower visit, guards leave through the tower door and resume their assigned patrol. Guards have their own roster and do not use a Totem's six worker places.
 
-They fight hostile mobs, including **Creepers** and supported modded hostiles. They also defend against mobs targeting players or Automatons and mobs that recently hurt a player. When a mob attacks a guard, the guard immediately switches its target to that attacker, even if the mob is absent from the hostile categories. Self-defense takes priority over a previous opponent or a recovery visit, subject to charge, attack range and weapon cooldowns.
+If a Creeper spots a Guardian, the Guardian breaks off combat and runs to a Guard Tower. If no tower is accessible, the Guardian tries to put distance between itself and the Creeper.
+
+Guardians fight hostile mobs, including supported modded hostiles. They also defend against mobs targeting players or Automatons and mobs that recently hurt a player. When a mob attacks a guard, the guard immediately switches its target to that attacker, even if the mob is absent from the hostile categories. Self-defense takes priority over a previous opponent or a recovery visit, subject to charge, attack range and weapon cooldowns.
 
 When any Automaton is attacked by a mob, it immediately calls every available, loaded guard in the same owner's Network to help. Guards already fighting keep their opponent; guards in emergency recovery, without charge, packed, or paused do not join. Responders pursue the attacker using the usual safe outdoor routes and quarry restrictions, including attackers from mods that are not classified as hostile. Calls survive reloads while the attacker remains available, expire after a minute without renewal, and end when the attacker dies or unloads.
 

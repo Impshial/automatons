@@ -57,6 +57,8 @@ They close doors after entering and leaving, allowing nearby Automatons through 
 
 ## Danger and recovery
 
+When a Creeper spots an Automaton, the Automaton calls for help and sprints for shelter, even if the Creeper is pursuing someone else. Workers use nearby buildings. Guardians use a Guard Tower. If a shelter is unavailable, the Automaton tries to move away.
+
 Zombies, Skeletons, Spiders and Cave Spiders can attack workers during the day too. Workers can take shelter when threatened. Taking damage from a mob immediately sends a Help call to available [Guardians](../professions/guardington.md) on the same Pedestal Network, including when the attacker comes from another mod.
 
 When an Automaton dies, look for a gravestone and recovery chest. The chest contains their tools, cargo, installed upgrade modules and **three to five body parts**, with a small chance of recovering all six. The torso always survives. Use the surviving parts to help assemble a replacement.

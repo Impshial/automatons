@@ -74,6 +74,10 @@ public final class GuardTowerVisit {
     return (ServerLevel) worker.level();
   }
 
+  boolean approachingShelter() { return active && tower != null && stage < 2; }
+
+  boolean insideShelter() { return active && stage == 2; }
+
   public static boolean eligible(Lumberton w, BuildingProject p) {
     if (p == null
         || p.purpose != WorksitePurpose.GUARD_TOWER
@@ -527,16 +531,18 @@ public final class GuardTowerVisit {
   }
 
   public boolean tick() {
+    boolean spotted = worker.threats.hidingFromCreeper();
     if (!worker.isGuard()
-        || !worker.authorized
+        || !worker.authorized && !spotted
         || worker.isNoAi()
         || worker.packing
         || worker.owner == null
         || worker.homeId == null) return false;
     if (worker.operating() == 0) return false; // Standard shutdown retains the visit and inventory.
+    if (spotted) weaponsOnly = false;
     if (!active) resumeVisitFromInside();
     if (!active) {
-      boolean urgent = worker.getHealth() <= RETREAT_HEALTH || worker.emergency.recovering;
+      boolean urgent = spotted || worker.getHealth() <= RETREAT_HEALTH || worker.emergency.recovering;
       boolean routine =
           worker.operating() <= WorkerEnergy.LOW
               || worker.getHealth() <= worker.getMaxHealth() / 2
@@ -580,6 +586,10 @@ public final class GuardTowerVisit {
         worker.state("Planning route to Guard Tower");
         return true;
       }
+      if (spotted) {
+        active = false;
+        return false;
+      }
       if (worker.emergency.recovering) {
         active = false;
         return false;
@@ -600,6 +610,10 @@ public final class GuardTowerVisit {
     worker.setTarget(null);
     worker.stopUsingItem();
     long now = level().getGameTime();
+    if (spotted && stage >= 3) {
+      stage = insideDoor(door(p), doorState(p).getValue(GuardDoor.FACING)) ? 2 : 0;
+      releasePassage(p);
+    }
     Vec3 destination = approach(p, stage == 1 || stage == 3 ? -2 : 2.5);
     if (progress == null
         || worker.position().distanceToSqr(destination) + .25 < progress.distanceToSqr(destination)) {
@@ -645,6 +659,13 @@ public final class GuardTowerVisit {
       return true;
     }
     if (stage == 2) {
+      if (spotted) {
+        Vec3 rest = resting(p);
+        if (rest != null) walk(rest, "Sheltering from Creeper");
+        else { stop(); worker.state("Sheltering from Creeper"); }
+        worker.doors.closeWhenClear(door(p));
+        return true;
+      }
       if (take(p, 2) || take(p, 3)) return true;
       if (now >= nextSearch && !useful(p)) {
         nextSearch = now + 100;
