@@ -1,3 +1,9 @@
+# Release verification - 0.21.12
+
+All three crafting recipe GameTests passed. The crafting table produced one Automaton Arm or Leg from the center column and two from the outer columns. The arm worked in both vertical positions. A single outer column and grids containing an extra ingredient were rejected. Both single recipes use the same ingredient tags and iron-ingot unlock as the paired recipes.
+
+The handbook validator passed all 59 pages, including the two new recipe displays. The release JAR matched all 482 authored resources. JAR SHA-256 is `327FE4AFE3B7180D4A055F0E1569C10A7D68A0BEF9E412CA4B4110E332533E09`.
+
 # Release verification - 0.21.11
 
 All 42 Builder coordination GameTests passed. Three cover dirt foundations. A Builder working on a saved, unfinished Quarry collected five dirt from the shared chest, filled two gaps, and resumed with the correct balance after a save and reload. The cobblestone rim, elevator shaft, ground outside the footprint, water, and a cavity below intact ground all kept their original blocks. A completed Quarry with an excavated floor acquired no foundation work. A newly placed House kept its original survey after reload and credited dirt supplied by the player.

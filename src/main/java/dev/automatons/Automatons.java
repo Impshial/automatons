@@ -265,6 +265,7 @@ public final class Automatons {
     ENTITIES.register(bus);
     BES.register(bus);
     MENUS.register(bus);
+    SERIALIZERS.register("crafting_center_column", CenterColumnRecipeSerializer::new);
     SERIALIZERS.register(bus);
     RECIPES.register(bus);
     TABS.register(bus);

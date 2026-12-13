@@ -13,6 +13,40 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_recipes")
 @PrefixGameTestTemplate(false)
 public final class InfrastructureRecipeGameTests {
+  @GameTest(template = "empty")
+  public static void single_limbs_use_the_center_and_pairs_use_the_outer_columns(GameTestHelper h) {
+    var level = h.getLevel();
+    var recipes = level.getRecipeManager();
+    for (String name : List.of("automaton_arm", "automaton_leg")) {
+      var pair = (ShapedRecipe) recipes.byKey(Automatons.id(name)).orElseThrow();
+      var single = (ShapedRecipe) recipes.byKey(Automatons.id(name + "_single")).orElseThrow();
+      var parts = name.equals("automaton_arm") ? List.of(Items.STRIPPED_OAK_LOG, Items.IRON_INGOT)
+          : List.of(Items.STRIPPED_OAK_LOG, Items.BIRCH_PLANKS, Items.IRON_INGOT);
+      h.assertTrue(single.getWidth() == 3 && single.getHeight() == parts.size(), "Wrong recipe-book layout");
+      for (int start = 0; start + parts.size() <= 3; start++) {
+        for (var columns : List.of(List.of(1), List.of(0, 2), List.of(0), List.of(2))) {
+          var grid = CraftingPlan.grid(single, List.of());
+          for (int row = 0; row < parts.size(); row++)
+            for (int column : columns) grid.setItem(3 * (row + start) + column, new ItemStack(parts.get(row)));
+          boolean center = columns.equals(List.of(1));
+          boolean outerPair = columns.size() == 2;
+          h.assertTrue(single.matches(grid, level) == center && pair.matches(grid, level) == outerPair,
+              "Unexpected " + name + " match in columns " + columns);
+          if (center || outerPair) {
+            var match = recipes.getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+            var result = match.assemble(grid, level.registryAccess());
+            h.assertTrue(match.getId().equals((center ? single : pair).getId())
+                && result.is(pair.getResultItem(level.registryAccess()).getItem())
+                && result.getCount() == columns.size(), "Wrong table result for " + name);
+            grid.setItem(center ? 0 : 1, new ItemStack(Items.IRON_INGOT));
+            h.assertTrue(!single.matches(grid, level) && !pair.matches(grid, level), "Accepted an extra ingredient");
+          }
+        }
+      }
+    }
+    h.succeed();
+  }
+
   @GameTest(template="empty",timeoutTicks=60)
   public static void upgrade_and_wheel_patterns_match_table_and_planner(GameTestHelper h) {
     for(String id:List.of("speed_module","inventory_module","health_module","charge_module","wheel","utility_scooter")) {

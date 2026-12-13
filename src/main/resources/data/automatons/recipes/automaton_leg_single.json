@@ -1,0 +1,23 @@
+{
+  "type": "automatons:crafting_center_column",
+  "pattern": [
+    " L ",
+    " P ",
+    " I "
+  ],
+  "key": {
+    "L": {
+      "tag": "automatons:overworld_logs"
+    },
+    "P": {
+      "tag": "automatons:overworld_planks"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "automatons:automaton_leg",
+    "count": 1
+  }
+}

@@ -21,11 +21,13 @@ Each Automaton needs **one head, one torso, two arms and two legs**. Craft the p
 
 The torso recipe uses two Lumina Cores.
 
-Arms and legs are crafted in pairs. Repeat the ingredients in the left and right columns of a crafting table, leaving the middle column empty. Each recipe makes **two arms** or **two legs**, enough for one Automaton.
+For one arm, place a log above an iron ingot in the center column of a crafting table. For one leg, place a plank between the log and the ingot. To make a pair, repeat the ingredients in the left and right columns and leave the center empty.
 
 <Recipe id="automatons:automaton_head" />
 <Recipe id="automatons:automaton_core" />
+<Recipe id="automatons:automaton_arm_single" />
 <Recipe id="automatons:automaton_arm" />
+<Recipe id="automatons:automaton_leg_single" />
 <Recipe id="automatons:automaton_leg" />
 
 ## Armored parts
