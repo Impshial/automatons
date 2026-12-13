@@ -1,10 +1,11 @@
 # Luminall and source reserves
-The fixed conversion is **1 mB per Lumina point**: 250 mB bottle = 250 points, 1,000 mB bucket = 1,000, 8,000 mB Tank = 8,000. The Machine stores 20,000 points. Version 0.17.0 doubles saved old point values and point-denominated server settings once; physical fluid and elapsed time stay unchanged. Fractional accounting prevents rounding gains.
+
+Luminancy provides Luminall, the Collector, Tanks and the Lumina Drain. One mB equals one Lumina point. A bottle holds 250 mB, a bucket 1,000 mB and a standard Tank 8,000 mB. The Automaton Machine stores 20,000 points.
 
 ## Workers
 Workers start with 400 operating points, spending two per 1,200 loaded ticks. Partial intervals persist; sleep and world-time changes do not advance the clock. At four points or less they seek refill. At zero they stop with unlit eyes and a depleted pose.
 
-A worker drinks one full bottle over 32 ticks, restores 250 points up to capacity, wastes overflow and returns glass. It does not heal. Bottles are whole servings: drinking or pouring always empties one completely, and a Machine must have room for the entire serving. Bulk Tanks retain partial transfer. Old partial servings can be emptied once or returned to a Collector basin without loss.
+A worker drinks one full bottle over 32 ticks, restores 250 points up to capacity, wastes overflow and returns glass. It does not heal. Bottles are whole servings: drinking or pouring always empties one completely, and a Machine must have room for the entire serving. Bulk Tanks retain partial transfer.
 
 Wizards have a separate 800-point service reserve, initially empty. Operating refill takes priority. Healing spends four service points per health point, up to one health point per second per eligible nearby same-network recipient, including self. Allocation prioritizes the lowest health fraction fairly. Service refill begins at 250 points or below. A bottle charges only one pool.
 
@@ -23,8 +24,7 @@ By default, eligible non-tree plants have 400 reserve units and crops have 200. 
 Dead blocks have static artwork and supported placement items. **Breaking them drops nothing**, including with shears, Silk Touch or Fortune. They produce no Lumina, cannot grow and reject bone meal. Farmers and mages clear dead cells and replant using actual stock in managed areas. Mages do not plant or grow trees.
 
 ## Transfers
-Tanks support registered fluids, including milk, and reject mixing. Wand packing
-drops the Tank on the ground with its contents; ordinary breaking spills fluid.
+Tanks support registered fluids, including milk, and reject mixing. To pack a Tank with its contents, sneak and right-click it with both hands empty or use the Automaton Wand. Breaking the Tank spills its fluid. Sneak with both hands empty while looking at a Collector to inspect its range.
 Collectors expose extraction from sides/bottom, with no top pipe capability. A Tank
 placed directly above a Collector fills from its stored Luminall at 5 mB per tick,
 while bottles wait for 250 mB and fill all at once. Retrieve any bottle before placing the Tank. Full or

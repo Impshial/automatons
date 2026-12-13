@@ -32,7 +32,7 @@ intersecting tree may extend beyond that volume. Builders use stable ground for
 overhead clearing and no longer request climbing stock. Prior supports are recovered.
 The later player request supersedes the original prompt's climbing requirement.
 
-Collectors retain their existing world-space -1..+2 scan and energy balance.
+Collectors scan four blocks in each direction by default.
 Exactly 180 grass cells are production planting positions in every rotation;
 all 288 garden cells remain protected even when empty. The other 108 cells are
 landscape or player decoration, not extra automatic flower demand.
@@ -45,7 +45,7 @@ azaleas and leaves are excluded. Dead vegetation still drops nothing.
 
 Compatibility uses the intersection of `minecraft:small_flowers`,
 `minecraft:tall_flowers`, Pink Petals or `automatons:planting_flowers` with the
-existing `automatons:magica/flowers` source tag and actual source rules.
+`luminancy:lumina/flowers` source tag and actual source rules.
 `automatons:planting_excluded` can exclude unsafe plants. A normal BlockItem needs
 no mapping. A non-BlockItem implementing Forge IPlantable needs an explicit
 `data/<namespace>/automatons_planting/<name>.json` mapping, for example:

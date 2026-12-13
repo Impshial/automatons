@@ -1,8 +1,8 @@
-# Recipes and balance â€” 0.17.0
+# Recipes and balance
 
 For the Machine, see [Machine assembly and balance](MACHINE.md). `MachineRules` keeps its 48-block whole-footprint radius, 108 cargo slots, 20,000-Lumina capacity, 30-tick startup, 12-tick moves/turns/shutdown, four-tick cutting cadence and two-thirds-point action costs together. One mB of Luminall equals one Lumina. Blade harvests use existing eligibility and rewards; Bore work pays no Lumina.
 
-Server settings live in `serverconfig/automatons-server.toml` inside each world. Current data files are authoritative. See the [before/after recipe table](RECIPE-CHANGES-0.6.md).
+Use `serverconfig/automatons-server.toml` for worker settings and `serverconfig/luminancy-server.toml` for harvesting, infusion and Luminall in each new world. Current data files are authoritative. See the [before/after recipe table](RECIPE-CHANGES-0.6.md).
 
 ## Survival recipes
 
@@ -12,7 +12,7 @@ Outputs are one item unless a count is stated. Dots are empty cells; slashes sep
 | --- | --- | --- |
 | Empty Core | `.G. / GSG / .G.` | G glass; S raw uncharged Lumite Shard |
 | Infusing Pedestal | `I.I / DSD / BBB` | I iron ingot; D polished diorite; S diamond; B polished deepslate |
-| Lumina Core | `.I. / IEI / .I.` | I Infused Lumite Shard; E Empty Core without legacy credit |
+| Lumina Core | `.I. / IEI / .I.` | I Infused Lumite Shard; E Empty Core |
 | 2 Arms | `L.L / I.I` | L log; I iron ingot |
 | 2 Legs | `L.L / P.P / I.I` | L log; P planks; I iron ingot |
 | Head | `LPL / NRN / LIL` | L log; P planks; N iron nugget; R redstone; I iron ingot |
@@ -30,7 +30,7 @@ All five upgrade families (Totem Range, Lumber Range, Mining Range, Speed and Ef
 
 Four independent physical corners each accept one raw shard. Completion costs 50 Lumina (150 exact thirds). Partial shards are nonstackable and retain paid energy through retrieval, reinsertion and saves. All corners share six thirds every four ticks. The four-block radius is measured from each shard to its live owner. Four shards cost 200 Lumina and take 400 active ticks (20 seconds at 20 TPS); one takes 100 ticks. Unloaded time grants no catch-up. Crafting a core consumes four completed shards and an Empty Core, without another payment.
 
-A first setup requires six Lumina Cores: two in the home pedestal, one in the Totem, one in the Wand and two in the torso. Total: 1,200 Lumina, 24 infused shards, 6 raw shards for Empty Cores and 24 glass, plus other recipe materials. One pedestal completes those 24 infusions in 120 active seconds. Its bootstrap recipe requires one diamond. Existing completed cores remain usable without retroactive payment.
+A first setup requires six Lumina Cores: two in the home pedestal, one in the Totem, one in the Wand and two in the torso. Total: 1,200 Lumina, 24 infused shards, 6 raw shards for Empty Cores and 24 glass, plus other recipe materials. One pedestal completes those 24 infusions in 120 active seconds. Its bootstrap recipe requires one diamond.
 
 ## Lumite generation
 
@@ -59,7 +59,7 @@ Buildingtons retain one placement every two ticks within reach with supplies and
 | leaves | 0 | 1 |
 | grass | 0 | 1 |
 
-Each eligible player harvest gets half the configured base roll. Odd custom rolls round up or down with equal probability. A small orb carries one third of the resulting value. Flowers and grass yield one small orb. Crops yield one orb with a 10% chance of a large orb. Logs yield two small orbs with a 40% chance of an additional large orb. Fruit, berries, stems and leaves yield one large orb. A zero roll produces no entities. Small orbs render at half the large diameter and merge only with matching size/value. Existing saved orbs stay large. Whole points plus a saved 0â€“2 thirds remainder preserve exact fractions across reloads; each shard consumes exactly 150 thirds (50 points). Numeric bar labels show only whole points, without rounding fractions into spendable points. A reversed configured range is corrected by raising its maximum to its minimum, with a log entry. Ordinary XP and Mending are unaffected. Display levels use the vanilla XP level curve, but all costs and stored balances are exact independent points.
+Each eligible player harvest gets half the configured base roll. Odd custom rolls round up or down with equal probability. A small orb carries one third of the resulting value. Flowers and grass yield one small orb. Crops yield one orb with a 10% chance of a large orb. Logs yield two small orbs with a 40% chance of an additional large orb. Fruit, berries, stems and leaves yield one large orb. A zero roll produces no entities. Small orbs render at half the large diameter and merge only with matching size/value. Whole points plus a saved 0â€“2 thirds remainder preserve exact fractions across reloads; each shard consumes exactly 150 thirds (50 points). Numeric bar labels show only whole points, without rounding fractions into spendable points. A reversed configured range is corrected by raising its maximum to its minimum, with a log entry. Ordinary XP and Mending are unaffected. Display levels use the vanilla XP level curve, but all costs and stored balances are exact independent points.
 
 ## Server settings
 
@@ -79,9 +79,6 @@ Each eligible player harvest gets half the configured base roll. Odd custom roll
 | `fallAnimationTicks` | 30 | 1.5-second visual fall, independent of work timing |
 | `serverScanBudgetPerTick` | 4096 | Shared scan/validation units |
 | `totemScanBudgetPerTick` | 256 | Incremental tree-search cells per visit |
-| `infusionTicksPerPoint` | 4 | Active ticks per shared two-point transfer |
-| `infusionRange` | 4 | Donor radius in blocks |
-| `retainMagicaOnDeath` | true | Retain independent balance on death |
 | `logWorkTransitions` | false | Optional transition/skip diagnostics, at most one message/second/worker |
 | `displayTiltDegrees` | 30 | Permanent item-display lean |
 | `displayRotationSeconds` | 8 | One full Y rotation |
@@ -89,7 +86,15 @@ Each eligible player harvest gets half the configured base roll. Odd custom roll
 | `displayBobAmplitude` | .04 | Gentle vertical bob |
 | `displayHeight` | 1.4 | Display center above pedestal origin |
 
-Lumina minima/maxima live under `magicaYields.<category>.minimum/maximum`. Numeric ranges are validated by Forge. Old worlds preserve existing configured scan budgets rather than silently replacing user settings.
+Luminancy uses these settings in `luminancy-server.toml`.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `infusionTicksPerPoint` | 4 | Active ticks per shared two-point transfer |
+| `infusionRange` | 4 | Player donor radius in blocks |
+| `retainLuminaOnDeath` | true | Retain the player's Lumina on death |
+
+Set harvest ranges with `luminaYields.<category>.minimum` and `luminaYields.<category>.maximum`.
 
 ## Base work settings
 
@@ -124,8 +129,6 @@ Species JSON bounds normal trees by height/spread/log count. Associated foliage 
 Runnertons retain 18 cargo slots, a 0.215 walking attribute and their backpack. Reports reconcile every forty ticks, sampling 512 slots per home network; batches cap at 256 items. Overlapping ranges share physical containers. Bulk collection leaves tools, Hammers, torches and saplings in chests; explicit worker requests can deliver them.
 
 Lumbertons retain up to sixteen saplings per type and a stack of dirt or planks for climbing. Paused miners hold position. Strip miners claim separate passages; Quarrytons use the external access shaft. Construction allows one successful action every two ticks. Each building also uses one temporary chest item, recovered during cleanup.
-
-Serialized configuration keys `retainMagicaOnDeath` and `magicaYields`, old reward tag paths and core/orb registry IDs remain deliberate compatibility aliases. Player-facing names are Lumina; existing settings and items are preserved.
 
 Forestry pickaxe assistance is bounded to 256 pending obstacle cells per Network. Requests expire after five minutes without renewal, survive saves, and are cancelled if the original block is replaced, the tree is removed, or its worksite is removed. Only active, unpaused Miningtons from the same owner/home/dimension accept them; claims renew while working. One helper owns each cell. Tool tier, cargo capacity, protection, fluid and falling-material checks precede real removal; ordinary player-equivalent mining duration and one durability action apply. Unreachable work backs off for 20 seconds; one assistance attempt is capped at two minutes. Mine cursors and tunnel assignments remain intact. New forestry climbing supports use dirt or planks, never cobblestone.
 
