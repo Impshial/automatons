@@ -6,7 +6,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,8 +34,8 @@ final class WorkerLuminaHooks extends LuminaHooks {
   }
 
   @Override
-  public boolean packingTool(ItemStack stack) {
-    return stack.is(Automatons.WAND.get());
+  public boolean canPack(ServerLevel level, BlockPos pos, UUID player) {
+    return Permissions.mayModify(level, pos);
   }
 
   @Override

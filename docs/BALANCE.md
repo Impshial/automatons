@@ -19,7 +19,8 @@ Outputs are one item unless a count is stated. Dots are empty cells; slashes sep
 | Automaton Torso | `LIL / CRC / LIL` | L log; I iron ingot; C Lumina Core; R redstone |
 | Home pedestal | `SCS / IGI / SCS` | S stone bricks; C Lumina Core; I iron ingot; G gold ingot |
 | Totem | `.C. / ILI / .S.` | C Lumina Core; I iron ingot; L log; S stone bricks |
-| Wand | `..C / .S. / S..` | C Lumina Core; S stick |
+| Luminance Wand Head | `NSN / ICI / .N.` | N gold nugget, S Infused Lumite Shard, I gold ingot, C Lumina Core |
+| Luminance Wand | `..H / .SL / G..` | H Luminance Wand Head, S stick, L leather, G gold ingot |
 | Hammer | `CIC / .S. / .S.` | C cobblestone; I iron ingot; S stick |
 
 One Head, one Torso, two Arms and two Legs assemble into one Automaton at its home pedestal, with no extra Lumina payment. The torso remains a distinct component.
@@ -30,7 +31,7 @@ All five upgrade families (Totem Range, Lumber Range, Mining Range, Speed and Ef
 
 Four independent physical corners each accept one raw shard. Completion costs 50 Lumina (150 exact thirds). Partial shards are nonstackable and retain paid energy through retrieval, reinsertion and saves. All corners share six thirds every four ticks. The four-block radius is measured from each shard to its live owner. Four shards cost 200 Lumina and take 400 active ticks (20 seconds at 20 TPS); one takes 100 ticks. Unloaded time grants no catch-up. Crafting a core consumes four completed shards and an Empty Core, without another payment.
 
-A first setup requires six Lumina Cores: two in the home pedestal, one in the Totem, one in the Wand and two in the torso. Total: 1,200 Lumina, 24 infused shards, 6 raw shards for Empty Cores and 24 glass, plus other recipe materials. One pedestal completes those 24 infusions in 120 active seconds. Its bootstrap recipe requires one diamond.
+A first setup uses six Lumina Cores and one additional infused shard for the Luminance Wand Head. This costs 1,250 Lumina, 25 infused shards, 6 raw shards for Empty Cores and 24 glass, plus the other recipe materials. One pedestal completes the 25 infusions in 125 active seconds. Its bootstrap recipe requires one diamond.
 
 ## Lumite generation
 

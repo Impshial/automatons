@@ -86,13 +86,13 @@ public final class Network {
         () -> {
           ServerPlayer p = c.getSender();
           if (p == null || !p.isShiftKeyDown() || Math.abs(m.delta) != 1) return;
-          var s = WandItem.held(p);
+          var s = WandModes.held(p);
           if (s.isEmpty()) return;
-          s.getOrCreateTag().putInt("Mode", Math.floorMod(WandItem.mode(s) + m.delta, 4));
-          WandItem.cancel(s);
+          s.getOrCreateTag().putInt("Mode", Math.floorMod(WandModes.mode(s) + m.delta, 4));
+          WandModes.cancel(s);
           pending.remove(p.getUUID());
           p.displayClientMessage(
-              Component.literal("Wand: " + WandItem.name(WandItem.mode(s))), true);
+              Component.literal("Wand: " + WandModes.name(WandModes.mode(s))), true);
         });
     c.setPacketHandled(true);
   }
@@ -106,9 +106,9 @@ public final class Network {
           Pending req = pending.remove(p.getUUID());
           if (req == null || !req.token.equals(m.token) || !m.yes) return;
           ServerLevel l = p.serverLevel();
-          var wand = WandItem.held(p);
+          var wand = WandModes.held(p);
           if (wand.isEmpty()
-              || WandItem.mode(wand) != (req.protect ? 1 : 2)
+              || WandModes.mode(wand) != (req.protect ? 1 : 2)
               || !req.dimension.equals(l.dimension().location().toString())
               || l.getGameTime() > req.expires
               || p.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(req.selected)) > 100

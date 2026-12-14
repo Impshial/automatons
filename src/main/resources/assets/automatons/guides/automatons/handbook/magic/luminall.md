@@ -41,7 +41,7 @@ At the default maximum rate, a Collector produces **5 mB every ten seconds** on 
 
 ## Fill bottles
 
-Right-click a Collector with a Glass Bottle. The bottle floats and rotates above the stand. It stays empty until the basin has a full serving (250 mB), then becomes full in one step. **Right-click the floating bottle to pick it up**, empty or full, with no tool required. If your hand is occupied, the bottle goes into inventory; if there is no room, it drops intact. To pack a Tank, sneak and right-click it with both hands empty or with the Wand. Keep full bottles in your workers' supply chests.
+Right-click a Collector with a Glass Bottle. The bottle floats and rotates above the stand. It stays empty until the basin has a full serving (250 mB), then becomes full in one step. **Right-click the floating bottle to pick it up**, empty or full, with no tool required. If your hand is occupied, the bottle goes into inventory; if there is no room, it drops intact. To pack a Tank, sneak and right-click it with both hands empty or with the Luminance Wand in Wrench mode. Keep full bottles in your workers' supply chests.
 
 Automatons drink only full bottles. Each restores **250 charge points** and leaves an empty Glass Bottle. Any energy beyond the worker's capacity is wasted. Drinking restores charge, not health.
 
@@ -63,7 +63,7 @@ Tanks hold Luminall, milk or another compatible fluid, one type at a time. **Rig
 
 You can also **place a Tank on top of a Collector** to fill it directly. Remove the Collector's bottle first. The Tank fills from fluid already stored in the Collector, so this does not increase the collection rate.
 
-To move a filled Tank, **sneak and right-click with both hands empty or with the Wand**, then pick up the Tank item that drops. Its contents stay inside. Breaking it normally spills the fluid. A Collector keeps its stored fluid and bottle when broken.
+To move a filled Tank, **sneak and right-click with both hands empty or with the Luminance Wand in Wrench mode**. Empty-hand packing drops the Tank. The wand puts it in inventory when space is available. Its contents stay inside. Breaking it normally spills the fluid. A Collector keeps its stored fluid and bottle when broken.
 
 ## Creative Luminall Tank
 
@@ -71,7 +71,7 @@ The **Creative Luminall Tank** supplies unlimited Luminall. Find it in the **Lum
 
 Right-click it with empty Glass Bottles or buckets to fill them. Pipes can extract from any face. It stays full, including after save/reload, and refuses incoming fluid without consuming it. It does not need a Collector, fuel or plants.
 
-Sneak-right-click with the Wand to move it. The dropped item remains a Creative Luminall Tank; replacing it restores the unlimited source. Breaking it normally also drops the creative tank without spilling fluid. The carried tank can refuel the Machine without being depleted. Ordinary Tanks remain finite.
+In Creative mode, sneak-right-click with the Luminance Wand in Wrench mode to move it. Placing the packed Tank restores the unlimited source. Breaking it normally also drops the creative tank without spilling fluid. The carried tank can refuel the Machine without being depleted. Ordinary Tanks remain finite.
 
 <a name="flowers" />
 ## Flowers for the Wizard

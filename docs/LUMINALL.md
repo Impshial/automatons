@@ -24,7 +24,7 @@ By default, eligible non-tree plants have 400 reserve units and crops have 200. 
 Dead blocks have static artwork and supported placement items. **Breaking them drops nothing**, including with shears, Silk Touch or Fortune. They produce no Lumina, cannot grow and reject bone meal. Farmers and mages clear dead cells and replant using actual stock in managed areas. Mages do not plant or grow trees.
 
 ## Transfers
-Tanks support registered fluids, including milk, and reject mixing. To pack a Tank with its contents, sneak and right-click it with both hands empty or use the Automaton Wand. Breaking the Tank spills its fluid. Sneak with both hands empty while looking at a Collector to inspect its range.
+Tanks support registered fluids, including milk, and reject mixing. To pack a Tank with its contents, sneak and right-click it with both hands empty or sneak-right-click with the Luminance Wand in Wrench mode. Breaking the Tank spills its fluid. Sneak with both hands empty while looking at a Collector to inspect its range.
 Collectors expose extraction from sides/bottom, with no top pipe capability. A Tank
 placed directly above a Collector fills from its stored Luminall at 5 mB per tick,
 while bottles wait for 250 mB and fill all at once. Retrieve any bottle before placing the Tank. Full or

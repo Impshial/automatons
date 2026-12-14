@@ -106,8 +106,6 @@ public final class BottleTankGameTests {
     var pos=t.r.getBlockPos(); t.p.setPos(pos.getX()+.5,pos.getY()+1.35-t.p.getEyeHeight(),pos.getZ()+2.5);
     t.p.setYRot(180); t.p.setXRot(0);
     h.assertTrue(pos.equals(ReservoirBlock.bottleTarget(t.p)),"Floating bottle cannot be targeted");
-    Automatons.WAND.get().useOn(new UseOnContext(t.p,InteractionHand.MAIN_HAND,t.hit));
-    h.assertTrue(!t.r.bottle.isEmpty(),"Shift-wrench still removes bottles");
     t.p.setShiftKeyDown(false); t.click();
     h.assertTrue(t.r.bottle.isEmpty() && h.getLevel().getBlockEntity(pos)==t.r && t.r.tank.getFluidAmount()==50,
         "Right-click broke collector or lost basin fluid");
@@ -138,12 +136,12 @@ public final class BottleTankGameTests {
     var wand=new ItemStack(Automatons.WAND.get()); wand.getOrCreateTag().putInt("Mode",3);
     t.p.setItemInHand(InteractionHand.MAIN_HAND,wand); t.p.setShiftKeyDown(true);
     var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.SOUTH,pos,false);
-    Automatons.WAND.get().useOn(new UseOnContext(t.p,InteractionHand.MAIN_HAND,hit));
+    t.p.gameMode.useItemOn(t.p,h.getLevel(),wand,InteractionHand.MAIN_HAND,hit);
     var drops=h.getLevel().getEntitiesOfClass(ItemEntity.class,new AABB(pos).inflate(2),
         e->e.getItem().is(Luminall.TANK_ITEM.get()));
     h.assertTrue(h.getLevel().getBlockEntity(t.r.getBlockPos())==t.r && h.getLevel().isEmptyBlock(pos)
-        && drops.size()==1,"Tank pickup removed collector or duplicated tank");
-    var fluid=FluidStack.loadFluidStackFromNBT(BlockItem.getBlockEntityData(drops.get(0).getItem()).getCompound("Tank"));
+        && drops.isEmpty() && t.p.getInventory().countItem(Luminall.TANK_ITEM.get())==1,"Tank pickup removed collector or duplicated tank");
+    var fluid=FluidStack.loadFluidStackFromNBT(BlockItem.getBlockEntityData(t.p.getInventory().items.stream().filter(s -> s.is(Luminall.TANK_ITEM.get())).findFirst().orElseThrow()).getCompound("Tank"));
     h.assertTrue(fluid.getAmount()==500,"Tank pickup lost contents"); h.succeed();
   }
   @GameTest(template="empty",timeoutTicks=40)

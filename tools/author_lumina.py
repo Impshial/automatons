@@ -31,7 +31,7 @@ def author():
         write(p,data)
         if data['type'].startswith('minecraft:crafting_'):
             ingredient={'automaton_core':'luminancy:lumina_core',
-                'pedestal':'luminancy:lumina_core','totem':'luminancy:lumina_core','wand':'luminancy:lumina_core'}.get(p.stem,'minecraft:iron_ingot')
+                'pedestal':'luminancy:lumina_core','totem':'luminancy:lumina_core'}.get(p.stem,'minecraft:iron_ingot')
             write(RES/f'data/automatons/advancements/recipes/{p.stem}.json',{'parent':'minecraft:recipes/root','criteria':{'has_materials':{
                 'trigger':'minecraft:inventory_changed','conditions':{'items':[{'items':[ingredient]}]}}},'rewards':{'recipes':['automatons:'+p.stem]}})
     p=RES/'assets/automatons/lang/en_us.json'

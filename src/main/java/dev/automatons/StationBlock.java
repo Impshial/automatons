@@ -77,7 +77,7 @@ public class StationBlock extends BaseEntityBlock {
   @Override
   public InteractionResult use(
       BlockState s, Level l, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
-    if (player.getItemInHand(hand).getItem() instanceof WandItem) return InteractionResult.PASS;
+    if (player.getItemInHand(hand).is(Automatons.WAND.get())) return InteractionResult.PASS;
     if (!l.isClientSide && l.getBlockEntity(p) instanceof Station station) {
       station.recoverRetired(player);
       NetworkHooks.openScreen(

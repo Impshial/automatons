@@ -2651,7 +2651,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider, InfusionDo
   @Override
   public InteractionResult mobInteract(Player p, InteractionHand hand) {
     if (energy.feed(p, hand)) return InteractionResult.sidedSuccess(level().isClientSide);
-    if (p.getItemInHand(hand).getItem() instanceof WandItem) return InteractionResult.PASS;
+    if (p.getItemInHand(hand).is(Automatons.WAND.get())) return InteractionResult.PASS;
     if (!level().isClientSide)
       NetworkHooks.openScreen(
           (ServerPlayer) p,

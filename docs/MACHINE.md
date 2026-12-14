@@ -1,6 +1,6 @@
 # The Machine and Operatorton
 
-The Machine is a Lumina-powered vehicle for Minecraft 1.20.1. It has a three-block-wide chassis, 108 cargo slots, a single seat, and physical Blade or Bore attachments. Assemble its components, form it with the Automaton Wand, link a home Pedestal, and refuel before driving or starting a job.
+The Machine is a Lumina-powered vehicle for Minecraft 1.20.1. It has a three-block-wide chassis, 108 cargo slots, a single seat, and physical Blade or Bore attachments. Assemble its components, form it with the Luminance Wand, link a home Pedestal, and refuel before driving or starting a job.
 
 ## Assembly
 

@@ -36,7 +36,7 @@ public final class WorldOverlay {
   @SubscribeEvent
   public static void scroll(InputEvent.MouseScrollingEvent e) {
     var p = Minecraft.getInstance().player;
-    if (p != null && p.isShiftKeyDown() && !WandItem.held(p).isEmpty() && e.getScrollDelta() != 0) {
+    if (p != null && p.isShiftKeyDown() && !WandModes.held(p).isEmpty() && e.getScrollDelta() != 0) {
       Network.CHANNEL.sendToServer(new Network.Mode(e.getScrollDelta() > 0 ? 1 : -1));
       e.setCanceled(true);
     }
@@ -49,15 +49,15 @@ public final class WorldOverlay {
         || mc.player == null
         || mc.level == null) return;
     String dimension = mc.level.dimension().location().toString();
-    var wand = WandItem.held(mc.player);
+    var wand = WandModes.held(mc.player);
     boolean wandActive =
         dimension.equals(ClientSetup.protectionDimension)
             && !wand.isEmpty()
-            && (WandItem.mode(wand) == 1 || WandItem.mode(wand) == 2);
+            && (WandModes.mode(wand) == 1 || WandModes.mode(wand) == 2);
     if (!dimension.equals(conflictDimension) || Util.getMillis() >= conflictsUntil)
       conflicts.clear();
     if (!wandActive && conflicts.isEmpty()) return;
-    boolean green = WandItem.mode(wand) == 1;
+    boolean green = WandModes.mode(wand) == 1;
     var cam = e.getCamera().getPosition();
     PoseStack pose = e.getPoseStack();
     pose.pushPose();

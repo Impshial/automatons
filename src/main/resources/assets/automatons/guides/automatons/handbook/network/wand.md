@@ -1,18 +1,20 @@
 ---
 navigation:
-  title: "Automaton Wand"
+  title: "Luminance Wand"
   parent: "network/index.md"
   position: 4
-  icon: "automatons:wand"
+  icon: "luminancy:luminance_wand"
 item_ids:
-  - "automatons:wand"
+  - "luminancy:luminance_wand"
 ---
 
-# Automaton Wand
+# Luminance Wand
 
 Hold the Wand and **sneak-scroll** to change modes.
 
-<Recipe id="automatons:wand" />
+<Recipe id="luminancy:luminance_wand_head" />
+
+<Recipe id="luminancy:luminance_wand" />
 
 ## Assign
 
@@ -33,6 +35,6 @@ This does not override another player's claims.
 
 **Sneak-right-click** an owned Automaton to pack them into an item. Their tools and cargo drop beside them, so collect those too.
 
-You can also sneak-right-click a filled [Tank](../magic/luminall.md) to move it without spilling its contents, or an unoccupied [Machine](../machine/index.md) to pack it. Packing a Machine works in any Wand mode.
+Sneak-right-click a Luminancy Pedestal, Infusing Pedestal, Tank, Collector, Drain or Lantern to pack it. The packed item keeps its contents and goes into inventory, or drops at the block when inventory is full. The Creative Luminall Tank requires Creative mode. An unoccupied [Machine](../machine/index.md) can be packed in any wand mode.
 
 **Right-click a floating Collector bottle to pick it up**; no Wand or sneaking is needed. Use **Shift-right-click with the Wand** to move a Tank, including one on a Collector, while keeping its fluid. The Collector stays in place.

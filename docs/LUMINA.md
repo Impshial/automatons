@@ -1,6 +1,6 @@
 # Lumina and Lumite
 
-Automatons 0.22.0 requires Luminancy 0.2.x on both client and server. Start a new world. Luminancy tracks player Lumina in thirds and manages vegetation reserves in each dimension. Harvest eligible vegetation and collect its orbs to fill your Lumina bar.
+Automatons 0.23.0 requires Luminancy 0.3.x on both client and server. Start a new world. Luminancy tracks player Lumina in thirds and manages vegetation reserves in each dimension. Harvest eligible vegetation and collect its orbs to fill your Lumina bar.
 
 ## Mine, infuse, craft
 

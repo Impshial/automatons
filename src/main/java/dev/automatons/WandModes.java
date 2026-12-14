@@ -1,7 +1,6 @@
 package dev.automatons;
 
-import dev.luminancy.Luminall;
-import dev.luminancy.ReservoirBlock;
+import dev.luminancy.LuminanceWandItem;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
@@ -14,13 +13,14 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-public class WandItem extends Item {
-  public WandItem() {
-    super(new Properties().stacksTo(1));
+public final class WandModes implements LuminanceWandItem.Modes {
+  @Override
+  public boolean isWrench(ItemStack stack) {
+    return mode(stack) == 3;
   }
 
   public static int mode(ItemStack s) {
-    return Math.floorMod(s.getOrCreateTag().getInt("Mode"), 4);
+    return Math.floorMod(s.hasTag() ? s.getTag().getInt("Mode") : 0, 4);
   }
 
   public static String name(int mode) {
@@ -28,9 +28,9 @@ public class WandItem extends Item {
   }
 
   public static ItemStack held(Player p) {
-    return p.getMainHandItem().getItem() instanceof WandItem
+    return p.getMainHandItem().is(Automatons.WAND.get())
         ? p.getMainHandItem()
-        : p.getOffhandItem().getItem() instanceof WandItem ? p.getOffhandItem() : ItemStack.EMPTY;
+        : p.getOffhandItem().is(Automatons.WAND.get()) ? p.getOffhandItem() : ItemStack.EMPTY;
   }
 
   public static void select(ItemStack s, Lumberton w, boolean rebind) {
@@ -95,6 +95,7 @@ public class WandItem extends Item {
   @Override
   public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand hand) {
     ItemStack s = p.getItemInHand(hand);
+    if (isWrench(s)) return InteractionResultHolder.pass(s);
     if (p.isShiftKeyDown() && !l.isClientSide) {
       cancel(s);
       p.displayClientMessage(Component.literal("Selection cancelled"), true);
@@ -106,12 +107,7 @@ public class WandItem extends Item {
   public InteractionResult useOn(UseOnContext c) {
     Player p = c.getPlayer();
     if (p == null) return InteractionResult.PASS;
-    if (p.isShiftKeyDown()
-        && (c.getLevel().getBlockState(c.getClickedPos()).is(Luminall.TANK.get())
-            || c.getLevel().getBlockState(c.getClickedPos()).is(Luminall.CREATIVE_TANK.get()))) {
-      if (!c.getLevel().isClientSide) ReservoirBlock.pack((ServerPlayer) p, c.getClickedPos());
-      return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
-    }
+    if (isWrench(c.getItemInHand())) return InteractionResult.PASS;
     if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
     ItemStack wand = c.getItemInHand();
     int mode = mode(wand);
@@ -121,7 +117,6 @@ public class WandItem extends Item {
           Component.literal(MachinePattern.form((ServerPlayer) p, c.getClickedPos())), true);
       return InteractionResult.CONSUME;
     }
-    if (mode == 3) return InteractionResult.CONSUME;
     if (mode == 1 || mode == 2) {
       Network.requestProtection((ServerPlayer) p, c.getClickedPos(), mode == 1);
       return InteractionResult.CONSUME;
@@ -171,7 +166,8 @@ public class WandItem extends Item {
   public void appendHoverText(ItemStack s, Level l, List<Component> lines, TooltipFlag f) {
     lines.add(Component.literal("Mode: " + name(mode(s))));
     lines.add(Component.literal("Shift + scroll changes mode"));
-    lines.add(Component.literal("Sneak + right-click cancels selection"));
+    if (mode(s) == 0 && s.hasTag() && s.getTag().hasUUID("Worker"))
+      lines.add(Component.literal("Sneak + right-click cancels selection"));
     if (s.hasTag() && s.getTag().hasUUID("Worker"))
       lines.add(
           Component.literal(

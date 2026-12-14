@@ -1,6 +1,8 @@
 package dev.automatons;
 
 import dev.luminancy.LuminaHooks;
+import dev.luminancy.LuminanceWandItem;
+import dev.luminancy.Luminancy;
 import java.util.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -85,7 +87,7 @@ public final class Automatons {
       ITEMS.register("rubber", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> WHEEL =
       ITEMS.register("wheel", () -> new Item(new Item.Properties()));
-  public static final RegistryObject<Item> WAND = ITEMS.register("wand", WandItem::new);
+  public static final RegistryObject<Item> WAND = Luminancy.LUMINANCE_WAND;
   public static final RegistryObject<Item> LOADER =
       ITEMS.register("loader", () -> new Item(new Item.Properties()));
   public static final RegistryObject<Item> HAMMER = ITEMS.register("hammer", HammerItem::new);
@@ -233,9 +235,11 @@ public final class Automatons {
             event.enqueueWork(
                 () -> {
                   LuminaHooks.install(new WorkerLuminaHooks());
+                  LuminanceWandItem.installModes(new WandModes());
                   TownAdvancements.register();
                   LoaderTickets.setup();
                 }));
+    MinecraftForge.EVENT_BUS.addListener(Automatons::remapWand);
     MinecraftForge.EVENT_BUS.register(TownAdvancements.class);
     MinecraftForge.EVENT_BUS.register(TownCombatMilestones.class);
     Network.init();
@@ -252,5 +256,10 @@ public final class Automatons {
                 GuardTowerVisit.MAX_HEALTH)
             .add(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, 12)
             .build());
+  }
+  private static void remapWand(net.minecraftforge.registries.MissingMappingsEvent event) {
+    for (var mapping : event.getMappings(ForgeRegistries.Keys.ITEMS, ID)) {
+      if (mapping.getKey().getPath().equals("wand")) mapping.remap(WAND.get());
+    }
   }
 }

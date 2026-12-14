@@ -333,13 +333,13 @@ public class WorkMenu extends AbstractContainerMenu {
         WorkerIdentity.update(worker, "Deployed");
       }
       if (action == 3) {
-        ItemStack wand = WandItem.held(p);
+        ItemStack wand = WandModes.held(p);
         if (wand.isEmpty()) {
           p.displayClientMessage(
               Component.literal("Hold your wand to select a replacement pedestal"), true);
           return false;
         }
-        WandItem.select(wand, worker, true);
+        WandModes.select(wand, worker, true);
         p.closeContainer();
         p.displayClientMessage(
             Component.literal("Right-click your replacement Automaton Pedestal"), true);

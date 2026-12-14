@@ -195,7 +195,7 @@ Non-tree plants begin with 200 lifetime Lumina and crops with 100, configurable 
 
 Place a Glass Bottle on a collector by right-clicking; it fills from actual stored fluid. Retrieve it with an empty hand. Players can drink partial bottles proportionally. Automatons require a full bottle, use it for 32 ticks and return an empty Glass Bottle. Any worker-meter overflow is spent.
 
-Buckets transfer 1,000 mB. Compatible pipes extract through collector sides/bottom; its top supports a bottle or a placed Tank. Retrieve the bottle first, then place a Tank on top to fill it at five mB per tick from stored Luminall. Full or incompatible tanks leave the fluid in the Collector. Tanks accept compatible registered fluids on all faces and never mix fluids. Shift-right-click a Tank with the Wand to drop it on the ground with its contents intact. Breaking a Tank normally drops an empty tank and spills its fluid; a Collector retains its stored fluid and bottle when broken.
+Buckets transfer 1,000 mB. Compatible pipes extract through collector sides/bottom; its top supports a bottle or a placed Tank. Retrieve the bottle first, then place a Tank on top to fill it at five mB per tick from stored Luminall. Full or incompatible tanks leave the fluid in the Collector. Tanks accept compatible registered fluids on all faces and never mix fluids. Sneak-right-click a Tank with the Luminance Wand in Wrench mode to pack it with its contents. The item goes into inventory or drops if there is no space. Breaking a Tank normally drops an empty tank and spills its fluid; a Collector retains its stored fluid and bottle when broken.
 
 <Recipe id="luminancy:lumina_drain" />
 

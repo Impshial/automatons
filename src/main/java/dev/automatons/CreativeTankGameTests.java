@@ -111,40 +111,30 @@ public final class CreativeTankGameTests {
     Reservoir r = tank(h);
     BlockPos at = r.getBlockPos();
     var p = player(h, at);
-    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Automatons.WAND.get()));
+    var wand = new ItemStack(Automatons.WAND.get());
+    wand.getOrCreateTag().putInt("Mode", 3);
+    p.setItemInHand(InteractionHand.MAIN_HAND, wand);
     p.setShiftKeyDown(true);
-    Automatons.WAND
-        .get()
-        .useOn(
-            new UseOnContext(
-                p,
-                InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false)));
-    var drops =
-        h.getLevel()
-            .getEntitiesOfClass(
-                ItemEntity.class,
-                new AABB(at).inflate(2),
-                e -> e.getItem().is(Luminall.CREATIVE_TANK_ITEM.get()));
-    h.assertTrue(
-        drops.size() == 1 && h.getLevel().isEmptyBlock(at),
-        "Did not pack exactly one creative tank");
-    ItemStack packed = drops.get(0).getItem().copy();
-    drops.get(0).discard();
+    var hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.SOUTH, at, false);
+    p.gameMode.useItemOn(p, h.getLevel(), wand, InteractionHand.MAIN_HAND, hit);
+    h.assertTrue(h.getLevel().getBlockEntity(at) == r, "Survival packed a creative tank");
+    p.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+    p.gameMode.useItemOn(p, h.getLevel(), wand, InteractionHand.MAIN_HAND, hit);
+    h.assertTrue(h.getLevel().isEmptyBlock(at)
+        && p.getInventory().countItem(Luminall.CREATIVE_TANK_ITEM.get()) == 1, "Did not pack one creative tank");
+    ItemStack packed = p.getInventory().items.stream()
+        .filter(stack -> stack.is(Luminall.CREATIVE_TANK_ITEM.get())).findFirst().orElseThrow();
+    p.getInventory().removeItem(packed);
     var fluid = FluidUtil.getFluidHandler(packed).orElseThrow(IllegalStateException::new);
     for (int i = 0; i < 20; i++)
       h.assertTrue(
           fluid.drain(1000, FluidAction.EXECUTE).getAmount() == 1000, "Packed source depleted");
     p.setShiftKeyDown(false);
     p.setItemInHand(InteractionHand.MAIN_HAND, packed);
-    packed.useOn(
-        new UseOnContext(
-            p,
-            InteractionHand.MAIN_HAND,
-            new BlockHitResult(
-                Vec3.atCenterOf(at.below()).add(0, .5, 0), Direction.UP, at.below(), false)));
+    var support = new BlockHitResult(Vec3.atBottomCenterOf(at), Direction.UP, at.below(), false);
+    p.gameMode.useItemOn(p, h.getLevel(), packed, InteractionHand.MAIN_HAND, support);
     h.assertTrue(
-        p.getMainHandItem().isEmpty()
+        p.getMainHandItem().is(Luminall.CREATIVE_TANK_ITEM.get())
             && h.getLevel().getBlockEntity(at) instanceof Reservoir placed
             && placed.creative
             && placed.tank.getFluidAmount() == placed.capacity(),

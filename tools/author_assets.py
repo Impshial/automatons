@@ -66,12 +66,7 @@ for name,elements in models.items():
     write(RES/f'assets/automatons/blockstates/{name}.json',{'variants':{'':{'model':f'automatons:block/{name}'}}})
     write(RES/f'assets/automatons/models/item/{name}.json',{'parent':f'automatons:block/{name}'})
     write(RES/f'data/automatons/loot_tables/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'automatons:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
-wand=canvas()
-for i in range(2,12):rect(wand,i,15-i,2,2,wood[1]);wand[15-i][i]=wood[4]
-for x,y in [(10,2),(11,1),(12,0),(13,1),(14,2),(13,3),(12,4),(11,3)]:wand[y][x]=purple[(x+y)%4]
-rect(wand,11,2,2,2,gold[3]);png(RES/'assets/automatons/textures/item/wand.png',wand)
-write(RES/'assets/automatons/models/item/wand.json',{'parent':'minecraft:item/handheld','textures':{'layer0':'automatons:item/wand'}})
-lang={'itemGroup.automatons':'Automatons','block.automatons.pedestal':'Automaton Pedestal','block.automatons.totem':'Automaton Totem','item.automatons.wand':'Automaton Wand','entity.automatons.lumberton':'Lumberton','entity.automatons.fallen_timber':'Fallen Timber','item.automatons.lumberton_test_egg':'Lumberton Test Egg (Development)'}
+lang={'itemGroup.automatons':'Automatons','block.automatons.pedestal':'Automaton Pedestal','block.automatons.totem':'Automaton Totem','entity.automatons.lumberton':'Lumberton','entity.automatons.fallen_timber':'Fallen Timber','item.automatons.lumberton_test_egg':'Lumberton Test Egg (Development)'}
 for family,title in [('storage','Totem Range Upgrade'),('lumber','Lumber Range'),('speed','Work Speed'),('efficiency','Tool Enchantment')]:
     for tier in [1,2]:
         name=f'{family}_{tier}';p=canvas();rect(p,2,1,12,14,metal[0]);rect(p,3,2,10,12,metal[3]);rect(p,4,3,8,10,wood[1]);c=gold[2] if tier==1 else purple[2]
@@ -126,7 +121,7 @@ write(RES/'data/automatons/tags/items/overworld_planks.json',{'replace':False,'v
 MC='minecraft:';MOD='automatons:'
 shaped('pedestal',['SCS','IGI','SCS'],{'S':MC+'stone_bricks','C':'luminancy:lumina_core','I':MC+'iron_ingot','G':MC+'gold_ingot'})
 shaped('totem',[' C ','ILI',' S '],{'C':'luminancy:lumina_core','I':MC+'iron_ingot','L':'#automatons:overworld_logs','S':MC+'stone_bricks'})
-shaped('wand',['  C',' S ','S  '],{'C':'luminancy:lumina_core','S':MC+'stick'})
+
 shaped('automaton_core',['LIL','CRC','LIL'],{'L':'#automatons:overworld_logs','I':MC+'iron_ingot','C':'luminancy:lumina_core','R':MC+'redstone'})
 def shapeless(name,ingredients):
     assert 1<=len(ingredients)<=9,(name,len(ingredients))
@@ -154,20 +149,6 @@ model=json.loads((RES/'assets/automatons/models/block/pedestal.json').read_text(
 model['textures']['stone']='automatons:block/pedestal_stone'
 model['textures']['particle']='automatons:block/pedestal_stone'
 write(RES/'assets/automatons/models/block/pedestal.json',model)
-# Slender diagonal handle, silver collar and a white-hot violet diamond core.
-p=canvas()
-for i in range(1,10):
-    rect(p,i,14-i,2,2,rgb('33283c'));p[14-i][i]=rgb('88678f')
-for x,y in [(8,6),(9,7),(9,5),(10,6)]:p[y][x]=rgb('b6b2c5')
-for y in range(0,8):
-    for x in range(8,16):
-        d=abs(x-11.5)+abs(y-3.5)
-        if d<=4:p[y][x]=rgb('4b335f')
-        if d<=3:p[y][x]=rgb('aa70e9')
-        if d<=2:p[y][x]=rgb('dbb9ff')
-        if d<=1:p[y][x]=rgb('ffffff')
-p[1][10]=rgb('f4eaff');p[2][9]=rgb('f4eaff')
-png(RES/'assets/automatons/textures/item/wand.png',p)
 # Keep the optional integration strings reproducible when regenerating art.
 lang.update({'jei.automatons.assembly':'Automaton Assembly','jei.automatons.infusion':'Lumina Infusion','jei.automatons.recipes':'Recipes','jei.automatons.assembly.help':'Take the result at your pedestal. No extra Lumina cost.','jei.automatons.infusion.cost':'%s Lumina per shard','jei.automatons.infusion.help':'One shard per corner. Stay within %s blocks. Four corners share the transfer rate.'})
 write(RES/'assets/automatons/lang/en_us.json',lang)

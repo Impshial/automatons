@@ -237,15 +237,15 @@ public final class Scooter extends PathfinderMob {
       if(!level().isClientSide){paint(dye.getDyeColor().getTextColor());if(!player.isCreative())held.shrink(1);}
       return InteractionResult.sidedSuccess(level().isClientSide);
     }
-    if(held.getItem() instanceof WandItem) {
+    if(held.is(Automatons.WAND.get())) {
       if(!owns(player))return InteractionResult.FAIL;
       if(!level().isClientSide) {
-        if(player.isShiftKeyDown()&&WandItem.mode(held)==3)pack(player);
-        else if(WandItem.mode(held)==0&&held.hasTag()&&held.getTag().hasUUID("Worker")) {
+        if(player.isShiftKeyDown()&&WandModes.mode(held)==3)pack(player);
+        else if(WandModes.mode(held)==0&&held.hasTag()&&held.getTag().hasUUID("Worker")) {
           var n=held.getTag();var worker=((ServerLevel)level()).getEntity(n.getUUID("Worker"));
           if(worker instanceof Lumberton w&&w.owns(player)&&getPassengers().isEmpty()&&stopped()) {
             assigned=w.getUUID();assignedName=w.getName().getString();owner=player.getUUID();w.scooterId=getUUID();
-            setCustomName(Component.literal("Utility Scooter — "+assignedName));setCustomNameVisible(true);WandItem.cancel(held);
+            setCustomName(Component.literal("Utility Scooter — "+assignedName));setCustomNameVisible(true);WandModes.cancel(held);
             player.displayClientMessage(Component.literal("Scooter assigned to "+assignedName),true);
           }
         }
