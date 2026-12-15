@@ -4,7 +4,7 @@ import dev.luminancy.Infuser;
 import dev.luminancy.Luminall;
 import dev.luminancy.Luminancy;
 import dev.luminancy.LumiteShardItem;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -173,7 +173,7 @@ public final class TownServiceGameTests {
     for(var pos:List.of(infuserPos,layout.feature("healing_position")))l.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),2);
     l.setBlock(infuserPos,Luminancy.INFUSER.get().defaultBlockState(),3);var infuser=(Infuser)l.getBlockEntity(infuserPos);
     var tankPos=project.template(l).cells.stream().filter(c->c.state().is(Luminall.TANK.get())).map(c->project.template(l).world(project.anchor,project.front,c.local())).findFirst().orElseThrow();
-    l.setBlock(tankPos,Luminall.TANK.get().defaultBlockState(),3);var tank=(Reservoir)l.getBlockEntity(tankPos);tank.tank.setFluid(new FluidStack(Luminall.SOURCE.get(),4000));
+    l.setBlock(tankPos,Luminall.TANK.get().defaultBlockState(),3);var tank=(LuminallTankBlockEntity)l.getBlockEntity(tankPos);tank.tank.setFluid(new FluidStack(Luminall.SOURCE.get(),4000));
     for(var p:layout.plantingCells())l.setBlock(p.below(),Blocks.DIRT.defaultBlockState(),2);
     w.serviceReserve(200000);w.cargo.setStackInSlot(0,new ItemStack(Items.GLASS_BOTTLE,8));w.cargo.setStackInSlot(1,new ItemStack(Luminancy.LUMITE_SHARD.get(),2));w.cargo.setStackInSlot(2,new ItemStack(Items.DANDELION,16));
     boolean[] observed={false,false,false};int[] firstCharge={-1};

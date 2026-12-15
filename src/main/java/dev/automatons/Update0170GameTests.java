@@ -8,7 +8,7 @@ import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
 import dev.luminancy.Luminancy;
 import dev.luminancy.LumiteShardItem;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.gametest.framework.*;
@@ -173,7 +173,7 @@ public final class Update0170GameTests {
     level.setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
     level.setBlock(at.east(8), Luminall.TANK.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) level.getBlockEntity(at);
-    Reservoir source = (Reservoir) level.getBlockEntity(at.east(8));
+    LuminallTankBlockEntity source = (LuminallTankBlockEntity) level.getBlockEntity(at.east(8));
     source.tank.fill(new FluidStack(Luminall.SOURCE.get(), 1), FluidAction.EXECUTE);
     var shard = new ItemStack(Luminancy.LUMITE_SHARD.get());
     shard = LumiteShardItem.charge(shard, LumiteShardItem.CAPACITY - 1);
@@ -204,7 +204,7 @@ public final class Update0170GameTests {
     level.setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
     level.setBlock(at.east(9), Luminall.TANK.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) level.getBlockEntity(at);
-    Reservoir source = (Reservoir) level.getBlockEntity(at.east(9));
+    LuminallTankBlockEntity source = (LuminallTankBlockEntity) level.getBlockEntity(at.east(9));
     source.tank.fill(new FluidStack(Luminall.SOURCE.get(), 200), FluidAction.EXECUTE);
     inf.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), UUID.randomUUID());
     for (int i = 0; i < 20; i++) inf.advance(id -> null);
@@ -212,7 +212,7 @@ public final class Update0170GameTests {
         LumiteShardItem.paid(inf.shards[0]) == 0 && source.tank.getFluidAmount() == 200,
         "Outside source drawn");
     level.setBlock(at.west(), Luminall.TANK.get().defaultBlockState(), 3);
-    Reservoir wrong = (Reservoir) level.getBlockEntity(at.west());
+    LuminallTankBlockEntity wrong = (LuminallTankBlockEntity) level.getBlockEntity(at.west());
     wrong.tank.fill(
         new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 1000), FluidAction.EXECUTE);
     // A new source scan must inspect the incompatible reservoir too.
@@ -334,7 +334,7 @@ public final class Update0170GameTests {
     var player = player(h, pos);
     Lumina.addThirds(player, 300);
     h.getLevel().setBlock(pos, Luminall.TANK.get().defaultBlockState(), 3);
-    Reservoir tank = (Reservoir) h.getLevel().getBlockEntity(pos);
+    LuminallTankBlockEntity tank = (LuminallTankBlockEntity) h.getLevel().getBlockEntity(pos);
     int moved = LuminaDrain.transfer(player, tank);
     h.assertTrue(
         moved == 10 && tank.tank.getFluidAmount() == 10 && Lumina.thirds(player) == 270,
@@ -397,7 +397,7 @@ public final class Update0170GameTests {
     level.setBlock(infPos, Luminancy.INFUSER.get().defaultBlockState(), 3);
     level.setBlock(infPos.east(), Luminall.TANK.get().defaultBlockState(), 3);
     Infuser inf = (Infuser) level.getBlockEntity(infPos);
-    Reservoir tank = (Reservoir) level.getBlockEntity(infPos.east());
+    LuminallTankBlockEntity tank = (LuminallTankBlockEntity) level.getBlockEntity(infPos.east());
     tank.tank.fill(new FluidStack(Luminall.SOURCE.get(), 50), FluidAction.EXECUTE);
     inf.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), p.getUUID());
     // No player is registered near these chunks. Only Loader tickets tick the reservoir and
@@ -459,7 +459,7 @@ public final class Update0170GameTests {
           level.setBlock(at, Luminancy.INFUSER.get().defaultBlockState(), 3);
           level.setBlock(at.south(), Luminall.COLLECTOR.get().defaultBlockState(), 3);
           var inf = (Infuser) level.getBlockEntity(at);
-          var collector = (Reservoir) level.getBlockEntity(at.south());
+          var collector = (LuminallTankBlockEntity) level.getBlockEntity(at.south());
           collector.tank.fill(new FluidStack(Luminall.SOURCE.get(), 100), FluidAction.EXECUTE);
           Lumina.addThirds(player, 100);
           inf.place(0, new ItemStack(Luminancy.LUMITE_SHARD.get()), player.getUUID());

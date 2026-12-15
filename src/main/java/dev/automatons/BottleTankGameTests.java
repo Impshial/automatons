@@ -2,8 +2,8 @@ package dev.automatons;
 
 import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
-import dev.luminancy.Reservoir;
-import dev.luminancy.ReservoirBlock;
+import dev.luminancy.LuminallTankBlockEntity;
+import dev.luminancy.LuminallTankBlock;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.*;
@@ -22,14 +22,14 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_bottles")
 @PrefixGameTestTemplate(false)
 public final class BottleTankGameTests {
-  private record Rig(Reservoir r, net.minecraft.server.level.ServerPlayer p, BlockHitResult hit) {
+  private record Rig(LuminallTankBlockEntity r, net.minecraft.server.level.ServerPlayer p, BlockHitResult hit) {
     void click() { r.getBlockState().use(r.getLevel(),p,InteractionHand.MAIN_HAND,hit); }
     void fluid(int amount) { r.tank.setFluid(new FluidStack(Luminall.SOURCE.get(),amount)); }
   }
   private static Rig rig(GameTestHelper h, boolean collector) {
     BlockPos pos=h.absolutePos(new BlockPos(8,2,8));
     h.getLevel().setBlock(pos,(collector?Luminall.COLLECTOR.get():Luminall.TANK.get()).defaultBlockState(),3);
-    var r=(Reservoir)h.getLevel().getBlockEntity(pos);
+    var r=(LuminallTankBlockEntity)h.getLevel().getBlockEntity(pos);
     var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"BottleTankTest"));
     p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
     p.setPos(Vec3.atBottomCenterOf(pos.south(2)));
@@ -105,14 +105,14 @@ public final class BottleTankGameTests {
     // Aim horizontally through the floating bottle, above the collector's block.
     var pos=t.r.getBlockPos(); t.p.setPos(pos.getX()+.5,pos.getY()+1.35-t.p.getEyeHeight(),pos.getZ()+2.5);
     t.p.setYRot(180); t.p.setXRot(0);
-    h.assertTrue(pos.equals(ReservoirBlock.bottleTarget(t.p)),"Floating bottle cannot be targeted");
+    h.assertTrue(pos.equals(LuminallTankBlock.bottleTarget(t.p)),"Floating bottle cannot be targeted");
     t.p.setShiftKeyDown(false); t.click();
     h.assertTrue(t.r.bottle.isEmpty() && h.getLevel().getBlockEntity(pos)==t.r && t.r.tank.getFluidAmount()==50,
         "Right-click broke collector or lost basin fluid");
     h.assertTrue(t.p.getMainHandItem().is(Automatons.WAND.get())
         && t.p.getInventory().items.stream().filter(item->item.is(Luminall.BOTTLE.get())
             && LuminallBottle.amount(item)==250).count()==1,"Pickup lost bottle or replaced held item");
-    h.assertTrue(!ReservoirBlock.pickupBottle(t.p,pos,InteractionHand.MAIN_HAND),"Repeated pickup duplicated bottle");
+    h.assertTrue(!LuminallTankBlock.pickupBottle(t.p,pos,InteractionHand.MAIN_HAND),"Repeated pickup duplicated bottle");
     t.r.bottle=new ItemStack(Items.GLASS_BOTTLE); t.p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
     t.click(); h.assertTrue(t.r.bottle.isEmpty() && t.p.getMainHandItem().is(Items.GLASS_BOTTLE),
         "Empty-hand pickup of empty bottle failed"); h.succeed();
@@ -132,7 +132,7 @@ public final class BottleTankGameTests {
   public static void shift_wand_still_packs_tank_above_collector(GameTestHelper h) {
     var t=rig(h,true); var pos=t.r.getBlockPos().above();
     h.getLevel().setBlock(pos,Luminall.TANK.get().defaultBlockState(),3);
-    var tank=(Reservoir)h.getLevel().getBlockEntity(pos); tank.tank.setFluid(new FluidStack(Luminall.SOURCE.get(),500));
+    var tank=(LuminallTankBlockEntity)h.getLevel().getBlockEntity(pos); tank.tank.setFluid(new FluidStack(Luminall.SOURCE.get(),500));
     var wand=new ItemStack(Automatons.WAND.get()); wand.getOrCreateTag().putInt("Mode",3);
     t.p.setItemInHand(InteractionHand.MAIN_HAND,wand); t.p.setShiftKeyDown(true);
     var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.SOUTH,pos,false);
@@ -145,15 +145,19 @@ public final class BottleTankGameTests {
     h.assertTrue(fluid.getAmount()==500,"Tank pickup lost contents"); h.succeed();
   }
   @GameTest(template="empty",timeoutTicks=40)
-  public static void old_partial_collector_bottles_return_fluid_without_gain(GameTestHelper h) {
+  public static void old_partial_collector_bottles_preserve_both_saved_amounts(GameTestHelper h) {
     var t=rig(h,true); t.fluid(100); t.r.bottle=LuminallBottle.create(250);
     t.r.bottle.getOrCreateTag().putInt("Amount",125);
-    var loaded=new Reservoir(t.r.getBlockPos(),t.r.getBlockState()); loaded.load(t.r.saveWithoutMetadata());
-    h.assertTrue(loaded.bottle.is(Items.GLASS_BOTTLE) && loaded.tank.getFluidAmount()==225,
-        "Legacy partial serving lost or multiplied fluid");
-    loaded.fillBottle(); h.assertTrue(loaded.bottle.is(Items.GLASS_BOTTLE),"Migration created free fill");
-    loaded.tank.fill(new FluidStack(Luminall.SOURCE.get(),25),FluidAction.EXECUTE); loaded.fillBottle();
-    h.assertTrue(LuminallBottle.amount(loaded.bottle)==250 && loaded.tank.isEmpty(),"Migration cannot finish normal fill");
+    var loaded=new LuminallTankBlockEntity(t.r.getBlockPos(),t.r.getBlockState()); loaded.load(t.r.saveWithoutMetadata());
+    h.assertTrue(LuminallBottle.amount(loaded.bottle)==125 && loaded.tank.getFluidAmount()==100,
+        "Saved bottle and tank did not retain their own contents");
+    loaded.fillBottle();
+    h.assertTrue(LuminallBottle.amount(loaded.bottle)==125 && loaded.tank.getFluidAmount()==100,
+        "An occupied bottle slot changed the saved amounts");
+    loaded.bottle=new ItemStack(Items.GLASS_BOTTLE);
+    loaded.tank.fill(new FluidStack(Luminall.SOURCE.get(),150),FluidAction.EXECUTE);
+    loaded.fillBottle();
+    h.assertTrue(LuminallBottle.amount(loaded.bottle)==250 && loaded.tank.isEmpty(),"Empty bottle did not fill after retrieval");
     h.succeed();
   }
   @GameTest(template="empty",timeoutTicks=40)

@@ -2,7 +2,7 @@ package dev.automatons;
 
 import dev.luminancy.Luminall;
 import dev.luminancy.Luminancy;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
@@ -233,7 +233,7 @@ public final class WorkInterface {
         BlockPos pos = p.template(level).world(p.anchor, p.front, cell.local());
         if (cell.state().is(Luminall.TANK.get())
             && level.hasChunkAt(pos)
-            && level.getBlockEntity(pos) instanceof Reservoir tank) {
+            && level.getBlockEntity(pos) instanceof LuminallTankBlockEntity tank) {
           amount += tank.tank.getFluidAmount();
           tankCapacity += tank.tank.getCapacity();
         }
@@ -259,7 +259,7 @@ public final class WorkInterface {
         if (cell.state().is(Luminall.TANK.get())) {
           BlockPos pos = p.template(level).world(p.anchor, p.front, cell.local());
           if (level.hasChunkAt(pos)
-              && level.getBlockEntity(pos) instanceof Reservoir tank
+              && level.getBlockEntity(pos) instanceof LuminallTankBlockEntity tank
               && (tank.tank.isEmpty()
                   || net.minecraftforge.common.ForgeMod.MILK.isPresent()
                       && tank.tank.getFluid().getFluid()

@@ -1,7 +1,7 @@
 package dev.automatons.client;
 
 import dev.luminancy.Luminall;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.automatons.*;
 import java.util.*;
 import java.util.function.Consumer;
@@ -108,7 +108,7 @@ public final class CourtyardVisualReview {
     BlockPos tank = new BlockPos(99, 64, 104);
     level.setBlock(tank, Luminall.COLLECTOR.get().defaultBlockState(), 3);
     level.setBlock(tank.above(), Luminall.TANK.get().defaultBlockState(), 3);
-    ((Reservoir) level.getBlockEntity(tank))
+    ((LuminallTankBlockEntity) level.getBlockEntity(tank))
         .tank.fill(
             new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 1000),
             net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);

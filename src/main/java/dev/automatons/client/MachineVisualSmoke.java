@@ -2,7 +2,7 @@ package dev.automatons.client;
 
 import dev.luminancy.Lumina;
 import dev.luminancy.Luminall;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.core.*;
@@ -213,7 +213,7 @@ public final class MachineVisualSmoke {
             for (int i = 0; i < 2; i++) {
               BlockPos pos = new BlockPos(16 + i * 2, 64, 14);
               l.setBlock(pos, Luminall.TANK.get().defaultBlockState(), 3);
-              var tank = (Reservoir) l.getBlockEntity(pos);
+              var tank = (LuminallTankBlockEntity) l.getBlockEntity(pos);
               tank.tank.fill(
                   new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 4000),
                   net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
@@ -240,7 +240,7 @@ public final class MachineVisualSmoke {
     if (tick == 625)
       server(
           p -> {
-            Reservoir tank = (Reservoir) p.serverLevel().getBlockEntity(new BlockPos(18, 64, 14));
+            LuminallTankBlockEntity tank = (LuminallTankBlockEntity) p.serverLevel().getBlockEntity(new BlockPos(18, 64, 14));
             int amount = tank.tank.getFluidAmount();
             if (amount <= 4000 || 100 - Lumina.balance(p) != (amount - 4000) / 50)
               throw new IllegalStateException(
@@ -256,7 +256,7 @@ public final class MachineVisualSmoke {
     if (tick == 670)
       server(
           p -> {
-            Reservoir tank = (Reservoir) p.serverLevel().getBlockEntity(new BlockPos(18, 64, 14));
+            LuminallTankBlockEntity tank = (LuminallTankBlockEntity) p.serverLevel().getBlockEntity(new BlockPos(18, 64, 14));
             if (tank.tank.getFluidAmount() != p.getPersistentData().getInt("DrainReviewAmount"))
               throw new IllegalStateException("Drain continued after stepping off");
             System.out.println("DRAIN_STEP_OFF_PASS");

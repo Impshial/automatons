@@ -3,7 +3,7 @@ package dev.automatons.client;
 import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
 import dev.luminancy.Luminancy;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.core.*;
@@ -117,13 +117,13 @@ public final class OreGlowReview {
           level.setBlock(POS.offset(-1,1,0), Blocks.AIR.defaultBlockState(), 3);
           level.setBlock(POS.offset(1,1,0), Blocks.AIR.defaultBlockState(), 3);
           level.setBlock(POS.offset(0,0,0), Luminall.TANK.get().defaultBlockState(), 3);
-          var tank = (Reservoir)level.getBlockEntity(POS);
+          var tank = (LuminallTankBlockEntity)level.getBlockEntity(POS);
           tank.tank.setFluid(new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(),4000));
           tank.synchronize();
           for (int x : new int[] {-2,2}) {
             BlockPos at = POS.offset(x,0,0);
             level.setBlock(at, Luminall.COLLECTOR.get().defaultBlockState(), 3);
-            var collector = (Reservoir)level.getBlockEntity(at);
+            var collector = (LuminallTankBlockEntity)level.getBlockEntity(at);
             collector.bottle = x < 0 ? new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GLASS_BOTTLE)
                 : LuminallBottle.create(250);
             collector.synchronize();

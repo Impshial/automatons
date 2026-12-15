@@ -6,7 +6,7 @@ import dev.luminancy.LuminaConfig;
 import dev.luminancy.LuminaHarvest;
 import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
@@ -390,7 +390,7 @@ public final class ExpansionGameTests {
     h.assertTrue(stock != null, "Upper workshop chest inaccessible");
     stock.insertItem(0, new ItemStack(Items.GLASS_BOTTLE, 4), false);
     BlockPos collector = layout.collectors().get(0);
-    Reservoir source = (Reservoir) level.getBlockEntity(collector);
+    LuminallTankBlockEntity source = (LuminallTankBlockEntity) level.getBlockEntity(collector);
     source.tank.fill(
         new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 1000),
         net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
@@ -1530,7 +1530,7 @@ public final class ExpansionGameTests {
     Station site = (Station) level.getBlockEntity(pos);
     site.owner = UUID.randomUUID();
     level.setBlock(pos.east(2), Luminall.TANK.get().defaultBlockState(), 3);
-    Reservoir tank = (Reservoir) level.getBlockEntity(pos.east(2));
+    LuminallTankBlockEntity tank = (LuminallTankBlockEntity) level.getBlockEntity(pos.east(2));
     Lumberton worker = Automatons.LUMBERTON.get().create(level);
     worker.owner = site.owner;
     worker.setJob(WorkerJob.RANCHERTON);
@@ -1613,7 +1613,7 @@ public final class ExpansionGameTests {
     var level = h.getLevel();
     BlockPos pos = h.absolutePos(new BlockPos(7, 2, 7));
     level.setBlock(pos, Luminall.COLLECTOR.get().defaultBlockState(), 3);
-    Reservoir source = (Reservoir) level.getBlockEntity(pos);
+    LuminallTankBlockEntity source = (LuminallTankBlockEntity) level.getBlockEntity(pos);
     source.tank.fill(
         new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 300),
         net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);

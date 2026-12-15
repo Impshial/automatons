@@ -5,7 +5,7 @@ import dev.luminancy.Lumina;
 import dev.luminancy.Luminall;
 import dev.luminancy.Luminancy;
 import dev.luminancy.LumiteShardItem;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.luminancy.client.InfuserRenderer;
 import dev.automatons.*;
 import net.minecraft.client.*;
@@ -119,7 +119,7 @@ public final class InfusionUpdateReview {
         shot("lumina-transfer");
       }
       if (t == 140) server(p -> {
-        var collector = (Reservoir)p.serverLevel().getBlockEntity(POS.east(2));
+        var collector = (LuminallTankBlockEntity)p.serverLevel().getBlockEntity(POS.east(2));
         collector.tank.fill(new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 100),
             net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
         p.teleportTo(p.serverLevel(), 62.5, 64, 6.2, 170, 9);

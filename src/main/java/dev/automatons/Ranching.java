@@ -1,7 +1,7 @@
 package dev.automatons;
 
 import dev.luminancy.Luminall;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -202,7 +202,7 @@ public final class Ranching {
     return false;
   }
 
-  public static boolean milk(Lumberton worker, Station site, Cow cow, Reservoir destination) {
+  public static boolean milk(Lumberton worker, Station site, Cow cow, LuminallTankBlockEntity destination) {
     if (cow.isBaby()
         || !cow.isAlive()
         || !AnimalTasks.belongs(cow, site)
@@ -295,7 +295,7 @@ public final class Ranching {
     if (slot(Items.MILK_BUCKET) >= 0) {
       if (!outside(layout)) return;
       BlockPos tankPos = layout.feature("milk_tank");
-      if (!(level.getBlockEntity(tankPos) instanceof Reservoir tank)
+      if (!(level.getBlockEntity(tankPos) instanceof LuminallTankBlockEntity tank)
           || tank.tank.fill(new FluidStack(ForgeMod.MILK.get(), 1000), FluidAction.SIMULATE)
               != 1000) {
         worker.state("Milk tank full or holding another fluid");
@@ -401,7 +401,7 @@ public final class Ranching {
           && !cow.isBaby()
           && AnimalTasks.canMilk(cow)
           && slot(Items.BUCKET) >= 0
-          && level.getBlockEntity(layout.feature("milk_tank")) instanceof Reservoir tank
+          && level.getBlockEntity(layout.feature("milk_tank")) instanceof LuminallTankBlockEntity tank
           && tank.tank.fill(new FluidStack(ForgeMod.MILK.get(), 1000), FluidAction.SIMULATE)
               == 1000) {
         AnimalTasks.claim(target, worker, "Milk");

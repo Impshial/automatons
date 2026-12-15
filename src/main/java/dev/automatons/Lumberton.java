@@ -1,7 +1,7 @@
 package dev.automatons;
 
 import dev.luminancy.InfusionDonor;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
@@ -1195,7 +1195,7 @@ public class Lumberton extends PathfinderMob implements MenuProvider, InfusionDo
       var shape=level().getBlockState(p).getCollisionShape(level(),p);
       if(!shape.isEmpty())pathSurface=shape.max(Direction.Axis.Y)-.01;
     }
-    int points = quarryOpening ? 10 : level().getBlockEntity(p) instanceof Reservoir || falling || pathSurface>0 ? 2 : 1;
+    int points = quarryOpening ? 10 : level().getBlockEntity(p) instanceof LuminallTankBlockEntity || falling || pathSurface>0 ? 2 : 1;
     for (int i = 0; i < points; i++) {
       Vec3 aim = Vec3.atCenterOf(p).add(0, i == 0 ? 0 : falling || quarryOpening ? .49 : .45, 0);
       if(i==1 && pathSurface>0)aim=Vec3.atBottomCenterOf(p).add(0,pathSurface,0);

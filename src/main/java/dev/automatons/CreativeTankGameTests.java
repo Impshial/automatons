@@ -3,7 +3,7 @@ package dev.automatons;
 import dev.luminancy.LuminaConfig;
 import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.*;
@@ -26,11 +26,11 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("automatons_bottles")
 @PrefixGameTestTemplate(false)
 public final class CreativeTankGameTests {
-  private static Reservoir tank(GameTestHelper h) {
+  private static LuminallTankBlockEntity tank(GameTestHelper h) {
     BlockPos p = h.absolutePos(new BlockPos(8, 2, 8));
     h.getLevel().setBlock(p.below(), Blocks.STONE.defaultBlockState(), 3);
     h.getLevel().setBlock(p, Luminall.CREATIVE_TANK.get().defaultBlockState(), 3);
-    return (Reservoir) h.getLevel().getBlockEntity(p);
+    return (LuminallTankBlockEntity) h.getLevel().getBlockEntity(p);
   }
 
   private static net.minecraft.server.level.ServerPlayer player(GameTestHelper h, BlockPos pos) {
@@ -44,7 +44,7 @@ public final class CreativeTankGameTests {
   @GameTest(template = "empty", timeoutTicks = 30)
   public static void creative_tank_is_an_infinite_extract_only_source_on_every_face(
       GameTestHelper h) {
-    Reservoir r = tank(h);
+    LuminallTankBlockEntity r = tank(h);
     h.assertTrue(r.creative && r.getType().isValid(r.getBlockState()), "Incorrect registered type");
     for (Direction side : Direction.values()) {
       var fluid =
@@ -69,11 +69,11 @@ public final class CreativeTankGameTests {
     h.assertTrue(
         !r.tank.isEmpty() && r.tank.getFluidAmount() == r.capacity(),
         "Mutable fluid copy depleted tank");
-    var loaded = new Reservoir(r.getBlockPos(), r.getBlockState());
+    var loaded = new LuminallTankBlockEntity(r.getBlockPos(), r.getBlockState());
     loaded.load(new CompoundTag());
     h.assertTrue(
         loaded.creative && loaded.tank.getFluidAmount() == loaded.capacity(), "Reload lost source");
-    var ordinary = new Reservoir(r.getBlockPos(), Luminall.TANK.get().defaultBlockState());
+    var ordinary = new LuminallTankBlockEntity(r.getBlockPos(), Luminall.TANK.get().defaultBlockState());
     ordinary.load(r.saveWithoutMetadata());
     ordinary.tank.drain(Integer.MAX_VALUE, FluidAction.EXECUTE);
     h.assertTrue(
@@ -83,7 +83,7 @@ public final class CreativeTankGameTests {
 
   @GameTest(template = "empty", timeoutTicks = 30)
   public static void creative_tank_fills_whole_bottles_and_buckets_repeatedly(GameTestHelper h) {
-    Reservoir r = tank(h);
+    LuminallTankBlockEntity r = tank(h);
     var p = player(h, r.getBlockPos());
     var hit =
         new BlockHitResult(Vec3.atCenterOf(r.getBlockPos()), Direction.UP, r.getBlockPos(), false);
@@ -108,7 +108,7 @@ public final class CreativeTankGameTests {
   @GameTest(template = "empty", timeoutTicks = 30)
   public static void creative_tank_wand_pickup_and_replacement_preserve_block_type(
       GameTestHelper h) {
-    Reservoir r = tank(h);
+    LuminallTankBlockEntity r = tank(h);
     BlockPos at = r.getBlockPos();
     var p = player(h, at);
     var wand = new ItemStack(Automatons.WAND.get());
@@ -135,7 +135,7 @@ public final class CreativeTankGameTests {
     p.gameMode.useItemOn(p, h.getLevel(), packed, InteractionHand.MAIN_HAND, support);
     h.assertTrue(
         p.getMainHandItem().is(Luminall.CREATIVE_TANK_ITEM.get())
-            && h.getLevel().getBlockEntity(at) instanceof Reservoir placed
+            && h.getLevel().getBlockEntity(at) instanceof LuminallTankBlockEntity placed
             && placed.creative
             && placed.tank.getFluidAmount() == placed.capacity(),
         "Replacement lost creative source");
@@ -145,7 +145,7 @@ public final class CreativeTankGameTests {
   @GameTest(template = "empty", timeoutTicks = 30)
   public static void creative_tank_break_drops_the_creative_item_without_spilling(
       GameTestHelper h) {
-    Reservoir r = tank(h);
+    LuminallTankBlockEntity r = tank(h);
     BlockPos at = r.getBlockPos();
     h.getLevel().destroyBlock(at, true);
     h.runAfterDelay(
@@ -163,10 +163,10 @@ public final class CreativeTankGameTests {
 
   @GameTest(template = "empty", timeoutTicks = 30)
   public static void creative_tank_does_not_drain_collectors_and_refuels_machine(GameTestHelper h) {
-    Reservoir r = tank(h);
+    LuminallTankBlockEntity r = tank(h);
     BlockPos below = r.getBlockPos().below();
     h.getLevel().setBlock(below, Luminall.COLLECTOR.get().defaultBlockState(), 3);
-    var collector = (Reservoir) h.getLevel().getBlockEntity(below);
+    var collector = (LuminallTankBlockEntity) h.getLevel().getBlockEntity(below);
     collector.tank.setFluid(new FluidStack(Luminall.SOURCE.get(), 1000));
     collector.fillTankAbove();
     h.assertTrue(collector.tank.getFluidAmount() == 1000, "Creative tank consumed collector fluid");

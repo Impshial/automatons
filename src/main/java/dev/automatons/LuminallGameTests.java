@@ -10,7 +10,7 @@ import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
 import dev.luminancy.Luminancy;
 import dev.luminancy.LumiteFeature;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -34,9 +34,9 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder(Automatons.ID)
 @PrefixGameTestTemplate(false)
 public final class LuminallGameTests {
-  private static Reservoir machine(GameTestHelper h, BlockPos local, boolean collector) {
+  private static LuminallTankBlockEntity machine(GameTestHelper h, BlockPos local, boolean collector) {
     h.setBlock(local, collector ? Luminall.COLLECTOR.get() : Luminall.TANK.get());
-    return (Reservoir) h.getLevel().getBlockEntity(h.absolutePos(local));
+    return (LuminallTankBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(local));
   }
 
   private static ServerPlayer player(GameTestHelper h, BlockPos pos) {
@@ -222,7 +222,7 @@ public final class LuminallGameTests {
         "Whole bottle retrieval loses fluid");
     m.getBlockState().use(h.getLevel(), p, InteractionHand.MAIN_HAND, hit);
     var saved = m.saveWithoutMetadata();
-    var restored = new Reservoir(m.getBlockPos(), m.getBlockState());
+    var restored = new LuminallTankBlockEntity(m.getBlockPos(), m.getBlockState());
     restored.load(saved);
     h.assertTrue(
         restored.tank.getFluidAmount() == 150 && LuminallBottle.amount(restored.bottle) == 250,

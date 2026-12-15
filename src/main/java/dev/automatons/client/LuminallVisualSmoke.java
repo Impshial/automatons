@@ -4,7 +4,7 @@ import dev.luminancy.Infuser;
 import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
 import dev.luminancy.Luminancy;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.automatons.*;
 import net.minecraft.client.*;
 import net.minecraft.core.BlockPos;
@@ -58,7 +58,7 @@ public final class LuminallVisualSmoke {
               BlockPos at = new BlockPos(-2 + i * 2, 64, 0);
               level.setBlock(
                   at, (i == 0 ? Luminall.TANK : Luminall.COLLECTOR).get().defaultBlockState(), 3);
-              var machine = (Reservoir) level.getBlockEntity(at);
+              var machine = (LuminallTankBlockEntity) level.getBlockEntity(at);
               if (i > 0) {
                 machine.tank.fill(
                     new FluidStack(Luminall.SOURCE.get(), i == 1 ? 4000 : 1600),
@@ -91,7 +91,7 @@ public final class LuminallVisualSmoke {
     if (tick == 150) {
       if (!mc.player.getMainHandItem().is(Automatons.WAND.get())
           || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit)
-          || !(mc.level.getBlockEntity(hit.getBlockPos()) instanceof Reservoir))
+          || !(mc.level.getBlockEntity(hit.getBlockPos()) instanceof LuminallTankBlockEntity))
         throw new IllegalStateException(
             "Collector boundary screenshot did not target the Collector");
       shot("boundary");

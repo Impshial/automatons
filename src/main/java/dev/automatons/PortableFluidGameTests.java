@@ -3,8 +3,8 @@ package dev.automatons;
 import dev.luminancy.Lumina;
 import dev.luminancy.LuminaDrain;
 import dev.luminancy.Luminall;
-import dev.luminancy.Reservoir;
-import dev.luminancy.ReservoirBlock;
+import dev.luminancy.LuminallTankBlockEntity;
+import dev.luminancy.LuminallTankBlock;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.core.*;
@@ -145,11 +145,11 @@ public final class PortableFluidGameTests {
       GameTestHelper h) {
     BlockPos pos = h.absolutePos(new BlockPos(5, 2, 5));
     h.getLevel().setBlock(pos, Luminall.TANK.get().defaultBlockState(), 3);
-    Reservoir tank = (Reservoir) h.getLevel().getBlockEntity(pos);
+    LuminallTankBlockEntity tank = (LuminallTankBlockEntity) h.getLevel().getBlockEntity(pos);
     tank.tank.fill(new FluidStack(Luminall.SOURCE.get(), 500), FluidAction.EXECUTE);
     var p = player(h, UUID.randomUUID());
     p.setPos(pos.getX() + 3, pos.getY(), pos.getZ());
-    h.assertTrue(ReservoirBlock.pack(p, pos), "Wand failed to pack tank");
+    h.assertTrue(LuminallTankBlock.pack(p, pos), "Wand failed to pack tank");
     var packedDrops =
         h.getLevel()
             .getEntitiesOfClass(
@@ -167,7 +167,7 @@ public final class PortableFluidGameTests {
         "Wand lost fluid");
     packedDrops.get(0).discard();
     h.getLevel().setBlock(pos, Luminall.TANK.get().defaultBlockState(), 3);
-    ((Reservoir) h.getLevel().getBlockEntity(pos))
+    ((LuminallTankBlockEntity) h.getLevel().getBlockEntity(pos))
         .tank.fill(new FluidStack(Luminall.SOURCE.get(), 500), FluidAction.EXECUTE);
     h.getLevel().destroyBlock(pos, true, p);
     h.runAfterDelay(
@@ -196,16 +196,16 @@ public final class PortableFluidGameTests {
   public static void drain_conserves_lumina_and_stops_when_full_or_incompatible(GameTestHelper h) {
     BlockPos pos = h.absolutePos(new BlockPos(4, 2, 4));
     h.getLevel().setBlock(pos, Luminall.TANK.get().defaultBlockState(), 3);
-    Reservoir tank = (Reservoir) h.getLevel().getBlockEntity(pos);
+    LuminallTankBlockEntity tank = (LuminallTankBlockEntity) h.getLevel().getBlockEntity(pos);
     var p = player(h, UUID.randomUUID());
     Lumina.clear(p);
-    Lumina.addThirds(p, 35);
+    Lumina.addThirds(p, 65);
     h.assertTrue(
-        LuminaDrain.transfer(p, tank) == 10 && Lumina.thirds(p) == 20,
+        LuminaDrain.transfer(p, tank) == 10 && Lumina.thirds(p) == 35,
         "Drain conversion incorrect");
     h.assertTrue(
         LuminaDrain.transfer(p, tank) == 10 && Lumina.thirds(p) == 5, "Second transfer incorrect");
-    h.assertTrue(LuminaDrain.transfer(p, tank) == 2 && Lumina.thirds(p) == 2, "Remainder lost");
+    h.assertTrue(LuminaDrain.transfer(p, tank) == 1 && Lumina.thirds(p) == 2, "Remainder lost");
     h.assertTrue(LuminaDrain.transfer(p, tank) == 0, "Drain overdrew player");
     Lumina.addThirds(p, 300);
     tank.tank.fill(new FluidStack(Luminall.SOURCE.get(), tank.capacity()), FluidAction.EXECUTE);

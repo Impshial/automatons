@@ -6,7 +6,7 @@ import dev.luminancy.InfuserBlock;
 import dev.luminancy.LuminaConfig;
 import dev.luminancy.Luminall;
 import dev.luminancy.Luminancy;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
@@ -146,7 +146,7 @@ public final class LuminaService {
     return after;
   }
 
-  public static boolean bottle(Lumberton worker, Reservoir source, int slot) {
+  public static boolean bottle(Lumberton worker, LuminallTankBlockEntity source, int slot) {
     if (!worker.cargo.getStackInSlot(slot).is(Items.GLASS_BOTTLE)
         || !source.tank.getFluid().getFluid().isSame(Luminall.SOURCE.get())
         || source.tank.getFluidAmount() < 250) return false;
@@ -275,7 +275,7 @@ public final class LuminaService {
                   cell.local().getZ()));
     for (BlockPos pos : sources) {
       if (!worker.level().hasChunkAt(pos)
-          || !(worker.level().getBlockEntity(pos) instanceof Reservoir source)
+          || !(worker.level().getBlockEntity(pos) instanceof LuminallTankBlockEntity source)
           || source.tank.getFluidAmount() < 250
           || !worker.canReach(pos)) continue;
       if (worker.travelTo(pos, "Bottling stored Luminall", "Bottling stored Luminall")) {
@@ -446,7 +446,7 @@ public final class LuminaService {
             .filter(
                 p ->
                     level.hasChunkAt(p)
-                        && level.getBlockEntity(p) instanceof Reservoir tank
+                        && level.getBlockEntity(p) instanceof LuminallTankBlockEntity tank
                         && tank.tank.fill(
                                 new FluidStack(Luminall.SOURCE.get(), 1000), FluidAction.SIMULATE)
                             == 1000)
@@ -458,7 +458,7 @@ public final class LuminaService {
       if (worker.travelTo(destination, "Filling workshop tank", "Filling workshop tank")) {
         var after = exchanged(worker.cargo, filled, new ItemStack(Items.BUCKET));
         if (after == null) return false;
-        Reservoir tank = (Reservoir) level.getBlockEntity(destination);
+        LuminallTankBlockEntity tank = (LuminallTankBlockEntity) level.getBlockEntity(destination);
         tank.tank.fill(new FluidStack(Luminall.SOURCE.get(), 1000), FluidAction.EXECUTE);
         worker.cargo.deserializeNBT(after.serializeNBT());
         tank.synchronize();
@@ -469,7 +469,7 @@ public final class LuminaService {
     if (empty < 0) return WorkSupplies.take(worker, site, Items.BUCKET, 1);
     for (BlockPos pos : layout.collectors()) {
       if (!level.hasChunkAt(pos)
-          || !(level.getBlockEntity(pos) instanceof Reservoir source)
+          || !(level.getBlockEntity(pos) instanceof LuminallTankBlockEntity source)
           || source.tank.getFluidAmount() < 1000) continue;
       var after = exchanged(worker.cargo, empty, new ItemStack(Luminall.BUCKET.get()));
       if (after == null) return false;

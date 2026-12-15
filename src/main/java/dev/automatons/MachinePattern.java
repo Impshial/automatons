@@ -1,7 +1,7 @@
 package dev.automatons;
 
 import dev.luminancy.Luminall;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.*;
@@ -55,7 +55,7 @@ public final class MachinePattern {
             machine.heading = direction;
             machine.snap();
             for (Cell cell : cells) {
-              if (level.getBlockEntity(cell.pos) instanceof Reservoir reservoir) {
+              if (level.getBlockEntity(cell.pos) instanceof LuminallTankBlockEntity reservoir) {
                 machine.tankData = reservoir.saveWithoutMetadata();
               }
             }
@@ -64,7 +64,7 @@ public final class MachinePattern {
             // Spawn can be vetoed by another mod. Nothing has been removed at that point.
             if (!level.addFreshEntity(machine)) return "Formation was denied";
             for (Cell cell : cells) {
-              if (level.getBlockEntity(cell.pos) instanceof Reservoir r) r.bottle = ItemStack.EMPTY;
+              if (level.getBlockEntity(cell.pos) instanceof LuminallTankBlockEntity r) r.bottle = ItemStack.EMPTY;
               level.removeBlockEntity(cell.pos);
               level.setBlock(cell.pos, Blocks.AIR.defaultBlockState(), 3);
             }

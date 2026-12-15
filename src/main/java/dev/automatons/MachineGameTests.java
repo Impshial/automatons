@@ -5,7 +5,7 @@ import dev.luminancy.LuminaConfig;
 import dev.luminancy.Luminall;
 import dev.luminancy.LuminallBottle;
 import dev.luminancy.PlayerBank;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import com.mojang.authlib.GameProfile;
 import java.util.*;
 import net.minecraft.core.*;
@@ -37,11 +37,11 @@ public final class MachineGameTests {
     m.interactAt(p, new net.minecraft.world.phys.Vec3(0, 1, -1), hand);
     h.assertTrue(
         p.getMainHandItem().is(Items.GLASS_BOTTLE)
-            && Math.abs(m.fuel + m.fuelFraction - 187.5) < 1e-7,
+            && Math.abs(m.fuel + m.fuelFraction - 375) < 1e-7,
         "Half bottle failed");
     p.setItemInHand(hand, legacyBottle(125));
     m.interact(p, hand);
-    h.assertTrue(m.fuel == 375 && m.fuelFraction < 1e-7, "Two halves did not conserve fuel");
+    h.assertTrue(m.fuel == 750 && m.fuelFraction < 1e-7, "Two halves did not conserve fuel");
     ItemStack tank = new ItemStack(Luminall.TANK_ITEM.get());
     var cap =
         tank.getCapability(
@@ -60,13 +60,13 @@ public final class MachineGameTests {
     h.assertTrue(
         p.getMainHandItem().is(Luminall.TANK_ITEM.get())
             && remaining.getFluidInTank(0).isEmpty()
-            && m.fuel == 12375,
+            && m.fuel == 24750,
         "Bulk Tank did not drain in one interaction");
     h.assertTrue(m.engine == Machine.Engine.OFF, "Refueling auto-started engine");
     p.setItemInHand(hand, new ItemStack(Luminall.BUCKET.get()));
     m.interactAt(p, new net.minecraft.world.phys.Vec3(0, 1, -1.49), hand);
     h.assertTrue(
-        p.getMainHandItem().is(Items.BUCKET) && m.fuel == 13875,
+        p.getMainHandItem().is(Items.BUCKET) && m.fuel == 27750,
         "Right-click bucket did not empty into engine");
     h.succeed();
   }
@@ -74,10 +74,11 @@ public final class MachineGameTests {
   @GameTest(template = "empty", timeoutTicks = 40)
   public static void partial_refueling_preserves_overflow_and_fraction_on_reload(GameTestHelper h) {
     Machine m = machine(h, 0);
-    m.fuel = MachineRules.FUEL_THIRDS - 2;
+    m.fuel = MachineRules.FUEL_THIRDS - 4;
+    m.fuelFraction = .5;
     ItemStack result = m.refuelContainer(legacyBottle(125));
     h.assertTrue(LuminallBottle.amount(result) == 125
-        && m.fuel == MachineRules.FUEL_THIRDS - 2 && m.fuelFraction == 0,
+        && m.fuel == MachineRules.FUEL_THIRDS - 4 && m.fuelFraction == .5,
         "Bottle was split to fit engine capacity");
     ItemStack smallTank = new ItemStack(Luminall.TANK_ITEM.get());
     var tankFluid = net.minecraftforge.fluids.FluidUtil.getFluidHandler(smallTank).orElseThrow(IllegalStateException::new);
@@ -113,7 +114,7 @@ public final class MachineGameTests {
           bottle.finishUsingItem(h.getLevel(), p).is(Items.GLASS_BOTTLE),
           "Creative drink kept full bottle");
     }
-    h.assertTrue(Lumina.thirds(p) == 375, "Partial drinks duplicated/lost energy");
+    h.assertTrue(Lumina.thirds(p) == 750, "Partial drinks duplicated/lost energy");
     var bank = PlayerBank.get(p.server);
     var restored = PlayerBank.load(bank.save(new CompoundTag()));
     h.assertTrue(
@@ -556,7 +557,7 @@ public final class MachineGameTests {
           h.assertTrue(m.engine == Machine.Engine.OFF, "Refueling started engine");
           h.setBlock(new BlockPos(30, 1, 30), Luminall.TANK.get());
           var tank =
-              (Reservoir) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(30, 1, 30)));
+              (LuminallTankBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(30, 1, 30)));
           tank.machineFuelThirds = 37;
           CompoundTag n = tank.saveWithoutMetadata();
           tank.machineFuelThirds = 0;

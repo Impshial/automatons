@@ -1,7 +1,7 @@
 # Automatons â€” Minecraft 1.20.1 / Forge
-Automatons **0.23.0** is a Luminancy add-on for new worlds. Both client and server require Luminancy 0.3.x and GuideME 20.1.15. Luminancy provides Lumite, player Lumina, infusion, Luminall storage and Lumina Lanterns. The Automaton Pedestal and Torso belong to Automatons.
+Automatons **0.23.1** is a Luminancy add-on for new worlds. Both client and server require Luminancy 0.3.6 or later in the 0.3 series and GuideME 20.1.15. Luminancy provides Lumite, player Lumina, infusion, Luminall storage and Lumina Lanterns. The Automaton Pedestal and Torso belong to Automatons.
 
-To build with JDK 17, run `.\gradlew.bat clean build publishToMavenLocal` in Luminancy 0.3.0 first. Then run `.\gradlew.bat clean build` here. ForgeGradle resolves `dev.luminancy:luminancy:0.3.0` from local Maven and remaps it for development. Install both production JARs.
+To build with JDK 17, run `.\gradlew.bat clean build publishToMavenLocal` in Luminancy 0.3.6 first. Then run `.\gradlew.bat clean build` here. ForgeGradle resolves `dev.luminancy:luminancy:0.3.6` from local Maven and remaps it for development. Install both production JARs.
 
 ## Release history
 

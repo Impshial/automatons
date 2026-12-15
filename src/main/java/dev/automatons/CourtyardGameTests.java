@@ -3,7 +3,7 @@ package dev.automatons;
 import dev.luminancy.DeadVegetation;
 import dev.luminancy.LuminaCollection;
 import dev.luminancy.Luminall;
-import dev.luminancy.Reservoir;
+import dev.luminancy.LuminallTankBlockEntity;
 import dev.luminancy.SourceReserves;
 import java.util.*;
 import net.minecraft.core.*;
@@ -554,8 +554,8 @@ public final class CourtyardGameTests {
     BlockPos at = h.absolutePos(new BlockPos(4, 1, 4));
     level.setBlock(at, Luminall.COLLECTOR.get().defaultBlockState(), 3);
     level.setBlock(at.above(), Luminall.TANK.get().defaultBlockState(), 3);
-    Reservoir collector = (Reservoir) level.getBlockEntity(at),
-        tank = (Reservoir) level.getBlockEntity(at.above());
+    LuminallTankBlockEntity collector = (LuminallTankBlockEntity) level.getBlockEntity(at),
+        tank = (LuminallTankBlockEntity) level.getBlockEntity(at.above());
     collector.tank.fill(
         new net.minecraftforge.fluids.FluidStack(Luminall.SOURCE.get(), 37),
         net.minecraftforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
