@@ -191,7 +191,7 @@ public final class Automatons {
         () ->
             CreativeModeTab.builder()
                 .title(Component.literal("Automatons"))
-                .icon(() -> new ItemStack(WAND.get()))
+                .icon(() -> new ItemStack(AUTOMATON_ITEM.get()))
                 .displayItems(
                     (p, o) ->
                         ITEMS.getEntries().stream()

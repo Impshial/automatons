@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $instanceRoot = (Resolve-Path -LiteralPath $InstanceDirectory).Path
 $running = Get-CimInstance Win32_Process -Filter "Name='javaw.exe' OR Name='java.exe'" | Where-Object { $_.CommandLine -and ($_.CommandLine.Replace('/','\') -match [regex]::Escape($instanceRoot)) }
 if ($running) { throw 'Save and close Rackworks Tester before installing. No game process or files were changed.' }
-$releaseVersion = '0.23.2'
+$releaseVersion = '0.23.3'
 if (-not $ReleaseDirectory) {
     if (Test-Path -LiteralPath (Join-Path $PSScriptRoot "automatons-$releaseVersion.jar")) { $ReleaseDirectory = $PSScriptRoot }
     else { $ReleaseDirectory = Join-Path (Split-Path -Parent $PSScriptRoot) 'build\libs' }
@@ -14,8 +14,8 @@ if (-not $ReleaseDirectory) {
 $sourceJar = Join-Path $ReleaseDirectory "automatons-$releaseVersion.jar"
 $expected = (Get-FileHash -LiteralPath $sourceJar -Algorithm SHA256).Hash
 $modsRoot = (Resolve-Path -LiteralPath (Join-Path $instanceRoot 'mods')).Path
-$baseJar = Join-Path $modsRoot 'luminancy-0.4.0.jar'
-if (-not (Test-Path -LiteralPath $baseJar -PathType Leaf)) { throw 'Install Luminancy 0.4.0 before this add-on.' }
+$baseJars = @(Get-ChildItem -LiteralPath $modsRoot -File -Filter 'luminancy-*.jar' | Where-Object Name -Match '^luminancy-0\.4\.\d+\.jar$')
+if ($baseJars.Count -ne 1) { throw 'Install one Luminancy 0.4.x JAR before this add-on.' }
 $guideJar = Join-Path $modsRoot 'guideme-20.1.15.jar'
 if (-not (Test-Path -LiteralPath $guideJar)) { throw 'Install required GuideME 20.1.15 before this release. No mod files were changed.' }
 $targetJar = Join-Path $modsRoot "automatons-$releaseVersion.jar"

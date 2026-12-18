@@ -48,7 +48,7 @@ public final class PackedAutomatonRenderer extends BlockEntityWithoutLevelRender
     poses.translate(.5, .06, .5);
     float scale = armored ? .37f : .55f;
     poses.scale(scale, scale, scale);
-    poses.mulPose(Axis.YP.rotationDegrees(180));
+    if (context != ItemDisplayContext.GUI) poses.mulPose(Axis.YP.rotationDegrees(180));
     mc.getEntityRenderDispatcher().render(preview, 0, 0, 0, 0, 0, poses, buffers, light);
     poses.popPose();
   }

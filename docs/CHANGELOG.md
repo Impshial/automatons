@@ -1,3 +1,7 @@
+## 0.23.3
+
+The creative tab uses the Automaton item as its icon.
+
 ## 0.23.2
 
 Requires Luminancy 0.4.x on the server and clients. Upgrade both mods together. Luminancy now supplies the fuel pieces, their recipes and save migration. Saved production orders and plans use the new item IDs.
