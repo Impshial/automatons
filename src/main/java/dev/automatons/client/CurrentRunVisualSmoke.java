@@ -143,8 +143,8 @@ public final class CurrentRunVisualSmoke {
             p.closeContainer();
             p.getInventory().selected = 0;
             p.getInventory().setItem(0, new ItemStack(Automatons.HANDBOOK.get()));
-            p.getInventory().setItem(1, new ItemStack(Automatons.COAL_PIECE.get(), 8));
-            p.getInventory().setItem(2, new ItemStack(Automatons.CHARCOAL_PIECE.get(), 8));
+            p.getInventory().setItem(1, new ItemStack(dev.luminancy.Luminancy.COAL_PIECE.get(), 8));
+            p.getInventory().setItem(2, new ItemStack(dev.luminancy.Luminancy.CHARCOAL_PIECE.get(), 8));
           });
     if (t == 35) mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
     if (t == 65) {
@@ -210,7 +210,7 @@ public final class CurrentRunVisualSmoke {
     }
     if (t == 940) {
       var lines =
-          new ItemStack(Automatons.COAL_PIECE.get())
+          new ItemStack(dev.luminancy.Luminancy.COAL_PIECE.get())
               .getTooltipLines(mc.player, TooltipFlag.Default.NORMAL);
       check(
           lines.stream()

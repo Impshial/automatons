@@ -329,7 +329,7 @@ public final class GhostPlacement {
     if(bridge!=null) {
       g.drawString(mc.font,"Clear width: "+bridge.width+" · Total: "+(bridge.width+2)+" · Span: "+(bridge.length+1),x+8,y+2,0x303030,false);y+=14;
       for(var tag:bridgeBill) {var row=(CompoundTag)tag;
-        var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(row.getString("Item")));
+        var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new net.minecraft.resources.ResourceLocation(dev.luminancy.FuelPieceItem.canonical(row.getString("Item"))));
         g.drawString(mc.font,row.getInt("Count")+" × "+item.getDescription().getString(),x+8,y,0x303030,false);y+=10;
       }
     }

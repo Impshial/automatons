@@ -79,8 +79,8 @@ public final class CurrentRunGameTests {
     var recipes = h.getLevel().getRecipeManager();
     for (var pair :
         List.of(
-            new Item[] {Items.COAL, Automatons.COAL_PIECE.get()},
-            new Item[] {Items.CHARCOAL, Automatons.CHARCOAL_PIECE.get()})) {
+            new Item[] {Items.COAL, dev.luminancy.Luminancy.COAL_PIECE.get()},
+            new Item[] {Items.CHARCOAL, dev.luminancy.Luminancy.CHARCOAL_PIECE.get()})) {
       var input = grid();
       input.setItem(4, new ItemStack(pair[0]));
       var split = recipes.getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).orElseThrow();
@@ -105,9 +105,9 @@ public final class CurrentRunGameTests {
       input.setItem(
           0,
           new ItemStack(
-              pair[1] == Automatons.COAL_PIECE.get()
-                  ? Automatons.CHARCOAL_PIECE.get()
-                  : Automatons.COAL_PIECE.get()));
+              pair[1] == dev.luminancy.Luminancy.COAL_PIECE.get()
+                  ? dev.luminancy.Luminancy.CHARCOAL_PIECE.get()
+                  : dev.luminancy.Luminancy.COAL_PIECE.get()));
       h.assertTrue(
           recipes.getRecipeFor(RecipeType.CRAFTING, input, h.getLevel()).isEmpty(),
           "Mixed pieces recombined");
@@ -137,7 +137,7 @@ public final class CurrentRunGameTests {
         be.setItem(
             1,
             new ItemStack(
-                fuel == 0 ? Automatons.COAL_PIECE.get() : Automatons.CHARCOAL_PIECE.get()));
+                fuel == 0 ? dev.luminancy.Luminancy.COAL_PIECE.get() : dev.luminancy.Luminancy.CHARCOAL_PIECE.get()));
         machines.add(be);
       }
     h.runAfterDelay(

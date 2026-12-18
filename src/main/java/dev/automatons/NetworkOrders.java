@@ -86,7 +86,7 @@ public final class NetworkOrders {
       o.displaySlot = n.getString("DisplaySlot");
       o.output =
           BuiltInRegistries.ITEM.get(
-              new net.minecraft.resources.ResourceLocation(n.getString("Output")));
+              new net.minecraft.resources.ResourceLocation(dev.luminancy.FuelPieceItem.canonical(n.getString("Output"))));
       o.quantity = n.getInt("Quantity");
       o.priority = n.getInt("Priority");
       o.job = n.getInt("Job");
@@ -127,7 +127,7 @@ public final class NetworkOrders {
       var n = (CompoundTag) tag;
       Item item =
           BuiltInRegistries.ITEM.get(
-              new net.minecraft.resources.ResourceLocation(n.getString("Item")));
+              new net.minecraft.resources.ResourceLocation(dev.luminancy.FuelPieceItem.canonical(n.getString("Item"))));
       if (item != Items.AIR) values.put(item, Math.max(0, n.getInt("Count")));
     }
   }

@@ -135,8 +135,6 @@
   "automatons.network.output_full": "Storage full: collect %s ×%s",
   "automatons.network.collectible": "Ready to collect: %s ×%s",
   "item.automatons.hammer": "Hammer",
-  "item.automatons.coal_piece": "Piece of Coal",
-  "item.automatons.charcoal_piece": "Piece of Charcoal",
   "item.automatons.automaton_handbook": "Automaton Handbook",
   "guide.automatons.assembly": "Creation Pedestal assembly",
   "jer.automatons.unenchanted": "1–3 raw shards without enchantments; Fortune increases yield",

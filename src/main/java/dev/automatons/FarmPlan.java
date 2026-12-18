@@ -321,12 +321,12 @@ public final class FarmPlan {
     if (n.contains("DefaultPlant"))
       f.defaultPlant =
           net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-              new net.minecraft.resources.ResourceLocation(n.getString("DefaultPlant")));
+              new net.minecraft.resources.ResourceLocation(dev.luminancy.FuelPieceItem.canonical(n.getString("DefaultPlant"))));
     for (Tag t : n.getList("Replant", 10)) {
       CompoundTag c = (CompoundTag) t;
       Item item =
           net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-              new net.minecraft.resources.ResourceLocation(c.getString("Item")));
+              new net.minecraft.resources.ResourceLocation(dev.luminancy.FuelPieceItem.canonical(c.getString("Item"))));
       if (PLANTS.contains(item)) f.replant.put(c.getLong("Pos"), item);
     }
     return f;

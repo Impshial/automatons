@@ -95,10 +95,6 @@ public final class Automatons {
       ITEMS.register("wrench", () -> new Item(new Item.Properties().durability(512)));
   public static final RegistryObject<Item> HANDBOOK =
       ITEMS.register("automaton_handbook", HandbookItem::new);
-  public static final RegistryObject<Item> COAL_PIECE =
-      ITEMS.register("coal_piece", () -> new FuelPieceItem(Items.COAL));
-  public static final RegistryObject<Item> CHARCOAL_PIECE =
-      ITEMS.register("charcoal_piece", () -> new FuelPieceItem(Items.CHARCOAL));
   public static final Map<String, RegistryObject<Item>> UPGRADES = new LinkedHashMap<>();
   public static final RegistryObject<Item> SPEED_MODULE = ITEMS.register("speed_module",
       () -> new WorkerModuleItem(WorkerModuleItem.Kind.SPEED));
