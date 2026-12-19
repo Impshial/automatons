@@ -212,7 +212,18 @@ repositories {
 }
 
 dependencies {
-    implementation fg.deobf("dev.luminancy:luminancy:${luminancy_version}")
+    // In a paired checkout, compile against the latest sibling release. The metadata
+    // minimum remains independent so publishing a patch never drops older clients.
+    def baseProperties = file('../Luminancy/gradle.properties')
+    def baseVersion = luminancy_version
+    if (!gradle.startParameter.projectProperties.containsKey('luminancy_version') && baseProperties.isFile()) {
+        def base = new Properties()
+        baseProperties.withInputStream { base.load(it) }
+        if (base.mod_id == 'luminancy' && base.minecraft_version == minecraft_version) {
+            baseVersion = base.mod_version
+        }
+    }
+    implementation fg.deobf("dev.luminancy:luminancy:${baseVersion}")
 
     // Specify the version of Minecraft to use.
     // Any artifact can be supplied so long as it has a "userdev" classifier artifact and is a compatible patcher artifact.

@@ -1,3 +1,7 @@
+## 0.23.4
+
+Requires Luminancy 0.5.0 or later for Minecraft 1.20.1. The installer and Forge metadata both accept newer releases. Local builds use the sibling Luminancy version when present.
+
 ## 0.23.3
 
 The creative tab uses the Automaton item as its icon.
