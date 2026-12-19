@@ -107,10 +107,12 @@ public final class TreeFinder {
     if (!l.getBlockState(at).is(BlockTags.LOGS)) return new Result(null, "Not a log");
     ArrayDeque<BlockPos> queue = new ArrayDeque<>();
     Set<BlockPos> seen = new HashSet<>();
+    SourceReserves reserves = SourceReserves.get(l);
     queue.add(at);
     while (!queue.isEmpty() && seen.size() < 512) {
       BlockPos p = queue.removeFirst();
-      if (!seen.add(p) || !l.hasChunkAt(p) || !l.getBlockState(p).is(BlockTags.LOGS)) continue;
+      if (!seen.add(p) || !l.hasChunkAt(p) || reserves.isFallenLog(p.asLong())
+          || !l.getBlockState(p).is(BlockTags.LOGS)) continue;
       if (isRoot(l, p)) {
         Result natural = inspect(l, p, station);
         if (natural.tree != null && natural.tree.logs.contains(at)) return natural;
@@ -551,6 +553,7 @@ public final class TreeFinder {
     for (BlockPos p : tree.logs)
       if (!l.hasChunkAt(p)
           || !supported(l.getBlockState(p))
+          || SourceReserves.get(l).isFallenLog(p.asLong())
           || SourceReserves.get(l).isPlacedLog(p.asLong())
           || !Permissions.allowed(l, p, owner, Permissions.Action.CUT)) return false;
     for (BlockPos p : tree.leaves) if (!l.hasChunkAt(p)) return false;

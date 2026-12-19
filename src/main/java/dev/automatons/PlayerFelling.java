@@ -75,6 +75,7 @@ public final class PlayerFelling {
       if (!l.hasChunkAt(p)
           || !l.getBlockState(p).equals(entry.getValue())
           || SourceReserves.get(l).isPlacedLog(p.asLong())
+          || SourceReserves.get(l).isFallenLog(p.asLong())
           || data.reservations.containsKey(p.asLong())) return;
     }
     // Vanilla already paid for the initiating log and damaged the axe once.

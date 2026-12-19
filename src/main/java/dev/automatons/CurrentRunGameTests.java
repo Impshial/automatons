@@ -256,10 +256,22 @@ public final class CurrentRunGameTests {
         75,
         () -> {
           h.assertTrue(job[0] != null && job[0].isRemoved(), "Entities delayed landing");
+          var reserves = SourceReserves.get(h.getLevel());
+          if (height == 0) {
+            BlockPos next = root.relative(job[0].direction, 5);
+            tree(h, h.relativePos(next));
+            var neighbor = TreeFinder.atTrunkCut(h.getLevel(), next, null).tree();
+            h.assertTrue(neighbor != null && neighbor.logs().size() == 5
+                    && Collections.disjoint(neighbor.logs(), job[0].targets),
+                "Standing tree picked up its fallen neighbor");
+          }
           for (BlockPos target : job[0].targets) {
+            h.assertTrue(reserves.isFallenLog(target.asLong()) && reserves.isNaturalLog(target.asLong()),
+                "Landed log lost its origin or harvest eligibility");
             h.assertTrue(
                 h.getLevel().getBlockState(target).is(Blocks.OAK_LOG), "Missing landed log");
             h.getLevel().destroyBlock(target, true, player);
+            reserves.setNaturalLog(target.asLong(), false);
           }
           for (int i = 0; i < height; i++) {
             h.assertTrue(!Timber.reserves(h.getLevel(), root.above(i), null), "Stump remained reserved");
@@ -276,6 +288,36 @@ public final class CurrentRunGameTests {
           occupants.forEach(e -> e.discard());
           h.succeed();
         });
+  }
+
+  @GameTest(template = "empty", timeoutTicks = 40)
+  public static void fallen_logs_do_not_join_standing_branches(GameTestHelper h) {
+    ground(h);
+    BlockPos base = new BlockPos(16, 1, 16);
+    tree(h, base);
+    var level = h.getLevel();
+    var data = SourceReserves.get(level);
+    BlockPos root = h.absolutePos(base);
+    BlockPos upright = root.east(), legacy = root.west(), branch = root.above(3).east();
+    var sideways = Blocks.OAK_LOG.defaultBlockState()
+        .setValue(RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X);
+    level.setBlockAndUpdate(upright, Blocks.OAK_LOG.defaultBlockState());
+    level.setBlockAndUpdate(legacy, sideways);
+    level.setBlockAndUpdate(branch, sideways);
+    data.markFallenLog(upright.asLong());
+    data.setNaturalLog(legacy.asLong(), true);
+    data.setNaturalLog(branch.asLong(), true);
+    var saved = SourceReserves.load(data.save(new net.minecraft.nbt.CompoundTag()));
+    h.assertTrue(saved.isFallenLog(upright.asLong()) && saved.isNaturalLog(upright.asLong()),
+        "Lost landed wood on reload");
+    h.assertTrue(!TreeFinder.isRoot(level, upright), "An upright landed branch became a root");
+    var found = TreeFinder.inspect(level, root, null).tree();
+    h.assertTrue(found != null && found.logs().size() == 6 && found.logs().contains(branch)
+            && !found.logs().contains(legacy) && !found.logs().contains(upright),
+        "A landed log joined the tree or a natural branch was skipped");
+    for (BlockPos pos : List.of(upright, legacy, branch)) data.setNaturalLog(pos.asLong(), false);
+    h.assertTrue(TreeFinder.isRoot(level, upright), "Removed timber still blocks a new trunk");
+    h.succeed();
   }
 
   @GameTest(template = "empty", timeoutTicks = 40)

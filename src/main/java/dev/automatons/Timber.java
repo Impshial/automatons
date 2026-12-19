@@ -511,14 +511,15 @@ public class Timber extends Entity implements IEntityAdditionalSpawnData {
       }
     }
     WorldData data = WorldData.get(l);
-    for (BlockPos from : sources) SourceReserves.get(l).setNaturalLog(from.asLong(), false);
+    SourceReserves reserves = SourceReserves.get(l);
+    for (BlockPos from : sources) reserves.setNaturalLog(from.asLong(), false);
     for (int i = 0; i < targets.size(); i++) {
       if (consumed(i) || pendingLoot != null && pendingIndex == i) continue;
       BlockPos at = targets.get(i);
       if (placeOnLanding) mark(i);
-      SourceReserves.get(l).setPlacedLog(at.asLong(), false);
-      SourceReserves.get(l).setPlacedPlant(at.asLong(), false);
-      SourceReserves.get(l).setNaturalLog(at.asLong(), true);
+      reserves.setPlacedLog(at.asLong(), false);
+      reserves.setPlacedPlant(at.asLong(), false);
+      reserves.markFallenLog(at.asLong());
       l.getBlockState(at).updateNeighbourShapes(l, at, 3);
       l.updateNeighborsAt(at, l.getBlockState(at).getBlock());
       WorldEvents.changedNear(l, at);

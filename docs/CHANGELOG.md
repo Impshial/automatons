@@ -1,3 +1,7 @@
+## 0.23.5
+
+Felled logs stay in place when a touching tree falls. Players and Lumbertons can still harvest them individually. Requires Luminancy 0.5.1 or later.
+
 ## 0.23.4
 
 Requires Luminancy 0.5.0 or later for Minecraft 1.20.1. The installer and Forge metadata both accept newer releases. Local builds use the sibling Luminancy version when present.
